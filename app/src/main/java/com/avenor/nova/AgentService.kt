@@ -1,0 +1,268 @@
+package com.avenor.nova
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/**
+ * The "hands" of Nova: an accessibility service that reads what's on screen
+ * and taps / types / scrolls on the user's behalf.
+ */
+class AgentService : AccessibilityService() {
+
+    companion object {
+        @Volatile
+        var instance: AgentService? = null
+    }
+
+    /** Elements from the last screen read, indexed by the [id] the AI sees. */
+    private val nodes = ArrayList<AccessibilityNodeInfo>()
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+        Agent.serviceOn.value = true
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onInterrupt() {}
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        cleanup()
+        return super.onUnbind(intent)
+    }
+
+    override fun onDestroy() {
+        cleanup()
+        super.onDestroy()
+    }
+
+    private fun cleanup() {
+        Agent.stop()
+        hideOverlay()
+        instance = null
+        Agent.serviceOn.value = false
+    }
+
+    // ---------- Reading the screen ----------
+
+    fun readScreen(): String {
+        nodes.clear()
+        val root = rootInActiveWindow ?: return "(The screen can't be read right now. Try waiting or pressing back.)"
+        val sb = StringBuilder()
+        sb.append("Current app: ").append(appLabel(root.packageName?.toString())).append('\n')
+        walk(root, sb)
+        if (nodes.isEmpty()) sb.append("(no readable elements)\n")
+        val dm = resources.displayMetrics
+        sb.append("Screen size: ${dm.widthPixels}x${dm.heightPixels}")
+        return if (sb.length > 14_000) sb.substring(0, 14_000) + "\n…(cut)" else sb.toString()
+    }
+
+    private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder) {
+        if (!n.isVisibleToUser) return
+        val text = n.text?.toString()?.trim()?.replace('\n', ' ')
+        val desc = n.contentDescription?.toString()?.trim()?.replace('\n', ' ')
+        val hint = n.hintText?.toString()?.trim()
+        val useful = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable ||
+            !text.isNullOrEmpty() || !desc.isNullOrEmpty()
+
+        if (useful && nodes.size < 350) {
+            val id = nodes.size
+            nodes.add(n)
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            sb.append('[').append(id).append("] ")
+            sb.append(n.className?.toString()?.substringAfterLast('.') ?: "View")
+            if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(120)).append('"')
+            if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(120)).append(')')
+            if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
+            val flags = buildList {
+                if (n.isClickable) add("tap")
+                if (n.isLongClickable) add("hold")
+                if (n.isEditable) add("input")
+                if (n.isScrollable) add("scroll")
+                if (n.isCheckable) add(if (n.isChecked) "checked" else "unchecked")
+                if (n.isFocused) add("focused")
+                if (!n.isEnabled) add("disabled")
+            }
+            if (flags.isNotEmpty()) sb.append(" {").append(flags.joinToString(",")).append('}')
+            sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
+        }
+        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb) }
+    }
+
+    // ---------- Actions ----------
+
+    private fun node(id: Int): AccessibilityNodeInfo? = nodes.getOrNull(id)
+
+    fun click(id: Int, long: Boolean = false): String {
+        val n = node(id) ?: return "No element [$id] on the last screen."
+        val action = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
+        var c: AccessibilityNodeInfo? = n
+        while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
+        if (c != null && c.performAction(action)) return "Done."
+        val r = Rect().also { n.getBoundsInScreen(it) }
+        return if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60))
+            "Done (tapped its position)." else "Couldn't tap it."
+    }
+
+    fun type(id: Int?, text: String, submit: Boolean): String {
+        var n = id?.let { node(it) }
+        if (n == null || !n.isEditable) n = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        if (n == null) return "No text field found. Tap a text field first."
+        n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+            n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return "This field won't accept text."
+        }
+        return if (submit) "Typed. " + pressEnter() else "Typed."
+    }
+
+    fun pressEnter(): String {
+        if (Build.VERSION.SDK_INT < 30) return "Enter isn't supported on this Android version; tap the send/search button instead."
+        val f = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return "No focused text field."
+        return if (f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) "Pressed enter."
+        else "Enter didn't work; tap the send/search button instead."
+    }
+
+    fun scroll(id: Int?, direction: String): String {
+        val down = direction.lowercase() != "up"
+        val n = id?.let { node(it) } ?: nodes.firstOrNull { it.isScrollable }
+        val action = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        if (n != null && n.performAction(action)) return "Scrolled $direction."
+        // Fallback: swipe in the middle of the screen.
+        val dm = resources.displayMetrics
+        val x = dm.widthPixels / 2f
+        val (y1, y2) = if (down) dm.heightPixels * 0.7f to dm.heightPixels * 0.3f else dm.heightPixels * 0.3f to dm.heightPixels * 0.7f
+        return if (gesture(x, y1, x, y2, 350)) "Swiped $direction." else "Couldn't scroll."
+    }
+
+    fun tap(x: Float, y: Float) = if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
+
+    fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
+        if (gesture(x1, y1, x2, y2, 400)) "Swiped." else "Couldn't swipe."
+
+    private fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
+        val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
+        val g = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, ms))
+            .build()
+        return dispatchGesture(g, null, null)
+    }
+
+    fun press(key: String): String = when (key.lowercase()) {
+        "back" -> if (performGlobalAction(GLOBAL_ACTION_BACK)) "Pressed back." else "Failed."
+        "home" -> if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went home." else "Failed."
+        "recents" -> if (performGlobalAction(GLOBAL_ACTION_RECENTS)) "Opened recent apps." else "Failed."
+        "notifications" -> if (performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) "Opened notifications." else "Failed."
+        "quick_settings" -> if (performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)) "Opened quick settings." else "Failed."
+        "enter" -> pressEnter()
+        else -> "Unknown key \"$key\"."
+    }
+
+    // ---------- Apps ----------
+
+    private data class App(val label: String, val pkg: String)
+
+    private fun apps(): List<App> {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(intent, 0)
+            .map { App(it.loadLabel(packageManager).toString(), it.activityInfo.packageName) }
+            .distinctBy { it.pkg }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    fun appList(): String = apps().joinToString(", ") { it.label }
+
+    private fun appLabel(pkg: String?): String {
+        if (pkg == null) return "unknown"
+        return runCatching {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() + " ($pkg)"
+        }.getOrDefault(pkg)
+    }
+
+    fun openApp(name: String): String {
+        val q = name.trim().lowercase()
+        val all = apps()
+        val app = all.firstOrNull { it.label.lowercase() == q || it.pkg.lowercase() == q }
+            ?: all.firstOrNull { it.label.lowercase().startsWith(q) }
+            ?: all.firstOrNull { it.label.lowercase().contains(q) }
+            ?: return "No app called \"$name\" is installed."
+        val launch = packageManager.getLaunchIntentForPackage(app.pkg) ?: return "Can't open ${app.label}."
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        return runCatching { startActivity(launch); "Opened ${app.label}." }
+            .getOrElse { "Couldn't open ${app.label}: ${it.message}" }
+    }
+
+    // ---------- Floating status pill (shown while Nova works in other apps) ----------
+
+    private var overlay: LinearLayout? = null
+    private var overlayText: TextView? = null
+
+    fun showOverlay(status: String) {
+        if (overlay == null) {
+            val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
+            val label = TextView(this).apply {
+                setTextColor(Color.WHITE)
+                textSize = 13f
+                maxLines = 1
+                setPadding(dp(14), dp(8), dp(8), dp(8))
+            }
+            val stop = TextView(this).apply {
+                text = "Stop"
+                setTextColor(Color.parseColor("#FFB4AB"))
+                textSize = 13f
+                setPadding(dp(10), dp(8), dp(14), dp(8))
+                setOnClickListener { Agent.stop() }
+            }
+            val pill = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(24).toFloat()
+                    setColor(Color.parseColor("#E61E3A5F"))
+                }
+                addView(label)
+                addView(stop)
+            }
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                y = dp(36)
+            }
+            runCatching {
+                (getSystemService(WINDOW_SERVICE) as WindowManager).addView(pill, lp)
+                overlay = pill
+                overlayText = label
+            }
+        }
+        overlayText?.text = "✦ Nova: ${status.take(40)}"
+    }
+
+    fun hideOverlay() {
+        overlay?.let { v -> runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } }
+        overlay = null
+        overlayText = null
+    }
+}
