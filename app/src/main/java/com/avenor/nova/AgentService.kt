@@ -35,6 +35,7 @@ class AgentService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        Agent.init(this)
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
     }
@@ -47,7 +48,7 @@ class AgentService : AccessibilityService() {
             val title = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
             val body = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
             val text = listOfNotNull(title, body).joinToString(": ").ifBlank { event.text.joinToString(" ") }
-            Notifications.add(appLabel(pkg).substringBefore(" ("), text)
+            Notifications.add(appLabel(pkg).substringBefore(" ("), text, n)
         }
     }
 

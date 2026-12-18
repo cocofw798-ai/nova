@@ -97,6 +97,32 @@ object Groq {
         }
     }
 
+    /** A single plain request (no tools), optionally asking for JSON. Blocking. */
+    fun complete(apiKey: String, modelSetting: String, prompt: String, json: Boolean = false): String {
+        val body = JSONObject()
+            .put("model", currentModel(modelSetting))
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+            .put("temperature", 0.3)
+            .put("max_completion_tokens", 1024)
+        if (json) body.put("response_format", JSONObject().put("type", "json_object"))
+        val conn = URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 40_000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer $apiKey")
+            conn.outputStream.use { it.write(body.toString().toByteArray()) }
+            val code = conn.responseCode
+            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) throw ProviderDown("Groq error $code")
+            return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
+        } finally {
+            conn.disconnect()
+        }
+    }
+
     /** Converts our Gemini-style tool declarations to Groq/OpenAI format. */
     fun toolsFrom(declarations: JSONArray): JSONArray {
         fun lower(o: Any?): Any? = when (o) {

@@ -70,9 +70,16 @@ object Skills {
         ), listOf("page")),
         fn("copy_text", "Copy text to the clipboard.", mapOf("text" to prop("STRING", "Text")), listOf("text")),
         fn("share_text", "Open the share sheet with some text.", mapOf("text" to prop("STRING", "Text")), listOf("text")),
-        fn("remember", "Save a fact about the user for the future (names, numbers, preferences).", mapOf("fact" to prop("STRING", "The fact")), listOf("fact")),
+        fn("remember", "Save something about the user for the future: who they are, people in their life (names, relations, numbers), likes, habits, places.", mapOf(
+            "fact" to prop("STRING", "The fact, written about the user, e.g. 'Mum is called Sarah, number +31…'"),
+            "kind" to prop("STRING", "me, people, likes, habits, places or other"),
+        ), listOf("fact")),
         fn("forget", "Delete saved facts containing some words.", mapOf("about" to prop("STRING", "Words to match")), listOf("about")),
-        fn("recent_notifications", "Show the latest notifications the phone received."),
+        fn("recent_notifications", "Read the latest notifications and incoming messages (WhatsApp, SMS, Instagram…)."),
+        fn("reply_to_message", "Reply to a recent message notification directly, without opening the app.", mapOf(
+            "to" to prop("STRING", "Who or which app to reply to, as shown in the notification (e.g. Mum)"),
+            "text" to prop("STRING", "Your reply"),
+        ), listOf("to", "text")),
     )
 
     private val names = declarations.map { it.getString("name") }.toSet()
@@ -189,9 +196,10 @@ object Skills {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.optString("text"))
                 start(ctx, Intent.createChooser(send, "Share")); "Share sheet opened."
             }
-            "remember" -> { Memory.add(ctx, a.optString("fact")); "Saved." }
+            "remember" -> { Memory.add(ctx, a.optString("fact"), a.optString("kind", "other")); "Saved to memory." }
             "forget" -> "Removed ${Memory.remove(ctx, a.optString("about"))} fact(s)."
             "recent_notifications" -> Notifications.summary()
+            "reply_to_message" -> Notifications.reply(ctx, a.optString("to"), a.optString("text"))
             else -> "Unknown skill."
         }
     }.getOrElse { "That didn't work: ${it.message}" }
@@ -201,42 +209,3 @@ object Skills {
     }
 }
 
-/** Facts Nova remembers about the user, kept on the phone. */
-object Memory {
-    private fun p(ctx: Context) = ctx.getSharedPreferences("nova_memory", Context.MODE_PRIVATE)
-
-    fun all(ctx: Context): List<String> =
-        p(ctx).getString("facts", "")!!.split('\n').filter { it.isNotBlank() }
-
-    fun add(ctx: Context, fact: String) {
-        val list = (all(ctx) + fact.replace('\n', ' ').trim()).takeLast(100)
-        p(ctx).edit().putString("facts", list.joinToString("\n")).apply()
-    }
-
-    fun remove(ctx: Context, about: String): Int {
-        val before = all(ctx)
-        val after = before.filterNot { it.contains(about, ignoreCase = true) }
-        p(ctx).edit().putString("facts", after.joinToString("\n")).apply()
-        return before.size - after.size
-    }
-}
-
-/** Last notifications, captured by the accessibility service. */
-object Notifications {
-    private data class N(val time: Long, val app: String, val text: String)
-    private val list = ArrayDeque<N>()
-
-    @Synchronized
-    fun add(app: String, text: String) {
-        if (text.isBlank()) return
-        list.addLast(N(System.currentTimeMillis(), app, text.take(300)))
-        while (list.size > 30) list.removeFirst()
-    }
-
-    @Synchronized
-    fun summary(): String {
-        if (list.isEmpty()) return "No notifications seen since Nova was switched on."
-        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-        return list.reversed().take(20).joinToString("\n") { "${fmt.format(Date(it.time))} ${it.app}: ${it.text}" }
-    }
-}

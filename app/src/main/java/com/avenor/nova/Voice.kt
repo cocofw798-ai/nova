@@ -119,10 +119,44 @@ object Speaker {
     private var ready = false
     private val main = Handler(Looper.getMainLooper())
 
+    private var prefsCtx: Context? = null
+
+    /** Voices for the phone's language that work offline, female-sounding ones first. */
+    fun voices(): List<android.speech.tts.Voice> {
+        val t = tts ?: return emptyList()
+        val lang = java.util.Locale.getDefault().language
+        val all = runCatching { t.voices?.toList() }.getOrNull().orEmpty()
+            .filter { it.locale.language == lang && !it.isNetworkConnectionRequired && !it.features.contains("notInstalled") }
+        return all.sortedWith(compareByDescending<android.speech.tts.Voice> { looksFemale(it.name) }.thenBy { it.name }).take(8)
+    }
+
+    private fun looksFemale(name: String): Boolean {
+        val n = name.lowercase()
+        return n.contains("female") || n.contains("smtf") || n.contains("-x-sfg") || n.contains("-x-tpf") ||
+            n.contains("-x-iog") || n.contains("-x-iob") || n.contains("-x-gba") || n.contains("-x-fis")
+    }
+
+    fun setVoice(name: String) {
+        val v = voices().firstOrNull { it.name == name } ?: return
+        tts?.voice = v
+        prefsCtx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.edit()?.putString("voice", name)?.apply()
+    }
+
+    fun currentVoice(): String? = tts?.voice?.name
+
+    private fun applySavedVoice() {
+        val saved = prefsCtx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.getString("voice", null)
+        val list = voices()
+        val pick = list.firstOrNull { it.name == saved } ?: list.firstOrNull { looksFemale(it.name) }
+        if (pick != null) runCatching { tts?.voice = pick }
+    }
+
     fun init(ctx: Context) {
         if (tts != null) return
+        prefsCtx = ctx.applicationContext
         tts = TextToSpeech(ctx.applicationContext) { status ->
             ready = status == TextToSpeech.SUCCESS
+            if (ready) applySavedVoice()
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     main.post { Agent.mood.value = Mood.Speaking }

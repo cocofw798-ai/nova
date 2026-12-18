@@ -1,0 +1,235 @@
+package com.avenor.nova
+
+import android.app.Notification
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.compose.runtime.mutableIntStateOf
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+data class Fact(val text: String, val kind: String, val time: Long)
+
+/**
+ * Nova's long-term memory, kept only on the phone: facts about the user and a
+ * "style" note describing how the user talks and likes Nova to talk.
+ */
+object Memory {
+    /** Bumped on every change so screens refresh. */
+    val version = mutableIntStateOf(0)
+    val kinds = listOf("me", "people", "likes", "habits", "places", "other")
+
+    private var facts: MutableList<Fact>? = null
+    private var style = ""
+
+    private fun file(ctx: Context) = File(ctx.filesDir, "nova_memory.json")
+
+    @Synchronized
+    private fun load(ctx: Context): MutableList<Fact> {
+        facts?.let { return it }
+        val list = ArrayList<Fact>()
+        runCatching {
+            val j = JSONObject(file(ctx).readText())
+            style = j.optString("style")
+            val arr = j.getJSONArray("facts")
+            for (i in 0 until arr.length()) {
+                val f = arr.getJSONObject(i)
+                list.add(Fact(f.getString("t"), f.optString("k", "other"), f.optLong("d")))
+            }
+        }
+        // Old versions kept facts in a simple list.
+        val old = ctx.getSharedPreferences("nova_memory", Context.MODE_PRIVATE)
+        old.getString("facts", null)?.split('\n')?.filter { it.isNotBlank() }?.forEach { list.add(Fact(it, "other", System.currentTimeMillis())) }
+        old.edit().remove("facts").apply()
+        facts = list
+        return list
+    }
+
+    @Synchronized
+    private fun save(ctx: Context) {
+        val arr = JSONArray()
+        load(ctx).forEach { arr.put(JSONObject().put("t", it.text).put("k", it.kind).put("d", it.time)) }
+        file(ctx).writeText(JSONObject().put("style", style).put("facts", arr).toString())
+        version.intValue++
+    }
+
+    fun facts(ctx: Context): List<Fact> = synchronized(this) { load(ctx).toList() }
+    fun all(ctx: Context): List<String> = facts(ctx).map { it.text }
+    fun style(ctx: Context): String = synchronized(this) { load(ctx); style }
+
+    fun add(ctx: Context, text: String, kind: String = "other") {
+        val t = text.replace('\n', ' ').trim()
+        if (t.length < 3) return
+        synchronized(this) {
+            val list = load(ctx)
+            if (list.any { it.text.equals(t, ignoreCase = true) }) return
+            list.add(Fact(t, if (kind in kinds) kind else "other", System.currentTimeMillis()))
+            while (list.size > 250) list.removeAt(0)
+        }
+        save(ctx)
+    }
+
+    fun remove(ctx: Context, about: String): Int {
+        if (about.isBlank()) return 0
+        val n: Int
+        synchronized(this) {
+            val list = load(ctx)
+            val before = list.size
+            list.removeAll { it.text.contains(about, ignoreCase = true) }
+            n = before - list.size
+        }
+        if (n > 0) save(ctx)
+        return n
+    }
+
+    fun delete(ctx: Context, fact: Fact) {
+        synchronized(this) { load(ctx).removeAll { it.text == fact.text } }
+        save(ctx)
+    }
+
+    fun setStyle(ctx: Context, s: String) {
+        synchronized(this) { load(ctx); style = s.trim().take(400) }
+        save(ctx)
+    }
+
+    fun clear(ctx: Context) {
+        synchronized(this) { load(ctx).clear(); style = "" }
+        save(ctx)
+    }
+
+    /** Memory as text for the AI. */
+    fun asPrompt(ctx: Context): String {
+        val list = facts(ctx)
+        val sb = StringBuilder()
+        if (list.isEmpty()) sb.append("(You don't know anything about the user yet. Learn as you go.)\n")
+        kinds.forEach { k ->
+            val group = list.filter { it.kind == k }
+            if (group.isNotEmpty()) {
+                sb.append(k.replaceFirstChar { it.uppercase() }).append(":\n")
+                group.takeLast(60).forEach { sb.append("- ").append(it.text).append('\n') }
+            }
+        }
+        return sb.toString()
+    }
+}
+
+/** The conversation, kept between sessions. */
+object ChatStore {
+    private fun file(ctx: Context) = File(ctx.filesDir, "nova_chat.json")
+
+    fun load(ctx: Context): List<ChatMsg> = runCatching {
+        val arr = JSONArray(file(ctx).readText())
+        (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            ChatMsg(o.getBoolean("u"), o.getString("t"), o.optLong("i", System.nanoTime() + it))
+        }
+    }.getOrDefault(emptyList())
+
+    fun save(ctx: Context, msgs: List<ChatMsg>) {
+        val arr = JSONArray()
+        msgs.takeLast(200).forEach { arr.put(JSONObject().put("u", it.fromUser).put("t", it.text).put("i", it.id)) }
+        runCatching { file(ctx).writeText(arr.toString()) }
+    }
+}
+
+/**
+ * After a conversation, Nova quietly reflects: what did I learn about the user,
+ * what's outdated, and how do they like me to talk? Runs in the background.
+ */
+object Learner {
+    fun reflect(ctx: Context, cfg: AiConfig, exchange: String) {
+        val known = Memory.facts(ctx)
+        val prompt = """
+            You are the memory of Nova, a personal AI that lives in the user's phone.
+            Read the conversation and decide what is worth remembering long-term about the user:
+            who they are (name, job, language), people in their life (names, relations, numbers),
+            likes and dislikes, habits and routines, places (home city, work), and how they like Nova to behave.
+            Rules:
+            - Only durable facts. Skip one-off tasks ("opened YouTube") unless it shows a habit.
+            - Never store passwords, codes, card or bank numbers.
+            - Write each fact as a short sentence about the user. Don't repeat facts already known.
+            - If a known fact is now wrong, list its exact text in "remove".
+            - Update "style": max 50 words on how the user talks and how Nova should talk to them
+              (tone, length, language, humour, nicknames). Keep what's still true from the current style.
+            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"..."}
+
+            Known facts:
+            ${if (known.isEmpty()) "(none)" else known.joinToString("\n") { "- " + it.text }}
+
+            Current style: ${Memory.style(ctx).ifEmpty { "(none yet)" }}
+
+            Conversation:
+            $exchange
+        """.trimIndent()
+
+        val raw = runCatching {
+            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
+            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+        }.recoverCatching {
+            if (cfg.geminiKey.isNotBlank()) Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+            else throw it
+        }.getOrNull() ?: return
+
+        runCatching {
+            val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
+            j.optJSONArray("remove")?.let { r -> for (i in 0 until r.length()) Memory.remove(ctx, r.getString(i)) }
+            j.optJSONArray("add")?.let { a ->
+                for (i in 0 until a.length()) {
+                    val f = a.getJSONObject(i)
+                    Memory.add(ctx, f.optString("text"), f.optString("kind", "other"))
+                }
+            }
+            val style = j.optString("style")
+            if (style.isNotBlank()) Memory.setStyle(ctx, style)
+        }
+    }
+}
+
+/** Recent notifications (seen by the accessibility service), with the ability to reply. */
+object Notifications {
+    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?)
+    private val list = ArrayDeque<N>()
+
+    @Synchronized
+    fun add(app: String, text: String, n: Notification? = null) {
+        if (text.isBlank()) return
+        val title = n?.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+            ?: n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+        list.addLast(N(System.currentTimeMillis(), app, title, text.take(400), n))
+        while (list.size > 40) list.removeFirst()
+    }
+
+    @Synchronized
+    fun summary(): String {
+        if (list.isEmpty()) return "No notifications seen since Nova was switched on."
+        val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+        return list.reversed().take(20).joinToString("\n") {
+            val canReply = it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true
+            "${fmt.format(Date(it.time))} ${it.app}: ${it.text}" + if (canReply) "  (can reply)" else ""
+        }
+    }
+
+    @Synchronized
+    fun reply(ctx: Context, to: String, text: String): String {
+        val who = to.trim().lowercase()
+        val match = list.reversed().firstOrNull { item ->
+            val hasReply = item.n?.actions?.any { it.remoteInputs?.isNotEmpty() == true } == true
+            hasReply && (item.title.lowercase().contains(who) || item.app.lowercase().contains(who) || item.text.lowercase().contains(who))
+        } ?: return "No recent message from \"$to\" that can be answered from its notification. Open the app and reply there instead."
+        val action = match.n!!.actions.first { it.remoteInputs?.isNotEmpty() == true }
+        return runCatching {
+            val intent = Intent()
+            val results = Bundle()
+            action.remoteInputs.forEach { results.putCharSequence(it.resultKey, text) }
+            RemoteInput.addResultsToIntent(action.remoteInputs, intent, results)
+            action.actionIntent.send(ctx, 0, intent)
+            list.remove(match)
+            "Replied to ${match.title.ifEmpty { match.app }}."
+        }.getOrElse { "Couldn't reply from the notification (${it.message}). Open the app and reply there instead." }
+    }
+}

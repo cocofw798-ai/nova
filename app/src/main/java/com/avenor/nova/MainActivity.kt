@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         Speaker.init(this)
+        Agent.init(this)
         handle(intent)
         setContent {
             MaterialTheme(
@@ -188,6 +189,7 @@ private fun NovaApp(activity: MainActivity) {
         }
     }
     var showSettings by remember { mutableStateOf(geminiKey.isBlank() && groqKey.isBlank()) }
+    var showMemory by remember { mutableStateOf(false) }
     LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
 
     var input by remember { mutableStateOf("") }
@@ -249,7 +251,8 @@ private fun NovaApp(activity: MainActivity) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TopBar(
                 showClear = Agent.messages.isNotEmpty(),
-                onClear = { Agent.messages.clear() },
+                onClear = { Agent.clearChat() },
+                onMemory = { showMemory = true },
                 onSettings = { showSettings = true },
             )
 
@@ -288,6 +291,8 @@ private fun NovaApp(activity: MainActivity) {
             )
         }
 
+        if (showMemory) MemorySheet(onClose = { showMemory = false })
+
         if (showSettings) {
             SettingsSheet(
                 groqKey, { groqKey = it }, geminiKey, { geminiKey = it },
@@ -311,7 +316,7 @@ private fun NovaApp(activity: MainActivity) {
 // ---------- Top ----------
 
 @Composable
-private fun TopBar(showClear: Boolean, onClear: () -> Unit, onSettings: () -> Unit) {
+private fun TopBar(showClear: Boolean, onClear: () -> Unit, onMemory: () -> Unit, onSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -323,6 +328,8 @@ private fun TopBar(showClear: Boolean, onClear: () -> Unit, onSettings: () -> Un
         AnimatedVisibility(showClear, enter = fadeIn(), exit = fadeOut()) {
             GlassCircle(onClick = onClear) { Text("＋", color = Nova.Text, fontSize = 18.sp) }
         }
+        Spacer(Modifier.width(10.dp))
+        GlassCircle(onClick = onMemory) { Text("✧", color = Nova.Pink, fontSize = 18.sp) }
         Spacer(Modifier.width(10.dp))
         GlassCircle(onClick = onSettings) { GearIcon() }
     }
@@ -650,6 +657,22 @@ private fun SettingsSheet(
                 Choice("Never", speakMode == "never") { onSpeak("never") }
             }
             Spacer(Modifier.height(12.dp))
+            val voices = remember { Speaker.voices() }
+            if (voices.isNotEmpty()) {
+                var current by remember { mutableStateOf(Speaker.currentVoice()) }
+                Text("Her voice (tap to hear)", color = Nova.Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    voices.forEachIndexed { i, v ->
+                        Choice("Voice ${i + 1}", current == v.name) {
+                            Speaker.setVoice(v.name)
+                            current = v.name
+                            Speaker.say("Hi, I'm Nova. Is this the voice you like?")
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Listen as soon as Nova opens", color = Nova.Text, fontSize = 14.sp)
@@ -759,4 +782,88 @@ private fun NovaField(value: String, onValue: (String) -> Unit, label: String, s
         ),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
     )
+}
+
+// ---------- Memory ----------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MemorySheet(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val version by Memory.version
+    val facts = remember(version) { Memory.facts(ctx) }
+    val style = remember(version) { Memory.style(ctx) }
+    var confirmClear by remember { mutableStateOf(false) }
+    val titles = mapOf(
+        "me" to "About you", "people" to "Your people", "likes" to "Likes & dislikes",
+        "habits" to "Habits & routines", "places" to "Places", "other" to "Other",
+    )
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color(0xFF160C17),
+        contentColor = Nova.Text,
+        scrimColor = Color(0x99000000),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 30.dp)) {
+            Text("Memory", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
+            Text(
+                "What Nova has learned about you. It stays on this phone, and she uses it to help you. Tap ✕ to forget something.",
+                color = Nova.Muted, fontSize = 12.sp, lineHeight = 17.sp,
+            )
+            Spacer(Modifier.height(16.dp))
+
+            if (style.isNotBlank()) {
+                Section("How she talks to you", null)
+                Text(
+                    style, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, lineHeight = 23.sp, color = Nova.PinkLight,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nova.Glass)
+                        .border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).padding(14.dp),
+                )
+                Spacer(Modifier.height(18.dp))
+            }
+
+            if (facts.isEmpty()) {
+                Text(
+                    "Nothing yet. Just talk to her: she learns as you go. You can also say \"remember that…\"",
+                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = Nova.PinkLight,
+                )
+            }
+            Memory.kinds.forEach { kind ->
+                val group = facts.filter { it.kind == kind }
+                if (group.isNotEmpty()) {
+                    Section(titles[kind] ?: kind, null)
+                    group.reversed().forEach { f ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)).background(Nova.Glass)
+                                .border(1.dp, Nova.Border, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(f.text, color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).clickable { Memory.delete(ctx, f) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("✕", color = Nova.Muted, fontSize = 14.sp) }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            if (facts.isNotEmpty() || style.isNotBlank()) {
+                Spacer(Modifier.height(10.dp))
+                if (!confirmClear) {
+                    Text(
+                        "Forget everything", color = Nova.Danger, fontSize = 14.sp,
+                        modifier = Modifier.clickable { confirmClear = true }.padding(vertical = 8.dp),
+                    )
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sure? This can't be undone.", color = Nova.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        PinkPill("Forget all") { Memory.clear(ctx); confirmClear = false }
+                    }
+                }
+            }
+        }
+    }
 }

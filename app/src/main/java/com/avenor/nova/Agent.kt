@@ -39,8 +39,27 @@ object Agent {
     @Volatile var speakMode = "voice"
     private var spokenRequest = false
 
+    private var appCtx: android.content.Context? = null
+
+    /** Loads the saved conversation once. */
+    fun init(ctx: android.content.Context) {
+        if (appCtx != null) return
+        appCtx = ctx.applicationContext
+        if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
+    }
+
+    private fun persist() {
+        appCtx?.let { ChatStore.save(it, messages.toList()) }
+    }
+
+    fun clearChat() {
+        messages.clear()
+        persist()
+    }
+
     private fun reply(text: String) {
         messages.add(ChatMsg(false, text))
+        persist()
         if (speakMode == "always" || (speakMode == "voice" && spokenRequest)) Speaker.say(text)
     }
     val running = mutableStateOf(false)
@@ -51,8 +70,28 @@ object Agent {
     private var job: Job? = null
     private const val MAX_STEPS = 30
 
+    /** Nova's personality, plus everything she knows and has learned about the user. */
+    private fun systemPrompt(ctx: android.content.Context): String {
+        val now = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.US).format(java.util.Date())
+        val style = Memory.style(ctx)
+        return PERSONA + "\n\nNow: " + now +
+            "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx) +
+            (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
+            "\n" + SYSTEM
+    }
+
+    private val PERSONA = """
+        You are Nova: a personal AI who lives in the user's phone. You are female (she/her).
+        Personality: warm, quick and a little playful, like a brilliant friend who happens to run their phone.
+        Confident but honest: if you don't know or can't do something, say so plainly. Never robotic, never grovelling,
+        no filler like "As an AI". Short, natural sentences; your replies are often read out loud.
+        You learn and adapt: rely on what you already know about the user first (their name, people, habits,
+        preferences) before asking them anything. Use their name now and then. Notice patterns and quietly
+        remember them. Match the tone and language the user uses with you.
+    """.trimIndent()
+
     private val SYSTEM = """
-        You are Nova, an AI assistant that operates the user's Android phone for them.
+        You operate the user's Android phone for them.
         You see the screen as a list of elements: [id] Type "text" (description) {abilities} @x,y.
         Use the tools to act. After your actions you get the updated screen, so check that each step worked.
 
@@ -64,7 +103,13 @@ object Agent {
         - Mobile data, Wi-Fi, Bluetooth etc. are toggled via press(quick_settings) then tapping the tile.
         - Use the shortcut skills (set_alarm, whatsapp_message, navigate, flashlight, volume…) whenever they fit:
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
-        - When the user tells you something worth keeping (a name, number, preference), save it with remember.
+        - When the user tells you something worth keeping (a name, number, preference, habit), save it with remember.
+          If they ask what you know about them, answer from your memory.
+        - "This", "here", "what's on my screen", "summarize this", "reply to this": they mean the screen
+          in front of them (listed under Screen). Read it and help; use look_at_screen for images.
+        - Messages: recent_notifications reads them; reply_to_message answers straight from the notification.
+          When asked to read messages, read them out naturally (who said what). Confirm before sending a reply
+          you made up yourself; if the user dictated it, just send it.
         - For anything current (weather, news, scores, prices, opening hours, facts you're unsure of) use look_up.
           For weather or "near me" questions without a place, use the user's city from what you know; if unknown, ask once and remember it.
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
@@ -148,8 +193,9 @@ object Agent {
     fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
         if (running.value || prompt.isBlank()) return
         spokenRequest = byVoice
-        val history = messages.takeLast(6)
+        val history = messages.takeLast(10)
         messages.add(ChatMsg(true, prompt))
+        persist()
 
         val svc = AgentService.instance
         if (svc == null) {
@@ -176,6 +222,13 @@ object Agent {
             } catch (e: Exception) {
                 reply("⚠ ${e.message ?: "Something went wrong."}")
             } finally {
+                // Quietly learn from this conversation in the background.
+                val answer = messages.lastOrNull()?.takeIf { !it.fromUser }?.text.orEmpty()
+                val ctx = svc.applicationContext
+                if (prompt.length > 12) scope.launch(Dispatchers.IO) {
+                    val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
+                    Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer")
+                }
                 running.value = false
                 status.value = ""
                 if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
@@ -184,25 +237,23 @@ object Agent {
         }
     }
 
-    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, first: String, canFailOver: Boolean): Brain =
+    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean): Brain =
         if (useGroq) {
             val decl = JSONArray(TOOLS.toString())
             if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)
-            GroqBrain(cfg.groqKey, cfg.groqModel, SYSTEM, decl, first)
+            GroqBrain(cfg.groqKey, cfg.groqModel, system, decl, first)
         } else {
-            GeminiBrain(cfg.geminiKey, cfg.geminiModel, SYSTEM, TOOLS, first, retries = if (canFailOver) 1 else 3)
+            GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, TOOLS, first, retries = if (canFailOver) 1 else 3)
         }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig) {
         val first = buildString {
             append("Task: ").append(prompt).append("\n\n")
-            if (history.size > 1) {
-                append("Earlier chat (for context):\n")
+            if (history.isNotEmpty()) {
+                append("Recent conversation (for context):\n")
                 history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
                 append('\n')
             }
-            val facts = Memory.all(svc)
-            if (facts.isNotEmpty()) append("What you know about the user:\n- ").append(facts.joinToString("\n- ")).append("\n\n")
             append("Installed apps: ").append(svc.appList()).append("\n\n")
             append("Screen:\n")
         }
@@ -210,7 +261,8 @@ object Agent {
         var useGroq = cfg.groqKey.isNotBlank()
         var switched = false
         fun canSwitch() = !switched && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
-        var brain = makeBrain(useGroq, cfg, first + svc.readScreen(), canSwitch())
+        val system = systemPrompt(svc)
+        var brain = makeBrain(useGroq, cfg, system, first + svc.readScreen(), canSwitch())
         val progress = ArrayList<String>()
 
         var step = 0
@@ -227,7 +279,7 @@ object Agent {
                 setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
                 val handover = first + svc.readScreen() +
                     if (progress.isEmpty()) "" else "\n\nAnother assistant already did these steps:\n" + progress.joinToString("\n")
-                brain = makeBrain(useGroq, cfg, handover, false)
+                brain = makeBrain(useGroq, cfg, system, handover, false)
                 step--
                 continue
             }
