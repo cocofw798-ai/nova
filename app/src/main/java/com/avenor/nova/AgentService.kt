@@ -38,7 +38,42 @@ class AgentService : AccessibilityService() {
         Agent.serviceOn.value = true
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
+            val pkg = event.packageName?.toString() ?: return
+            if (pkg == packageName || pkg == "android") return
+            val n = event.parcelableData as? android.app.Notification
+            val title = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
+            val body = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
+            val text = listOfNotNull(title, body).joinToString(": ").ifBlank { event.text.joinToString(" ") }
+            Notifications.add(appLabel(pkg).substringBefore(" ("), text)
+        }
+    }
+
+    /** Screenshot as small JPEG (base64), for Gemini to look at. Android 11+. */
+    suspend fun screenshotJpeg(): String? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+                override fun onSuccess(result: ScreenshotResult) {
+                    val out = runCatching {
+                        val hw = android.graphics.Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)!!
+                        val bmp = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        result.hardwareBuffer.close()
+                        val scale = 1024f / maxOf(bmp.width, bmp.height)
+                        val small = android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+                        val bos = java.io.ByteArrayOutputStream()
+                        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bos)
+                        android.util.Base64.encodeToString(bos.toByteArray(), android.util.Base64.NO_WRAP)
+                    }.getOrNull()
+                    if (cont.isActive) cont.resumeWith(Result.success(out))
+                }
+                override fun onFailure(errorCode: Int) {
+                    if (cont.isActive) cont.resumeWith(Result.success(null))
+                }
+            })
+        }
+    }
     override fun onInterrupt() {}
 
     override fun onUnbind(intent: Intent?): Boolean {
