@@ -249,7 +249,7 @@ object Agent {
             .put("items", JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "OBJECT").put("properties", JSONObject()
                 .put("label", JSONObject().put("type", "STRING"))
                 .put("x", JSONObject().put("type", "NUMBER"))
-                .put("y", JSONObject().put("type", "NUMBER")))))))
+                .put("y", JSONObject().put("type", "NUMBER"))))))
         val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
         val raw = try {
             withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }
