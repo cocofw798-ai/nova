@@ -99,11 +99,47 @@ class AgentService : AccessibilityService() {
 
     // ---------- Reading the screen ----------
 
+    /**
+     * The window the user is actually looking at. rootInActiveWindow can lag behind
+     * or point at the wrong window, so look through all windows (skipping Nova's own overlays).
+     */
+    private fun screenRoot(): AccessibilityNodeInfo? {
+        val ws = runCatching { windows }.getOrNull().orEmpty()
+            .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+        val pick = ws.firstOrNull { it.isActive } ?: ws.firstOrNull { it.isFocused }
+            ?: ws.firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+        return pick?.root ?: rootInActiveWindow
+    }
+
+    /** Package of the app on screen right now. */
+    fun currentPackage(): String? = screenRoot()?.packageName?.toString()
+
+    /**
+     * Waits until the screen stops changing (and, after opening an app, until that app
+     * is really in front), then reads it. Much more reliable than a fixed pause.
+     */
+    suspend fun settledScreen(expectPkg: String? = null, maxMs: Long = 4000): String {
+        val start = System.currentTimeMillis()
+        var last = ""
+        var stableCount = 0
+        kotlinx.coroutines.delay(250)
+        while (true) {
+            val now = readScreen()
+            val pkgOk = expectPkg == null || currentPackage() == expectPkg
+            if (pkgOk && now == last && !now.startsWith("(")) stableCount++ else stableCount = 0
+            if (stableCount >= 1 || System.currentTimeMillis() - start > maxMs) return now
+            last = now
+            kotlinx.coroutines.delay(300)
+        }
+    }
+
     fun readScreen(): String {
         nodes.clear()
-        val root = rootInActiveWindow ?: return "(The screen can't be read right now. Try waiting or pressing back.)"
+        val root = screenRoot() ?: return "(The screen can't be read right now. Try waiting or pressing back.)"
         val sb = StringBuilder()
-        sb.append("Current app: ").append(appLabel(root.packageName?.toString())).append('\n')
+        val pkg = root.packageName?.toString()
+        sb.append("Current app: ").append(appLabel(pkg)).append('\n')
+        if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
         walk(root, sb)
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
@@ -236,6 +272,9 @@ class AgentService : AccessibilityService() {
         }.getOrDefault(pkg)
     }
 
+    /** Set by openApp so the agent can wait for that app to appear. */
+    @Volatile var lastOpenedPkg: String? = null
+
     fun openApp(name: String): String {
         val q = name.trim().lowercase()
         val all = apps()
@@ -245,6 +284,7 @@ class AgentService : AccessibilityService() {
             ?: return "No app called \"$name\" is installed."
         val launch = packageManager.getLaunchIntentForPackage(app.pkg) ?: return "Can't open ${app.label}."
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        lastOpenedPkg = app.pkg
         return runCatching { startActivity(launch); "Opened ${app.label}." }
             .getOrElse { "Couldn't open ${app.label}: ${it.message}" }
     }

@@ -215,6 +215,7 @@ object Agent {
 
         running.value = true
         mood.value = Mood.Thinking
+        WakeService.pause()
         job = scope.launch {
             try {
                 loop(svc, prompt, history, cfg)
@@ -234,6 +235,7 @@ object Agent {
                 running.value = false
                 status.value = ""
                 if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
+                WakeService.resumeWhenQuiet()
                 AgentService.instance?.hideOverlay()
             }
         }
@@ -302,7 +304,7 @@ object Agent {
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         val r = execute(svc, call.name, call.args)
-                        delay(400)
+                        delay(150)
                         r
                     }
                 }
@@ -312,8 +314,11 @@ object Agent {
 
             finishMsg?.let { reply(it); return }
 
-            delay(900) // let the screen settle
-            brain.addResults(results, svc.readScreen())
+            // Wait for the screen to settle (and for an app we opened to really be in front).
+            val opened = if (turn.calls.any { it.name == "open_app" }) svc.lastOpenedPkg else null
+            svc.lastOpenedPkg = null
+            setStatus(svc, "looking")
+            brain.addResults(results, svc.settledScreen(opened))
         }
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
     }

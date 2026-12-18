@@ -159,6 +159,7 @@ object Speaker {
             if (ready) applySavedVoice()
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
+                    WakeService.pause() // don't hear her own name in her own voice
                     main.post { Agent.mood.value = Mood.Speaking }
                 }
                 override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
@@ -177,6 +178,7 @@ object Speaker {
         main.post {
             Agent.level.floatValue = 0f
             if (Agent.mood.value == Mood.Speaking) Agent.mood.value = Mood.Idle
+            WakeService.resumeWhenQuiet()
         }
     }
 

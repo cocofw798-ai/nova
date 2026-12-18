@@ -85,6 +85,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_LISTEN = "listen"
+        /** True while Nova's own screen is in front. */
+        @Volatile var inFront = false
         /** Bumped each time Nova is opened as the assistant: the screen starts listening. */
         val listenRequests = mutableIntStateOf(0)
     }
@@ -114,8 +116,14 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onPause() {
+        inFront = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        inFront = true
         Agent.serviceOn.value = AgentService.instance != null
         if (WakeService.enabled(this) && WakeService.instance == null &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

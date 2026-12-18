@@ -47,14 +47,31 @@ class WakeService : Service(), RecognitionListener {
             ctx.stopService(Intent(ctx, WakeService::class.java))
         }
 
-        /** Pause while Nova itself uses the microphone. */
+        /** Pause while Nova itself uses the microphone, speaks or works. */
         fun pause() = instance?.setListening(false)
-        fun resume() = instance?.setListening(true)
+
+        /** Old name kept for callers: resumes only when Nova is quiet. */
+        fun resume() = resumeWhenQuiet()
+
+        /**
+         * Starts listening for "Nova" again, but only once she's not talking, listening
+         * or working, so she never wakes herself up with her own voice.
+         */
+        fun resumeWhenQuiet() {
+            val s = instance ?: return
+            s.main.removeCallbacks(s.resumeCheck)
+            s.main.postDelayed(s.resumeCheck, 1500)
+        }
     }
 
     private var model: Model? = null
     private var speech: SpeechService? = null
-    private val main = Handler(Looper.getMainLooper())
+    val main = Handler(Looper.getMainLooper())
+    val resumeCheck: Runnable = Runnable {
+        val busy = Agent.running.value || MiniPanel.isOpen ||
+            Agent.mood.value == Mood.Speaking || Agent.mood.value == Mood.Listening
+        if (busy) resumeWhenQuiet() else setListening(true)
+    }
     private var lastTrigger = 0L
     private var wantListening = true
 
@@ -134,14 +151,23 @@ class WakeService : Service(), RecognitionListener {
         val text = runCatching { JSONObject(json ?: "{}").optString(key) }.getOrDefault("")
         if (!text.contains("nova")) return
         val now = System.currentTimeMillis()
-        if (now - lastTrigger < 2500) return
+        if (now - lastTrigger < 6000) return
         lastTrigger = now
         main.post { wake() }
     }
 
     private fun wake() {
-        if (Agent.running.value) return
         setListening(false) // free the microphone for the real listening
+        // Already busy with you? Then "Nova" was just part of the conversation.
+        if (Agent.running.value || MiniPanel.isOpen || Agent.mood.value != Mood.Idle) {
+            resumeWhenQuiet()
+            return
+        }
+        // Nova's own app is open: listen right there instead of popping up a window.
+        if (MainActivity.inFront) {
+            MainActivity.listenRequests.intValue++
+            return
+        }
         val km = getSystemService(KeyguardManager::class.java)
         val svc = AgentService.instance
         if (svc != null && !km.isKeyguardLocked) {
@@ -154,7 +180,7 @@ class WakeService : Service(), RecognitionListener {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 )
             }
-            main.postDelayed({ if (!Agent.running.value && Agent.mood.value == Mood.Idle) setListening(true) }, 15_000)
+            main.postDelayed({ resumeWhenQuiet() }, 8_000)
         }
     }
 
