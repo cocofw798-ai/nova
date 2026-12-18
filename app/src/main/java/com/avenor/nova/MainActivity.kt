@@ -1,279 +1,716 @@
 package com.avenor.nova
 
+import android.Manifest
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-private val NovaColors = lightColorScheme(
-    primary = Color(0xFF1E3A5F),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E4F5),
-    onPrimaryContainer = Color(0xFF0F2742),
-    secondaryContainer = Color(0xFFEDF1F6),
-    background = Color(0xFFF7F9FC),
-    surface = Color(0xFFF7F9FC),
-    error = Color(0xFFB3261E),
-)
+import androidx.core.content.ContextCompat
+import com.avenor.nova.ui.Nova
+import com.avenor.nova.ui.ReactiveBackground
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_LISTEN = "listen"
+        /** Bumped each time Nova is opened as the assistant: the screen starts listening. */
+        val listenRequests = mutableIntStateOf(0)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent { MaterialTheme(colorScheme = NovaColors) { NovaScreen() } }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
+        Speaker.init(this)
+        handle(intent)
+        setContent {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = Nova.Pink, onPrimary = Nova.OnPink,
+                    surface = Color(0xFF170D18), onSurface = Nova.Text,
+                    background = Nova.Bg, onBackground = Nova.Text,
+                ),
+            ) { NovaApp(this) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
     }
 
     override fun onResume() {
         super.onResume()
         Agent.serviceOn.value = AgentService.instance != null
     }
+
+    private fun handle(intent: Intent?) {
+        val fromAssistant = intent?.getBooleanExtra(EXTRA_LISTEN, false) == true || intent?.action == Intent.ACTION_ASSIST
+        if (fromAssistant) {
+            // Show on top of the lock screen when opened with the side button.
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(true)
+                setTurnScreenOn(true)
+            }
+            listenRequests.intValue++
+        }
+    }
+
+    /** Commands need the phone unlocked: ask the user to unlock first. */
+    fun unlockThen(action: () -> Unit) {
+        val km = getSystemService(KEYGUARD_SERVICE) as KeyguardManager
+        if (km.isKeyguardLocked) {
+            km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    action()
+                }
+            })
+        } else action()
+    }
 }
 
 private fun prefs(ctx: Context) = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE)
 private const val FAST_MODEL = "gemini-flash-lite-latest"
 private const val SMART_MODEL = GEMINI_SMART
-private const val DEFAULT_MODEL = FAST_MODEL
+
+private fun greeting(): String = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+    in 5..11 -> "Good morning"
+    in 12..17 -> "Good afternoon"
+    in 18..22 -> "Good evening"
+    else -> "Good night"
+}
 
 @Composable
-private fun NovaScreen() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    var apiKey by remember { mutableStateOf(prefs(ctx).getString("key", "") ?: "") }
-    var model by remember { mutableStateOf(prefs(ctx).getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL) }
-    var groqKey by remember { mutableStateOf(prefs(ctx).getString("groq_key", "") ?: "") }
-    var groqModel by remember { mutableStateOf(prefs(ctx).getString("groq_model", Groq.AUTO) ?: Groq.AUTO) }
-    var showSettings by remember { mutableStateOf(apiKey.isBlank() && groqKey.isBlank()) }
+private fun NovaApp(activity: MainActivity) {
+    val ctx = LocalContext.current
+    val p = remember { prefs(ctx) }
+    var geminiKey by remember { mutableStateOf(p.getString("key", "") ?: "") }
+    var geminiModel by remember { mutableStateOf(p.getString("model", FAST_MODEL) ?: FAST_MODEL) }
+    var groqKey by remember { mutableStateOf(p.getString("groq_key", "") ?: "") }
+    var groqModel by remember { mutableStateOf(p.getString("groq_model", Groq.AUTO) ?: Groq.AUTO) }
+    var speakMode by remember { mutableStateOf(p.getString("speak", "voice") ?: "voice") }
+    var autoListen by remember { mutableStateOf(p.getBoolean("auto_listen", false)) }
+    var showSettings by remember { mutableStateOf(geminiKey.isBlank() && groqKey.isBlank()) }
+    LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
+
     var input by remember { mutableStateOf("") }
-    val serviceOn by Agent.serviceOn
+    var transcript by remember { mutableStateOf("") }
+    var hint by remember { mutableStateOf("") }
+    val mood by Agent.mood
+    val level by Agent.level
     val running by Agent.running
     val status by Agent.status
+    val serviceOn by Agent.serviceOn
 
-    fun send(text: String) {
+    fun send(text: String, byVoice: Boolean) {
         val t = text.trim()
         if (t.isEmpty()) return
         input = ""
-        Agent.run(t, AiConfig(groqKey, groqModel, apiKey, model))
+        transcript = ""
+        activity.unlockThen { Agent.run(t, AiConfig(groqKey, groqModel, geminiKey, geminiModel), byVoice) }
     }
 
-    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { send(it) }
+    val voice = remember {
+        VoiceInput(
+            ctx,
+            onPartial = { transcript = it },
+            onFinal = { send(it, true) },
+            onFail = { hint = it; transcript = "" },
+        )
+    }
+    DisposableEffect(Unit) { onDispose { voice.destroy() } }
+
+    val systemVoice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { send(it, true) }
+    }
+    fun startListening() {
+        hint = ""
+        transcript = ""
+        if (!voice.start()) runCatching { systemVoice.launch(Voice.recognizeIntent(ctx)) }
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startListening() else hint = "Nova needs the microphone to hear you."
+    }
+    fun listen() {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startListening()
+        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .safeDrawingPadding()
-    ) {
-        // Top bar
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("✦ Nova", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.weight(1f))
-            IconButton(onClick = { showSettings = !showSettings }) {
-                Icon(if (showSettings) Icons.Filled.Close else Icons.Filled.Settings, "Settings", tint = MaterialTheme.colorScheme.primary)
-            }
+    val listenRequests by MainActivity.listenRequests
+    LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) listen() }
+    LaunchedEffect(Unit) { if (autoListen && listenRequests == 0) listen() }
+    LaunchedEffect(hint) {
+        if (hint.isNotEmpty()) {
+            kotlinx.coroutines.delay(3500)
+            hint = ""
         }
+    }
 
-        if (!serviceOn) {
-            Card(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Let Nova control your phone", fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Tap Turn on → Installed apps → Nova → switch it on.\n" +
-                            "If it's greyed out: open Settings → Apps → Nova → ⋮ (top right) → Allow restricted settings, then try again.",
-                        fontSize = 13.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row {
-                        Button(onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Turn on") }
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = {
-                            ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
-                        }) { Text("App info") }
-                    }
+    Box(Modifier.fillMaxSize().background(Nova.Bg)) {
+        ReactiveBackground(mood, level)
+
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            TopBar(
+                showClear = Agent.messages.isNotEmpty(),
+                onClear = { Agent.messages.clear() },
+                onSettings = { showSettings = true },
+            )
+
+            AnimatedVisibility(!serviceOn) {
+                AccessBanner(onTurnOn = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+            }
+
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    targetState = Agent.messages.isEmpty(),
+                    transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(300)) },
+                    label = "hero",
+                ) { empty ->
+                    if (empty) Hero(onSuggestion = { send(it, false) }) else Chat()
                 }
             }
+
+            LiveLine(mood = mood, running = running, status = status, transcript = transcript, hint = hint)
+
+            InputBar(
+                value = input,
+                onValue = { input = it },
+                mood = mood,
+                level = level,
+                running = running,
+                onSend = { send(input, false) },
+                onMic = {
+                    when {
+                        running -> Agent.stop()
+                        mood == Mood.Listening -> voice.stop()
+                        mood == Mood.Speaking -> Speaker.stop()
+                        input.isNotBlank() -> send(input, false)
+                        else -> listen()
+                    }
+                },
+            )
         }
 
         if (showSettings) {
-            Card(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-            ) {
-                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    Text("Settings", fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Groq is the fast driver. Gemini is its eyes and expert. With both keys, Nova switches automatically when one runs out of free use.",
-                        fontSize = 12.sp, color = Color(0xFF5B6B7F),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = groqKey, onValueChange = { groqKey = it.trim() },
-                        label = { Text("Groq API key") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(onClick = {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")))
-                    }) { Text("Get a free key from Groq →") }
-                    OutlinedTextField(
-                        value = apiKey, onValueChange = { apiKey = it.trim() },
-                        label = { Text("Gemini API key") }, singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TextButton(onClick = {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
-                    }) { Text("Get a free key from Google AI Studio →") }
-                    Text("Speed", fontSize = 13.sp, color = Color(0xFF5B6B7F))
-                    Row {
-                        FilterChip(
-                            selected = model == FAST_MODEL, onClick = { model = FAST_MODEL },
-                            label = { Text("⚡ Fast") },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        FilterChip(
-                            selected = model == SMART_MODEL, onClick = { model = SMART_MODEL },
-                            label = { Text("🧠 Smart") },
-                        )
-                    }
-                    OutlinedTextField(
-                        value = model, onValueChange = { model = it.trim() },
-                        label = { Text("Gemini model (advanced)") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = groqModel, onValueChange = { groqModel = it.trim() },
-                        label = { Text("Groq model (advanced, auto = best free)") }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Button(onClick = {
-                        if (model.isBlank()) model = DEFAULT_MODEL
-                        if (groqModel.isBlank()) groqModel = Groq.AUTO
-                        prefs(ctx).edit().putString("key", apiKey).putString("model", model)
-                            .putString("groq_key", groqKey).putString("groq_model", groqModel).apply()
-                        showSettings = false
-                    }) { Text("Save") }
-                    Spacer(Modifier.height(10.dp))
-                    Text("Made by Avenor Digital Studios", fontSize = 12.sp, color = Color(0xFF5B6B7F))
-                }
-            }
-        }
-
-        // Chat
-        val listState = rememberLazyListState()
-        LaunchedEffect(Agent.messages.size) {
-            if (Agent.messages.isNotEmpty()) listState.animateScrollToItem(Agent.messages.size - 1)
-        }
-        LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
-            state = listState,
-            contentPadding = PaddingValues(vertical = 8.dp),
-        ) {
-            itemsIndexed(Agent.messages) { _, m -> Bubble(m) }
-        }
-
-        if (running) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
-                Text("Nova is $status", fontSize = 13.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { Agent.stop() }) { Text("Stop", color = MaterialTheme.colorScheme.error) }
-            }
-        }
-
-        // Input
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = input, onValueChange = { input = it },
-                placeholder = { Text("Ask Nova to do something…") },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(24.dp),
-                maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send(input) }),
-                enabled = !running,
+            SettingsSheet(
+                groqKey, { groqKey = it }, geminiKey, { geminiKey = it },
+                geminiModel, { geminiModel = it }, groqModel, { groqModel = it },
+                speakMode, { speakMode = it }, autoListen, { autoListen = it },
+                serviceOn = serviceOn,
+                onClose = {
+                    if (geminiModel.isBlank()) geminiModel = FAST_MODEL
+                    if (groqModel.isBlank()) groqModel = Groq.AUTO
+                    p.edit().putString("key", geminiKey).putString("model", geminiModel)
+                        .putString("groq_key", groqKey).putString("groq_model", groqModel)
+                        .putString("speak", speakMode).putBoolean("auto_listen", autoListen).apply()
+                    showSettings = false
+                },
             )
-            Spacer(Modifier.width(4.dp))
-            if (input.isBlank()) {
-                IconButton(enabled = !running, onClick = {
-                    val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        .putExtra(RecognizerIntent.EXTRA_PROMPT, "Tell Nova what to do")
-                    runCatching { voice.launch(i) }
-                }) { Text("🎤", fontSize = 22.sp) }
-            } else {
-                IconButton(enabled = !running, onClick = { send(input) }) {
-                    Icon(Icons.AutoMirrored.Filled.Send, "Send", tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+// ---------- Top ----------
+
+@Composable
+private fun TopBar(showClear: Boolean, onClear: () -> Unit, onSettings: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("✦", color = Nova.Pink, fontSize = 20.sp)
+        Spacer(Modifier.width(8.dp))
+        Text("Nova", fontFamily = Nova.Serif, fontSize = 28.sp, color = Nova.Text)
+        Spacer(Modifier.weight(1f))
+        AnimatedVisibility(showClear, enter = fadeIn(), exit = fadeOut()) {
+            GlassCircle(onClick = onClear) { Text("＋", color = Nova.Text, fontSize = 18.sp) }
+        }
+        Spacer(Modifier.width(10.dp))
+        GlassCircle(onClick = onSettings) { GearIcon() }
+    }
+}
+
+@Composable
+private fun GlassCircle(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        Modifier.size(42.dp).clip(CircleShape).background(Nova.Glass).border(1.dp, Nova.Border, CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+@Composable
+private fun GearIcon() {
+    Canvas(Modifier.size(18.dp)) {
+        val c = Offset(size.width / 2, size.height / 2)
+        val r = size.minDimension / 2
+        for (i in 0 until 8) {
+            val a = Math.toRadians(i * 45.0)
+            val dx = kotlin.math.cos(a).toFloat()
+            val dy = kotlin.math.sin(a).toFloat()
+            drawLine(Nova.Text, Offset(c.x + dx * r * 0.55f, c.y + dy * r * 0.55f), Offset(c.x + dx * r * 0.95f, c.y + dy * r * 0.95f), strokeWidth = r * 0.28f)
+        }
+        drawCircle(Nova.Text, r * 0.62f, c, style = Stroke(r * 0.22f))
+    }
+}
+
+@Composable
+private fun AccessBanner(onTurnOn: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(20.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Let Nova use your phone", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+            Text("Installed apps → Nova → switch on", color = Nova.Muted, fontSize = 12.sp)
+        }
+        PinkPill("Turn on", onTurnOn)
+    }
+}
+
+@Composable
+private fun PinkPill(label: String, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient).clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    ) { Text(label, color = Nova.OnPink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+}
+
+// ---------- Empty state ----------
+
+@Composable
+private fun Hero(onSuggestion: (String) -> Unit) {
+    val date = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()).uppercase() }
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { shown = true }
+    Column(Modifier.fillMaxSize().padding(horizontal = 26.dp), verticalArrangement = Arrangement.Center) {
+        AnimatedVisibility(shown, enter = fadeIn(tween(700)) + slideInVertically(tween(700, easing = FastOutSlowInEasing)) { it / 3 }) {
+            Column {
+                Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+                Spacer(Modifier.height(8.dp))
+                Text(greeting(), fontFamily = Nova.Serif, fontSize = 50.sp, lineHeight = 52.sp, color = Nova.Text)
+                Text("What can I do for you?", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 26.sp, color = Nova.Pink)
+                Spacer(Modifier.height(26.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Open YouTube", "Flashlight on", "Timer 5 minutes", "What did I miss?", "Silent mode").forEach {
+                        Box(
+                            Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                                .clickable { onSuggestion(it) }.padding(horizontal = 14.dp, vertical = 9.dp),
+                        ) { Text(it, color = Nova.Text, fontSize = 13.sp) }
+                    }
                 }
             }
+        }
+    }
+}
+
+// ---------- Chat ----------
+
+@Composable
+private fun Chat() {
+    val listState = rememberLazyListState()
+    LaunchedEffect(Agent.messages.size) {
+        if (Agent.messages.isNotEmpty()) listState.animateScrollToItem(Agent.messages.size - 1)
+    }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        state = listState,
+        contentPadding = PaddingValues(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(Agent.messages, key = { it.id }) { m ->
+            var shown by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { shown = true }
+            AnimatedVisibility(
+                shown,
+                enter = fadeIn(tween(350)) + slideInVertically(spring(dampingRatio = 0.8f, stiffness = 300f)) { it / 2 },
+                modifier = Modifier.animateItem(),
+            ) { Bubble(m) }
         }
     }
 }
 
 @Composable
 private fun Bubble(m: ChatMsg) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = if (m.fromUser) Arrangement.End else Arrangement.Start,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = if (m.fromUser) MaterialTheme.colorScheme.primary else Color.White,
-            tonalElevation = if (m.fromUser) 0.dp else 1.dp,
-            shadowElevation = if (m.fromUser) 0.dp else 1.dp,
-            modifier = Modifier.widthIn(max = 300.dp),
-        ) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromUser) Arrangement.End else Arrangement.Start) {
+        if (m.fromUser) {
+            Box(
+                Modifier.widthIn(max = 300.dp)
+                    .clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp))
+                    .background(Nova.PinkGradient)
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+            ) { Text(m.text, color = Nova.OnPink, fontSize = 15.sp) }
+        } else {
+            val shape = RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
+            Column(
+                Modifier.widthIn(max = 310.dp).clip(shape).background(Nova.Glass).border(1.dp, Nova.Border, shape)
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+            ) {
+                Text("Nova", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, color = Nova.Pink, fontSize = 14.sp)
+                Text(m.text, color = Nova.Text, fontSize = 15.sp, lineHeight = 21.sp)
+            }
+        }
+    }
+}
+
+// ---------- Live status line ----------
+
+@Composable
+private fun LiveLine(mood: Mood, running: Boolean, status: String, transcript: String, hint: String) {
+    val big = mood == Mood.Listening && transcript.isNotEmpty()
+    val text = when {
+        mood == Mood.Listening -> transcript.ifEmpty { "Listening…" }
+        running -> "Nova is ${status.ifEmpty { "thinking…" }}"
+        mood == Mood.Speaking -> "Speaking…"
+        hint.isNotEmpty() -> hint
+        else -> ""
+    }
+    val pulsing = running || (mood == Mood.Listening && transcript.isEmpty())
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val a by pulse.animateFloat(0.45f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), label = "a")
+    AnimatedContent(
+        targetState = text,
+        transitionSpec = { (fadeIn(tween(250)) + slideInVertically { it / 2 }) togetherWith (fadeOut(tween(150)) + slideOutVertically { -it / 2 }) },
+        label = "live",
+    ) { t ->
+        if (t.isEmpty()) {
+            Spacer(Modifier.height(4.dp))
+        } else {
             Text(
-                m.text,
-                color = if (m.fromUser) Color.White else Color(0xFF1B2733),
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                fontSize = 15.sp,
+                t,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+                textAlign = TextAlign.Center,
+                fontFamily = Nova.Serif, fontStyle = FontStyle.Italic,
+                fontSize = if (big) 24.sp else 18.sp,
+                color = (if (big) Nova.Text else Nova.PinkLight).copy(alpha = if (pulsing) a else 1f),
             )
         }
     }
+}
+
+// ---------- Input + orb ----------
+
+@Composable
+private fun InputBar(
+    value: String, onValue: (String) -> Unit, mood: Mood, level: Float, running: Boolean,
+    onSend: () -> Unit, onMic: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(Nova.Glass)
+                .border(1.dp, Nova.Border, RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (value.isEmpty()) Text("Ask Nova anything…", color = Nova.Faint, fontSize = 15.sp)
+            BasicTextField(
+                value = value, onValueChange = onValue, enabled = !running,
+                textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp),
+                cursorBrush = SolidColor(Nova.Pink),
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { onSend() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Orb(mood, level, running, hasText = value.isNotBlank(), onClick = onMic)
+    }
+}
+
+@Composable
+private fun Orb(mood: Mood, level: Float, running: Boolean, hasText: Boolean, onClick: () -> Unit) {
+    val active = mood == Mood.Listening || mood == Mood.Speaking
+    val scale by animateFloatAsState(
+        if (active) 1f + level * 0.22f else if (running) 0.94f else 1f,
+        spring(dampingRatio = 0.5f, stiffness = 400f), label = "orb",
+    )
+    val loop = rememberInfiniteTransition(label = "loop")
+    val r1 by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "r1")
+    val spin by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
+
+    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2, size.height / 2)
+            val base = size.minDimension / 2 * 0.86f
+            if (active) {
+                for (k in 0..1) {
+                    val f = (r1 + k * 0.5f) % 1f
+                    drawCircle(Nova.Pink.copy(alpha = (1f - f) * (0.25f + level * 0.5f)), base * (1f + f * 0.55f), c, style = Stroke(2.dp.toPx()))
+                }
+            }
+            if (running) {
+                drawArc(
+                    brush = Brush.sweepGradient(listOf(Color.Transparent, Nova.Pink, Color.Transparent), c),
+                    startAngle = spin, sweepAngle = 220f, useCenter = false,
+                    topLeft = Offset(c.x - base * 1.12f, c.y - base * 1.12f), size = Size(base * 2.24f, base * 2.24f),
+                    style = Stroke(2.5.dp.toPx()),
+                )
+            }
+        }
+        Box(
+            Modifier.size(54.dp).scale(scale).clip(CircleShape)
+                .background(Brush.radialGradient(listOf(Color(0xFFFBD9EA), Color(0xFFEE9CC8), Color(0xFFC2418F))))
+                .clickable(remember { MutableInteractionSource() }, indication = ripple(color = Color.White), onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.size(22.dp)) {
+                val w = size.width
+                val h = size.height
+                val col = Nova.OnPink
+                when {
+                    running || mood == Mood.Speaking ->
+                        drawRoundRect(col, Offset(w * 0.22f, h * 0.22f), Size(w * 0.56f, h * 0.56f), CornerRadius(w * 0.12f))
+                    hasText -> {
+                        drawLine(col, Offset(w / 2, h * 0.85f), Offset(w / 2, h * 0.15f), strokeWidth = w * 0.12f)
+                        drawLine(col, Offset(w / 2, h * 0.12f), Offset(w * 0.2f, h * 0.42f), strokeWidth = w * 0.12f)
+                        drawLine(col, Offset(w / 2, h * 0.12f), Offset(w * 0.8f, h * 0.42f), strokeWidth = w * 0.12f)
+                    }
+                    else -> {
+                        drawRoundRect(col, Offset(w * 0.35f, 0f), Size(w * 0.3f, h * 0.6f), CornerRadius(w * 0.15f))
+                        drawArc(
+                            color = col, startAngle = 0f, sweepAngle = 180f, useCenter = false,
+                            topLeft = Offset(w * 0.2f, h * 0.2f), size = Size(w * 0.6f, h * 0.55f), style = Stroke(w * 0.09f),
+                        )
+                        drawLine(col, Offset(w / 2, h * 0.75f), Offset(w / 2, h * 0.95f), strokeWidth = w * 0.09f)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------- Settings ----------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(
+    groqKey: String, onGroq: (String) -> Unit,
+    geminiKey: String, onGemini: (String) -> Unit,
+    geminiModel: String, onGeminiModel: (String) -> Unit,
+    groqModel: String, onGroqModel: (String) -> Unit,
+    speakMode: String, onSpeak: (String) -> Unit,
+    autoListen: Boolean, onAutoListen: (Boolean) -> Unit,
+    serviceOn: Boolean,
+    onClose: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = Color(0xFF160C17),
+        contentColor = Nova.Text,
+        scrimColor = Color(0x99000000),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 30.dp)) {
+            Text("Settings", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
+            Spacer(Modifier.height(14.dp))
+
+            Section("Brains", "Groq is the fast driver; Gemini is its eyes and expert. With both, Nova switches automatically when one runs out of free use.")
+            NovaField(groqKey, onGroq, "Groq API key", secret = true)
+            LinkText("Get a free Groq key →") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys"))) }
+            NovaField(geminiKey, onGemini, "Gemini API key", secret = true)
+            LinkText("Get a free Gemini key →") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))) }
+            Text("Gemini speed", color = Nova.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Choice("⚡ Fast", geminiModel == FAST_MODEL) { onGeminiModel(FAST_MODEL) }
+                Choice("🧠 Smart", geminiModel == SMART_MODEL) { onGeminiModel(SMART_MODEL) }
+            }
+
+            Spacer(Modifier.height(22.dp))
+            Section("Voice", "Hold the side button to talk to Nova from anywhere.")
+            Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Choice("When I talk", speakMode == "voice") { onSpeak("voice") }
+                Choice("Always", speakMode == "always") { onSpeak("always") }
+                Choice("Never", speakMode == "never") { onSpeak("never") }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Listen as soon as Nova opens", color = Nova.Text, fontSize = 14.sp)
+                    Text("Handy if you open Nova with a side-button double press", color = Nova.Muted, fontSize = 12.sp)
+                }
+                Switch(
+                    checked = autoListen, onCheckedChange = onAutoListen,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Nova.Rose, checkedThumbColor = Color.White, uncheckedTrackColor = Nova.Glass),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Steps(
+                "Make Nova your assistant",
+                listOf(
+                    "Tap the button below → Digital assistant app → pick Nova",
+                    "Then: Settings → Advanced features → Side button → Press and hold → Digital assistant",
+                    "No such option? Use Double press → Open app → Nova, and switch on \"Listen as soon as Nova opens\"",
+                ),
+            )
+            Spacer(Modifier.height(8.dp))
+            PinkPill("Open assistant settings") {
+                val tries = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
+                for (a in tries) if (runCatching { ctx.startActivity(Intent(a)) }.isSuccess) break
+            }
+
+            Spacer(Modifier.height(22.dp))
+            Section("Phone control", if (serviceOn) "On: Nova can tap, type and scroll for you." else "Off: Nova can't control the phone yet.")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PinkPill(if (serviceOn) "Accessibility settings" else "Turn on") { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                        .clickable { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                ) { Text("App info", color = Nova.Text, fontSize = 13.sp) }
+            }
+            Text(
+                "Greyed out? App info → ⋮ → Allow restricted settings.",
+                color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp),
+            )
+
+            Spacer(Modifier.height(22.dp))
+            Section("Advanced", null)
+            NovaField(geminiModel, onGeminiModel, "Gemini model")
+            NovaField(groqModel, onGroqModel, "Groq model (auto = best free)")
+
+            Spacer(Modifier.height(24.dp))
+            PinkPill("Save") { onClose() }
+            Spacer(Modifier.height(18.dp))
+            Text("Made by Avenor Digital Studios", color = Nova.Faint, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, sub: String?) {
+    Text(title, fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.PinkLight)
+    if (sub != null) Text(sub, color = Nova.Muted, fontSize = 12.sp, lineHeight = 17.sp)
+    Spacer(Modifier.height(10.dp))
+}
+
+@Composable
+private fun Steps(title: String, steps: List<String>) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nova.Glass)
+            .border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).padding(14.dp),
+    ) {
+        Text(title, color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        steps.forEachIndexed { i, s ->
+            Text("${i + 1}. $s", color = Nova.Muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        Modifier.clip(shape)
+            .then(if (selected) Modifier.background(Nova.PinkGradient) else Modifier.background(Nova.Glass).border(1.dp, Nova.Border, shape))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(
+            label, color = if (selected) Nova.OnPink else Nova.Text, fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+private fun LinkText(label: String, onClick: () -> Unit) {
+    Text(label, color = Nova.Pink, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onClick).padding(vertical = 6.dp))
+    Spacer(Modifier.height(6.dp))
+}
+
+@Composable
+private fun NovaField(value: String, onValue: (String) -> Unit, label: String, secret: Boolean = false) {
+    OutlinedTextField(
+        value = value, onValueChange = { onValue(it.trim()) },
+        label = { Text(label) }, singleLine = true,
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Nova.Pink, unfocusedBorderColor = Nova.Border,
+            focusedLabelColor = Nova.Pink, unfocusedLabelColor = Nova.Muted,
+            focusedTextColor = Nova.Text, unfocusedTextColor = Nova.Text, cursorColor = Nova.Pink,
+            focusedContainerColor = Nova.Glass, unfocusedContainerColor = Nova.Glass,
+        ),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+    )
 }

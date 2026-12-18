@@ -261,7 +261,7 @@ class AgentService : AccessibilityService() {
             }
             val stop = TextView(this).apply {
                 text = "Stop"
-                setTextColor(Color.parseColor("#FFB4AB"))
+                setTextColor(Color.parseColor("#F0A6CF"))
                 textSize = 13f
                 setPadding(dp(10), dp(8), dp(14), dp(8))
                 setOnClickListener { Agent.stop() }
@@ -271,7 +271,7 @@ class AgentService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
                 background = GradientDrawable().apply {
                     cornerRadius = dp(24).toFloat()
-                    setColor(Color.parseColor("#E61E3A5F"))
+                    setColor(Color.parseColor("#EB1C0E1E"))
                 }
                 addView(label)
                 addView(stop)
@@ -292,7 +292,7 @@ class AgentService : AccessibilityService() {
                 overlayText = label
             }
         }
-        overlayText?.text = "✦ Nova: ${status.take(40)}"
+        overlayText?.text = "✦  Nova is ${status.take(40)}"
     }
 
     fun hideOverlay() {

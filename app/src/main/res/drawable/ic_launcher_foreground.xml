@@ -4,6 +4,6 @@
     <!-- four-point star -->
     <path android:fillColor="#FFFFFF"
         android:pathData="M54,30 C56,46 62,52 78,54 C62,56 56,62 54,78 C52,62 46,56 30,54 C46,52 52,46 54,30 Z"/>
-    <path android:fillColor="#9FD3E6"
+    <path android:fillColor="#F0A6CF"
         android:pathData="M72,32 C72.6,36.5 74.5,38.4 79,39 C74.5,39.6 72.6,41.5 72,46 C71.4,41.5 69.5,39.6 65,39 C69.5,38.4 71.4,36.5 72,32 Z"/>
 </vector>

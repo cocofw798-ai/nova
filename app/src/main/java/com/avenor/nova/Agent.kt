@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CancellationException
@@ -13,7 +14,10 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class ChatMsg(val fromUser: Boolean, val text: String)
+data class ChatMsg(val fromUser: Boolean, val text: String, val id: Long = System.nanoTime())
+
+/** What Nova is doing right now; the background reacts to it. */
+enum class Mood { Idle, Listening, Thinking, Acting, Speaking }
 
 /** Keys and models from Settings. */
 data class AiConfig(val groqKey: String, val groqModel: String, val geminiKey: String, val geminiModel: String)
@@ -27,9 +31,18 @@ const val GEMINI_SMART = "gemini-flash-latest"
  */
 object Agent {
 
-    val messages = mutableStateListOf(
-        ChatMsg(false, "Hi, I'm Nova. Tell me what to do on your phone, like \"open YouTube and search lo-fi music\" or \"turn on Wi-Fi\".")
-    )
+    val messages = mutableStateListOf<ChatMsg>()
+    val mood = mutableStateOf(Mood.Idle)
+    /** 0..1: voice loudness while listening / speaking. */
+    val level = mutableFloatStateOf(0f)
+    /** "always", "voice" (only when you talked to Nova) or "never". */
+    @Volatile var speakMode = "voice"
+    private var spokenRequest = false
+
+    private fun reply(text: String) {
+        messages.add(ChatMsg(false, text))
+        if (speakMode == "always" || (speakMode == "voice" && spokenRequest)) Speaker.say(text)
+    }
     val running = mutableStateOf(false)
     val status = mutableStateOf("")
     val serviceOn = mutableStateOf(false)
@@ -114,39 +127,43 @@ object Agent {
 
     fun stop() {
         job?.cancel()
+        Speaker.stop()
     }
 
-    fun run(prompt: String, cfg: AiConfig) {
+    fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
         if (running.value || prompt.isBlank()) return
+        spokenRequest = byVoice
         val history = messages.takeLast(6)
         messages.add(ChatMsg(true, prompt))
 
         val svc = AgentService.instance
         if (svc == null) {
-            messages.add(ChatMsg(false, "I can't control the phone yet. Tap \"Turn on\" above to give Nova accessibility access."))
+            reply("I can't control the phone yet. Open ⚙ and tap \"Turn on\" to give Nova accessibility access.")
             return
         }
         // Simple commands run instantly on the phone, no AI needed.
         QuickCommands.tryHandle(svc, prompt)?.let {
-            messages.add(ChatMsg(false, "⚡ $it"))
+            reply("⚡ $it")
             return
         }
         if (cfg.groqKey.isBlank() && cfg.geminiKey.isBlank()) {
-            messages.add(ChatMsg(false, "Add a free Groq or Gemini key in Settings (⚙) first."))
+            reply("Add a free Groq or Gemini key in ⚙ Settings first.")
             return
         }
 
         running.value = true
+        mood.value = Mood.Thinking
         job = scope.launch {
             try {
                 loop(svc, prompt, history, cfg)
             } catch (e: CancellationException) {
-                messages.add(ChatMsg(false, "Stopped."))
+                reply("Stopped.")
             } catch (e: Exception) {
-                messages.add(ChatMsg(false, "⚠ ${e.message ?: "Something went wrong."}"))
+                reply("⚠ ${e.message ?: "Something went wrong."}")
             } finally {
                 running.value = false
                 status.value = ""
+                if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
                 AgentService.instance?.hideOverlay()
             }
         }
@@ -201,7 +218,7 @@ object Agent {
             }
 
             if (turn.calls.isEmpty()) {
-                messages.add(ChatMsg(false, turn.text.ifEmpty { "Done." }))
+                reply(turn.text.ifEmpty { "Done." })
                 return
             }
 
@@ -223,12 +240,12 @@ object Agent {
                 if (call.name != "finish") progress.add("${call.name}(${call.args}) → ${result.take(150)}")
             }
 
-            finishMsg?.let { messages.add(ChatMsg(false, it)); return }
+            finishMsg?.let { reply(it); return }
 
             delay(900) // let the screen settle
             brain.addResults(results, svc.readScreen())
         }
-        messages.add(ChatMsg(false, "I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue."))
+        reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
     }
 
     /** Gemini looks at a screenshot and reports what's there, with tap positions. */
@@ -310,6 +327,7 @@ object Agent {
 
     private fun setStatus(svc: AgentService, s: String) {
         status.value = s
+        mood.value = if (s == "thinking…" || s.startsWith("asking") || s.startsWith("switching")) Mood.Thinking else Mood.Acting
         svc.showOverlay(s)
     }
 }

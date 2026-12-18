@@ -1,0 +1,158 @@
+package com.avenor.nova
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.speech.RecognitionListener
+import android.speech.RecognitionService
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import kotlin.random.Random
+
+object Voice {
+    /**
+     * A speech recognizer that isn't Nova's own (Nova's only forwards to
+     * another one, so the phone's voice typing keeps working when Nova is the assistant).
+     */
+    fun otherRecognizer(ctx: Context): SpeechRecognizer? {
+        val services = ctx.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+            .map { it.serviceInfo }
+            .filter { it.packageName != ctx.packageName }
+        val pick = services.firstOrNull { it.packageName == "com.google.android.googlequicksearchbox" }
+            ?: services.firstOrNull { it.packageName.startsWith("com.google") }
+            ?: services.firstOrNull()
+        if (pick != null) return SpeechRecognizer.createSpeechRecognizer(ctx, ComponentName(pick.packageName, pick.name))
+        if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)) {
+            return SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
+        }
+        return null
+    }
+
+    fun recognizeIntent(ctx: Context): Intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        .putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName)
+}
+
+/** Listens to the user, reporting voice level so the screen can react. */
+class VoiceInput(
+    private val ctx: Context,
+    private val onPartial: (String) -> Unit,
+    private val onFinal: (String) -> Unit,
+    private val onFail: (String) -> Unit,
+) {
+    private var rec: SpeechRecognizer? = null
+
+    /** Returns false if no recognizer is available on this phone. */
+    fun start(): Boolean {
+        Speaker.stop()
+        rec?.destroy()
+        val r = Voice.otherRecognizer(ctx) ?: return false
+        rec = r
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {
+                Agent.level.floatValue = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+            }
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                Agent.level.floatValue = 0f
+            }
+            override fun onError(error: Int) {
+                done()
+                onFail(
+                    when (error) {
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Nova needs microphone permission."
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "No internet for voice."
+                        else -> "Voice input failed (code $error)."
+                    }
+                )
+            }
+            override fun onResults(results: Bundle?) {
+                done()
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (text.isBlank()) onFail("I didn't catch that.") else onFinal(text)
+            }
+            override fun onPartialResults(partial: Bundle?) {
+                partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let(onPartial)
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        Agent.mood.value = Mood.Listening
+        r.startListening(Voice.recognizeIntent(ctx))
+        return true
+    }
+
+    fun stop() {
+        rec?.stopListening()
+    }
+
+    fun cancel() {
+        rec?.cancel()
+        done()
+    }
+
+    fun destroy() {
+        rec?.destroy()
+        rec = null
+    }
+
+    private fun done() {
+        Agent.level.floatValue = 0f
+        if (Agent.mood.value == Mood.Listening) Agent.mood.value = if (Agent.running.value) Mood.Thinking else Mood.Idle
+    }
+}
+
+/** Nova's spoken voice (Android's built-in text-to-speech, free and offline). */
+object Speaker {
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private val main = Handler(Looper.getMainLooper())
+
+    fun init(ctx: Context) {
+        if (tts != null) return
+        tts = TextToSpeech(ctx.applicationContext) { status ->
+            ready = status == TextToSpeech.SUCCESS
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    main.post { Agent.mood.value = Mood.Speaking }
+                }
+                override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                    // Pulse on every word so the screen "speaks" along.
+                    main.post { Agent.level.floatValue = 0.55f + Random.nextFloat() * 0.45f }
+                    main.postDelayed({ if (Agent.mood.value == Mood.Speaking) Agent.level.floatValue = 0.2f }, 140)
+                }
+                override fun onDone(utteranceId: String?) = finished()
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) = finished()
+            })
+        }
+    }
+
+    private fun finished() {
+        main.post {
+            Agent.level.floatValue = 0f
+            if (Agent.mood.value == Mood.Speaking) Agent.mood.value = Mood.Idle
+        }
+    }
+
+    fun say(text: String) {
+        if (!ready) return
+        val clean = text.replace(Regex("[⚡⚠✦]"), "").replace(Regex("[\\p{So}\\p{Cn}]"), "").trim()
+        if (clean.isEmpty()) return
+        tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "nova-${System.currentTimeMillis()}")
+    }
+
+    fun stop() {
+        tts?.stop()
+        finished()
+    }
+}
