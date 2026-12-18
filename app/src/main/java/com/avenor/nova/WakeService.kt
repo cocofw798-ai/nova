@@ -105,7 +105,7 @@ class WakeService : Service(), RecognitionListener {
             if (on) {
                 if (speech != null) return@post
                 try {
-                    val rec = Recognizer(m, 16000f, "[\"hey nova\", \"nova\", \"[unk]\"]")
+                    val rec = Recognizer(m, 16000f, "[\"nova\", \"hi nova\", \"ok nova\", \"[unk]\"]")
                     speech = SpeechService(rec, 16000f).also { it.startListening(this) }
                     state.value = "listening"
                 } catch (e: Exception) {
