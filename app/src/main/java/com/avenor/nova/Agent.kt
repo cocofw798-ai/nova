@@ -204,6 +204,7 @@ object Agent {
         }
         // Simple commands run instantly on the phone, no AI needed.
         QuickCommands.tryHandle(svc, prompt)?.let {
+            Stats.taskDone(svc)
             reply("⚡ $it")
             return
         }
@@ -225,6 +226,7 @@ object Agent {
                 // Quietly learn from this conversation in the background.
                 val answer = messages.lastOrNull()?.takeIf { !it.fromUser }?.text.orEmpty()
                 val ctx = svc.applicationContext
+                Stats.taskDone(ctx)
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
                     Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer")

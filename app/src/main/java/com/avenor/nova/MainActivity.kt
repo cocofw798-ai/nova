@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.avenor.nova.ui.Nova
 import com.avenor.nova.ui.ReactiveBackground
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -190,6 +191,9 @@ private fun NovaApp(activity: MainActivity) {
     }
     var showSettings by remember { mutableStateOf(geminiKey.isBlank() && groqKey.isBlank()) }
     var showMemory by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(Tab.Overview) }
+    val drawer = rememberDrawerState(DrawerValue.Closed)
+    val uiScope = rememberCoroutineScope()
     LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
 
     var input by remember { mutableStateOf("") }
@@ -206,6 +210,7 @@ private fun NovaApp(activity: MainActivity) {
         if (t.isEmpty()) return
         input = ""
         transcript = ""
+        tab = Tab.Chat
         activity.unlockThen { Agent.run(t, AiConfig(groqKey, groqModel, geminiKey, geminiModel), byVoice) }
     }
 
@@ -236,7 +241,7 @@ private fun NovaApp(activity: MainActivity) {
     }
 
     val listenRequests by MainActivity.listenRequests
-    LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) listen() }
+    LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) { tab = Tab.Chat; listen() } }
     LaunchedEffect(Unit) { if (autoListen && listenRequests == 0) listen() }
     LaunchedEffect(hint) {
         if (hint.isNotEmpty()) {
@@ -245,12 +250,26 @@ private fun NovaApp(activity: MainActivity) {
         }
     }
 
+    ModalNavigationDrawer(
+        drawerState = drawer,
+        scrimColor = Color(0x99000000),
+        drawerContent = {
+            NovaDrawer(
+                current = tab,
+                onTab = { tab = it; uiScope.launch { drawer.close() } },
+                onMemory = { showMemory = true; uiScope.launch { drawer.close() } },
+                onSettings = { showSettings = true; uiScope.launch { drawer.close() } },
+            )
+        },
+    ) {
     Box(Modifier.fillMaxSize().background(Nova.Bg)) {
         ReactiveBackground(mood, level)
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TopBar(
-                showClear = Agent.messages.isNotEmpty(),
+                title = tab.title,
+                showClear = tab == Tab.Chat && Agent.messages.isNotEmpty(),
+                onMenu = { uiScope.launch { drawer.open() } },
                 onClear = { Agent.clearChat() },
                 onMemory = { showMemory = true },
                 onSettings = { showSettings = true },
@@ -262,11 +281,22 @@ private fun NovaApp(activity: MainActivity) {
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AnimatedContent(
-                    targetState = Agent.messages.isEmpty(),
-                    transitionSpec = { fadeIn(tween(500)) togetherWith fadeOut(tween(300)) },
-                    label = "hero",
-                ) { empty ->
-                    if (empty) Hero(onSuggestion = { send(it, false) }) else Chat()
+                    targetState = tab,
+                    transitionSpec = {
+                        (fadeIn(tween(450)) + slideInVertically(tween(450)) { it / 12 }) togetherWith fadeOut(tween(200))
+                    },
+                    label = "tab",
+                ) { t ->
+                    when (t) {
+                        Tab.Overview -> Overview(
+                            onAsk = { listen() },
+                            onInbox = { tab = Tab.Inbox },
+                            onReply = { who -> input = "Reply to $who: " },
+                            onMemory = { showMemory = true },
+                        )
+                        Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
+                        Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
+                    }
                 }
             }
 
@@ -311,19 +341,33 @@ private fun NovaApp(activity: MainActivity) {
             )
         }
     }
+    }
 }
 
 // ---------- Top ----------
 
 @Composable
-private fun TopBar(showClear: Boolean, onClear: () -> Unit, onMemory: () -> Unit, onSettings: () -> Unit) {
+private fun TopBar(
+    title: String, showClear: Boolean, onMenu: () -> Unit, onClear: () -> Unit, onMemory: () -> Unit, onSettings: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("✦", color = Nova.Pink, fontSize = 20.sp)
-        Spacer(Modifier.width(8.dp))
-        Text("Nova", fontFamily = Nova.Serif, fontSize = 28.sp, color = Nova.Text)
+        GlassCircle(onClick = onMenu) {
+            Canvas(Modifier.size(16.dp)) {
+                val w = size.width
+                for (i in 0..2) {
+                    val y = size.height * (0.2f + i * 0.3f)
+                    drawLine(Nova.Text, Offset(0f, y), Offset(if (i == 1) w * 0.7f else w, y), strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text("Nova", color = Nova.Faint, fontSize = 11.sp, letterSpacing = 1.sp)
+            Text(title, fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text, lineHeight = 24.sp)
+        }
         Spacer(Modifier.weight(1f))
         AnimatedVisibility(showClear, enter = fadeIn(), exit = fadeOut()) {
             GlassCircle(onClick = onClear) { Text("＋", color = Nova.Text, fontSize = 18.sp) }

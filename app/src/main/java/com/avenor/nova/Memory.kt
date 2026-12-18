@@ -192,8 +192,16 @@ object Learner {
 
 /** Recent notifications (seen by the accessibility service), with the ability to reply. */
 object Notifications {
+    data class Item(val time: Long, val app: String, val title: String, val text: String, val canReply: Boolean)
     private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?)
     private val list = ArrayDeque<N>()
+    /** Bumped on every change so screens refresh. */
+    val version = mutableIntStateOf(0)
+
+    @Synchronized
+    fun items(): List<Item> = list.reversed().map {
+        Item(it.time, it.app, it.title, it.text, it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true)
+    }
 
     @Synchronized
     fun add(app: String, text: String, n: Notification? = null) {
@@ -202,6 +210,7 @@ object Notifications {
             ?: n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         list.addLast(N(System.currentTimeMillis(), app, title, text.take(400), n))
         while (list.size > 40) list.removeFirst()
+        android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }
 
     @Synchronized
