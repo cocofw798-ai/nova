@@ -52,8 +52,9 @@ class VoiceInput(
     /** Returns false if no recognizer is available on this phone. */
     fun start(): Boolean {
         Speaker.stop()
+        WakeService.pause()
         rec?.destroy()
-        val r = Voice.otherRecognizer(ctx) ?: return false
+        val r = Voice.otherRecognizer(ctx) ?: run { WakeService.resume(); return false }
         rec = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
@@ -107,6 +108,7 @@ class VoiceInput(
 
     private fun done() {
         Agent.level.floatValue = 0f
+        if (!MiniPanel.isOpen) WakeService.resume()
         if (Agent.mood.value == Mood.Listening) Agent.mood.value = if (Agent.running.value) Mood.Thinking else Mood.Idle
     }
 }

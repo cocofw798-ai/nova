@@ -1,0 +1,171 @@
+package com.avenor.nova
+
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import org.vosk.LibVosk
+import org.vosk.LogLevel
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
+import org.vosk.android.StorageService
+
+/**
+ * Listens for "Hey Nova" completely offline (Vosk). Nothing leaves the phone
+ * until the wake word is heard; then the mini window opens and listens properly.
+ */
+class WakeService : Service(), RecognitionListener {
+
+    companion object {
+        @Volatile var instance: WakeService? = null
+        /** "off", "loading", "listening", "paused", or an error message */
+        val state = mutableStateOf("off")
+        private const val CHANNEL = "nova_wake"
+
+        fun enabled(ctx: Context) = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).getBoolean("wake_word", false)
+
+        fun start(ctx: Context) {
+            runCatching { ContextCompat.startForegroundService(ctx, Intent(ctx, WakeService::class.java)) }
+                .onFailure { state.value = "Couldn't start: ${it.message}" }
+        }
+
+        fun stop(ctx: Context) {
+            ctx.stopService(Intent(ctx, WakeService::class.java))
+        }
+
+        /** Pause while Nova itself uses the microphone. */
+        fun pause() = instance?.setListening(false)
+        fun resume() = instance?.setListening(true)
+    }
+
+    private var model: Model? = null
+    private var speech: SpeechService? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var lastTrigger = 0L
+    private var wantListening = true
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+        startInForeground()
+        state.value = "loading"
+        LibVosk.setLogLevel(LogLevel.WARNINGS)
+        StorageService.unpack(
+            this, "model-en-us", "model",
+            { m ->
+                model = m
+                setListening(wantListening)
+            },
+            { e -> state.value = "Wake word unavailable: ${e.message}" },
+        )
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    private fun startInForeground() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Hey Nova", NotificationManager.IMPORTANCE_MIN).apply {
+            description = "Shown while Nova listens for its name"
+            setShowBadge(false)
+        })
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle("Listening for \"Hey Nova\"")
+            .setContentText("Offline. Nothing is sent until you say its name.")
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        else startForeground(7, n)
+    }
+
+    fun setListening(on: Boolean) {
+        main.post {
+            wantListening = on
+            val m = model ?: return@post
+            if (on) {
+                if (speech != null) return@post
+                try {
+                    val rec = Recognizer(m, 16000f, "[\"hey nova\", \"nova\", \"[unk]\"]")
+                    speech = SpeechService(rec, 16000f).also { it.startListening(this) }
+                    state.value = "listening"
+                } catch (e: Exception) {
+                    state.value = "Wake word error: ${e.message}"
+                }
+            } else {
+                speech?.stop()
+                speech?.shutdown()
+                speech = null
+                state.value = "paused"
+            }
+        }
+    }
+
+    // ---- Vosk callbacks ----
+
+    override fun onPartialResult(hypothesis: String?) = check(hypothesis, "partial")
+    override fun onResult(hypothesis: String?) = check(hypothesis, "text")
+    override fun onFinalResult(hypothesis: String?) = check(hypothesis, "text")
+    override fun onError(exception: Exception?) {
+        state.value = "Wake word error: ${exception?.message}"
+    }
+    override fun onTimeout() {}
+
+    private fun check(json: String?, key: String) {
+        val text = runCatching { JSONObject(json ?: "{}").optString(key) }.getOrDefault("")
+        if (!text.contains("nova")) return
+        val now = System.currentTimeMillis()
+        if (now - lastTrigger < 2500) return
+        lastTrigger = now
+        main.post { wake() }
+    }
+
+    private fun wake() {
+        if (Agent.running.value) return
+        setListening(false) // free the microphone for the real listening
+        val km = getSystemService(KeyguardManager::class.java)
+        val svc = AgentService.instance
+        if (svc != null && !km.isKeyguardLocked) {
+            MiniPanel.show(svc)
+        } else {
+            // Locked or no phone control: open the full app on top of the lock screen.
+            runCatching {
+                startActivity(
+                    Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_LISTEN, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                )
+            }
+            main.postDelayed({ if (!Agent.running.value && Agent.mood.value == Mood.Idle) setListening(true) }, 15_000)
+        }
+    }
+
+    override fun onDestroy() {
+        speech?.stop()
+        speech?.shutdown()
+        speech = null
+        model?.close()
+        model = null
+        instance = null
+        state.value = "off"
+        super.onDestroy()
+    }
+}

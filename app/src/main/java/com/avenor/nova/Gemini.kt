@@ -35,11 +35,13 @@ object Gemini {
         tools: JSONArray? = null,
         config: JSONObject? = null,
         retries: Int = 3,
+        rawTools: JSONArray? = null,
     ): JSONObject {
         fun body(): String {
             val b = JSONObject().put("contents", contents)
             if (system != null) b.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
             if (tools != null) b.put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools)))
+            if (rawTools != null) b.put("tools", rawTools)
             val gen = config?.let { JSONObject(it.toString()) } ?: JSONObject()
             THINKING[thinkingMode[model] ?: 0]?.let { gen.put("thinkingConfig", it) }
             if (gen.length() > 0) b.put("generationConfig", gen)
@@ -116,6 +118,21 @@ object Gemini {
                 conn.disconnect()
             }
         }
+    }
+
+    /** Answers a question using Google Search, for live info. */
+    fun lookUp(apiKey: String, model: String, question: String): String {
+        val today = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.US).format(java.util.Date())
+        val prompt = "Now is $today. Search the web and answer briefly (1-3 sentences, include key numbers): $question"
+        val contents = JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", prompt))))
+        val reply = generate(apiKey, model, null, contents, rawTools = JSONArray().put(JSONObject().put("google_search", JSONObject())))
+        val out = StringBuilder()
+        val rp = reply.getJSONArray("parts")
+        for (i in 0 until rp.length()) {
+            val p = rp.getJSONObject(i)
+            if (p.has("text") && !p.optBoolean("thought")) out.append(p.getString("text"))
+        }
+        return out.toString().trim().ifEmpty { "No answer found." }
     }
 
     /** Plain text answer to a single prompt (optionally with an image). */

@@ -115,6 +115,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Agent.serviceOn.value = AgentService.instance != null
+        if (WakeService.enabled(this) && WakeService.instance == null &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        ) WakeService.start(this)
     }
 
     private fun handle(intent: Intent?) {
@@ -163,6 +166,27 @@ private fun NovaApp(activity: MainActivity) {
     var groqModel by remember { mutableStateOf(p.getString("groq_model", Groq.AUTO) ?: Groq.AUTO) }
     var speakMode by remember { mutableStateOf(p.getString("speak", "voice") ?: "voice") }
     var autoListen by remember { mutableStateOf(p.getBoolean("auto_listen", false)) }
+    var wakeWord by remember { mutableStateOf(p.getBoolean("wake_word", false)) }
+    val wakePermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { res ->
+        if (res[Manifest.permission.RECORD_AUDIO] == true) {
+            p.edit().putBoolean("wake_word", true).apply()
+            wakeWord = true
+            WakeService.start(ctx)
+        } else {
+            wakeWord = false
+        }
+    }
+    fun setWake(on: Boolean) {
+        if (on) {
+            val perms = mutableListOf(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            wakePermissions.launch(perms.toTypedArray())
+        } else {
+            p.edit().putBoolean("wake_word", false).apply()
+            wakeWord = false
+            WakeService.stop(ctx)
+        }
+    }
     var showSettings by remember { mutableStateOf(geminiKey.isBlank() && groqKey.isBlank()) }
     LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
 
@@ -269,6 +293,7 @@ private fun NovaApp(activity: MainActivity) {
                 groqKey, { groqKey = it }, geminiKey, { geminiKey = it },
                 geminiModel, { geminiModel = it }, groqModel, { groqModel = it },
                 speakMode, { speakMode = it }, autoListen, { autoListen = it },
+                wakeWord, { setWake(it) },
                 serviceOn = serviceOn,
                 onClose = {
                     if (geminiModel.isBlank()) geminiModel = FAST_MODEL
@@ -567,6 +592,7 @@ private fun SettingsSheet(
     groqModel: String, onGroqModel: (String) -> Unit,
     speakMode: String, onSpeak: (String) -> Unit,
     autoListen: Boolean, onAutoListen: (Boolean) -> Unit,
+    wakeWord: Boolean, onWakeWord: (Boolean) -> Unit,
     serviceOn: Boolean,
     onClose: () -> Unit,
 ) {
@@ -595,7 +621,27 @@ private fun SettingsSheet(
             }
 
             Spacer(Modifier.height(22.dp))
-            Section("Voice", "Hold the side button to talk to Nova from anywhere.")
+            Section("Voice", "Say \"Hey Nova\" or hold the side button to talk to Nova from anywhere.")
+            val wakeState by WakeService.state
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Wake up on \"Hey Nova\"", color = Nova.Text, fontSize = 14.sp)
+                    Text(
+                        when {
+                            !wakeWord -> "Opens a mini window over any app. Works offline; nothing is sent until it hears its name."
+                            wakeState == "listening" || wakeState == "paused" -> "On: listening for \"Hey Nova\""
+                            wakeState == "loading" -> "Starting…"
+                            else -> wakeState
+                        },
+                        color = Nova.Muted, fontSize = 12.sp, lineHeight = 16.sp,
+                    )
+                }
+                Switch(
+                    checked = wakeWord, onCheckedChange = onWakeWord,
+                    colors = SwitchDefaults.colors(checkedTrackColor = Nova.Rose, checkedThumbColor = Color.White, uncheckedTrackColor = Nova.Glass),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

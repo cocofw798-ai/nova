@@ -32,7 +32,15 @@ class NovaSessionService : VoiceInteractionSessionService() {
 class NovaSession(ctx: Context) : VoiceInteractionSession(ctx) {
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
-        runCatching { context.startActivity(listenIntent(context)) }
+        val locked = context.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
+        val svc = AgentService.instance
+        if (svc != null && !locked && WakeService.instance != null) {
+            // Microphone is available to Nova in the background: use the mini window.
+            WakeService.pause()
+            MiniPanel.show(svc)
+        } else {
+            runCatching { context.startActivity(listenIntent(context)) }
+        }
         hide()
     }
 }

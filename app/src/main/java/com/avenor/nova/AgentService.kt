@@ -36,6 +36,7 @@ class AgentService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         Agent.serviceOn.value = true
+        if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -87,6 +88,7 @@ class AgentService : AccessibilityService() {
     }
 
     private fun cleanup() {
+        MiniPanel.close()
         Agent.stop()
         hideOverlay()
         instance = null

@@ -65,6 +65,8 @@ object Agent {
         - Use the shortcut skills (set_alarm, whatsapp_message, navigate, flashlight, volume…) whenever they fit:
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
         - When the user tells you something worth keeping (a name, number, preference), save it with remember.
+        - For anything current (weather, news, scores, prices, opening hours, facts you're unsure of) use look_up.
+          For weather or "near me" questions without a place, use the user's city from what you know; if unknown, ask once and remember it.
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
           You can pass a question about what you need to find.
         - To start a task in an app, use open_app rather than hunting for icons.
@@ -113,6 +115,8 @@ object Agent {
             .put(fn("wait", "Wait for the screen to load.", mapOf("seconds" to prop("NUMBER", "1 to 10")), listOf("seconds")))
             .put(fn("look_at_screen", "Take a screenshot and get a description with tap positions (for images, maps, games or unlabeled buttons).",
                 mapOf("question" to prop("STRING", "Optional: what to look for")), emptyList()))
+            .put(fn("look_up", "Look up live info on the internet: weather, news, sports scores, prices, opening hours, facts. Returns a short answer.",
+                mapOf("question" to prop("STRING", "What to find out, e.g. weather in Amsterdam today")), listOf("question")))
             .apply { Skills.declarations.forEach { put(it) } }
             .put(fn("finish", "End the task and tell the user something.", mapOf("message" to prop("STRING", "Message for the user")), listOf("message")))
     }
@@ -124,6 +128,17 @@ object Agent {
         .put("parameters", JSONObject().put("type", "OBJECT")
             .put("properties", JSONObject().put("question", JSONObject().put("type", "STRING").put("description", "Your question, with the context it needs")))
             .put("required", JSONArray().put("question")))
+
+    /** Reads keys and models saved in Settings. */
+    fun configFrom(ctx: android.content.Context): AiConfig {
+        val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
+        return AiConfig(
+            p.getString("groq_key", "") ?: "",
+            p.getString("groq_model", Groq.AUTO) ?: Groq.AUTO,
+            p.getString("key", "") ?: "",
+            p.getString("model", "gemini-flash-lite-latest") ?: "gemini-flash-lite-latest",
+        )
+    }
 
     fun stop() {
         job?.cancel()
@@ -229,6 +244,7 @@ object Agent {
                     "finish" -> { finishMsg = call.args.optString("message").ifBlank { "Done." }; "ok" }
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
+                    "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         val r = execute(svc, call.name, call.args)
@@ -286,6 +302,15 @@ object Agent {
             }
             sb.toString()
         }.getOrDefault(raw)
+    }
+
+    private suspend fun lookUp(cfg: AiConfig, question: String): String {
+        if (cfg.geminiKey.isBlank()) return "Live info needs a Gemini key (Settings)."
+        return try {
+            withContext(Dispatchers.IO) { Gemini.lookUp(cfg.geminiKey, cfg.geminiModel, question) }
+        } catch (e: Exception) {
+            "Couldn't look it up: ${e.message}"
+        }
     }
 
     private suspend fun askGemini(cfg: AiConfig, task: String, question: String): String = try {

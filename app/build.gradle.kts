@@ -14,6 +14,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        // Samsung S-series and most modern phones are 64-bit ARM; keeps the app smaller.
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     // Fixed key so each new build installs over the old one.
@@ -44,4 +46,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")
+    // Offline "Hey Nova" wake word
+    implementation("com.alphacephei:vosk-android:0.3.75")
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
 }
