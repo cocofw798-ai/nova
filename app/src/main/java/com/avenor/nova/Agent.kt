@@ -35,6 +35,11 @@ object Agent {
         Use the tools to act. After your actions you get the updated screen, so check that each step worked.
 
         Rules:
+        - Be fast. When one action finishes the task (a skill like flashlight, set_alarm, volume…),
+          call that action AND finish in the same reply, so the user doesn't wait for another round.
+        - Never turn off mobile data, Wi-Fi or airplane mode unless asked: you need internet to work.
+          If asked to, warn in your finish message that you'll be offline until it's back on.
+        - Mobile data, Wi-Fi, Bluetooth etc. are toggled via press(quick_settings) then tapping the tile.
         - Use the shortcut skills (set_alarm, whatsapp_message, navigate, flashlight, volume…) whenever they fit:
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
         - When the user tells you something worth keeping (a name, number, preference), save it with remember.
