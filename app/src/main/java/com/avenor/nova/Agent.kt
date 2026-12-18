@@ -107,6 +107,11 @@ object Agent {
             messages.add(ChatMsg(false, "I can't control the phone yet. Tap \"Turn on\" above to give Nova accessibility access."))
             return
         }
+        // Simple commands run instantly on the phone, no AI needed.
+        QuickCommands.tryHandle(svc, prompt)?.let {
+            messages.add(ChatMsg(false, "⚡ $it"))
+            return
+        }
         if (apiKey.isBlank()) {
             messages.add(ChatMsg(false, "Add your free Gemini API key in Settings (⚙) first."))
             return

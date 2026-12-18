@@ -59,7 +59,9 @@ class MainActivity : ComponentActivity() {
 }
 
 private fun prefs(ctx: Context) = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE)
-private const val DEFAULT_MODEL = "gemini-flash-latest"
+private const val FAST_MODEL = "gemini-flash-lite-latest"
+private const val SMART_MODEL = "gemini-flash-latest"
+private const val DEFAULT_MODEL = FAST_MODEL
 
 @Composable
 private fun NovaScreen() {
@@ -143,9 +145,21 @@ private fun NovaScreen() {
                     TextButton(onClick = {
                         ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
                     }) { Text("Get a free key from Google AI Studio →") }
+                    Text("Speed", fontSize = 13.sp, color = Color(0xFF5B6B7F))
+                    Row {
+                        FilterChip(
+                            selected = model == FAST_MODEL, onClick = { model = FAST_MODEL },
+                            label = { Text("⚡ Fast") },
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        FilterChip(
+                            selected = model == SMART_MODEL, onClick = { model = SMART_MODEL },
+                            label = { Text("🧠 Smart") },
+                        )
+                    }
                     OutlinedTextField(
                         value = model, onValueChange = { model = it.trim() },
-                        label = { Text("Model") }, singleLine = true,
+                        label = { Text("Model (advanced)") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
