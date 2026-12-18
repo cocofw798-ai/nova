@@ -12,6 +12,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -60,7 +62,7 @@ class MainActivity : ComponentActivity() {
 
 private fun prefs(ctx: Context) = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE)
 private const val FAST_MODEL = "gemini-flash-lite-latest"
-private const val SMART_MODEL = "gemini-flash-latest"
+private const val SMART_MODEL = GEMINI_SMART
 private const val DEFAULT_MODEL = FAST_MODEL
 
 @Composable
@@ -68,7 +70,9 @@ private fun NovaScreen() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var apiKey by remember { mutableStateOf(prefs(ctx).getString("key", "") ?: "") }
     var model by remember { mutableStateOf(prefs(ctx).getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL) }
-    var showSettings by remember { mutableStateOf(apiKey.isBlank()) }
+    var groqKey by remember { mutableStateOf(prefs(ctx).getString("groq_key", "") ?: "") }
+    var groqModel by remember { mutableStateOf(prefs(ctx).getString("groq_model", Groq.AUTO) ?: Groq.AUTO) }
+    var showSettings by remember { mutableStateOf(apiKey.isBlank() && groqKey.isBlank()) }
     var input by remember { mutableStateOf("") }
     val serviceOn by Agent.serviceOn
     val running by Agent.running
@@ -78,7 +82,7 @@ private fun NovaScreen() {
         val t = text.trim()
         if (t.isEmpty()) return
         input = ""
-        Agent.run(t, apiKey, model)
+        Agent.run(t, AiConfig(groqKey, groqModel, apiKey, model))
     }
 
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -133,9 +137,22 @@ private fun NovaScreen() {
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
                     Text("Settings", fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Groq is the fast driver. Gemini is its eyes and expert. With both keys, Nova switches automatically when one runs out of free use.",
+                        fontSize = 12.sp, color = Color(0xFF5B6B7F),
+                    )
                     Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = groqKey, onValueChange = { groqKey = it.trim() },
+                        label = { Text("Groq API key") }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(onClick = {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://console.groq.com/keys")))
+                    }) { Text("Get a free key from Groq →") }
                     OutlinedTextField(
                         value = apiKey, onValueChange = { apiKey = it.trim() },
                         label = { Text("Gemini API key") }, singleLine = true,
@@ -159,13 +176,20 @@ private fun NovaScreen() {
                     }
                     OutlinedTextField(
                         value = model, onValueChange = { model = it.trim() },
-                        label = { Text("Model (advanced)") }, singleLine = true,
+                        label = { Text("Gemini model (advanced)") }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = groqModel, onValueChange = { groqModel = it.trim() },
+                        label = { Text("Groq model (advanced, auto = best free)") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = {
                         if (model.isBlank()) model = DEFAULT_MODEL
-                        prefs(ctx).edit().putString("key", apiKey).putString("model", model).apply()
+                        if (groqModel.isBlank()) groqModel = Groq.AUTO
+                        prefs(ctx).edit().putString("key", apiKey).putString("model", model)
+                            .putString("groq_key", groqKey).putString("groq_model", groqModel).apply()
                         showSettings = false
                     }) { Text("Save") }
                     Spacer(Modifier.height(10.dp))

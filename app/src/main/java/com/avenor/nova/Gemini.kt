@@ -5,6 +5,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
+/** An AI service is busy, rate-limited or out of free quota: worth switching to the other one. */
+class ProviderDown(msg: String) : Exception(msg)
+
 /** Minimal Gemini REST client (no SDK, so the app stays tiny). */
 object Gemini {
 
@@ -18,22 +21,28 @@ object Gemini {
         JSONObject().put("thinkingBudget", 0),
         null,
     )
-    @Volatile private var thinkingMode = 0
+    private val thinkingMode = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
-    /** Sends the conversation and returns the model's reply content (role "model"). Blocking: call off the main thread. */
+    /**
+     * Sends the conversation and returns the model's reply content (role "model").
+     * Blocking: call off the main thread.
+     */
     fun generate(
         apiKey: String,
         model: String,
-        system: String,
+        system: String?,
         contents: JSONArray,
-        tools: JSONArray,
+        tools: JSONArray? = null,
+        config: JSONObject? = null,
+        retries: Int = 3,
     ): JSONObject {
         fun body(): String {
-            val b = JSONObject()
-                .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
-                .put("contents", contents)
-                .put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools)))
-            THINKING[thinkingMode]?.let { b.put("generationConfig", JSONObject().put("thinkingConfig", it)) }
+            val b = JSONObject().put("contents", contents)
+            if (system != null) b.put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+            if (tools != null) b.put("tools", JSONArray().put(JSONObject().put("functionDeclarations", tools)))
+            val gen = config?.let { JSONObject(it.toString()) } ?: JSONObject()
+            THINKING[thinkingMode[model] ?: 0]?.let { gen.put("thinkingConfig", it) }
+            if (gen.length() > 0) b.put("generationConfig", gen)
             return b.toString()
         }
 
@@ -58,8 +67,8 @@ object Gemini {
                 val code = try {
                     conn.responseCode
                 } catch (e: java.net.SocketTimeoutException) {
-                    if (attempt < 2) continue
-                    throw Exception("Gemini took too long to answer. Check your internet and try again.")
+                    if (attempt < retries) continue
+                    throw ProviderDown("Gemini took too long to answer.")
                 } catch (e: java.io.IOException) {
                     throw Exception("No internet connection. Check Wi-Fi or mobile data.")
                 }
@@ -78,24 +87,28 @@ object Gemini {
                 }
 
                 // This model doesn't accept our thinking setting: try the next one.
-                if (code == 400 && thinkingMode < THINKING.size - 1 && text.contains("think", ignoreCase = true)) {
-                    thinkingMode++
+                val mode = thinkingMode[model] ?: 0
+                if (code == 400 && mode < THINKING.size - 1 && text.contains("think", ignoreCase = true)) {
+                    thinkingMode[model] = mode + 1
                     attempt--
                     continue
                 }
 
-                // Busy / rate limited: wait and retry a couple of times.
-                if ((code == 429 || code >= 500) && attempt < 3) {
-                    Thread.sleep(4_000L * attempt)
+                // Busy / rate limited: wait and retry.
+                if ((code == 429 || code >= 500) && attempt < retries) {
+                    Thread.sleep(3_000L * attempt)
                     continue
                 }
                 val msg = runCatching { JSONObject(text).getJSONObject("error").getString("message") }.getOrNull() ?: text.take(300)
+                when {
+                    code == 429 -> throw ProviderDown("Gemini free limit reached. Wait a minute and try again.")
+                    code >= 500 -> throw ProviderDown("Gemini is busy right now.")
+                }
                 throw Exception(
                     when (code) {
                         400 -> if (msg.contains("API key", true)) "Your Gemini key isn't valid. Check it in Settings." else "Gemini: $msg"
                         403 -> "Your Gemini key was refused. Check it in Settings."
-                        404 -> "Model \"$model\" not found. Change it in Settings."
-                        429 -> "Gemini free limit reached. Wait a minute and try again."
+                        404 -> "Gemini model \"$model\" not found. Change it in Settings."
                         else -> "Gemini error $code: $msg"
                     }
                 )
@@ -103,5 +116,19 @@ object Gemini {
                 conn.disconnect()
             }
         }
+    }
+
+    /** Plain text answer to a single prompt (optionally with an image). */
+    fun ask(apiKey: String, model: String, prompt: String, jpegBase64: String? = null, config: JSONObject? = null): String {
+        val parts = JSONArray().put(JSONObject().put("text", prompt))
+        if (jpegBase64 != null) parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", jpegBase64)))
+        val reply = generate(apiKey, model, null, JSONArray().put(JSONObject().put("role", "user").put("parts", parts)), config = config)
+        val out = StringBuilder()
+        val rp = reply.getJSONArray("parts")
+        for (i in 0 until rp.length()) {
+            val p = rp.getJSONObject(i)
+            if (p.has("text") && !p.optBoolean("thought")) out.append(p.getString("text"))
+        }
+        return out.toString().trim()
     }
 }
