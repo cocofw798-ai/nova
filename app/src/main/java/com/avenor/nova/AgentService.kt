@@ -183,7 +183,7 @@ class AgentService : AccessibilityService() {
 
     private fun node(id: Int): AccessibilityNodeInfo? = nodes.getOrNull(id)
 
-    fun click(id: Int, long: Boolean = false): String {
+    suspend fun click(id: Int, long: Boolean = false): String {
         val n = node(id) ?: return "No element [$id] on the last screen."
         val action = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
         var c: AccessibilityNodeInfo? = n
@@ -213,7 +213,7 @@ class AgentService : AccessibilityService() {
             val idx = if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
             if (idx >= 0) return click(idx).let { if (attempt > 0) "$it (found after scrolling)" else it }
             if (attempt < 3) {
-                val list = nodes.firstOrNull { it.isScrollable } ?: return "Nothing called \"$text\" on screen."
+                val list = mainScrollable() ?: return "Nothing called \"$text\" on screen."
                 if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return "Nothing called \"$text\" on screen."
                 kotlinx.coroutines.delay(450)
             }
@@ -243,29 +243,62 @@ class AgentService : AccessibilityService() {
         else "Enter didn't work; tap the send/search button instead."
     }
 
-    fun scroll(id: Int?, direction: String): String {
-        val down = direction.lowercase() != "up"
-        val n = id?.let { node(it) } ?: nodes.firstOrNull { it.isScrollable }
-        val action = if (down) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        if (n != null && n.performAction(action)) return "Scrolled $direction."
-        // Fallback: swipe in the middle of the screen.
-        val dm = resources.displayMetrics
-        val x = dm.widthPixels / 2f
-        val (y1, y2) = if (down) dm.heightPixels * 0.7f to dm.heightPixels * 0.3f else dm.heightPixels * 0.3f to dm.heightPixels * 0.7f
-        return if (gesture(x, y1, x, y2, 350)) "Swiped $direction." else "Couldn't scroll."
+    /** The biggest scrollable thing on screen (the main list or feed, not a small tab bar). */
+    private fun mainScrollable(): AccessibilityNodeInfo? = nodes.filter { it.isScrollable }.maxByOrNull {
+        val r = Rect().also { b -> it.getBoundsInScreen(b) }
+        r.width().toLong() * r.height()
     }
 
-    fun tap(x: Float, y: Float) = if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
+    /**
+     * Scrolls and checks it really moved. Feeds like TikTok, Reels and Shorts often ignore
+     * the accessibility scroll, so then Nova swipes with a "finger" instead.
+     */
+    suspend fun scroll(id: Int?, direction: String): String {
+        val dir = direction.lowercase().trim()
+        val before = readScreen()
+        val vertical = dir != "left" && dir != "right"
+        val n = id?.let { node(it) } ?: mainScrollable()
+        if (vertical && n != null) {
+            val action = if (dir == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            if (n.performAction(action)) {
+                kotlinx.coroutines.delay(600)
+                if (readScreen() != before) return "Scrolled $dir."
+            }
+        }
+        // Real swipe in the middle of the screen. "down" = see what's below = finger moves up.
+        val dm = resources.displayMetrics
+        val w = dm.widthPixels.toFloat(); val h = dm.heightPixels.toFloat()
+        val ok = when (dir) {
+            "up" -> gesture(w / 2, h * 0.3f, w / 2, h * 0.75f, 250)
+            "left" -> gesture(w * 0.85f, h / 2, w * 0.15f, h / 2, 250)
+            "right" -> gesture(w * 0.15f, h / 2, w * 0.85f, h / 2, 250)
+            else -> gesture(w / 2, h * 0.75f, w / 2, h * 0.25f, 250)
+        }
+        if (!ok) return "Couldn't scroll."
+        kotlinx.coroutines.delay(700)
+        return if (readScreen() != before) "Swiped $dir." else "Swiped $dir, but the screen looks the same."
+    }
 
-    fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
-        if (gesture(x1, y1, x2, y2, 400)) "Swiped." else "Couldn't swipe."
+    suspend fun tap(x: Float, y: Float) = if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
 
-    private fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
+    suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
+        if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."
+
+    /** Performs a touch gesture and waits until it has really finished. */
+    private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
         val g = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, ms))
             .build()
-        return dispatchGesture(g, null, null)
+        return kotlinx.coroutines.withTimeoutOrNull(ms + 3000) {
+            kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+                val cb = object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(d: GestureDescription?) { if (cont.isActive) cont.resumeWith(Result.success(true)) }
+                    override fun onCancelled(d: GestureDescription?) { if (cont.isActive) cont.resumeWith(Result.success(false)) }
+                }
+                if (!dispatchGesture(g, cb, null) && cont.isActive) cont.resumeWith(Result.success(false))
+            }
+        } ?: false
     }
 
     fun press(key: String): String = when (key.lowercase()) {

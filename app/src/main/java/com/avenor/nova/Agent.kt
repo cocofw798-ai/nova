@@ -123,6 +123,9 @@ object Agent {
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
           You can pass a question about what you need to find.
         - To start a task in an app, use open_app rather than hunting for icons.
+        - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
+          screen text changes to the new video's caption. To scroll several videos, call scroll several times.
+        - To come back to Nova, use open_app with "Nova".
         - To tap something by its name, find_and_click is the easiest (it scrolls to find it).
         - Prefer click/type_text with element ids; use tap/swipe with coordinates only if needed.
         - To type into a field, use type_text with its id. Set submit=true to press enter/search.
@@ -158,7 +161,7 @@ object Agent {
                 "submit" to prop("BOOLEAN", "Press enter/search afterwards"),
             ), listOf("id", "text")))
             .put(fn("scroll", "Scroll the screen or a list.", mapOf(
-                "direction" to prop("STRING", "up or down"),
+                "direction" to prop("STRING", "down (see what's below / next video), up, left or right"),
                 "id" to prop("INTEGER", "Optional id of the list to scroll"),
             ), listOf("direction")))
             .put(fn("tap", "Tap screen coordinates.", mapOf("x" to prop("NUMBER", "x"), "y" to prop("NUMBER", "y")), listOf("x", "y")))
@@ -383,13 +386,13 @@ object Agent {
             val acted = turn.calls.filter { it.name in UI_TOOLS }
             if (acted.isNotEmpty()) {
                 sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
-                acted.forEach { recentActions.add("${it.name}${it.args}") }
+                acted.forEach { recentActions.add("${it.name}${it.args}#${screen.hashCode()}") }
                 while (recentActions.size > 6) recentActions.removeAt(0)
             }
             lastScreen = screen
             val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
             if (sameScreen >= 1 || repeating) {
-                val why = if (repeating) "You did the same action 3 times." else "The screen didn't change after your last action."
+                val why = if (repeating) "You did the same action 3 times without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
                 if (cfg.geminiKey.isNotBlank() && step - lastAutoLook >= 3) {
