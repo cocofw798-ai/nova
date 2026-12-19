@@ -111,6 +111,68 @@ object Procedures {
         return x.intersect(y).size.toDouble() / minOf(x.size, y.size)
     }
 
+    private fun jaccard(a: String, b: String): Double {
+        val x = words(a); val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return 0.0
+        return x.intersect(y).size.toDouble() / x.union(y).size
+    }
+
+    /** A learned recipe for (almost) exactly this task, safe to replay without the AI. */
+    fun replayable(c: Context, task: String): Recipe? =
+        all(c).map { it to jaccard(it.task, task) }.filter { it.second >= 0.8 }.maxByOrNull { it.second }?.first
+
+    // ---------- App tips: small lessons about how apps work ----------
+
+    private var tips: MutableMap<String, MutableList<String>>? = null
+    private fun tipsFile(c: Context) = File(c.filesDir, "nova_app_tips.json")
+
+    @Synchronized
+    private fun loadTips(c: Context): MutableMap<String, MutableList<String>> {
+        tips?.let { return it }
+        val m = LinkedHashMap<String, MutableList<String>>()
+        runCatching {
+            val j = JSONObject(tipsFile(c).readText())
+            j.keys().forEach { k -> val a = j.getJSONArray(k); m[k] = (0 until a.length()).map { a.getString(it) }.toMutableList() }
+        }
+        tips = m
+        return m
+    }
+
+    fun addTip(c: Context, app: String, tip: String) {
+        val a = app.trim().lowercase(); val t = tip.trim()
+        if (a.length < 2 || t.length < 8) return
+        synchronized(this) {
+            val l = loadTips(c).getOrPut(a) { ArrayList() }
+            if (l.any { it.equals(t, true) }) return
+            l.add(t.take(200))
+            while (l.size > 8) l.removeAt(0)
+            val j = JSONObject(); loadTips(c).forEach { (k, v) -> j.put(k, JSONArray(v)) }
+            runCatching { tipsFile(c).writeText(j.toString()) }
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
+    }
+
+    fun allTips(c: Context): Map<String, List<String>> = synchronized(this) { loadTips(c).mapValues { it.value.toList() } }
+
+    fun deleteTip(c: Context, app: String, tip: String) {
+        synchronized(this) {
+            loadTips(c)[app]?.remove(tip)
+            if (loadTips(c)[app]?.isEmpty() == true) loadTips(c).remove(app)
+            val j = JSONObject(); loadTips(c).forEach { (k, v) -> j.put(k, JSONArray(v)) }
+            runCatching { tipsFile(c).writeText(j.toString()) }
+        }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
+    }
+
+    /** Tips for apps mentioned in the text, as text for the AI. */
+    fun tipsFor(c: Context, text: String): String {
+        val t = text.lowercase()
+        val hits = allTips(c).filter { (app, _) -> t.contains(app) }
+        if (hits.isEmpty()) return ""
+        return "Tips you learned about these apps:\n" +
+            hits.entries.joinToString("\n") { (app, l) -> l.joinToString("\n") { "- $app: $it" } } + "\n\n"
+    }
+
     fun add(c: Context, task: String, steps: List<String>) {
         if (steps.size < 2) return
         synchronized(this) {

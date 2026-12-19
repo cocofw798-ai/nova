@@ -142,7 +142,7 @@ object ChatStore {
  * what's outdated, and how do they like me to talk? Runs in the background.
  */
 object Learner {
-    fun reflect(ctx: Context, cfg: AiConfig, exchange: String) {
+    fun reflect(ctx: Context, cfg: AiConfig, exchange: String, steps: List<String> = emptyList()) {
         val known = Memory.facts(ctx)
         val prompt = """
             You are the memory of Nova, a personal AI that lives in the user's phone.
@@ -156,7 +156,10 @@ object Learner {
             - If a known fact is now wrong, list its exact text in "remove".
             - Update "style": max 50 words on how the user talks and how Nova should talk to them
               (tone, length, language, humour, nicknames). Keep what's still true from the current style.
-            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"..."}
+            - "tips": only if the phone steps below show something non-obvious about using an app
+              (where a button is, a path that worked, something that didn't work). Max 2, short, general
+              (no personal content). Use the app's plain name, e.g. "instagram". Usually empty.
+            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}]}
 
             Known facts:
             ${if (known.isEmpty()) "(none)" else known.joinToString("\n") { "- " + it.text }}
@@ -165,6 +168,9 @@ object Learner {
 
             Conversation:
             $exchange
+
+            Phone steps Nova took (action → result):
+            ${if (steps.isEmpty()) "(none)" else steps.takeLast(25).joinToString("\n") { it.take(200) }}
         """.trimIndent()
 
         val raw = runCatching {
@@ -182,6 +188,12 @@ object Learner {
                 for (i in 0 until a.length()) {
                     val f = a.getJSONObject(i)
                     Memory.add(ctx, f.optString("text"), f.optString("kind", "other"))
+                }
+            }
+            j.optJSONArray("tips")?.let { t ->
+                for (i in 0 until minOf(t.length(), 2)) {
+                    val o = t.getJSONObject(i)
+                    Procedures.addTip(ctx, o.optString("app"), o.optString("tip"))
                 }
             }
             val style = j.optString("style")

@@ -948,6 +948,27 @@ private fun MemorySheet(onClose: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
             }
+            val appTips = remember(procV) { Procedures.allTips(ctx) }
+            if (appTips.isNotEmpty()) {
+                Section("What she knows about your apps", null)
+                appTips.forEach { (app, list) ->
+                    list.forEach { tip ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)).background(Nova.Glass)
+                                .border(1.dp, Nova.Border, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(app.replaceFirstChar { it.uppercase() } + ": " + tip, color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp,
+                                modifier = Modifier.weight(1f).padding(vertical = 8.dp))
+                            Box(
+                                Modifier.size(36.dp).clip(CircleShape).clickable { Procedures.deleteTip(ctx, app, tip) },
+                                contentAlignment = Alignment.Center,
+                            ) { Text("✕", color = Nova.Muted, fontSize = 14.sp) }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
 
             if (facts.isNotEmpty() || style.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))

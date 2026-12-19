@@ -67,6 +67,10 @@ object Agent {
     val status = mutableStateOf("")
     val serviceOn = mutableStateOf(false)
 
+    /** What the last task did, step by step (for learning app tips). */
+    @Volatile private var lastSteps: List<String> = emptyList()
+    private val FAILED = Regex("^(No |Nothing|Couldn'?t|Can'?t|Failed|Unknown)")
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private const val MAX_STEPS = 30
@@ -201,6 +205,7 @@ object Agent {
     fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
         if (running.value || prompt.isBlank()) return
         spokenRequest = byVoice
+        lastSteps = emptyList()
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + prompt)
         val history = messages.takeLast(10)
         messages.add(ChatMsg(true, prompt))
@@ -242,7 +247,7 @@ object Agent {
                 Stats.taskDone(ctx)
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
-                    Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer")
+                    Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer", lastSteps)
                 }
                 running.value = false
                 status.value = ""
@@ -275,11 +280,24 @@ object Agent {
             append("Screen:\n")
         }
 
+        // Muscle memory: a task she's done before runs straight from the learned steps,
+        // then the AI only checks the result (one call instead of many).
+        var already = ""
+        Procedures.replayable(svc, prompt)?.let { r ->
+            val done = replay(svc, r)
+            if (done.isNotEmpty()) {
+                ActivityLog.log("ai", "Muscle memory: did ${done.size}/${r.steps.size} learned steps without AI")
+                already = "\nAlready done just now, from a skill you learned: " + done.joinToString(" → ") +
+                    "\nLook at the screen: if the task is complete, finish right away. Otherwise continue from here.\n\n"
+            }
+        }
+        val tips = Procedures.tipsFor(svc, prompt + " " + (svc.currentPackage() ?: ""))
+
         var useGroq = cfg.groqKey.isNotBlank()
         var switched = false
         fun canSwitch() = !switched && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
         val system = systemPrompt(svc)
-        var brain = makeBrain(useGroq, cfg, system, first + svc.readScreen(), canSwitch())
+        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips${already}Screen:\n") + svc.readScreen(), canSwitch())
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
         val recipe = ArrayList<String>()
@@ -327,8 +345,13 @@ object Agent {
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
-                        stepText(svc, call)?.let { recipe.add(it) }
-                        val r = execute(svc, call.name, call.args)
+                        val stepName = stepText(svc, call)
+                        var r = execute(svc, call.name, call.args)
+                        // Tips she learned about this app before.
+                        if (call.name == "open_app" && !FAILED.containsMatchIn(r)) {
+                            Procedures.tipsFor(svc, call.args.optString("name")).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
+                        }
+                        if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
                         delay(150)
                         r
                     }
@@ -337,6 +360,7 @@ object Agent {
                 if (call.name != "finish") {
                     ActivityLog.log("act", "${call.name} ${call.args} → ${result.take(200)}")
                     progress.add("${call.name}(${call.args}) → ${result.take(150)}")
+                    lastSteps = progress.toList()
                 }
             }
 
@@ -457,6 +481,27 @@ object Agent {
         "press" -> svc.press(a.optString("key"))
         "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
+    }
+
+    /** Replays learned steps that don't need the AI. Stops at the first one it can't do. */
+    private suspend fun replay(svc: AgentService, r: Procedures.Recipe): List<String> {
+        val done = ArrayList<String>()
+        for (s in r.steps) {
+            setStatus(svc, "from memory: $s")
+            val res = when {
+                s.startsWith("open ") -> svc.openApp(s.removePrefix("open "))
+                s.startsWith("tap \"") -> svc.findAndClick(s.substringAfter('"').substringBeforeLast('"'))
+                s.startsWith("scroll ") -> svc.scroll(null, s.removePrefix("scroll "))
+                s.startsWith("press ") && s != "press enter" -> svc.press(s.removePrefix("press "))
+                else -> null  // typing, skills, coordinates: leave to the AI
+            } ?: break
+            if (FAILED.containsMatchIn(res)) break
+            done.add(s)
+            val opened = svc.lastOpenedPkg
+            svc.lastOpenedPkg = null
+            svc.settledScreen(opened)
+        }
+        return done
     }
 
     /** Tools that tap and type on screen: watched for getting stuck. */
