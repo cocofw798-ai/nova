@@ -146,9 +146,9 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                             fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text,
                         )
                     }
-                    com.avenor.nova.ui.CoreHud(
-                        Agent.mood.value, Agent.level.floatValue,
-                        Modifier.size(150.dp).clip(CircleShape).clickable(onClick = onAsk),
+                    com.avenor.nova.ui.MiniMind(
+                        Agent.mood.value,
+                        Modifier.size(130.dp).clip(CircleShape).clickable(onClick = onAsk),
                     )
                 }
                 val parts = buildList {

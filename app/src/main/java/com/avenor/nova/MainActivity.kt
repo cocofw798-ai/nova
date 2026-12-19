@@ -79,6 +79,18 @@ import com.avenor.nova.ui.Nova
 import com.avenor.nova.ui.NovaCore
 import com.avenor.nova.ui.ReactiveBackground
 import kotlinx.coroutines.launch
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateDpAsState
+import com.avenor.nova.ui.AuroraBackground
+import com.avenor.nova.ui.Kind
+import com.avenor.nova.ui.MindData
+import com.avenor.nova.ui.MiniMind
+import com.avenor.nova.ui.Pal
+import com.avenor.nova.ui.ParticleMind
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -275,7 +287,7 @@ private fun NovaApp(activity: MainActivity) {
         },
     ) {
     Box(Modifier.fillMaxSize().background(Nova.Bg)) {
-        ReactiveBackground(mood, level)
+        AuroraBackground(mood)
 
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             TopBar(
@@ -385,7 +397,7 @@ private fun TopBar(
             }
         }
         Spacer(Modifier.width(8.dp))
-        NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(40.dp))
+        MiniMind(Agent.mood.value, Modifier.size(40.dp))
         Spacer(Modifier.width(4.dp))
         Column {
             Text("Nova", color = Nova.Faint, fontSize = 11.sp, letterSpacing = 1.sp)
@@ -452,29 +464,86 @@ private fun PinkPill(label: String, onClick: () -> Unit) {
 // ---------- Empty state ----------
 
 @Composable
+private fun rememberMindNodes(context: String = "", limit: Int = 14): List<com.avenor.nova.ui.MindNode> {
+    val ctx = LocalContext.current
+    val mv by Memory.version
+    val rv by Routines.version
+    val pv by Procedures.version
+    return remember(mv, rv, pv, context, limit) { MindData.nodes(ctx, context, limit) }
+}
+
+private val Mono = FontFamily.Monospace
+
+/** Small readouts beside her: her state on the left, her train of thought on the right. */
+@Composable
+private fun MindReadouts(memories: Int) {
+    val ctx = LocalContext.current
+    val pv by Procedures.version
+    val skills = remember(pv) { Procedures.all(ctx).size }
+    val mood = Agent.mood.value
+    val start by Agent.taskLogStart
+    val running by Agent.running
+    val trace = if (running) ActivityLog.entries.drop(start).filter { it.kind != "task" }.takeLast(4).map { prettyStep(it.text).take(24) }
+    else listOf("awake", "$memories memories", "$skills skills")
+    val blink = rememberInfiniteTransition(label = "blink")
+    val on by blink.animateFloat(0f, 1f, infiniteRepeatable(tween(600, easing = LinearEasing), RepeatMode.Reverse), label = "b")
+    val faint = Color(0xFF6F6380)
+    val muted = Color(0xFFA898B6)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text("// STATE", color = faint, fontSize = 9.sp, fontFamily = Mono)
+            Text(buildAnnotatedString {
+                append("MOOD  "); withStyle(SpanStyle(color = Pal.Pink)) {
+                    append(when (mood) { Mood.Idle -> "calm"; Mood.Listening -> "listening"; Mood.Thinking -> "thinking"; Mood.Acting -> "working"; Mood.Speaking -> "talking" })
+                }
+            }, color = muted, fontSize = 10.sp, fontFamily = Mono)
+            Text(buildAnnotatedString { append("MEM   "); withStyle(SpanStyle(color = Nova.Text)) { append("$memories") } }, color = muted, fontSize = 10.sp, fontFamily = Mono)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("POWER ", color = muted, fontSize = 10.sp, fontFamily = Mono)
+                val e = when (mood) { Mood.Idle -> 0.3f; Mood.Listening, Mood.Speaking -> 0.6f + Agent.level.floatValue * 0.4f; else -> 0.9f }
+                val ew by animateFloatAsState(e, tween(400), label = "ew")
+                Box(Modifier.width(60.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+                    Box(Modifier.fillMaxWidth(ew).fillMaxHeight().background(Pal.Accent))
+                }
+            }
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Text("TRACE //", color = faint, fontSize = 9.sp, fontFamily = Mono)
+            trace.forEachIndexed { i, line ->
+                val last = i == trace.lastIndex
+                Text(if (last) "$line${if (on > 0.5f) "_" else " "}" else "$line ›",
+                    color = if (last) Nova.Text else if (i == trace.lastIndex - 1) Color(0xFF8FE9F5) else muted,
+                    fontSize = 10.sp, fontFamily = Mono, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
 private fun Hero(onSuggestion: (String) -> Unit) {
     val date = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()).uppercase() }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    Column(Modifier.fillMaxSize().padding(horizontal = 26.dp), verticalArrangement = Arrangement.Center) {
-        AnimatedVisibility(shown, enter = fadeIn(tween(900)) + androidx.compose.animation.scaleIn(tween(900, easing = FastOutSlowInEasing), 0.6f)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                com.avenor.nova.ui.CoreHud(Agent.mood.value, Agent.level.floatValue, Modifier.size(270.dp))
-                com.avenor.nova.ui.StatusTag(Agent.mood.value)
-                Spacer(Modifier.height(10.dp))
-            }
+    val nodes = rememberMindNodes(Agent.status.value)
+    Column(Modifier.fillMaxSize()) {
+        MindReadouts(nodes.size)
+        AnimatedVisibility(shown, Modifier.weight(1f), enter = fadeIn(tween(1100)) + androidx.compose.animation.scaleIn(tween(1100, easing = FastOutSlowInEasing), 0.7f)) {
+            ParticleMind(Agent.mood.value, Agent.level.floatValue, nodes, Modifier.fillMaxSize())
         }
         AnimatedVisibility(shown, enter = fadeIn(tween(700)) + slideInVertically(tween(700, easing = FastOutSlowInEasing)) { it / 3 }) {
-            Column {
+            Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
                 Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(greeting(), fontFamily = Nova.Serif, fontSize = 50.sp, lineHeight = 52.sp, color = Nova.Text)
-                Text("What can I do for you?", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 26.sp, color = Nova.Pink)
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(greeting(), fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text)
+                Text(buildAnnotatedString {
+                    append("What can I ")
+                    withStyle(SpanStyle(brush = Pal.Accent)) { append("do for you?") }
+                }, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 26.sp, color = Nova.PinkLight)
+                Spacer(Modifier.height(18.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Open YouTube", "Flashlight on", "Timer 5 minutes", "What did I miss?", "Silent mode").forEach {
+                    listOf("Open YouTube", "Flashlight on", "Timer 5 minutes", "What did I miss?", "Silent mode").forEachIndexed { i, it ->
                         Box(
-                            Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                            Modifier.clip(RoundedCornerShape(50)).background(Pal.at(i * 0.18f).copy(alpha = 0.12f))
                                 .clickable { onSuggestion(it) }.padding(horizontal = 14.dp, vertical = 9.dp),
                         ) { Text(it, color = Nova.Text, fontSize = 13.sp) }
                     }
@@ -488,12 +557,27 @@ private fun Hero(onSuggestion: (String) -> Unit) {
 
 @Composable
 private fun Chat() {
+    val running by Agent.running
+    val mood = Agent.mood.value
+    val recent = Agent.messages.takeLast(2).joinToString(" ") { it.text } + " " + Agent.status.value
+    val nodes = rememberMindNodes(recent, 10)
+    val mindH by animateDpAsState(if (running || mood == Mood.Thinking || mood == Mood.Acting) 230.dp else 150.dp, tween(600), label = "mindH")
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(mindH)) {
+            ParticleMind(mood, Agent.level.floatValue, nodes, Modifier.fillMaxSize(), hud = running, dust = true)
+        }
+        ChatList(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ChatList(modifier: Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(Agent.messages.size) {
         if (Agent.messages.isNotEmpty()) listState.animateScrollToItem(Agent.messages.size - 1)
     }
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 14.dp),
+        modifier.fillMaxSize().padding(horizontal = 14.dp),
         state = listState,
         contentPadding = PaddingValues(vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -522,7 +606,7 @@ private fun LiveSteps() {
     GlowFrame(active = true, shape = shape, modifier = Modifier.widthIn(max = 320.dp)) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(34.dp))
+                MiniMind(Agent.mood.value, Modifier.size(34.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Nova is ${Agent.status.value.ifEmpty { "thinking…" }}", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic,
                     color = Nova.PinkLight, fontSize = 16.sp, maxLines = 1)
@@ -563,40 +647,94 @@ private fun prettyStep(raw: String): String {
     return if (result.isNotEmpty()) "$what · $result" else what
 }
 
+/** Turns **bold**, *italic*, `code`, # headings and - lists into styled text. */
+private fun md(src: String): AnnotatedString = buildAnnotatedString {
+    src.lines().forEachIndexed { li, raw ->
+        if (li > 0) append("\n")
+        var line = raw
+        val heading = line.trimStart().startsWith("#")
+        if (heading) line = line.trimStart().trimStart('#').trimStart()
+        val bullet = Regex("^\\s*[-*•]\\s+").find(line)
+        if (bullet != null) { withStyle(SpanStyle(color = Nova.Pink)) { append("•  ") }; line = line.substring(bullet.range.last + 1) }
+        if (heading) pushStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White))
+        mdInline(line)
+        if (heading) pop()
+    }
+}
+
+private val mdRe = Regex("\\*\\*(.+?)\\*\\*|__(.+?)__|`([^`]+)`|(?<![\\w*])\\*(?!\\s)(.+?)(?<!\\s)\\*(?![\\w*])|(?<![\\w_])_(?!\\s)(.+?)(?<!\\s)_(?![\\w_])")
+
+private fun AnnotatedString.Builder.mdInline(s: String) {
+    var i = 0
+    for (m in mdRe.findAll(s)) {
+        append(s.substring(i, m.range.first))
+        val g = m.groupValues
+        when {
+            g[1].isNotEmpty() || g[2].isNotEmpty() ->
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White)) { append(g[1].ifEmpty { g[2] }) }
+            g[3].isNotEmpty() ->
+                withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0x22FFFFFF), fontSize = 13.sp)) { append(g[3]) }
+            else -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(g[4].ifEmpty { g[5] }) }
+        }
+        i = m.range.last + 1
+    }
+    append(s.substring(i))
+}
+
 @Composable
 private fun Bubble(m: ChatMsg) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.fromUser) Arrangement.End else Arrangement.Start) {
         if (m.fromUser) {
+            val shape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp)
             Box(
-                Modifier.widthIn(max = 300.dp)
-                    .clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp))
-                    .background(Nova.PinkGradient)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-            ) { Text(m.text, color = Nova.OnPink, fontSize = 15.sp) }
+                Modifier.widthIn(max = 300.dp).clip(shape)
+                    .background(Brush.linearGradient(listOf(Pal.Pink.copy(alpha = 0.16f), Pal.Purple.copy(alpha = 0.14f))))
+                    .border(0.6.dp, Brush.linearGradient(listOf(Pal.Pink.copy(alpha = 0.5f), Pal.Purple.copy(alpha = 0.3f))), shape)
+                    .padding(horizontal = 15.dp, vertical = 10.dp),
+            ) { Text(m.text, color = Nova.Text, fontSize = 15.sp) }
         } else {
-            val shape = RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
+            val ctx = LocalContext.current
+            val mv by Memory.version
+            val used = remember(m.id, mv) { MindData.nodes(ctx, m.text, 30).filter { it.hot }.take(3) }
+            val full = remember(m.text) { md(m.text) }
             Column(
-                Modifier.widthIn(max = 310.dp).clip(shape).background(Nova.Glass).border(1.dp, Nova.Border, shape)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                Modifier.widthIn(max = 330.dp)
+                    .drawBehind {
+                        drawRect(Brush.verticalGradient(listOf(Pal.Pink, Pal.Purple, Pal.Cyan.copy(alpha = 0.2f))), size = androidx.compose.ui.geometry.Size(1.5.dp.toPx(), size.height))
+                    }
+                    .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
             ) {
-                Text("Nova", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, color = Nova.Pink, fontSize = 14.sp)
+                Text("NOVA", color = Pal.Pink, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 1.5.sp)
                 val fresh = Agent.freshId.value == m.id
-                var shownChars by remember(m.id) { mutableStateOf(if (fresh) 0 else m.text.length) }
+                var shownChars by remember(m.id) { mutableStateOf(if (fresh) 0 else full.length) }
                 LaunchedEffect(m.id) {
                     if (fresh) {
-                        val words = Regex("\\S+\\s*").findAll(m.text).map { it.range.last + 1 }.toList()
+                        val words = Regex("\\S+\\s*").findAll(full.text).map { it.range.last + 1 }.toList()
                         for (end in words) { shownChars = end; kotlinx.coroutines.delay(38) }
-                        shownChars = m.text.length
+                        shownChars = full.length
                         if (Agent.freshId.value == m.id) Agent.freshId.value = null
                     }
                 }
+                val n = shownChars.coerceIn(0, full.length)
                 Text(
-                    androidx.compose.ui.text.buildAnnotatedString {
-                        append(m.text.take(shownChars))
-                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent)) { append(m.text.drop(shownChars)) }
+                    buildAnnotatedString {
+                        append(full.subSequence(0, n))
+                        withStyle(SpanStyle(color = Color.Transparent, background = Color.Transparent)) { append(full.text.substring(n)) }
                     },
-                    color = Nova.Text, fontSize = 15.sp, lineHeight = 21.sp,
+                    color = Color(0xFFE4D8EE), fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 3.dp),
                 )
+                if (used.isNotEmpty() && n >= full.length) {
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        used.forEach { u ->
+                            Text(
+                                "◆ ${u.label.uppercase()} · ${u.kind.title.uppercase()}",
+                                color = u.kind.color, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 0.5.sp, maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(7.dp)).background(u.kind.color.copy(alpha = 0.1f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -664,6 +802,25 @@ private fun LiveLine(mood: Mood, running: Boolean, status: String, transcript: S
 
 // ---------- Input + orb ----------
 
+/** Little bars that dance with your voice (and gently breathe when quiet). */
+@Composable
+private fun VoiceBars(mood: Mood, level: Float, modifier: Modifier = Modifier) {
+    val t = com.avenor.nova.ui.rememberTime(if (mood == Mood.Idle) 0.5f else 2f)
+    val lv by animateFloatAsState(level, tween(90), label = "vb")
+    Canvas(modifier.size(18.dp, 20.dp)) {
+        val n = 6
+        val bw = 1.6.dp.toPx()
+        val gap = (size.width - bw * n) / (n - 1)
+        for (i in 0 until n) {
+            val wave = (kotlin.math.sin(t.value * 4f + i * 0.9f) + 1f) / 2f
+            val amp = if (mood == Mood.Listening || mood == Mood.Speaking) 0.3f + 0.7f * lv else 0.25f
+            val h = size.height * (0.2f + 0.8f * wave * amp)
+            val x = i * (bw + gap)
+            drawRoundRect(Pal.at(i / 10f + t.value * 0.05f), Offset(x, (size.height - h) / 2), Size(bw, h), CornerRadius(bw / 2))
+        }
+    }
+}
+
 @Composable
 private fun InputBar(
     value: String, onValue: (String) -> Unit, mood: Mood, level: Float, running: Boolean,
@@ -677,8 +834,11 @@ private fun InputBar(
             active = running || mood == Mood.Listening || value.isNotBlank(),
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier.weight(1f),
-            inner = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 14.dp),
+            inner = Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 18.dp, vertical = 14.dp),
+            width = 1.dp,
         ) {
+            VoiceBars(mood, level, Modifier.align(Alignment.CenterStart))
+            Box(Modifier.padding(start = 26.dp)) {
             if (value.isEmpty()) Text("Ask Nova anything…", color = Nova.Faint, fontSize = 15.sp)
             BasicTextField(
                 value = value, onValueChange = onValue, enabled = !running,
@@ -689,6 +849,7 @@ private fun InputBar(
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
                 modifier = Modifier.fillMaxWidth(),
             )
+            }
         }
         Spacer(Modifier.width(10.dp))
         Orb(mood, level, running, hasText = value.isNotBlank(), onClick = onMic)
@@ -727,7 +888,7 @@ private fun Orb(mood: Mood, level: Float, running: Boolean, hasText: Boolean, on
         }
         Box(
             Modifier.size(54.dp).scale(scale).clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Color(0xFFFBD9EA), Color(0xFFEE9CC8), Color(0xFFC2418F))))
+                .background(Pal.Orb)
                 .clickable(remember { MutableInteractionSource() }, indication = ripple(color = Color.White), onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -1033,6 +1194,44 @@ private fun NovaField(value: String, onValue: (String) -> Unit, label: String, s
 // ---------- Memory ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** Her whole mind as one web, with filters by kind. */
+@Composable
+private fun MindWeb() {
+    val ctx = LocalContext.current
+    val all = rememberMindNodes("", 18)
+    val pv by Procedures.version
+    val mv by Memory.version
+    val skills = remember(pv) { Procedures.all(ctx).size }
+    val tips = remember(pv) { Procedures.allTips(ctx).values.sumOf { it.size } }
+    val facts = remember(mv) { Memory.facts(ctx).size }
+    var filter by remember { mutableStateOf<Kind?>(null) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf("$facts" to "MEMORIES", "$skills" to "SKILLS", "$tips" to "APP TIPS").forEach { (n, l) ->
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(color = Nova.Text, fontSize = 13.sp)) { append(n) }
+                append(" $l")
+            }, color = Nova.Muted, fontSize = 9.sp, fontFamily = Mono)
+        }
+    }
+    val kinds = all.groupBy { it.kind }
+    if (kinds.isNotEmpty()) {
+        Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            kinds.forEach { (k, list) ->
+                val on = filter == k
+                Text(
+                    "${k.title} ${list.size}",
+                    color = if (on) Color(0xFF1A0814) else k.color, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) k.color else k.color.copy(alpha = 0.14f))
+                        .clickable { filter = if (on) null else k }.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+    }
+    val shown = all.map { if (filter != null && it.kind == filter) it.copy(hot = true, detail = it.kind.title) else it.copy(hot = false) }
+        .filter { filter == null || it.kind == filter }
+    ParticleMind(Mood.Idle, 0f, shown, Modifier.fillMaxWidth().height(280.dp), hud = false, dust = false, bodyScale = 0.85f)
+}
+
 @Composable
 private fun MemorySheet(onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -1057,6 +1256,8 @@ private fun MemorySheet(onClose: () -> Unit) {
                 "What Nova has learned about you. It stays on this phone, and she uses it to help you. Tap ✕ to forget something.",
                 color = Nova.Muted, fontSize = 12.sp, lineHeight = 17.sp,
             )
+            Spacer(Modifier.height(14.dp))
+            MindWeb()
             Spacer(Modifier.height(16.dp))
 
             if (style.isNotBlank()) {

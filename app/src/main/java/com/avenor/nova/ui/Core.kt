@@ -162,23 +162,23 @@ fun NovaCore(mood: Mood, level: Float, modifier: Modifier = Modifier) {
 /** A frame whose border glows with a slowly turning gradient when [active]. */
 @Composable
 fun GlowFrame(
-    active: Boolean, shape: Shape, modifier: Modifier = Modifier, inner: Modifier = Modifier, width: Dp = 1.5.dp,
+    active: Boolean, shape: Shape, modifier: Modifier = Modifier, inner: Modifier = Modifier, width: Dp = 1.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val a by animateFloatAsState(if (active) 1f else 0f, tween(500), label = "glow")
     val t = rememberClock(1f)
     Box(
         modifier.clip(shape).drawBehind {
-            drawRect(Nova.Border)
+            drawRect(Color(0x14FFFFFF))
             if (a > 0.01f) rotate(t * 90f) {
                 val d = size.maxDimension
                 drawCircle(
-                    Brush.sweepGradient(listOf(Nova.Violet, Nova.Pink, Nova.Rose, Color(0xFF7B5CFF), Nova.Violet)),
+                    Brush.sweepGradient(listOf(Pal.Pink, Pal.Purple, Pal.Blue, Pal.Cyan, Pal.Peach, Pal.Pink)),
                     d, center, alpha = a,
                 )
             }
         }.padding(width),
     ) {
-        Box(inner.clip(shape).background(Color(0xF2160C17)), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
+        Box(inner.clip(shape).background(Color(0xF00E0812)), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
     }
 }

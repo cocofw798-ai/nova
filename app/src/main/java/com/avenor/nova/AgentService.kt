@@ -189,8 +189,8 @@ class AgentService : AccessibilityService() {
         val action = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
         var c: AccessibilityNodeInfo? = n
         while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
-        if (c != null && c.performAction(action)) return "Done."
         val r = Rect().also { n.getBoundsInScreen(it) }
+        if (c != null && c.performAction(action)) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
         return if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60))
             "Done (tapped its position)." else "Couldn't tap it."
     }
@@ -287,6 +287,12 @@ class AgentService : AccessibilityService() {
 
     /** Performs a touch gesture and waits until it has really finished. */
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
+        if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
+        WorkOverlay.passThrough(this, true)
+        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.passThrough(this, false) }
+    }
+
+    private suspend fun dispatch(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         val path = Path().apply { moveTo(x1, y1); lineTo(x2, y2) }
         val g = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, ms))
@@ -350,55 +356,9 @@ class AgentService : AccessibilityService() {
             .getOrElse { "Couldn't open ${app.label}: ${it.message}" }
     }
 
-    // ---------- Floating status pill (shown while Nova works in other apps) ----------
+    // ---------- "Nova is…" window, screen edge and touch marks (see WorkOverlay) ----------
 
-    private var overlay: LinearLayout? = null
-    private var overlayText: TextView? = null
-
-    fun showOverlay(status: String) {
-        if (overlay == null) {
-            val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
-            val label = TextView(this).apply {
-                setTextColor(Color.WHITE)
-                textSize = 13f
-                maxLines = 1
-                setPadding(dp(14), dp(8), dp(8), dp(8))
-            }
-            val stop = TextView(this).apply {
-                text = "Stop"
-                setTextColor(Color.parseColor("#F0A6CF"))
-                textSize = 13f
-                setPadding(dp(10), dp(8), dp(14), dp(8))
-                setOnClickListener { Agent.stop() }
-            }
-            val pill = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(24).toFloat()
-                    setColor(Color.parseColor("#EB1C0E1E"))
-                }
-                addView(label)
-                addView(stop)
-            }
-            val lp = WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-                PixelFormat.TRANSLUCENT,
-            ).apply {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                y = dp(36)
-            }
-            runCatching {
-                (getSystemService(WINDOW_SERVICE) as WindowManager).addView(pill, lp)
-                overlay = pill
-                overlayText = label
-            }
-        }
-        overlayText?.text = "✦  Nova is ${status.take(40)}"
-    }
+    fun showOverlay(status: String) = WorkOverlay.show(this, status)
 
     // ---------- ✓ / ✕ card for things that need the user's OK ----------
 
@@ -465,9 +425,5 @@ class AgentService : AccessibilityService() {
         confirmView = null
     }
 
-    fun hideOverlay() {
-        overlay?.let { v -> runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } }
-        overlay = null
-        overlayText = null
-    }
+    fun hideOverlay() = WorkOverlay.hide(this)
 }

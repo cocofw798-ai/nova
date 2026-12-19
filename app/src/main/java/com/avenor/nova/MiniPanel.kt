@@ -55,7 +55,7 @@ import com.avenor.nova.ui.ReactiveBackground
 import kotlinx.coroutines.delay
 
 /** Gives a window outside an Activity what Compose needs to run. */
-private class OverlayOwner : SavedStateRegistryOwner {
+internal class OverlayOwner : SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
     override val lifecycle: Lifecycle get() = registry
@@ -208,7 +208,7 @@ object MiniPanel {
                     .clip(RoundedCornerShape(32.dp))
                     .border(1.dp, Nova.Border, RoundedCornerShape(32.dp)),
             ) {
-                Box(Modifier.matchParentSize()) { ReactiveBackground(mood, level) }
+                Box(Modifier.matchParentSize()) { com.avenor.nova.ui.AuroraBackground(mood) }
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("✦", color = Nova.Pink, fontSize = 16.sp)
