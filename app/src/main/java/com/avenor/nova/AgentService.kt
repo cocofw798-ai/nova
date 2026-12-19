@@ -399,6 +399,71 @@ class AgentService : AccessibilityService() {
         overlayText?.text = "✦  Nova is ${status.take(40)}"
     }
 
+    // ---------- ✓ / ✕ card for things that need the user's OK ----------
+
+    private var confirmView: LinearLayout? = null
+
+    fun showConfirm(question: String) {
+        hideConfirm()
+        val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
+        fun button(label: String, fill: String, textColor: String, yes: Boolean) = TextView(this).apply {
+            text = label
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor(textColor))
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(22).toFloat(); setColor(Color.parseColor(fill)) }
+            setOnClickListener { Agent.answer(yes) }
+        }
+        val title = TextView(this).apply {
+            text = "✦  Nova asks"
+            setTextColor(Color.parseColor("#F0A6CF"))
+            textSize = 12f
+        }
+        val q = TextView(this).apply {
+            text = question.take(240)
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            setPadding(0, dp(6), 0, dp(14))
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            addView(button("✕  No", "#33FFFFFF", "#FFFFFF", false))
+            addView(android.view.View(this@AgentService), LinearLayout.LayoutParams(dp(10), 1))
+            addView(button("✓  Yes", "#F0A6CF", "#2B0F22", true))
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#F22A1428"), Color.parseColor("#F2180C19")),
+            ).apply { cornerRadius = dp(28).toFloat(); setStroke(dp(1), Color.parseColor("#33FFFFFF")) }
+            addView(title); addView(q); addView(row)
+        }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.BOTTOM
+            y = dp(28)
+            horizontalMargin = 0.04f
+        }
+        runCatching {
+            (getSystemService(WINDOW_SERVICE) as WindowManager).addView(card, lp)
+            confirmView = card
+        }
+    }
+
+    fun hideConfirm() {
+        confirmView?.let { v -> runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } }
+        confirmView = null
+    }
+
     fun hideOverlay() {
         overlay?.let { v -> runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) } }
         overlay = null

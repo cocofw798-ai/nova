@@ -4,6 +4,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -58,8 +60,15 @@ object Agent {
         persist()
     }
 
+    /** Id of Nova's newest reply, which types itself out on screen. */
+    val freshId = mutableStateOf<Long?>(null)
+    /** Where the current task starts in the activity log (for the live steps in chat). */
+    val taskLogStart = mutableStateOf(0)
+
     private fun reply(text: String) {
-        messages.add(ChatMsg(false, text))
+        val m = ChatMsg(false, text)
+        freshId.value = m.id
+        messages.add(m)
         persist()
         if (speakMode == "always" || (speakMode == "voice" && spokenRequest)) Speaker.say(text)
     }
@@ -116,8 +125,7 @@ object Agent {
         - "This", "here", "what's on my screen", "summarize this", "reply to this": they mean the screen
           in front of them (listed under Screen). Read it and help; use look_at_screen for images.
         - Messages: recent_notifications reads them; reply_to_message answers straight from the notification.
-          When asked to read messages, read them out naturally (who said what). Confirm before sending a reply
-          you made up yourself; if the user dictated it, just send it.
+          When asked to read messages, read them out naturally (who said what).
         - For anything current (weather, news, scores, prices, opening hours, facts you're unsure of) use look_up.
           For weather or "near me" questions without a place, use the user's city from what you know; if unknown, ask once and remember it.
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
@@ -133,9 +141,18 @@ object Agent {
           Never repeat an action that didn't change the screen.
         - When the task is complete, impossible, or you need information from the user, call finish
           with a short, friendly message for the user. If the user only asked a question, answer it with finish.
-        - Before anything that sends money, buys something, deletes data or posts publicly,
-          call finish and ask the user to confirm, unless they clearly already told you to do it.
-        - Never type passwords or payment card details; ask the user to do it.
+        - You have full control. Do NOT ask "should I…?" for normal things: opening apps, tapping, scrolling,
+          searching, settings (Wi-Fi, Bluetooth, brightness, volume, flashlight, do not disturb), alarms, timers,
+          reminders, calendar events, reading the screen/notifications/messages, playing media, directions,
+          copying/sharing/saving/downloading, sending a message whose words the user gave you, calling a person
+          the user named. Just do it.
+        - Use the confirm tool (never finish with a question) ONLY right before:
+          own_words: sending a message whose words YOU wrote; delete: deleting anything;
+          money: buying, ordering, subscribing, paying, transferring; public: posting, commenting or a story;
+          account: logging out, changing passwords or security, factory reset, uninstalling;
+          offline: turning off mobile data, Wi-Fi or airplane mode. Put the exact message/item in the question.
+          If confirm says yes, do it straight away. If no, stop and say so briefly.
+        - Never type passwords, card numbers or login codes, even if asked: open the screen and let the user type.
         - Keep finish messages short. Reply in the user's language.
     """.trimIndent()
 
@@ -177,6 +194,10 @@ object Agent {
                 mapOf("question" to prop("STRING", "Optional: what to look for")), emptyList()))
             .put(fn("look_up", "Look up live info on the internet: weather, news, sports scores, prices, opening hours, facts. Returns a short answer.",
                 mapOf("question" to prop("STRING", "What to find out, e.g. weather in Amsterdam today")), listOf("question")))
+            .put(fn("confirm", "Ask the user yes/no with a ✓/✕ card, only for the risky kinds listed in the rules.", mapOf(
+                "question" to prop("STRING", "Short question with the exact details, e.g. Send \"Running late, sorry!\" to Sam?"),
+                "kind" to prop("STRING", "own_words, delete, money, public, account or offline"),
+            ), listOf("question", "kind")))
             .apply { Skills.declarations.forEach { put(it) } }
             .put(fn("finish", "End the task and tell the user something.", mapOf("message" to prop("STRING", "Message for the user")), listOf("message")))
     }
@@ -206,9 +227,15 @@ object Agent {
     }
 
     fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
+        // A typed or spoken "yes"/"no" answers an open question.
+        if (pending.value != null && prompt.isNotBlank()) {
+            answer(Regex("(?i)^\\s*(yes|yeah|yep|sure|ok(ay)?|do it|go( ahead)?|send( it)?|ja|y)\\b").containsMatchIn(prompt))
+            return
+        }
         if (running.value || prompt.isBlank()) return
         spokenRequest = byVoice
         lastSteps = emptyList()
+        taskLogStart.value = ActivityLog.entries.size
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + prompt)
         val history = messages.takeLast(10)
         messages.add(ChatMsg(true, prompt))
@@ -345,6 +372,7 @@ object Agent {
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
+                    "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
@@ -507,11 +535,64 @@ object Agent {
         return done
     }
 
+    // ---------- Asking permission (only for risky things) ----------
+
+    class Pending(val question: String, val kind: String, val answer: CompletableDeferred<Boolean>)
+    val pending = mutableStateOf<Pending?>(null)
+
+    /** The things Nova asks about, with the label used in Settings. */
+    val ASK_KINDS = linkedMapOf(
+        "own_words" to "Sending messages she wrote herself",
+        "delete" to "Deleting anything",
+        "money" to "Spending money",
+        "public" to "Posting in public",
+        "account" to "Account & security changes",
+        "offline" to "Turning off internet",
+    )
+
+    fun asksAbout(ctx: android.content.Context, kind: String) =
+        ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE).getBoolean("ask_$kind", true)
+
+    fun answer(yes: Boolean) {
+        val p = pending.value ?: return
+        pending.value = null
+        AgentService.instance?.hideConfirm()
+        ActivityLog.log("result", if (yes) "You said yes" else "You said no")
+        p.answer.complete(yes)
+    }
+
+    private suspend fun confirm(svc: AgentService, question: String, kind: String): String {
+        val k = kind.trim().lowercase()
+        if (k in ASK_KINDS && !asksAbout(svc, k)) {
+            ActivityLog.log("result", "Allowed without asking ($k): $question")
+            return "Approved: the user lets you do this without asking. Do it now."
+        }
+        ActivityLog.log("warn", "Asking you: $question")
+        val d = CompletableDeferred<Boolean>()
+        pending.value = Pending(question, k, d)
+        status.value = "waiting for you"
+        mood.value = Mood.Idle
+        svc.hideOverlay()
+        if (!MainActivity.inFront) svc.showConfirm(question)
+        if (spokenRequest || speakMode == "always") Speaker.say(question)
+        val yes = try {
+            withTimeoutOrNull(120_000) { d.await() }
+        } finally {
+            if (pending.value?.answer === d) pending.value = null
+            svc.hideConfirm()
+        }
+        return when (yes) {
+            true -> "The user said YES. Do it now, without asking again."
+            false -> "The user said NO. Don't do it. Finish and say so briefly."
+            null -> "No answer after 2 minutes. Don't do it. Finish and tell the user."
+        }
+    }
+
     /** Tools that tap and type on screen: watched for getting stuck. */
     private val UI_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app")
 
     /** Tools that only look or think; they don't change the screen. */
-    private val INFO_TOOLS = setOf("look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
+    private val INFO_TOOLS = setOf("confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
         "recent_notifications", "phone_info", "copy_text")
 
     /** One step in words, for learned recipes. Null for steps not worth repeating. */

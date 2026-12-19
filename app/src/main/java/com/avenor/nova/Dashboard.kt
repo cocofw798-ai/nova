@@ -132,12 +132,20 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
         // Greeting
         Rise(0) {
             Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
-                Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    if (name != null) "$greet, $name" else greet,
-                    fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (name != null) "$greet, $name" else greet,
+                            fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text,
+                        )
+                    }
+                    com.avenor.nova.ui.NovaCore(
+                        Agent.mood.value, Agent.level.floatValue,
+                        Modifier.size(120.dp).clip(CircleShape).clickable(onClick = onAsk),
+                    )
+                }
                 val parts = buildList {
                     add(if (today == 1) "1 new message" else "$today new messages")
                     alarm?.let { add("alarm ${timeText(it)}") }

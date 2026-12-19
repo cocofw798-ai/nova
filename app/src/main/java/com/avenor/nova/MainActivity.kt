@@ -73,7 +73,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.avenor.nova.ui.GlowFrame
 import com.avenor.nova.ui.Nova
+import com.avenor.nova.ui.NovaCore
 import com.avenor.nova.ui.ReactiveBackground
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -310,6 +312,13 @@ private fun NovaApp(activity: MainActivity) {
                 }
             }
 
+            val pending by Agent.pending
+            AnimatedVisibility(
+                pending != null,
+                enter = fadeIn(tween(250)) + slideInVertically(spring(dampingRatio = 0.7f)) { it },
+                exit = fadeOut(tween(150)),
+            ) { pending?.let { ConfirmCard(it.question) } }
+
             LiveLine(mood = mood, running = running, status = status, transcript = transcript, hint = hint)
 
             InputBar(
@@ -373,7 +382,9 @@ private fun TopBar(
                 }
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(8.dp))
+        NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(40.dp))
+        Spacer(Modifier.width(4.dp))
         Column {
             Text("Nova", color = Nova.Faint, fontSize = 11.sp, letterSpacing = 1.sp)
             Text(title, fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text, lineHeight = 24.sp)
@@ -444,6 +455,11 @@ private fun Hero(onSuggestion: (String) -> Unit) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     Column(Modifier.fillMaxSize().padding(horizontal = 26.dp), verticalArrangement = Arrangement.Center) {
+        AnimatedVisibility(shown, enter = fadeIn(tween(900)) + androidx.compose.animation.scaleIn(tween(900, easing = FastOutSlowInEasing), 0.6f)) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(230.dp))
+            }
+        }
         AnimatedVisibility(shown, enter = fadeIn(tween(700)) + slideInVertically(tween(700, easing = FastOutSlowInEasing)) { it / 3 }) {
             Column {
                 Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
@@ -487,7 +503,60 @@ private fun Chat() {
                 modifier = Modifier.animateItem(),
             ) { Bubble(m) }
         }
+        if (Agent.running.value) item(key = "live") { Box(Modifier.animateItem()) { LiveSteps() } }
     }
+    val running by Agent.running
+    LaunchedEffect(running) { if (running) listState.animateScrollToItem(Agent.messages.size) }
+}
+
+/** While Nova works: her steps appear one by one, like watching her think. */
+@Composable
+private fun LiveSteps() {
+    val start by Agent.taskLogStart
+    val steps = ActivityLog.entries.drop(start).filter { it.kind != "task" && it.kind != "done" }.takeLast(6)
+    val shape = RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
+    GlowFrame(active = true, shape = shape, modifier = Modifier.widthIn(max = 320.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(34.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Nova is ${Agent.status.value.ifEmpty { "thinking…" }}", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic,
+                    color = Nova.PinkLight, fontSize = 16.sp, maxLines = 1)
+            }
+            steps.forEach { e ->
+                key(e.time, e.text) {
+                    var vis by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { vis = true }
+                    AnimatedVisibility(vis, enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 2 }) {
+                        Row(Modifier.padding(top = 6.dp)) {
+                            Text(
+                                when (e.kind) { "act" -> "→"; "warn" -> "!"; "error" -> "✕"; "result" -> "◦"; else -> "✦" },
+                                color = if (e.kind == "warn") Color(0xFFE2B45A) else Nova.Pink, fontSize = 12.sp, modifier = Modifier.width(16.dp),
+                            )
+                            Text(prettyStep(e.text), color = Nova.Muted, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "find_and_click {"text":"Send"} → Done." becomes "tap Send · Done." */
+private fun prettyStep(raw: String): String {
+    val name = raw.substringBefore(' ')
+    val args = runCatching { org.json.JSONObject(raw.substringAfter(' ').substringBefore(" → ")) }.getOrNull()
+    val result = raw.substringAfter(" → ", "").take(60)
+    val what = when (name) {
+        "open_app" -> "open ${args?.optString("name")}"
+        "find_and_click" -> "tap \"${args?.optString("text")}\""
+        "click" -> "tap"
+        "type_text" -> "type \"${args?.optString("text")?.take(30)}\""
+        "scroll" -> "scroll ${args?.optString("direction")}"
+        "press" -> "press ${args?.optString("key")}"
+        else -> return raw.take(110)
+    }
+    return if (result.isNotEmpty()) "$what · $result" else what
 }
 
 @Composable
@@ -507,7 +576,48 @@ private fun Bubble(m: ChatMsg) {
                     .padding(horizontal = 16.dp, vertical = 11.dp),
             ) {
                 Text("Nova", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, color = Nova.Pink, fontSize = 14.sp)
-                Text(m.text, color = Nova.Text, fontSize = 15.sp, lineHeight = 21.sp)
+                val fresh = Agent.freshId.value == m.id
+                var shownChars by remember(m.id) { mutableStateOf(if (fresh) 0 else m.text.length) }
+                LaunchedEffect(m.id) {
+                    if (fresh) {
+                        val words = Regex("\\S+\\s*").findAll(m.text).map { it.range.last + 1 }.toList()
+                        for (end in words) { shownChars = end; kotlinx.coroutines.delay(38) }
+                        shownChars = m.text.length
+                        if (Agent.freshId.value == m.id) Agent.freshId.value = null
+                    }
+                }
+                Text(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(m.text.take(shownChars))
+                        withStyle(androidx.compose.ui.text.SpanStyle(color = Color.Transparent)) { append(m.text.drop(shownChars)) }
+                    },
+                    color = Nova.Text, fontSize = 15.sp, lineHeight = 21.sp,
+                )
+            }
+        }
+    }
+}
+
+// ---------- Asking permission ----------
+
+@Composable
+private fun ConfirmCard(question: String) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    GlowFrame(active = true, shape = RoundedCornerShape(26.dp), modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp).fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Text("✦  Nova asks", color = Nova.Pink, fontSize = 12.sp, letterSpacing = 1.sp)
+            Text(question, color = Nova.Text, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.GlassStrong)
+                        .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Agent.answer(false) }
+                        .padding(horizontal = 20.dp, vertical = 11.dp),
+                ) { Text("✕  No", color = Nova.Text, fontSize = 14.sp) }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient)
+                        .clickable { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); Agent.answer(true) }
+                        .padding(horizontal = 20.dp, vertical = 11.dp),
+                ) { Text("✓  Yes", color = Nova.OnPink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -559,10 +669,11 @@ private fun InputBar(
         Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(28.dp)).background(Nova.Glass)
-                .border(1.dp, Nova.Border, RoundedCornerShape(28.dp)).padding(horizontal = 20.dp, vertical = 14.dp),
-            contentAlignment = Alignment.CenterStart,
+        GlowFrame(
+            active = running || mood == Mood.Listening || value.isNotBlank(),
+            shape = RoundedCornerShape(28.dp),
+            modifier = Modifier.weight(1f),
+            inner = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             if (value.isEmpty()) Text("Ask Nova anything…", color = Nova.Faint, fontSize = 15.sp)
             BasicTextField(
@@ -751,6 +862,27 @@ private fun SettingsSheet(
                 val tries = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
                 for (a in tries) if (runCatching { ctx.startActivity(Intent(a)) }.isSuccess) break
             }
+
+            Spacer(Modifier.height(22.dp))
+            Section("What Nova asks first", "Everything else she just does. Switch one off and she'll do it without asking.")
+            Agent.ASK_KINDS.forEach { (kind, label) ->
+                var on by remember { mutableStateOf(Agent.asksAbout(ctx, kind)) }
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = on,
+                        onCheckedChange = {
+                            on = it
+                            ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("ask_$kind", it).apply()
+                        },
+                        colors = SwitchDefaults.colors(checkedTrackColor = Nova.Rose, checkedThumbColor = Color.White, uncheckedTrackColor = Nova.Glass),
+                    )
+                }
+            }
+            Text(
+                "She never types passwords, card numbers or login codes. You do those yourself.",
+                color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp),
+            )
 
             Spacer(Modifier.height(22.dp))
             Section("Phone control", if (serviceOn) "On: Nova can tap, type and scroll for you." else "Off: Nova can't control the phone yet.")
