@@ -1193,7 +1193,6 @@ private fun NovaField(value: String, onValue: (String) -> Unit, label: String, s
 
 // ---------- Memory ----------
 
-@OptIn(ExperimentalMaterial3Api::class)
 /** Her whole mind as one web, with filters by kind. */
 @Composable
 private fun MindWeb() {
@@ -1232,6 +1231,7 @@ private fun MindWeb() {
     ParticleMind(Mood.Idle, 0f, shown, Modifier.fillMaxWidth().height(280.dp), hud = false, dust = false, bodyScale = 0.85f)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MemorySheet(onClose: () -> Unit) {
     val ctx = LocalContext.current
