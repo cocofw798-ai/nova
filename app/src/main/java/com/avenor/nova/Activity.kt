@@ -1,0 +1,139 @@
+package com.avenor.nova
+
+import android.content.Context
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Everything Nova did, step by step: what was asked, which AI answered,
+ * each action and its result, errors and the final reply.
+ * Shown on the Activity page and copyable for debugging.
+ */
+object ActivityLog {
+    /** kind: task, ai, act, result, warn, error, done */
+    data class Entry(val time: Long, val kind: String, val text: String)
+
+    val entries = mutableStateListOf<Entry>()
+    private var ctx: Context? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun file(c: Context) = File(c.filesDir, "nova_activity.json")
+
+    fun init(c: Context) {
+        if (ctx != null) return
+        ctx = c.applicationContext
+        runCatching {
+            val arr = JSONArray(file(c).readText())
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                entries.add(Entry(o.getLong("t"), o.getString("k"), o.getString("x")))
+            }
+        }
+    }
+
+    fun log(kind: String, text: String) {
+        val e = Entry(System.currentTimeMillis(), kind, text.take(600))
+        main.post {
+            entries.add(e)
+            while (entries.size > 400) entries.removeAt(0)
+            if (kind == "done" || kind == "error") save()
+        }
+    }
+
+    fun save() {
+        val c = ctx ?: return
+        val arr = JSONArray()
+        entries.toList().forEach { arr.put(JSONObject().put("t", it.time).put("k", it.kind).put("x", it.text)) }
+        runCatching { file(c).writeText(arr.toString()) }
+    }
+
+    fun clear() {
+        entries.clear()
+        save()
+    }
+
+    fun asText(): String {
+        val fmt = SimpleDateFormat("dd-MM HH:mm:ss", Locale.US)
+        return "Nova activity log (version ${BuildConfig.VERSION_NAME})\n" +
+            entries.joinToString("\n") { "${fmt.format(Date(it.time))} [${it.kind}] ${it.text}" }
+    }
+}
+
+/**
+ * "Skills she learned": after Nova finishes a multi-step task, she keeps the steps
+ * that worked. Next time a similar task comes up, she gets them as a head start.
+ */
+object Procedures {
+    data class Recipe(val task: String, val steps: List<String>, val time: Long, val uses: Int)
+
+    val version = mutableIntStateOf(0)
+    private var list: MutableList<Recipe>? = null
+
+    private fun file(c: Context) = File(c.filesDir, "nova_procedures.json")
+
+    @Synchronized
+    private fun load(c: Context): MutableList<Recipe> {
+        list?.let { return it }
+        val l = ArrayList<Recipe>()
+        runCatching {
+            val arr = JSONArray(file(c).readText())
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val s = o.getJSONArray("s")
+                l.add(Recipe(o.getString("t"), (0 until s.length()).map { s.getString(it) }, o.optLong("d"), o.optInt("u")))
+            }
+        }
+        list = l
+        return l
+    }
+
+    @Synchronized
+    private fun save(c: Context) {
+        val arr = JSONArray()
+        load(c).forEach { arr.put(JSONObject().put("t", it.task).put("s", JSONArray(it.steps)).put("d", it.time).put("u", it.uses)) }
+        runCatching { file(c).writeText(arr.toString()) }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
+    }
+
+    fun all(c: Context): List<Recipe> = synchronized(this) { load(c).toList() }
+
+    private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }.toSet()
+
+    private fun similarity(a: String, b: String): Double {
+        val x = words(a); val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return 0.0
+        return x.intersect(y).size.toDouble() / minOf(x.size, y.size)
+    }
+
+    fun add(c: Context, task: String, steps: List<String>) {
+        if (steps.size < 2) return
+        synchronized(this) {
+            val l = load(c)
+            val old = l.firstOrNull { similarity(it.task, task) >= 0.9 }
+            if (old != null) l.remove(old)
+            l.add(Recipe(task.take(200), steps.take(20), System.currentTimeMillis(), (old?.uses ?: 0)))
+            while (l.size > 40) l.removeAt(0)
+        }
+        save(c)
+    }
+
+    fun delete(c: Context, r: Recipe) {
+        synchronized(this) { load(c).removeAll { it.task == r.task && it.time == r.time } }
+        save(c)
+    }
+
+    /** Up to 3 past ways of doing tasks like this one, as text for the AI. */
+    fun matching(c: Context, task: String): String {
+        val best = all(c).map { it to similarity(it.task, task) }.filter { it.second >= 0.5 }
+            .sortedByDescending { it.second }.take(3).map { it.first }
+        if (best.isEmpty()) return ""
+        return "How you did similar tasks before (follow these if they fit; the screen may have changed):\n" +
+            best.joinToString("\n") { r -> "• \"${r.task}\": " + r.steps.joinToString(" → ") } + "\n\n"
+    }
+}

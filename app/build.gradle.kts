@@ -12,8 +12,10 @@ android {
         applicationId = "com.avenor.nova"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Each GitHub build gets a higher number, so Nova can tell when an update is out.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
         // Samsung S-series and most modern phones are 64-bit ARM; keeps the app smaller.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -33,7 +35,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     lint { abortOnError = false }
 }
 

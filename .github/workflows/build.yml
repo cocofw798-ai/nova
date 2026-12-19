@@ -39,5 +39,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Nova.apk
-          gh release upload latest Nova.apk --clobber \
-            || gh release create latest Nova.apk --title "Nova (latest build)" --notes "Download Nova.apk below and open it to install."
+          echo "${{ github.run_number }}" > version.txt
+          gh release upload latest Nova.apk version.txt --clobber \
+            || gh release create latest Nova.apk version.txt --title "Nova (latest build)" --notes "Download Nova.apk below and open it to install."

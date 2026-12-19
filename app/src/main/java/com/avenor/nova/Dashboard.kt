@@ -32,12 +32,13 @@ import com.avenor.nova.ui.Gauge
 import com.avenor.nova.ui.Nova
 import com.avenor.nova.ui.SegmentBar
 import com.avenor.nova.ui.Sparkline
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox") }
+enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity") }
 
 // ---------- Building blocks ----------
 
@@ -127,6 +128,7 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        UpdateCard()
         // Greeting
         Rise(0) {
             Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
@@ -338,6 +340,88 @@ fun InboxPage(onReply: (String) -> Unit) {
     }
 }
 
+// ---------- Update banner ----------
+
+@Composable
+private fun UpdateCard() {
+    val ctx = LocalContext.current
+    val latest by Updater.latest
+    val status by Updater.status
+    val scope = rememberCoroutineScope()
+    AnimatedVisibility((latest ?: 0) > Updater.current) {
+        GlassCard(Modifier.fillMaxWidth(), padding = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("A new Nova is ready", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    Text(status.ifEmpty { "Version 1.$latest · you have 1.${Updater.current}" }, color = Nova.Muted, fontSize = 12.sp)
+                }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient)
+                        .clickable { scope.launch { Updater.install(ctx) } }.padding(horizontal = 16.dp, vertical = 9.dp),
+                ) { Text("Update", color = Nova.OnPink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+    }
+}
+
+// ---------- Activity page ----------
+
+@Composable
+fun ActivityPage() {
+    val ctx = LocalContext.current
+    val entries = ActivityLog.entries
+    val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
+    var copied by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Text("Activity", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+        Text(
+            "Every step Nova took. If something goes wrong, tap Copy log and send it to your developer.",
+            color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient).clickable {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova log", ActivityLog.asText()))
+                    copied = true
+                }.padding(horizontal = 16.dp, vertical = 9.dp),
+            ) { Text(if (copied) "Copied ✓" else "Copy log", color = Nova.OnPink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                    .clickable { ActivityLog.clear(); copied = false }.padding(horizontal = 16.dp, vertical = 9.dp),
+            ) { Text("Clear", color = Nova.Text, fontSize = 13.sp) }
+        }
+        GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
+            if (entries.isEmpty()) {
+                Text(
+                    "Nothing yet. Ask Nova to do something and her steps show up here.",
+                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Nova.PinkLight,
+                )
+            }
+            entries.toList().asReversed().take(150).forEach { e ->
+                val (icon, color) = when (e.kind) {
+                    "task" -> "›" to Nova.PinkLight
+                    "ai" -> "✦" to Nova.Muted
+                    "act" -> "•" to Nova.Text
+                    "warn" -> "!" to Color(0xFFE2B45A)
+                    "error" -> "✕" to Nova.Danger
+                    "done" -> "✓" to Color(0xFF8FD6A8)
+                    else -> "·" to Nova.Muted
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                    Text(icon, color = color, fontSize = 13.sp, modifier = Modifier.width(18.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(e.text, color = if (e.kind == "task") Nova.Text else color, fontSize = 13.sp, lineHeight = 17.sp,
+                            fontWeight = if (e.kind == "task") FontWeight.Medium else FontWeight.Normal, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                        Text(fmt.format(Date(e.time)), color = Nova.Faint, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
 // ---------- Side menu ----------
 
 @Composable
@@ -376,6 +460,7 @@ fun NovaDrawer(
             MenuItem("Overview", null, current == Tab.Overview) { onTab(Tab.Overview) }
             MenuItem("Chat", Agent.messages.size.takeIf { it > 0 }, current == Tab.Chat) { onTab(Tab.Chat) }
             MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
+            MenuItem("Activity", null, current == Tab.Activity) { onTab(Tab.Activity) }
             MenuItem("Memory", facts.takeIf { it > 0 }, false, onMemory)
             MenuItem("Settings", null, false, onSettings)
             Spacer(Modifier.weight(1f))
@@ -400,7 +485,7 @@ fun NovaDrawer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox).forEach { (icon, tab) ->
+            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox, "≡" to Tab.Activity).forEach { (icon, tab) ->
                 Box(
                     Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (tab == current) Nova.PinkGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))

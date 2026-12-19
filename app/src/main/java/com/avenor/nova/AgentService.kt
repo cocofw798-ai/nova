@@ -194,6 +194,33 @@ class AgentService : AccessibilityService() {
             "Done (tapped its position)." else "Couldn't tap it."
     }
 
+    /** The visible label of an element from the last screen (used to remember steps). */
+    fun label(id: Int): String {
+        val n = node(id) ?: return "#$id"
+        val t = n.text?.toString()?.trim().orEmpty().ifEmpty { n.contentDescription?.toString()?.trim().orEmpty() }
+        return t.take(40).ifEmpty { n.className?.toString()?.substringAfterLast('.') ?: "#$id" }
+    }
+
+    /** Finds an element by its text or description (scrolling down if needed) and taps it. */
+    suspend fun findAndClick(text: String): String {
+        val want = text.trim().lowercase()
+        if (want.isEmpty()) return "Say what to tap."
+        repeat(4) { attempt ->
+            readScreen()
+            fun lbl(n: AccessibilityNodeInfo) =
+                (n.text?.toString() ?: "").trim().lowercase() to (n.contentDescription?.toString() ?: "").trim().lowercase()
+            val exact = nodes.indexOfFirst { val (t, d) = lbl(it); t == want || d == want }
+            val idx = if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
+            if (idx >= 0) return click(idx).let { if (attempt > 0) "$it (found after scrolling)" else it }
+            if (attempt < 3) {
+                val list = nodes.firstOrNull { it.isScrollable } ?: return "Nothing called \"$text\" on screen."
+                if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return "Nothing called \"$text\" on screen."
+                kotlinx.coroutines.delay(450)
+            }
+        }
+        return "Couldn't find \"$text\", even after scrolling."
+    }
+
     fun type(id: Int?, text: String, submit: Boolean): String {
         var n = id?.let { node(it) }
         if (n == null || !n.isEditable) n = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)

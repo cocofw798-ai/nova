@@ -251,6 +251,7 @@ private fun NovaApp(activity: MainActivity) {
     val listenRequests by MainActivity.listenRequests
     LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) { tab = Tab.Chat; listen() } }
     LaunchedEffect(Unit) { if (autoListen && listenRequests == 0) listen() }
+    LaunchedEffect(Unit) { Updater.check() }
     LaunchedEffect(hint) {
         if (hint.isNotEmpty()) {
             kotlinx.coroutines.delay(3500)
@@ -303,6 +304,7 @@ private fun NovaApp(activity: MainActivity) {
                             onMemory = { showMemory = true },
                         )
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
+                        Tab.Activity -> ActivityPage()
                         Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
                     }
                 }
@@ -766,6 +768,28 @@ private fun SettingsSheet(
             )
 
             Spacer(Modifier.height(22.dp))
+            val latest by Updater.latest
+            val reachable by Updater.reachable
+            val upStatus by Updater.status
+            val upScope = rememberCoroutineScope()
+            Section("Updates", "You have version 1.${Updater.current}." + when {
+                latest != null && Updater.hasUpdate -> " Version 1.$latest is ready."
+                reachable == true -> " You're up to date."
+                reachable == false -> " Nova can't check by itself yet, but the download link always has the newest version."
+                else -> ""
+            })
+            if (upStatus.isNotEmpty()) Text(upStatus, color = Nova.PinkLight, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (Updater.hasUpdate) PinkPill("Install update") { upScope.launch { Updater.install(ctx) } }
+                else PinkPill("Check now") { upScope.launch { Updater.check() } }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                        .clickable { Updater.openDownload(ctx) }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                ) { Text("Download page", color = Nova.Text, fontSize = 13.sp) }
+            }
+
+            Spacer(Modifier.height(22.dp))
             Section("Advanced", null)
             NovaField(geminiModel, onGeminiModel, "Gemini model")
             NovaField(groqModel, onGroqModel, "Groq model (auto = best free)")
@@ -900,6 +924,29 @@ private fun MemorySheet(onClose: () -> Unit) {
                     }
                     Spacer(Modifier.height(10.dp))
                 }
+            }
+
+            val procV by Procedures.version
+            val recipes = remember(procV) { Procedures.all(ctx) }
+            if (recipes.isNotEmpty()) {
+                Section("Skills she learned", "Tasks she worked out once and now does faster.")
+                recipes.reversed().forEach { r ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(16.dp)).background(Nova.Glass)
+                            .border(1.dp, Nova.Border, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            Text(r.task, color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp)
+                            Text(r.steps.joinToString(" → "), color = Nova.Muted, fontSize = 11.sp, lineHeight = 15.sp, maxLines = 3)
+                        }
+                        Box(
+                            Modifier.size(36.dp).clip(CircleShape).clickable { Procedures.delete(ctx, r) },
+                            contentAlignment = Alignment.Center,
+                        ) { Text("✕", color = Nova.Muted, fontSize = 14.sp) }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
             }
 
             if (facts.isNotEmpty() || style.isNotBlank()) {

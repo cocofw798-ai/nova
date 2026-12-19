@@ -46,6 +46,7 @@ object Agent {
         if (appCtx != null) return
         appCtx = ctx.applicationContext
         if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
+        ActivityLog.init(ctx)
     }
 
     private fun persist() {
@@ -96,6 +97,9 @@ object Agent {
         Use the tools to act. After your actions you get the updated screen, so check that each step worked.
 
         Rules:
+        - For tasks that need several steps, start your first reply with a one-line plan
+          (e.g. "Plan: open WhatsApp → find Sam → type → send"), then act on it right away.
+          If a step fails, rethink the plan instead of repeating the same action.
         - Be fast. When one action finishes the task (a skill like flashlight, set_alarm, volume…),
           call that action AND finish in the same reply, so the user doesn't wait for another round.
         - Never turn off mobile data, Wi-Fi or airplane mode unless asked: you need internet to work.
@@ -115,9 +119,11 @@ object Agent {
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
           You can pass a question about what you need to find.
         - To start a task in an app, use open_app rather than hunting for icons.
+        - To tap something by its name, find_and_click is the easiest (it scrolls to find it).
         - Prefer click/type_text with element ids; use tap/swipe with coordinates only if needed.
         - To type into a field, use type_text with its id. Set submit=true to press enter/search.
-        - If something is loading, use wait. If you're stuck, try back or scroll.
+        - If something is loading, use wait. If you're stuck, try back, scroll, find_and_click or look_at_screen.
+          Never repeat an action that didn't change the screen.
         - When the task is complete, impossible, or you need information from the user, call finish
           with a short, friendly message for the user. If the user only asked a question, answer it with finish.
         - Before anything that sends money, buys something, deletes data or posts publicly,
@@ -139,6 +145,8 @@ object Agent {
         JSONArray()
             .put(fn("open_app", "Open an installed app by its name.", mapOf("name" to prop("STRING", "App name, e.g. WhatsApp")), listOf("name")))
             .put(fn("click", "Tap an element on screen.", mapOf("id" to prop("INTEGER", "Element id")), listOf("id")))
+            .put(fn("find_and_click", "Find an element by its visible text or label (scrolls down to find it) and tap it.",
+                mapOf("text" to prop("STRING", "Text or label on the button/item, e.g. Settings or Send")), listOf("text")))
             .put(fn("long_click", "Press and hold an element.", mapOf("id" to prop("INTEGER", "Element id")), listOf("id")))
             .put(fn("type_text", "Replace the text in an input field.", mapOf(
                 "id" to prop("INTEGER", "Id of the input field"),
@@ -193,6 +201,7 @@ object Agent {
     fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
         if (running.value || prompt.isBlank()) return
         spokenRequest = byVoice
+        ActivityLog.log("task", (if (byVoice) "🎙 " else "") + prompt)
         val history = messages.takeLast(10)
         messages.add(ChatMsg(true, prompt))
         persist()
@@ -205,6 +214,7 @@ object Agent {
         // Simple commands run instantly on the phone, no AI needed.
         QuickCommands.tryHandle(svc, prompt)?.let {
             Stats.taskDone(svc)
+            ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
             return
         }
@@ -220,8 +230,10 @@ object Agent {
             try {
                 loop(svc, prompt, history, cfg)
             } catch (e: CancellationException) {
+                ActivityLog.log("done", "Stopped by the user.")
                 reply("Stopped.")
             } catch (e: Exception) {
+                ActivityLog.log("error", e.toString())
                 reply("⚠ ${e.message ?: "Something went wrong."}")
             } finally {
                 // Quietly learn from this conversation in the background.
@@ -258,6 +270,7 @@ object Agent {
                 history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
                 append('\n')
             }
+            append(Procedures.matching(svc, prompt))
             append("Installed apps: ").append(svc.appList()).append("\n\n")
             append("Screen:\n")
         }
@@ -268,6 +281,13 @@ object Agent {
         val system = systemPrompt(svc)
         var brain = makeBrain(useGroq, cfg, system, first + svc.readScreen(), canSwitch())
         val progress = ArrayList<String>()
+        // Steps that changed something, kept as a recipe if the task succeeds.
+        val recipe = ArrayList<String>()
+        var lastScreen = ""
+        var sameScreen = 0
+        val recentActions = ArrayList<String>()
+        var lastAutoLook = -10
+        ActivityLog.log("ai", "${brain.name} drives" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
         while (step < MAX_STEPS) {
@@ -280,6 +300,7 @@ object Agent {
                 // Out of free quota / busy: hand the task to the other AI.
                 switched = true
                 useGroq = !useGroq
+                ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching")
                 setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
                 val handover = first + svc.readScreen() +
                     if (progress.isEmpty()) "" else "\n\nAnother assistant already did these steps:\n" + progress.joinToString("\n")
@@ -288,7 +309,9 @@ object Agent {
                 continue
             }
 
+            if (turn.text.isNotBlank()) ActivityLog.log("ai", "${brain.name}: ${turn.text.trim()}")
             if (turn.calls.isEmpty()) {
+                ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 reply(turn.text.ifEmpty { "Done." })
                 return
             }
@@ -303,23 +326,61 @@ object Agent {
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
+                        // Remember what was tapped by name, not by id (ids change between screens).
+                        stepText(svc, call)?.let { recipe.add(it) }
                         val r = execute(svc, call.name, call.args)
                         delay(150)
                         r
                     }
                 }
                 results.add(call to result)
-                if (call.name != "finish") progress.add("${call.name}(${call.args}) → ${result.take(150)}")
+                if (call.name != "finish") {
+                    ActivityLog.log("act", "${call.name} ${call.args} → ${result.take(200)}")
+                    progress.add("${call.name}(${call.args}) → ${result.take(150)}")
+                }
             }
 
-            finishMsg?.let { reply(it); return }
+            finishMsg?.let {
+                ActivityLog.log("done", it)
+                // A task that took real steps and worked: keep the recipe for next time.
+                val worked = recipe.size >= 2 && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
+                if (worked) Procedures.add(svc, prompt, recipe.toList())
+                reply(it)
+                return
+            }
 
             // Wait for the screen to settle (and for an app we opened to really be in front).
             val opened = if (turn.calls.any { it.name == "open_app" }) svc.lastOpenedPkg else null
             svc.lastOpenedPkg = null
             setStatus(svc, "looking")
-            brain.addResults(results, svc.settledScreen(opened))
+            var screen = svc.settledScreen(opened)
+
+            // Getting unstuck: notice when nothing changes or the same move keeps repeating.
+            val acted = turn.calls.filter { it.name in UI_TOOLS }
+            if (acted.isNotEmpty()) {
+                sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
+                acted.forEach { recentActions.add("${it.name}${it.args}") }
+                while (recentActions.size > 6) recentActions.removeAt(0)
+            }
+            lastScreen = screen
+            val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
+            if (sameScreen >= 1 || repeating) {
+                val why = if (repeating) "You did the same action 3 times." else "The screen didn't change after your last action."
+                ActivityLog.log("warn", "Stuck: $why")
+                screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
+                if (cfg.geminiKey.isNotBlank() && step - lastAutoLook >= 3) {
+                    lastAutoLook = step
+                    setStatus(svc, "looking closer")
+                    val seen = lookAtScreen(svc, cfg, prompt, "The assistant seems stuck. What should it tap next to continue the task?")
+                    ActivityLog.log("result", "Auto look: ${seen.take(300)}")
+                    screen += "\n\nWhat a screenshot shows:\n$seen"
+                }
+                if (sameScreen >= 1) sameScreen = 0
+                if (repeating) recentActions.clear()
+            }
+            brain.addResults(results, screen)
         }
+        ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
     }
 
@@ -386,6 +447,7 @@ object Agent {
 
     private suspend fun execute(svc: AgentService, name: String, a: JSONObject): String = when (name) {
         "open_app" -> svc.openApp(a.optString("name"))
+        "find_and_click" -> svc.findAndClick(a.optString("text"))
         "click" -> svc.click(a.optInt("id", -1))
         "long_click" -> svc.click(a.optInt("id", -1), long = true)
         "type_text" -> svc.type(if (a.has("id")) a.optInt("id") else null, a.optString("text"), a.optBoolean("submit"))
@@ -397,8 +459,33 @@ object Agent {
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
 
+    /** Tools that tap and type on screen: watched for getting stuck. */
+    private val UI_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app")
+
+    /** Tools that only look or think; they don't change the screen. */
+    private val INFO_TOOLS = setOf("look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
+        "recent_notifications", "phone_info", "copy_text")
+
+    /** One step in words, for learned recipes. Null for steps not worth repeating. */
+    private fun stepText(svc: AgentService, c: Call): String? {
+        val a = c.args
+        return when (c.name) {
+            "open_app" -> "open ${a.optString("name")}"
+            "click" -> "tap \"${svc.label(a.optInt("id", -1))}\""
+            "long_click" -> "hold \"${svc.label(a.optInt("id", -1))}\""
+            "find_and_click" -> "tap \"${a.optString("text")}\""
+            "type_text" -> "type into \"${svc.label(a.optInt("id", -1))}\"" + if (a.optBoolean("submit")) " + enter" else ""
+            "scroll" -> "scroll ${a.optString("direction")}"
+            "press" -> "press ${a.optString("key")}"
+            "tap", "swipe" -> c.name
+            in INFO_TOOLS -> null
+            else -> c.name  // a skill
+        }
+    }
+
     private fun describe(name: String, a: JSONObject) = when (name) {
         "open_app" -> "opening ${a.optString("name")}"
+        "find_and_click" -> "tapping ${a.optString("text")}"
         "type_text" -> "typing"
         "scroll" -> "scrolling"
         "wait" -> "waiting"
