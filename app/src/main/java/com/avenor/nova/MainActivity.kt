@@ -405,7 +405,12 @@ private fun TopBar(
         }
         Spacer(Modifier.weight(1f))
         AnimatedVisibility(showClear, enter = fadeIn(), exit = fadeOut()) {
-            GlassCircle(onClick = onClear) { Text("＋", color = Nova.Text, fontSize = 18.sp) }
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Pal.Pink.copy(alpha = 0.14f))
+                    .border(0.6.dp, Pal.Pink.copy(alpha = 0.4f), RoundedCornerShape(50))
+                    .clickable(onClick = onClear).padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text("＋ New chat", color = Nova.Text, fontSize = 12.sp) }
         }
         Spacer(Modifier.width(10.dp))
         GlassCircle(onClick = onMemory) { Text("✧", color = Nova.Pink, fontSize = 18.sp) }
@@ -984,6 +989,7 @@ private fun SettingsSheet(
                 PrefSwitch("Rest when battery is under 20%", "Unless it's charging", "wake_low_battery") { WakeService.instance?.refreshSaver() }
             }
             PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
+            PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
             Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))

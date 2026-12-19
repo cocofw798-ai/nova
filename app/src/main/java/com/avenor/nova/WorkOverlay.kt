@@ -107,6 +107,13 @@ object WorkOverlay {
         runCatching { svc.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
     }
 
+    /** Hides her window and edge for a moment, so a screenshot shows only the app. */
+    fun setHidden(hidden: Boolean) {
+        val v = if (hidden) android.view.View.INVISIBLE else android.view.View.VISIBLE
+        island?.visibility = v
+        edge?.visibility = v
+    }
+
     fun touch(x: Float, y: Float, x2: Float = -1f, y2: Float = -1f) {
         val now = SystemClock.uptimeMillis()
         marks.removeAll { now - it.at > 2500 }

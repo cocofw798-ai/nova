@@ -88,6 +88,7 @@ object Agent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private const val MAX_STEPS = 30
+    private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
 
     /** Nova's personality, plus everything she knows and has learned about the user. */
     private fun systemPrompt(ctx: android.content.Context): String {
@@ -144,6 +145,12 @@ object Agent {
         - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
+        - After every action you get a "Check": what the screen shows now and whether it moved you toward the task.
+          Trust it. If it says you're off track, go back or look further; never tap around at random.
+        - Choosing for the user ("pick a video", "choose a song", "find me somewhere to eat"): never just tap the first
+          thing. Read the options on screen (scroll once or twice to see more), compare them with what you know the user
+          likes, then open the best one. In finish, say which one you picked and why in one short line.
+        - Opening the app is only the start: finish only when the whole task is really done (e.g. the video is playing).
         - To tap something by its name, find_and_click is the easiest (it scrolls to find it).
         - Prefer click/type_text with element ids; use tap/swipe with coordinates only if needed.
         - To type into a field, use type_text with its id. Set submit=true to press enter/search.
@@ -251,6 +258,12 @@ object Agent {
             return
         }
         if (running.value || said.isBlank()) return
+        // "New chat": wipe the conversation, keep everything she has learned.
+        if (NEW_CHAT.matches(said.trim())) {
+            clearChat()
+            reply("Fresh start ✨ I still remember everything about you.")
+            return
+        }
         // Routines: "goodnight" → the routine's task.
         val routine = appCtx?.let { Routines.byPhrase(it, said) }
         val prompt = routine?.task ?: said
@@ -358,6 +371,9 @@ object Agent {
         var sameScreen = 0
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
+        var usedUi = false
+        var finishRejects = 0
+        val checking = checkOn(svc)
         ActivityLog.log("ai", "${brain.name} drives" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
@@ -411,6 +427,7 @@ object Agent {
                     }
                 }
                 results.add(call to result)
+                if (call.name in UI_TOOLS) usedUi = true
                 if (call.name != "finish") {
                     ActivityLog.log("act", "${call.name} ${call.args} → ${result.take(200)}")
                     progress.add("${call.name}(${call.args}) → ${result.take(150)}")
@@ -418,6 +435,18 @@ object Agent {
                 }
             }
 
+            // Before saying "done", make sure the screen really shows it.
+            if (finishMsg != null && checking && usedUi && finishRejects < 2) {
+                setStatus(svc, "checking it's done")
+                val c = analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true)
+                if (c != null && !c.done) {
+                    finishRejects++
+                    ActivityLog.log("warn", "Not done yet: ${c.text}")
+                    val i = results.indexOfFirst { it.first.name == "finish" }
+                    if (i >= 0) results[i] = results[i].first to "Not finished yet. Check: ${c.text}\nKeep going until it's really done."
+                    finishMsg = null
+                }
+            }
             finishMsg?.let {
                 ActivityLog.log("done", it)
                 // A task that took real steps and worked: keep the recipe for next time.
@@ -441,6 +470,16 @@ object Agent {
                 while (recentActions.size > 6) recentActions.removeAt(0)
             }
             lastScreen = screen
+            // Her eyes: look at what happened and check it against the task.
+            if (checking && acted.isNotEmpty()) {
+                setStatus(svc, "checking the screen")
+                val last = acted.joinToString(", ") { stepText(svc, it) ?: "${it.name}${it.args}" }
+                analyze(svc, cfg, prompt, progress, last, screen, finishing = false)?.let { c ->
+                    ActivityLog.log("result", "Check: ${c.text}")
+                    screen += "\n\nCheck (your eyes on the new screen): ${c.text}" +
+                        if (!c.onTrack) "\n⚠ That last step didn't help the task. Go back or look further, don't tap at random." else ""
+                }
+            }
             val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
             if (sameScreen >= 1 || repeating) {
                 val why = if (repeating) "You did the same action 3 times without getting anywhere." else "The screen didn't change after your last action."
@@ -460,6 +499,64 @@ object Agent {
         }
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
+    }
+
+    private class Check(val text: String, val done: Boolean, val onTrack: Boolean)
+
+    private fun checkOn(ctx: android.content.Context) =
+        ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE).getBoolean("check_steps", true)
+
+    /**
+     * Her eyes after every action: looks at the new screen (a screenshot when there's a Gemini key,
+     * otherwise the element list) and says what's there, whether it helped, and what to do next.
+     */
+    private suspend fun analyze(
+        svc: AgentService, cfg: AiConfig, task: String, steps: List<String>, last: String, screen: String, finishing: Boolean,
+    ): Check? {
+        val ask = """
+            You are the eyes of an assistant that controls an Android phone for its user.
+            The user's task: "$task"
+            Steps so far:
+            ${steps.takeLast(6).joinToString("\n") { "- " + it.take(140) }}
+            Last action: $last
+            ${if (finishing) "The assistant now says the task is finished. Be strict: is it REALLY complete as the user meant it?" else ""}
+            What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
+            Screen elements:
+            ${screen.take(3500)}
+
+            Reply as JSON: {"see": "one short sentence: what the screen shows now",
+            "on_track": true if the last action moved toward the task,
+            "done": true only if the whole task is fully complete (e.g. the chosen video is actually playing),
+            "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"}
+        """.trimIndent()
+        val raw = withTimeoutOrNull(12_000) {
+            try {
+                if (cfg.geminiKey.isNotBlank()) {
+                    WorkOverlay.setHidden(true)
+                    delay(60)
+                    val img = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }
+                    val schema = JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+                        .put("see", JSONObject().put("type", "STRING"))
+                        .put("on_track", JSONObject().put("type", "BOOLEAN"))
+                        .put("done", JSONObject().put("type", "BOOLEAN"))
+                        .put("next", JSONObject().put("type", "STRING")))
+                    val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
+                    withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }
+                } else if (cfg.groqKey.isNotBlank()) {
+                    withContext(Dispatchers.IO) { Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true) }
+                } else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ActivityLog.log("warn", "Check skipped: ${e.message?.take(100)}")
+                null
+            }
+        } ?: return null
+        return runCatching {
+            val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
+            val text = j.optString("see") + j.optString("next").let { if (it.isNotBlank()) " Next: $it" else "" }
+            Check(text.trim(), j.optBoolean("done", false), j.optBoolean("on_track", true))
+        }.getOrNull()
     }
 
     /** Gemini looks at a screenshot and reports what's there, with tap positions. */
