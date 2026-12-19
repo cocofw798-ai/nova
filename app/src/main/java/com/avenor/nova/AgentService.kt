@@ -38,6 +38,7 @@ class AgentService : AccessibilityService() {
         Agent.init(this)
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
+        Routines.schedule(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

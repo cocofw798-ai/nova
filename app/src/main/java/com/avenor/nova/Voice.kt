@@ -178,7 +178,20 @@ object Speaker {
         main.post {
             Agent.level.floatValue = 0f
             if (Agent.mood.value == Mood.Speaking) Agent.mood.value = Mood.Idle
-            WakeService.resumeWhenQuiet()
+            if (Agent.listenAfterSpeaking && !(tts?.isSpeaking ?: false)) {
+                Agent.listenAfterSpeaking = false
+                // Conversation mode: listen for the next thing straight away.
+                main.postDelayed({ listenAgain() }, 250)
+            } else WakeService.resumeWhenQuiet()
+        }
+    }
+
+    private fun listenAgain() {
+        if (Agent.running.value) return
+        when {
+            MainActivity.inFront -> MainActivity.listenRequests.intValue++
+            AgentService.instance != null -> MiniPanel.show(AgentService.instance!!)
+            else -> WakeService.resumeWhenQuiet()
         }
     }
 
@@ -190,6 +203,7 @@ object Speaker {
     }
 
     fun stop() {
+        Agent.listenAfterSpeaking = false
         tts?.stop()
         finished()
     }

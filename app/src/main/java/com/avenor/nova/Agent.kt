@@ -70,7 +70,10 @@ object Agent {
         freshId.value = m.id
         messages.add(m)
         persist()
-        if (speakMode == "always" || (speakMode == "voice" && spokenRequest)) Speaker.say(text)
+        if (speakMode == "always" || (speakMode == "voice" && spokenRequest) || keepTalking) {
+            listenAfterSpeaking = keepTalking && !text.startsWith("Stopped")
+            Speaker.say(text)
+        }
     }
     val running = mutableStateOf(false)
     val status = mutableStateOf("")
@@ -79,6 +82,8 @@ object Agent {
     /** What the last task did, step by step (for learning app tips). */
     @Volatile private var lastSteps: List<String> = emptyList()
     private val FAILED = Regex("^(No |Nothing|Couldn'?t|Can'?t|Failed|Unknown)")
+
+    @Volatile private var keepTalking = false
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
@@ -131,6 +136,11 @@ object Agent {
         - Use look_at_screen when the element list isn't enough (photos, maps, games, unlabeled buttons).
           You can pass a question about what you need to find.
         - To start a task in an app, use open_app rather than hunting for icons.
+        - Contacts, calendar and calls: use find_contact, calendar_events and recent_calls instead of opening apps.
+          "Call mum": find_contact (or memory) then call_now. "What's my day?": calendar_events.
+        - Routines: when the user asks for something to happen at a time or when they say a phrase
+          ("every morning at 8…", "when I say goodnight…"), save it with create_routine. The task is written as
+          an instruction to yourself, e.g. "Tell me the weather, my calendar today and unread messages".
         - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
@@ -222,23 +232,36 @@ object Agent {
     }
 
     fun stop() {
+        listenAfterSpeaking = false
         job?.cancel()
         Speaker.stop()
     }
 
-    fun run(prompt: String, cfg: AiConfig, byVoice: Boolean = false) {
+    /** Conversation mode: after a spoken answer, listen again for the next thing. */
+    @Volatile var listenAfterSpeaking = false
+    private val BYE = Regex("(?i)^\\s*(bye|goodbye|good bye|stop|that'?s all|that'?s it|thanks,? that'?s (all|it)|no thanks|nothing|never ?mind)\\b")
+
+    fun conversationOn(ctx: android.content.Context) =
+        ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE).getBoolean("conversation", true)
+
+    fun run(said: String, cfg: AiConfig, byVoice: Boolean = false) {
         // A typed or spoken "yes"/"no" answers an open question.
-        if (pending.value != null && prompt.isNotBlank()) {
-            answer(Regex("(?i)^\\s*(yes|yeah|yep|sure|ok(ay)?|do it|go( ahead)?|send( it)?|ja|y)\\b").containsMatchIn(prompt))
+        if (pending.value != null && said.isNotBlank()) {
+            answer(Regex("(?i)^\\s*(yes|yeah|yep|sure|ok(ay)?|do it|go( ahead)?|send( it)?|ja|y)\\b").containsMatchIn(said))
             return
         }
-        if (running.value || prompt.isBlank()) return
+        if (running.value || said.isBlank()) return
+        // Routines: "goodnight" → the routine's task.
+        val routine = appCtx?.let { Routines.byPhrase(it, said) }
+        val prompt = routine?.task ?: said
+        if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
+        keepTalking = byVoice && appCtx?.let { conversationOn(it) } == true && !BYE.containsMatchIn(said)
         lastSteps = emptyList()
         taskLogStart.value = ActivityLog.entries.size
-        ActivityLog.log("task", (if (byVoice) "🎙 " else "") + prompt)
+        ActivityLog.log("task", (if (byVoice) "🎙 " else "") + said)
         val history = messages.takeLast(10)
-        messages.add(ChatMsg(true, prompt))
+        messages.add(ChatMsg(true, said))
         persist()
 
         val svc = AgentService.instance

@@ -308,6 +308,7 @@ private fun NovaApp(activity: MainActivity) {
                         )
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()
+                        Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
                     }
                 }
@@ -457,8 +458,10 @@ private fun Hero(onSuggestion: (String) -> Unit) {
     LaunchedEffect(Unit) { shown = true }
     Column(Modifier.fillMaxSize().padding(horizontal = 26.dp), verticalArrangement = Arrangement.Center) {
         AnimatedVisibility(shown, enter = fadeIn(tween(900)) + androidx.compose.animation.scaleIn(tween(900, easing = FastOutSlowInEasing), 0.6f)) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                NovaCore(Agent.mood.value, Agent.level.floatValue, Modifier.size(230.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                com.avenor.nova.ui.CoreHud(Agent.mood.value, Agent.level.floatValue, Modifier.size(270.dp))
+                com.avenor.nova.ui.StatusTag(Agent.mood.value)
+                Spacer(Modifier.height(10.dp))
             }
         }
         AnimatedVisibility(shown, enter = fadeIn(tween(700)) + slideInVertically(tween(700, easing = FastOutSlowInEasing)) { it / 3 }) {
@@ -803,6 +806,7 @@ private fun SettingsSheet(
                         when {
                             !wakeWord -> "Opens a mini window over any app. Works offline; nothing is sent until it hears its name."
                             wakeState == "listening" || wakeState == "paused" -> "On: listening for \"Hey Nova\""
+                            wakeState == "saving" -> "On, resting to save battery"
                             wakeState == "loading" -> "Starting…"
                             else -> wakeState
                         },
@@ -814,6 +818,11 @@ private fun SettingsSheet(
                     colors = SwitchDefaults.colors(checkedTrackColor = Nova.Rose, checkedThumbColor = Color.White, uncheckedTrackColor = Nova.Glass),
                 )
             }
+            if (wakeWord) {
+                PrefSwitch("Only while the screen is on", "Saves the most battery", "wake_screen_only") { WakeService.instance?.refreshSaver() }
+                PrefSwitch("Rest when battery is under 20%", "Unless it's charging", "wake_low_battery") { WakeService.instance?.refreshSaver() }
+            }
+            PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
             Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
@@ -863,6 +872,13 @@ private fun SettingsSheet(
                 val tries = listOf(Settings.ACTION_VOICE_INPUT_SETTINGS, Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)
                 for (a in tries) if (runCatching { ctx.startActivity(Intent(a)) }.isSuccess) break
             }
+
+            Spacer(Modifier.height(22.dp))
+            var dataOk by remember { mutableStateOf(PhoneData.allGranted(ctx)) }
+            val dataPerms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { dataOk = PhoneData.allGranted(ctx) }
+            Section("Phone data", if (dataOk) "On: Nova can read your contacts, calendar and calls, and call people for you."
+                else "Let Nova read your contacts, calendar and calls, so \"call mum\" and \"what's my day?\" just work.")
+            if (!dataOk) PinkPill("Allow") { dataPerms.launch(PhoneData.PERMISSIONS) }
 
             Spacer(Modifier.height(22.dp))
             Section("What Nova asks first", "Everything else she just does. Switch one off and she'll do it without asking.")
@@ -932,6 +948,27 @@ private fun SettingsSheet(
             Spacer(Modifier.height(18.dp))
             Text("Made by Avenor Digital Studios", color = Nova.Faint, fontSize = 12.sp)
         }
+    }
+}
+
+@Composable
+private fun PrefSwitch(title: String, sub: String, key: String, default: Boolean = true, onChange: () -> Unit) {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).getBoolean(key, default)) }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Nova.Text, fontSize = 14.sp)
+            Text(sub, color = Nova.Muted, fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        Switch(
+            checked = on,
+            onCheckedChange = {
+                on = it
+                ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean(key, it).apply()
+                onChange()
+            },
+            colors = SwitchDefaults.colors(checkedTrackColor = Nova.Rose, checkedThumbColor = Color.White, uncheckedTrackColor = Nova.Glass),
+        )
     }
 }
 

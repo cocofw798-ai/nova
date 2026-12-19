@@ -1,0 +1,150 @@
+package com.avenor.nova
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.CalendarContract
+import android.provider.CallLog
+import android.provider.ContactsContract
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Nova reads the phone's own data directly (much faster than tapping through apps):
+ * contacts, the calendar and recent calls, and can call someone straight away.
+ */
+object PhoneData {
+    val PERMISSIONS = arrayOf(
+        Manifest.permission.READ_CONTACTS,
+        Manifest.permission.READ_CALENDAR,
+        Manifest.permission.READ_CALL_LOG,
+        Manifest.permission.CALL_PHONE,
+    )
+
+    fun allGranted(ctx: Context) = PERMISSIONS.all { has(ctx, it) }
+    private fun has(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    private const val NO_PERMISSION = "Nova isn't allowed to read this yet. Tell the user: open Settings → Phone data → Allow."
+
+    private fun prop(type: String, desc: String) = JSONObject().put("type", type).put("description", desc)
+    private fun fn(name: String, desc: String, props: Map<String, JSONObject> = emptyMap(), required: List<String> = emptyList()): JSONObject {
+        val f = JSONObject().put("name", name).put("description", desc)
+        if (props.isNotEmpty()) {
+            val p = JSONObject(); props.forEach { (k, v) -> p.put(k, v) }
+            f.put("parameters", JSONObject().put("type", "OBJECT").put("properties", p).put("required", JSONArray(required)))
+        }
+        return f
+    }
+
+    val declarations: List<JSONObject> = listOf(
+        fn("find_contact", "Look up a contact's phone numbers and email by name (also nicknames like mum, if saved that way).",
+            mapOf("name" to prop("STRING", "Name to search for")), listOf("name")),
+        fn("calendar_events", "Read the user's calendar: events from today for a number of days.",
+            mapOf("days" to prop("INTEGER", "1 = today, 7 = this week")), emptyList()),
+        fn("recent_calls", "Read recent phone calls (who, when, missed or not).",
+            mapOf("count" to prop("INTEGER", "How many, default 10")), emptyList()),
+        fn("call_now", "Call a phone number straight away (use when the user asked to call someone).",
+            mapOf("number" to prop("STRING", "Phone number")), listOf("number")),
+    )
+    val names = declarations.map { it.getString("name") }.toSet()
+
+    fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
+        when (name) {
+            "find_contact" -> findContact(ctx, a.optString("name"))
+            "calendar_events" -> events(ctx, a.optInt("days", 1).coerceIn(1, 31))
+            "recent_calls" -> calls(ctx, a.optInt("count", 10).coerceIn(1, 30))
+            "call_now" -> {
+                if (!has(ctx, Manifest.permission.CALL_PHONE)) {
+                    ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(a.optString("number")))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    "Dialer opened (no permission to call directly); the user taps call."
+                } else {
+                    ctx.startActivity(Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(a.optString("number")))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    "Calling."
+                }
+            }
+            else -> "Unknown."
+        }
+    }.getOrElse { "Couldn't: ${it.message}" }
+
+    private fun findContact(ctx: Context, query: String): String {
+        if (!has(ctx, Manifest.permission.READ_CONTACTS)) return NO_PERMISSION
+        val q = query.trim()
+        if (q.isEmpty()) return "Say a name."
+        val out = LinkedHashMap<String, MutableSet<String>>()
+        ctx.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?", arrayOf("%$q%"), null,
+        )?.use { c ->
+            while (c.moveToNext() && out.size < 8) out.getOrPut(c.getString(0) ?: "?") { LinkedHashSet() }.add(c.getString(1) ?: "")
+        }
+        ctx.contentResolver.query(
+            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Email.DISPLAY_NAME, ContactsContract.CommonDataKinds.Email.ADDRESS),
+            "${ContactsContract.CommonDataKinds.Email.DISPLAY_NAME} LIKE ?", arrayOf("%$q%"), null,
+        )?.use { c ->
+            while (c.moveToNext()) out[c.getString(0) ?: "?"]?.add(c.getString(1) ?: "")
+        }
+        if (out.isEmpty()) return "No contact matching \"$q\". If it's someone like mum, check memory or ask the user for the name."
+        return out.entries.joinToString("\n") { (n, v) -> "$n: ${v.filter { it.isNotBlank() }.joinToString(", ")}" }
+    }
+
+    private fun events(ctx: Context, days: Int): String {
+        if (!has(ctx, Manifest.permission.READ_CALENDAR)) return NO_PERMISSION
+        val start = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
+        val end = start + days * 86_400_000L
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, start); ContentUris.appendId(it, end)
+        }.build()
+        val fmt = SimpleDateFormat("EEE d MMM HH:mm", Locale.getDefault())
+        val day = SimpleDateFormat("EEE d MMM", Locale.getDefault())
+        val lines = ArrayList<String>()
+        ctx.contentResolver.query(
+            uri,
+            arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
+                CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION),
+            null, null, "${CalendarContract.Instances.BEGIN} ASC",
+        )?.use { c ->
+            while (c.moveToNext() && lines.size < 40) {
+                val title = c.getString(0) ?: "(no title)"
+                val begin = c.getLong(1)
+                val allDay = c.getInt(3) == 1
+                val loc = c.getString(4).orEmpty()
+                lines.add((if (allDay) day.format(Date(begin)) + " all day" else fmt.format(Date(begin))) + ": " + title +
+                    if (loc.isNotBlank()) " @ $loc" else "")
+            }
+        }
+        return if (lines.isEmpty()) "Nothing in the calendar for ${if (days == 1) "today" else "the next $days days"}." else lines.joinToString("\n")
+    }
+
+    private fun calls(ctx: Context, count: Int): String {
+        if (!has(ctx, Manifest.permission.READ_CALL_LOG)) return NO_PERMISSION
+        val fmt = SimpleDateFormat("EEE HH:mm", Locale.getDefault())
+        val lines = ArrayList<String>()
+        ctx.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION),
+            null, null, "${CallLog.Calls.DATE} DESC",
+        )?.use { c ->
+            while (c.moveToNext() && lines.size < count) {
+                val who = c.getString(0)?.takeIf { it.isNotBlank() } ?: c.getString(1) ?: "unknown"
+                val type = when (c.getInt(2)) {
+                    CallLog.Calls.MISSED_TYPE -> "missed"
+                    CallLog.Calls.INCOMING_TYPE -> "incoming"
+                    CallLog.Calls.OUTGOING_TYPE -> "outgoing"
+                    CallLog.Calls.REJECTED_TYPE -> "declined"
+                    else -> "call"
+                }
+                lines.add("${fmt.format(Date(c.getLong(3)))} $type: $who (${c.getString(1)})" + if (c.getLong(4) > 0) ", ${c.getLong(4) / 60} min" else "")
+            }
+        }
+        return if (lines.isEmpty()) "No recent calls." else lines.joinToString("\n")
+    }
+}

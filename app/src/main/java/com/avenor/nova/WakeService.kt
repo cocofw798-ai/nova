@@ -72,6 +72,35 @@ class WakeService : Service(), RecognitionListener {
             Agent.mood.value == Mood.Speaking || Agent.mood.value == Mood.Listening
         if (busy) resumeWhenQuiet() else setListening(true)
     }
+
+    // ---- Battery saver: rest while the screen is off or the battery is low ----
+
+    private var screenOn = true
+    private var batteryLow = false
+
+    private fun saving(): Boolean {
+        val p = getSharedPreferences("nova", Context.MODE_PRIVATE)
+        return (p.getBoolean("wake_screen_only", true) && !screenOn) || (p.getBoolean("wake_low_battery", true) && batteryLow)
+    }
+
+    private val powerWatch = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> screenOn = false
+                Intent.ACTION_SCREEN_ON -> screenOn = true
+                Intent.ACTION_BATTERY_CHANGED -> {
+                    val level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, 100) * 100 /
+                        i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+                    val plugged = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0
+                    batteryLow = level < 20 && !plugged
+                }
+            }
+            if (saving()) setListening(false) else if (speech == null) resumeWhenQuiet()
+        }
+    }
+
+    /** Settings changed: apply the battery saver right away. */
+    fun refreshSaver() = main.post { if (saving()) setListening(false) else resumeWhenQuiet() }
     private var lastTrigger = 0L
     private var wantListening = true
 
@@ -81,6 +110,10 @@ class WakeService : Service(), RecognitionListener {
         super.onCreate()
         instance = this
         startInForeground()
+        screenOn = getSystemService(android.os.PowerManager::class.java)?.isInteractive ?: true
+        registerReceiver(powerWatch, android.content.IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_BATTERY_CHANGED)
+        })
         state.value = "loading"
         LibVosk.setLogLevel(LogLevel.WARNINGS)
         StorageService.unpack(
@@ -119,6 +152,11 @@ class WakeService : Service(), RecognitionListener {
         main.post {
             wantListening = on
             val m = model ?: return@post
+            if (on && saving()) {
+                speech?.stop(); speech?.shutdown(); speech = null
+                state.value = "saving"
+                return@post
+            }
             if (on) {
                 if (speech != null) return@post
                 try {
@@ -185,6 +223,7 @@ class WakeService : Service(), RecognitionListener {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(powerWatch) }
         speech?.stop()
         speech?.shutdown()
         speech = null

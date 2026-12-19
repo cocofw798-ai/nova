@@ -2,6 +2,7 @@ package com.avenor.nova
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -32,13 +33,14 @@ import com.avenor.nova.ui.Gauge
 import com.avenor.nova.ui.Nova
 import com.avenor.nova.ui.SegmentBar
 import com.avenor.nova.ui.Sparkline
+import com.avenor.nova.ui.shimmer
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity") }
+enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines") }
 
 // ---------- Building blocks ----------
 
@@ -47,10 +49,13 @@ private val CardShape = RoundedCornerShape(26.dp)
 /** Frosted glass card with a faint light from the top, like the reference. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+    val sweep = androidx.compose.animation.core.rememberInfiniteTransition(label = "shine")
+    val t by sweep.animateFloat(0f, 7f, androidx.compose.animation.core.infiniteRepeatable(tween(7000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
     Column(
         modifier.clip(CardShape)
             .background(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0AFFFFFF))))
-            .border(1.dp, Nova.Border, CardShape)
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x10FFFFFF))), CardShape)
+            .shimmer(t)
             .padding(padding),
         content = content,
     )
@@ -141,9 +146,9 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                             fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text,
                         )
                     }
-                    com.avenor.nova.ui.NovaCore(
+                    com.avenor.nova.ui.CoreHud(
                         Agent.mood.value, Agent.level.floatValue,
-                        Modifier.size(120.dp).clip(CircleShape).clickable(onClick = onAsk),
+                        Modifier.size(150.dp).clip(CircleShape).clickable(onClick = onAsk),
                     )
                 }
                 val parts = buildList {
@@ -372,6 +377,62 @@ private fun UpdateCard() {
     }
 }
 
+// ---------- Routines page ----------
+
+@Composable
+fun RoutinesPage(onSuggest: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val v by Routines.version
+    val list = remember(v) { Routines.all(ctx) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Text("Routines", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+        Text(
+            "Things Nova does by herself at a time, or when you say a phrase. Just ask her to make one.",
+            color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
+        )
+        list.forEach { r ->
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, fontFamily = Nova.Serif, fontSize = 24.sp, color = if (r.enabled) Nova.Text else Nova.Faint)
+                        Text(r.triggerText(), color = Nova.Pink, fontSize = 12.sp)
+                    }
+                    Box(
+                        Modifier.size(40.dp).clip(CircleShape).background(Nova.PinkGradient).clickable { Routines.run(ctx, r, spoken = false) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("▶", color = Nova.OnPink, fontSize = 14.sp) }
+                }
+                Text(r.task, color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                            .clickable { Routines.setEnabled(ctx, r.id, !r.enabled) }.padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) { Text(if (r.enabled) "On" else "Off", color = if (r.enabled) Nova.PinkLight else Nova.Muted, fontSize = 12.sp) }
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                            .clickable { Routines.delete(ctx, r.id) }.padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) { Text("Delete", color = Nova.Danger, fontSize = 12.sp) }
+                }
+            }
+        }
+        Label(if (list.isEmpty()) "Try one of these" else "More ideas")
+        Spacer(Modifier.height(8.dp))
+        listOf(
+            "Make a routine: every weekday at 7:30, tell me the weather, my calendar for today and my unread messages",
+            "Make a routine: when I say goodnight, turn on silent mode, set an alarm for 7:00 and lower the brightness",
+            "Make a routine: when I say I'm driving, open Maps and turn up the volume",
+        ).forEach { idea ->
+            Text(
+                idea.removePrefix("Make a routine: ").replaceFirstChar { it.uppercase() },
+                color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(18.dp)).background(Nova.Glass)
+                    .border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).clickable { onSuggest(idea) }.padding(14.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
 // ---------- Activity page ----------
 
 @Composable
@@ -468,6 +529,7 @@ fun NovaDrawer(
             MenuItem("Overview", null, current == Tab.Overview) { onTab(Tab.Overview) }
             MenuItem("Chat", Agent.messages.size.takeIf { it > 0 }, current == Tab.Chat) { onTab(Tab.Chat) }
             MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
+            MenuItem("Routines", null, current == Tab.Routines) { onTab(Tab.Routines) }
             MenuItem("Activity", null, current == Tab.Activity) { onTab(Tab.Activity) }
             MenuItem("Memory", facts.takeIf { it > 0 }, false, onMemory)
             MenuItem("Settings", null, false, onSettings)
@@ -493,7 +555,7 @@ fun NovaDrawer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox, "≡" to Tab.Activity).forEach { (icon, tab) ->
+            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox, "↻" to Tab.Routines, "≡" to Tab.Activity).forEach { (icon, tab) ->
                 Box(
                     Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (tab == current) Nova.PinkGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))

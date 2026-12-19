@@ -94,11 +94,37 @@ fun ReactiveBackground(mood: Mood, level: Float, modifier: Modifier = Modifier) 
         // Bottom glow, close to the mic: reacts most to your voice
         glow(Offset(w * (0.5f + 0.18f * sin(t * 0.6f)), h * (1.04f - 0.1f * energy)), w * (0.5f + 0.55f * energy), tint, 0.12f + 0.5f * energy)
 
-        // Stars
-        stars.forEach { s ->
-            val twinkle = 0.5f + 0.5f * sin(t * 1.4f * s.speed + s.phase)
+        // Aurora ribbons: slow waves of light drifting across the sky
+        for (k in 0 until 3) {
+            val path = androidx.compose.ui.graphics.Path()
+            val baseY = h * (0.16f + 0.13f * k)
+            val amp = h * (0.035f + 0.02f * k) * (1f + energy)
+            var x = -w * 0.1f
+            while (x <= w * 1.1f) {
+                val y = baseY + amp * sin(x / w * 6.28f * (0.8f + 0.3f * k) + t * (0.5f + 0.15f * k) + k * 2f)
+                if (x <= -w * 0.1f) path.moveTo(x, y) else path.lineTo(x, y)
+                x += w / 40f
+            }
+            drawPath(
+                path,
+                Brush.horizontalGradient(listOf(Color.Transparent, (if (k == 1) Nova.Violet else tint).copy(alpha = 0.10f + 0.12f * energy), Color.Transparent)),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = (26f + 22f * k) * density, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            )
+        }
+
+        // Stars, with faint lines between close ones (a living constellation)
+        val pos = stars.map { s ->
             val y = ((s.y - t * 0.004f * s.speed) % 1f + 1f) % 1f
-            drawCircle(Color.White.copy(alpha = 0.08f + 0.32f * twinkle), s.r * density * 0.6f, Offset(s.x * w, y * h))
+            Offset(s.x * w, y * h)
+        }
+        val reach = w * 0.16f
+        for (i in 0 until 45) for (j in i + 1 until 45) {
+            val d = (pos[i] - pos[j]).getDistance()
+            if (d < reach) drawLine(tint.copy(alpha = (1f - d / reach) * (0.10f + 0.15f * energy)), pos[i], pos[j], strokeWidth = 0.7f * density)
+        }
+        stars.forEachIndexed { i, s ->
+            val twinkle = 0.5f + 0.5f * sin(t * 1.4f * s.speed + s.phase)
+            drawCircle(Color.White.copy(alpha = 0.08f + 0.32f * twinkle), s.r * density * 0.6f, pos[i])
         }
     }
 }

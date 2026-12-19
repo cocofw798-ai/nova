@@ -80,13 +80,26 @@ object Skills {
             "to" to prop("STRING", "Who or which app to reply to, as shown in the notification (e.g. Mum)"),
             "text" to prop("STRING", "Your reply"),
         ), listOf("to", "text")),
-    )
+        fn("create_routine", "Save a routine: a task Nova runs when the user says a phrase and/or at a time.", mapOf(
+            "name" to prop("STRING", "Short name, e.g. Morning"),
+            "task" to prop("STRING", "What to do, as an instruction, e.g. Tell me the weather and my calendar for today"),
+            "phrase" to prop("STRING", "Optional phrase that starts it, e.g. goodnight"),
+            "time" to prop("STRING", "Optional time HH:mm (24h), e.g. 08:00"),
+            "days" to prop("STRING", "daily, weekdays, weekends or days like mon,wed,fri"),
+        ), listOf("name", "task")),
+        fn("list_routines", "List the user's routines."),
+        fn("delete_routine", "Delete a routine by name.", mapOf("name" to prop("STRING", "Routine name")), listOf("name")),
+    ) + PhoneData.declarations
 
     private val names = declarations.map { it.getString("name") }.toSet()
     fun handles(name: String) = name in names
 
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {
+            in PhoneData.names -> PhoneData.run(ctx, name, a)
+            "create_routine" -> Routines.add(ctx, a.optString("name"), a.optString("task"), a.optString("phrase"), a.optString("time"), a.optString("days"))
+            "list_routines" -> Routines.describeAll(ctx)
+            "delete_routine" -> Routines.deleteByName(ctx, a.optString("name"))
             "phone_info" -> {
                 val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
                 val now = SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.getDefault()).format(Date())
