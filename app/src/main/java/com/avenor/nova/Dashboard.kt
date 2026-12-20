@@ -106,7 +106,7 @@ fun userName(ctx: android.content.Context): String? {
 // ---------- Overview ----------
 
 @Composable
-fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit) {
+fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit, onTab: (Tab) -> Unit = {}, onSuggest: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val statsV by Stats.version
     val memV by Memory.version
@@ -170,6 +170,9 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                 }
             }
         }
+
+        // Nova herself: level, XP, mood and quick actions
+        Rise(1) { NovaCard(onTab, onSuggest) }
 
         // Battery hero card
         Rise(1) {
@@ -585,4 +588,50 @@ private fun MenuItem(label: String, badge: Int?, active: Boolean, onClick: () ->
             ) { Text("$badge", color = if (active) Color.White else Color(0xFF2B1A05), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
         }
     }
+}
+
+
+/** Her level, XP to the next level, mood and streak, plus one-tap focus / teach / lists. */
+@Composable
+private fun NovaCard(onTab: (Tab) -> Unit, onSuggest: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val xp by com.avenor.nova.Diary.xp
+    val streak by com.avenor.nova.Diary.streak
+    val focusEnds by Focus.endsAt
+    val feeling = com.avenor.nova.Diary.feeling()
+    GlassCard(Modifier.fillMaxWidth().clickable { onTab(Tab.Diary) }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Label("Nova · level ${1 + xp / 100}")
+            Spacer(Modifier.weight(1f))
+            Chip(if (streak > 1) "🔥 $streak streak" else "feeling ${feeling.word}", highlighted = streak > 1)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("$xp", fontFamily = Nova.Serif, fontSize = 40.sp, lineHeight = 40.sp, color = Nova.Text)
+            Text(" XP", fontFamily = Nova.Serif, fontSize = 20.sp, color = Nova.Muted, modifier = Modifier.padding(bottom = 4.dp))
+            Spacer(Modifier.weight(1f))
+            Text("${100 - xp % 100} to level ${2 + xp / 100}", color = Nova.Faint, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+            Box(Modifier.fillMaxWidth((xp % 100) / 100f).fillMaxHeight().background(com.avenor.nova.ui.Pal.Accent))
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickPill(if (focusEnds > 0) "🔒 Focusing" else "🔒 Focus 25m", Modifier.weight(1f)) {
+                if (focusEnds == 0L) Agent.say(Focus.start(ctx, 25, "", "").substringBefore(" Tell the user") + " You've got this 💪")
+                onTab(Tab.Chat)
+            }
+            QuickPill("👀 Teach her", Modifier.weight(1f)) { onSuggest("Watch me ") }
+            QuickPill("☑ Lists", Modifier.weight(1f)) { onTab(Tab.Lists) }
+        }
+    }
+}
+
+@Composable
+private fun QuickPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+            .clickable(onClick = onClick).padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Nova.Text, fontSize = 12.sp, maxLines = 1) }
 }

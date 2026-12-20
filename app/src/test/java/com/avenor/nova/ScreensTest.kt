@@ -69,11 +69,12 @@ class ScreensTest {
     }
 
     @Test fun e_focus() {
-        Focus.endsAt.longValue = System.currentTimeMillis() + 42 * 60_000L
+        val c: Context = ApplicationProvider.getApplicationContext()
+        Focus.start(c, 42, "", "maths")
         MainActivity.startTab = Tab.Overview
         rule.activityRule.scenario.recreate()
         shot("5_focus_banner")
-        Focus.endsAt.longValue = 0L
+        Focus.stop(c, early = true)
     }
 
     @Test fun f_settings() {

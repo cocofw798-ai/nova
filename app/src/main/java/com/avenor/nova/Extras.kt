@@ -567,6 +567,27 @@ object Nudges {
             }
         }
 
+        // Night summary: what she did for you today.
+        if (hour in 21..22 && p.getInt("night_day", 0) != today) {
+            Diary.init(c)
+            val start = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
+            val done = Diary.entries.filter { it.kind == "task" && it.time >= start }
+            if (done.isNotEmpty()) {
+                p.edit().putInt("night_day", today).apply()
+                val secs = done.sumOf { it.seconds.toDouble() }.toInt()
+                val xp = done.sumOf { it.points }
+                val good = done.count { it.rating > 0 }; val bad = done.count { it.rating < 0 }
+                val time = if (secs >= 60) "${secs / 60}m ${secs % 60}s" else "${secs}s"
+                val verdict = when {
+                    bad > good -> "Not my best day. Tomorrow I'll be better, promise."
+                    good > 0 -> "You said I did well $good time${if (good == 1) "" else "s"} 🥹"
+                    else -> "Rate me tomorrow so I know how I'm doing!"
+                }
+                message(c, "Today with Nova", "Today I did ${done.size} thing${if (done.size == 1) "" else "s"} for you in $time total " +
+                    "(${if (xp >= 0) "+" else ""}$xp XP, now level ${Diary.level}). $verdict Goodnight$hi 🌙")
+            }
+        }
+
         // Morning hello, once a day between 7 and 11.
         if (hour in 7..10 && p.getInt("morning_day", 0) != today) {
             p.edit().putInt("morning_day", today).apply()

@@ -323,6 +323,8 @@ private fun NovaApp(activity: MainActivity) {
                             onInbox = { tab = Tab.Inbox },
                             onReply = { who -> input = "Reply to $who: " },
                             onMemory = { showMemory = true },
+                            onTab = { tab = it },
+                            onSuggest = { input = it; tab = Tab.Chat },
                         )
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()

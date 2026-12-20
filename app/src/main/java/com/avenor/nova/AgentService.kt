@@ -36,6 +36,8 @@ class AgentService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         Agent.init(this)
+        Focus.init(this)
+        Nudges.schedule(this)
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
