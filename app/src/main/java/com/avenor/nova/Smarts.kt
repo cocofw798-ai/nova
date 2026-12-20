@@ -26,6 +26,11 @@ object Smarts {
      */
     fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && INTENT.containsMatchIn(text)
 
+    private val SCREEN_TASK = Regex("(?i)\\b(open|launch|go (on|to|in|into)|tap|click|scroll|swipe|search (on|in)|use (the|my) apps?|in the app)\\b|\\bapps?\\b.*\\b(check|look)|\\b(check|look)\\b.*\\b(apps?|instagram|tiktok|snapchat|whatsapp|facebook|messenger|discord|reddit|telegram|x)\\b")
+
+    /** The user wants it done in the apps themselves, not answered from notifications or memory. */
+    fun needsScreen(task: String) = SCREEN_TASK.containsMatchIn(task)
+
     /** "Why did you do that?", "what went wrong?": questions about her last task. */
     val WHY = Regex("(?i)\\b(why did you|why didn'?t you|why do you keep|what did you do|what went wrong|how did you do( it| that)?|explain what you did)\\b")
 

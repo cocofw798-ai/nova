@@ -110,6 +110,8 @@ class MainActivity : ComponentActivity() {
         /** Screenshot tests open a given tab / sheet straight away. */
         internal var startTab: Tab? = null
         internal var startSheet: String? = null
+        /** Test hook: show the backup brains list opened. */
+        internal var backupsOpen = false
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -244,7 +246,7 @@ private fun NovaApp(activity: MainActivity) {
         input = ""
         transcript = ""
         tab = Tab.Chat
-        activity.unlockThen { Agent.run(t, AiConfig(groqKey, groqModel, geminiKey, geminiModel), byVoice) }
+        activity.unlockThen { Agent.run(t, AiConfig(groqKey, groqModel, geminiKey, geminiModel, Providers.keys(ctx)), byVoice) }
     }
 
     val voice = remember {
@@ -993,6 +995,8 @@ private fun SettingsSheet(
                 Choice("⚡ Fast", geminiModel == FAST_MODEL) { onGeminiModel(FAST_MODEL) }
                 Choice("🧠 Smart", geminiModel == SMART_MODEL) { onGeminiModel(SMART_MODEL) }
             }
+            Spacer(Modifier.height(16.dp))
+            BackupBrains()
 
             Spacer(Modifier.height(22.dp))
             Section("Voice", "Say \"Hey Nova\" or hold the side button to talk to Nova from anywhere.")
@@ -1207,6 +1211,46 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
             label, color = if (selected) Nova.OnPink else Nova.Text, fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         )
+    }
+}
+
+/** Extra free AIs: when one is busy or out of free use, Nova moves on to the next instead of stopping. */
+@Composable
+internal fun BackupBrains() {
+    val ctx = LocalContext.current
+    val p = remember { prefs(ctx) }
+    val keys = remember { mutableStateMapOf<String, String>().apply { Providers.ALL.forEach { put(it.id, p.getString("key_${it.id}", "") ?: "") } } }
+    var open by remember { mutableStateOf(MainActivity.backupsOpen) }
+    val added = keys.values.count { it.isNotBlank() }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nova.Glass)
+            .border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).clickable { open = !open }.padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("🔁 Backup brains", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+                Text(
+                    if (added == 0) "Add free keys so Nova never stops when Groq or Gemini are busy"
+                    else "$added added · she switches to the next one when an AI runs out",
+                    color = Nova.Muted, fontSize = 12.sp, lineHeight = 17.sp,
+                )
+            }
+            Text(if (open) "▴" else "▾", color = Nova.Pink, fontSize = 18.sp)
+        }
+    }
+    if (open) {
+        Spacer(Modifier.height(10.dp))
+        Providers.ALL.forEach { d ->
+            Text(d.name + if (keys[d.id].orEmpty().isNotBlank()) "  ✓" else "", color = Nova.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(d.hint, color = Nova.Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(4.dp))
+            NovaField(keys[d.id].orEmpty(), { v ->
+                keys[d.id] = v
+                p.edit().putString("key_${d.id}", v).remove("model_${d.id}").apply()
+            }, "${d.name} key", secret = true)
+            LinkText("Get a free ${d.name} key →") { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.keyUrl))) }
+        }
+        Text("Say \"check-up\" to test them all.", color = Nova.Muted, fontSize = 12.sp)
     }
 }
 

@@ -266,3 +266,48 @@ class NudgeTest {
             .forEach { assertFalse(it, Smarts.soundsUnfinished(it)) }
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class BackupBrainsTest {
+    @Test fun order() {
+        val cfg = AiConfig("g", Groq.AUTO, "m", "x", mapOf("cerebras" to "c", "mistral" to "s", "nvidia" to ""))
+        assertEquals(listOf("groq", "cerebras", "mistral", "gemini"), cfg.drivers)
+        assertEquals(listOf("gemini"), AiConfig("", "", "m", "x").drivers)
+    }
+
+    @Test fun switchesToTheNextOneThatsUp() {
+        val d = listOf("groq", "cerebras", "mistral", "gemini")
+        val down = mutableSetOf("cerebras")
+        val back = mapOf("groq" to 50L, "cerebras" to 10L, "mistral" to 30L, "gemini" to 20L)
+        assertEquals("groq", Agent.nextDriver(d, null, { it !in down }, { back[it]!! }))
+        assertEquals("mistral", Agent.nextDriver(d, "groq", { it !in down }, { back[it]!! }))
+        assertEquals("groq", Agent.nextDriver(d, "gemini", { it !in down }, { back[it]!! }))
+        // All out: the one that's back soonest.
+        assertEquals("cerebras", Agent.nextDriver(d, "groq", { false }, { back[it]!! }))
+    }
+
+    @Test fun picksAModel() {
+        val cerebras = Providers.byId("cerebras")!!
+        assertEquals("llama-3.3-70b", Providers.pickModel(cerebras, listOf("llama3.1-8b", "llama-3.3-70b")))
+        // Unknown new names: still picks a sensible chat model, never an embedding one.
+        assertEquals("qwen-3-coder-480b", Providers.pickModel(cerebras, listOf("text-embed-1", "qwen-3-coder-480b")))
+        val or = Providers.byId("openrouter")!!
+        assertEquals("deepseek/deepseek-chat-v3:free",
+            Providers.pickModel(or, listOf("openai/gpt-5", "deepseek/deepseek-chat-v3:free", "some/model:free"), setOf("deepseek/deepseek-chat-v3:free", "openai/gpt-5")))
+    }
+
+    @Test fun cleanReplies() {
+        val m = org.json.JSONObject().put("role", "assistant").put("content", org.json.JSONObject.NULL).put("reasoning_content", "hmm")
+            .put("tool_calls", org.json.JSONArray().put(org.json.JSONObject().put("id", "a1").put("type", "function")
+                .put("function", org.json.JSONObject().put("name", "open_app").put("arguments", "{\"name\":\"TikTok\"}"))))
+        val c = Providers.clean(m)
+        assertFalse(c.has("reasoning_content"))
+        assertEquals("open_app", c.getJSONArray("tool_calls").getJSONObject(0).getJSONObject("function").getString("name"))
+    }
+
+    @Test fun mustUseTheApps() {
+        listOf("open the apps to make sure", "check the social media apps i use and look at messages", "check instagram for messages", "open tiktok")
+            .forEach { assertTrue(it, Smarts.needsScreen(it)) }
+        listOf("did I get any messages?", "what's the weather", "set an alarm for 7").forEach { assertFalse(it, Smarts.needsScreen(it)) }
+    }
+}

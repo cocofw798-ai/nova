@@ -22,7 +22,18 @@ data class ChatMsg(val fromUser: Boolean, val text: String, val id: Long = Syste
 enum class Mood { Idle, Listening, Thinking, Acting, Speaking }
 
 /** Keys and models from Settings. */
-data class AiConfig(val groqKey: String, val groqModel: String, val geminiKey: String, val geminiModel: String)
+data class AiConfig(
+    val groqKey: String, val groqModel: String, val geminiKey: String, val geminiModel: String,
+    /** Backup brains (see [Providers]): provider id → key. */
+    val extra: Map<String, String> = emptyMap(),
+) {
+    /** Every AI she can drive with, fastest first: Groq, the backups, then Gemini. */
+    val drivers: List<String> get() = buildList {
+        if (groqKey.isNotBlank()) add("groq")
+        Providers.ALL.forEach { if (extra[it.id].orEmpty().isNotBlank()) add(it.id) }
+        if (geminiKey.isNotBlank()) add("gemini")
+    }
+}
 
 const val GEMINI_SMART = "gemini-flash-latest"
 
@@ -132,7 +143,20 @@ object Agent {
 
     /** Which free AI is out of quota / busy, and until when. Shared across tasks so the next one starts on the working AI. */
     private val downUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun markDown(p: String) { downUntil[p] = System.currentTimeMillis() + 60_000 }
+    /** A wrong key stays "down" for half an hour; busy / out of free use for a minute. */
+    private fun markDown(p: String, why: String? = null) {
+        downUntil[p] = System.currentTimeMillis() + if (why?.contains("key") == true) 30 * 60_000 else 60_000
+    }
+
+    /** The AI to switch to after [from]: the next one that's up, else the one that's back soonest. */
+    internal fun nextDriver(drivers: List<String>, from: String?, up: (String) -> Boolean, backAt: (String) -> Long): String {
+        val start = drivers.indexOf(from)
+        val order = if (start < 0) drivers else (1..drivers.size).map { drivers[(start + it) % drivers.size] }
+        return order.firstOrNull(up) ?: order.minByOrNull(backAt) ?: drivers.first()
+    }
+    private fun nextDriver(drivers: List<String>, from: String?) = nextDriver(drivers, from, ::isUp) { downUntil[it] ?: 0L }
+
+    private fun label(id: String) = when (id) { "groq" -> "Groq"; "gemini" -> "Gemini"; else -> Providers.byId(id)?.name ?: id }
     private fun isUp(p: String) = (downUntil[p] ?: 0L) < System.currentTimeMillis()
 
     /**
@@ -140,20 +164,23 @@ object Agent {
      * [image] is only used by Gemini.
      */
     private suspend fun think(cfg: AiConfig, ask: String, preferGemini: Boolean, geminiModel: String, image: String? = null, config: JSONObject? = null): String? {
-        val order = (if (preferGemini) listOf("gemini", "groq") else listOf("groq", "gemini"))
-            .filter { (if (it == "gemini") cfg.geminiKey else cfg.groqKey).isNotBlank() }
+        val all = cfg.drivers
+        val order = (if (preferGemini) all.sortedBy { if (it == "gemini") 0 else 1 } else all)
             .sortedBy { if (isUp(it)) 0 else 1 }
         for (p in order) {
             try {
                 return withContext(Dispatchers.IO) {
-                    if (p == "gemini") Gemini.ask(cfg.geminiKey, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
-                    else Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
+                    when (p) {
+                        "gemini" -> Gemini.ask(cfg.geminiKey, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
+                        "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
+                        else -> Providers.complete(appCtx, Providers.byId(p)!!, cfg.extra[p].orEmpty(), ask + "\nReply with the JSON only.")
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ProviderDown) {
-                markDown(p)
-                ActivityLog.log("warn", "$p is out (${e.message?.take(80)}), trying the other AI")
+                markDown(p, e.message)
+                ActivityLog.log("warn", "${label(p)} is out (${e.message?.take(80)}), trying the other AI")
             } catch (e: Exception) {
                 ActivityLog.log("warn", "$p couldn't answer: ${e.message?.take(80)}")
             }
@@ -329,6 +356,7 @@ object Agent {
             p.getString("groq_model", Groq.AUTO) ?: Groq.AUTO,
             p.getString("key", "") ?: "",
             p.getString("model", "gemini-flash-lite-latest") ?: "gemini-flash-lite-latest",
+            Providers.keys(ctx),
         )
     }
 
@@ -448,8 +476,8 @@ object Agent {
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
             return
         }
-        if (cfg.groqKey.isBlank() && cfg.geminiKey.isBlank()) {
-            reply("Add a free Groq or Gemini key in ⚙ Settings first.")
+        if (cfg.drivers.isEmpty()) {
+            reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
 
@@ -503,14 +531,16 @@ object Agent {
         return out
     }
 
-    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, tools: JSONArray): Brain =
-        if (useGroq) {
-            val decl = JSONArray(tools.toString())
-            if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)
-            GroqBrain(cfg.groqKey, cfg.groqModel, system, decl, first)
-        } else {
-            GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, tools, first, retries = if (canFailOver) 1 else 3)
-        }
+    private fun makeBrain(driver: String, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, tools: JSONArray): Brain {
+        if (driver == "gemini") return GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, tools, first, retries = if (canFailOver) 1 else 3)
+        val decl = JSONArray(tools.toString())
+        if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)
+        if (driver == "groq") return GroqBrain(cfg.groqKey, cfg.groqModel, system, decl, first)
+        val def = Providers.byId(driver)!!
+        val key = cfg.extra[driver].orEmpty()
+        val ctx = appCtx
+        return OpenAiBrain(def.name, { m, t -> Providers.chat(ctx, def, key, m, t) }, system, decl, first, withToolName = driver == "mistral")
+    }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
         val first = buildString {
@@ -571,14 +601,15 @@ object Agent {
         } ?: ""
         var replans = 0
 
-        // Groq drives (fastest) unless it's out right now; then Gemini. They swap whenever one runs out.
-        var useGroq = cfg.groqKey.isNotBlank() && (isUp("groq") || cfg.geminiKey.isBlank() || !isUp("gemini"))
+        // The fastest AI that's up drives; whenever one is busy or out of free use, the next one takes over.
+        val drivers = cfg.drivers
+        var driver = nextDriver(drivers, null)
         var swaps = 0
-        fun canSwitch() = swaps < 6 && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
+        fun canSwitch() = drivers.size > 1 && swaps < drivers.size * 3
         val system = systemPrompt(svc)
         val tools = toolsFor(prompt + " " + history.takeLast(2).joinToString(" ") { it.text.take(200) })
         val startScreen = svc.readScreen()
-        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
+        var brain = makeBrain(driver, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
         fun handover(progress: List<String>) = first.replace("\n\nScreen:\n", "\n\n$tips${plan?.let { p -> "Plan: " + p.steps.joinToString(" → ") + "\n\n" } ?: ""}Screen:\n") +
             svc.readScreen() + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
@@ -591,6 +622,7 @@ object Agent {
         var usedUi = false
         var finishRejects = 0
         var nudges = 0
+        var didSomething = false // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools" + if (canSwitch()) " (can switch)" else "")
@@ -601,19 +633,24 @@ object Agent {
             setStatus(svc, "thinking…")
             val turn = try {
                 clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
-            } catch (e: ProviderDown) {
-                markDown(if (useGroq) "groq" else "gemini")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // With several AIs, any failure just means: next one. With one, a real error still stops the task.
+                if (e !is ProviderDown && drivers.size < 2) throw e
+                markDown(driver, e.message)
                 if (!canSwitch()) throw e
-                // Out of free quota / busy: hand the task to the other AI. If both are out, wait a moment first.
                 swaps++
-                useGroq = !useGroq
-                if (!isUp(if (useGroq) "groq" else "gemini")) {
-                    setStatus(svc, "both AIs are busy, waiting a moment")
-                    delay(8_000L * swaps.coerceAtMost(3))
+                driver = nextDriver(drivers, driver)
+                if (!isUp(driver)) {
+                    // Every AI is out at once: wait until the first one is back (at most ~20s).
+                    val wait = ((downUntil[driver] ?: 0L) - System.currentTimeMillis()).coerceIn(3_000L, 20_000L)
+                    setStatus(svc, "all AIs are busy, waiting ${wait / 1000}s")
+                    delay(wait)
                 }
-                ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching")
-                setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
-                brain = makeBrain(useGroq, cfg, system, handover(progress), canSwitch(), tools)
+                ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching to ${label(driver)}")
+                setStatus(svc, "switching to ${label(driver)}")
+                brain = makeBrain(driver, cfg, system, handover(progress), canSwitch(), tools)
                 step--
                 continue
             }
@@ -672,6 +709,7 @@ object Agent {
                 }
                 results.add(call to result)
                 if (call.name in UI_TOOLS && !result.startsWith("Skipped")) { usedUi = true; uiActions++ }
+                if (call.name !in INFO_TOOLS && call.name != "ask_gemini" && !FAILED.containsMatchIn(result) && !result.startsWith("Skipped")) didSomething = true
                 if (call.name in Smarts.RENUMBERS && !result.startsWith("Skipped")) screenMoved = true
                 if (call.name != "finish") {
                     val shown = if (call.name == "click" || call.name == "long_click")
@@ -682,6 +720,15 @@ object Agent {
                 }
             }
 
+            // Asked to open apps / do it on screen, but never touched the screen: no "done" from memory or notifications.
+            if (finishMsg != null && !didSomething && finishRejects < 2 && Smarts.needsScreen(prompt)) {
+                finishRejects++
+                ActivityLog.log("warn", "Tried to finish without opening anything")
+                val i = results.indexOfFirst { it.first.name == "finish" }
+                if (i >= 0) results[i] = results[i].first to "Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. " +
+                    "Open the app(s) now and look for real. Then finish with only what you actually saw on screen."
+                finishMsg = null
+            }
             // Before saying "done", make sure the screen really shows it.
             if (finishMsg != null && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
@@ -817,6 +864,13 @@ object Agent {
         }
         timed("Groq (${Groq.currentModel(cfg.groqModel).substringAfterLast('/')})", cfg.groqKey) { Groq.complete(cfg.groqKey, cfg.groqModel, "Reply with just: OK") }
         timed("Gemini (${cfg.geminiModel})", cfg.geminiKey) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, "Reply with just: OK") }
+        for ((id, key) in cfg.extra) {
+            val def = Providers.byId(id) ?: continue
+            timed(def.name, key) { Providers.complete(ctx, def, key, "Reply with just: OK") }
+            if (lines.last().startsWith("✓")) lines[lines.size - 1] = lines.last() + " · model ${Providers.model(ctx, def, key)}"
+        }
+        lines += "🔁 ${cfg.drivers.size} AI${if (cfg.drivers.size == 1) "" else "s"} to switch between" +
+            if (cfg.drivers.size < 3) " (add backup keys in ⚙ so I never have to stop)" else ""
         val mic = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
         lines += if (mic) "✓ Microphone allowed" else "– Microphone not allowed (only needed for talking to me)"
         val tips = Procedures.allTips(ctx)
