@@ -62,6 +62,7 @@ object Teach {
         lastPkg = null
         launchable = apps
         ignore = skip
+        lastScrollY = -1; lastFromIndex = -1
         active.value = true
     }
 
@@ -105,14 +106,30 @@ object Teach {
             }
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
                 flushTyping()
-                val up = Build.VERSION.SDK_INT >= 28 && e.scrollDeltaY < 0
-                add(if (up) "scroll up" else "scroll down")
+                add(if (scrolledUp(e)) "scroll up" else "scroll down")
             }
             AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
                 if (e.isPassword) { typed = null; return }
                 typed = e.text.joinToString("").ifBlank { null }
             }
         }
+    }
+
+    private var lastScrollY = -1
+    private var lastFromIndex = -1
+
+    /** Direction of a scroll. Many apps don't say (-1 means unknown), so compare with the last scroll; default is down. */
+    private fun scrolledUp(e: AccessibilityEvent): Boolean {
+        val delta = if (Build.VERSION.SDK_INT >= 28) e.scrollDeltaY else -1
+        val up = when {
+            delta < -1 -> true
+            delta > 0 -> false
+            e.scrollY >= 0 && lastScrollY >= 0 && e.scrollY != lastScrollY -> e.scrollY < lastScrollY
+            e.fromIndex >= 0 && lastFromIndex >= 0 && e.fromIndex != lastFromIndex -> e.fromIndex < lastFromIndex
+            else -> false
+        }
+        lastScrollY = e.scrollY; lastFromIndex = e.fromIndex
+        return up
     }
 
     private fun labelOf(e: AccessibilityEvent, src: AccessibilityNodeInfo?): String? {
