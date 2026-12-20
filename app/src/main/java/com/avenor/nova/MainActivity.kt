@@ -1019,6 +1019,7 @@ private fun SettingsSheet(
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
             LocationAllow()
             FocusAllow()
+            PhotosAllow()
             Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))

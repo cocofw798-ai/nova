@@ -101,10 +101,19 @@ object Extras {
             "goal" to prop("STRING", "What they're focusing on (optional), e.g. studying maths"),
         )),
         fn("stop_focus", "End focus mode early."),
+        fn("look_at_photo", "Look at the user's newest photo or screenshot and answer a question about it.", mapOf(
+            "kind" to prop("STRING", "screenshot, photo or any"),
+            "question" to prop("STRING", "What to find out"),
+        )),
+        fn("share_photo", "Open the share sheet with the user's newest photo or screenshot (to send it to someone).", mapOf(
+            "kind" to prop("STRING", "screenshot, photo or any"),
+            "text" to prop("STRING", "Optional message to go with it"),
+        )),
         fn("focus_status", "How much focus time is left."),
         fn("delete_place_reminder", "Delete place reminders containing some words.", mapOf("about" to prop("STRING", "Words to match")), listOf("about")),
     )
     val names = declarations.map { it.getString("name") }.toSet()
+    fun kindOf(k: String): Boolean? = when (k.lowercase()) { "screenshot", "screenshots" -> true; "photo", "photos", "picture" -> false; else -> null }
 
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {
@@ -119,6 +128,7 @@ object Extras {
             "start_focus" -> Focus.start(ctx, a.optInt("minutes", 60).takeIf { it > 0 } ?: 60, a.optString("block"), a.optString("goal"))
             "stop_focus" -> Focus.stop(ctx, early = true)
             "focus_status" -> Focus.status(ctx)
+            "share_photo" -> Photos.share(ctx, kindOf(a.optString("kind")), a.optString("text"))
             "delete_place_reminder" -> Places.delete(ctx, a.optString("about"))
             else -> "Unknown skill."
         }
@@ -632,5 +642,86 @@ object SmartReply {
             ?: runCatching { if (cfg.geminiKey.isNotBlank()) Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt) else null }.getOrNull()
             ?: return "Couldn't think of a reply right now (check your keys in Settings)."
         return out.trim().removeSurrounding("\"").take(400)
+    }
+}
+
+// ---------------------------------------------------------------- Photos
+
+/** Her access to your newest photos and screenshots: look at one, or share it. */
+object Photos {
+    private val PERM = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+    fun permission() = PERM
+    fun allowed(c: Context) = ContextCompat.checkSelfPermission(c, PERM) == PackageManager.PERMISSION_GRANTED
+    const val NEEDS = "Nova can't see photos yet. Tell the user to open ⚙ Settings → Photos → Allow."
+
+    data class Pic(val uri: Uri, val name: String, val taken: Long)
+
+    /** Newest pictures; [screenshots] true = only screenshots, false = only camera photos, null = any. */
+    fun latest(c: Context, screenshots: Boolean?, count: Int = 1): List<Pic> {
+        if (!allowed(c)) return emptyList()
+        val col = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val proj = arrayOf(android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.DISPLAY_NAME,
+            android.provider.MediaStore.Images.Media.DATE_ADDED, android.provider.MediaStore.Images.Media.RELATIVE_PATH)
+        val out = ArrayList<Pic>()
+        c.contentResolver.query(col, proj, null, null, android.provider.MediaStore.Images.Media.DATE_ADDED + " DESC")?.use { cur ->
+            while (cur.moveToNext() && out.size < count) {
+                val path = (cur.getString(3) ?: "") + (cur.getString(1) ?: "")
+                val isShot = path.contains("screenshot", ignoreCase = true)
+                if (screenshots == true && !isShot) continue
+                if (screenshots == false && isShot) continue
+                out.add(Pic(android.content.ContentUris.withAppendedId(col, cur.getLong(0)), cur.getString(1) ?: "photo", cur.getLong(2) * 1000))
+            }
+        }
+        return out
+    }
+
+    fun share(c: Context, screenshots: Boolean?, text: String): String {
+        if (!allowed(c)) return NEEDS
+        val p = latest(c, screenshots).firstOrNull() ?: return "I couldn't find a ${if (screenshots == true) "screenshot" else "photo"}."
+        val send = Intent(Intent.ACTION_SEND).setType("image/*").putExtra(Intent.EXTRA_STREAM, p.uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (text.isNotBlank()) send.putExtra(Intent.EXTRA_TEXT, text)
+        c.startActivity(Intent.createChooser(send, "Share").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        return "Opened the share sheet with ${p.name}. Pick the app/person on screen (or tap it for the user if they named someone)."
+    }
+
+    /** Small JPEG (base64) of the newest picture, for Gemini to look at. */
+    fun jpeg(c: Context, screenshots: Boolean?): String? {
+        val p = latest(c, screenshots).firstOrNull() ?: return null
+        val bmp = c.contentResolver.openInputStream(p.uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 }) } ?: return null
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    suspend fun look(c: Context, cfg: AiConfig, task: String, screenshots: Boolean?, question: String): String {
+        if (!allowed(c)) return NEEDS
+        if (cfg.geminiKey.isBlank()) return "Looking at photos needs a Gemini key (Settings)."
+        val img = withContext(Dispatchers.IO) { jpeg(c, screenshots) } ?: return "I couldn't find a ${if (screenshots == true) "screenshot" else "photo"}."
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                Gemini.ask(cfg.geminiKey, GEMINI_SMART, "This is the user's latest ${if (screenshots == true) "screenshot" else "photo"}. Task: \"$task\". " +
+                    "Question: ${question.ifBlank { "What's in it?" }}\nAnswer clearly and briefly.", img)
+            }.getOrElse { "Couldn't look at it: ${it.message}" }
+        }
+    }
+}
+
+/** Settings row: lets Nova see your photos. */
+@Composable
+fun PhotosAllow() {
+    val ctx = LocalContext.current
+    var ok by remember { mutableStateOf(Photos.allowed(ctx)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok = Photos.allowed(ctx) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Photos", color = Nova.Text, fontSize = 14.sp)
+            Text(if (ok) "On: she can look at and share your newest photos" else "Off: \"what's in my last screenshot?\", \"send my last photo to Mum\"",
+                color = Nova.Muted, fontSize = 12.sp)
+        }
+        if (!ok) Box(
+            Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                .clickable { launcher.launch(Photos.permission()) }.padding(horizontal = 14.dp, vertical = 7.dp),
+        ) { Text("Allow", color = Nova.PinkLight, fontSize = 12.sp) }
     }
 }

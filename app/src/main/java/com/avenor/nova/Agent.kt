@@ -212,6 +212,7 @@ object Agent {
         - If the user wants to show you how to do something, tell them to say "watch me <task>".
         - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
         - "What is this", "read this", "translate this sign": use use_camera.
+        - "What's in my last screenshot/photo": look_at_photo. "Send my last photo to Mum": share_photo, then pick the app/person on screen.
         - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
@@ -560,6 +561,7 @@ object Agent {
                     "finish" -> { finishMsg = call.args.optString("message").ifBlank { "Done." }; "ok" }
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
+                    "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
                     "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
                     "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
@@ -977,7 +979,7 @@ object Agent {
 
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
-        "recent_notifications", "phone_info", "copy_text", "use_camera", "start_focus", "stop_focus", "focus_status", "media", "list_add", "list_show", "list_done", "list_remove",
+        "recent_notifications", "phone_info", "copy_text", "use_camera", "look_at_photo", "start_focus", "stop_focus", "focus_status", "media", "list_add", "list_show", "list_done", "list_remove",
         "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder")
 
     /** One step in words, for learned recipes. Null for steps not worth repeating. */
