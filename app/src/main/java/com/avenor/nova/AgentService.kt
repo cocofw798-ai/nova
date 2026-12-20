@@ -141,11 +141,27 @@ class AgentService : AccessibilityService() {
         val pkg = root.packageName?.toString()
         sb.append("Current app: ").append(appLabel(pkg)).append('\n')
         if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
+        seen.clear()
         walk(root, sb)
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
         sb.append("Screen size: ${dm.widthPixels}x${dm.heightPixels}")
-        return if (sb.length > 14_000) sb.substring(0, 14_000) + "\n…(cut)" else sb.toString()
+        return if (sb.length > 10_000) sb.substring(0, 10_000) + "\n…(cut)" else sb.toString()
+    }
+
+    /** Labels already listed (with rough position), so the same thing isn't listed twice. */
+    private val seen = HashSet<String>()
+
+    /** Short type names: fewer words for the AI to read, so it answers faster. */
+    private fun shortType(cls: CharSequence?): String = when (val c = cls?.toString()?.substringAfterLast('.') ?: "") {
+        "TextView", "AppCompatTextView" -> "Text"
+        "ImageView", "AppCompatImageView" -> "Image"
+        "ImageButton", "AppCompatImageButton", "Button", "AppCompatButton", "MaterialButton" -> "Button"
+        "EditText", "AppCompatEditText", "AutoCompleteTextView" -> "Field"
+        "View", "ViewGroup", "FrameLayout", "LinearLayout", "RelativeLayout", "ConstraintLayout", "CardView" -> "Box"
+        "RecyclerView", "ListView", "ScrollView", "HorizontalScrollView", "NestedScrollView", "ViewPager" -> "List"
+        "CheckBox", "Switch", "SwitchCompat", "SwitchMaterial", "ToggleButton", "RadioButton" -> "Toggle"
+        else -> c.ifEmpty { "Box" }
     }
 
     private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder) {
@@ -156,14 +172,22 @@ class AgentService : AccessibilityService() {
         val useful = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable ||
             !text.isNullOrEmpty() || !desc.isNullOrEmpty()
 
-        if (useful && nodes.size < 350) {
+        val r = Rect().also { n.getBoundsInScreen(it) }
+        val dm = resources.displayMetrics
+        val onScreen = r.width() > 1 && r.height() > 1 && r.bottom > 0 && r.right > 0 && r.top < dm.heightPixels && r.left < dm.widthPixels
+        val interactive = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable
+        val key = (text.orEmpty() + "|" + desc.orEmpty()) + "@" + r.centerX() / 24 + "," + r.centerY() / 24
+        // Plain text that repeats a label already listed at the same spot adds nothing.
+        val duplicate = !interactive && key in seen
+
+        if (useful && onScreen && !duplicate && nodes.size < 300) {
+            seen.add(key)
             val id = nodes.size
             nodes.add(n)
-            val r = Rect().also { n.getBoundsInScreen(it) }
             sb.append('[').append(id).append("] ")
-            sb.append(n.className?.toString()?.substringAfterLast('.') ?: "View")
-            if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(120)).append('"')
-            if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(120)).append(')')
+            sb.append(shortType(n.className))
+            if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(90)).append('"')
+            if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
             if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
             val flags = buildList {
                 if (n.isClickable) add("tap")

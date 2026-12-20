@@ -81,6 +81,8 @@ object Agent {
 
     /** What the last task did, step by step (for learning app tips). */
     @Volatile private var lastSteps: List<String> = emptyList()
+    @Volatile private var lastTask = ""
+    private val CORRECTION = Regex("(?i)^\\s*(no+|nope|wrong|not that|not this|that'?s not|that is not|thats not|wrong one|the other one|i said|i meant|try again|you did it wrong|that'?s wrong)\\b|not what i (asked|wanted|meant)")
     private val FAILED = Regex("^(No |Nothing|Couldn'?t|Can'?t|Failed|Unknown)")
 
     @Volatile private var keepTalking = false
@@ -145,8 +147,11 @@ object Agent {
         - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
-        - After every action you get a "Check": what the screen shows now and whether it moved you toward the task.
-          Trust it. If it says you're off track, go back or look further; never tap around at random.
+        - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
+          it lands straight on the results in one step. Then pick from the results.
+        - If you get a plan from your planner, follow it step by step, adapting when the screen differs.
+        - After every action you get a screenshot or a "Check" of the new screen. Look at it before your next step:
+          did your last action really do what you wanted? Trust it. If it says you're off track, go back or look further; never tap around at random.
         - Choosing for the user ("pick a video", "choose a song", "find me somewhere to eat"): never just tap the first
           thing. Read the options on screen (scroll once or twice to see more), compare them with what you know the user
           likes, then open the best one. In finish, say which one you picked and why in one short line.
@@ -270,6 +275,13 @@ object Agent {
         if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
         keepTalking = byVoice && appCtx?.let { conversationOn(it) } == true && !BYE.containsMatchIn(said)
+        // "No, the other one": learn a lesson from the task she just did.
+        val prevTask = lastTask
+        val prevSteps = lastSteps
+        if (prevTask.isNotEmpty() && prevSteps.isNotEmpty() && CORRECTION.containsMatchIn(said)) {
+            appCtx?.let { c -> scope.launch(Dispatchers.IO) { Learner.lesson(c, cfg, prevTask, prevSteps, said) } }
+        }
+        lastTask = prompt
         lastSteps = emptyList()
         taskLogStart.value = ActivityLog.entries.size
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + said)
@@ -359,11 +371,25 @@ object Agent {
         }
         val tips = Procedures.tipsFor(svc, prompt + " " + (svc.currentPackage() ?: ""))
 
+        // Planner: the stronger AI thinks the task through once; the fast one does the steps.
+        var plan: Plan? = null
+        if (already.isEmpty() && worthPlanning(prompt)) {
+            setStatus(svc, "planning")
+            plan = makePlan(svc, cfg, prompt, history, "")
+            plan?.let { ActivityLog.log("ai", "Plan: " + it.steps.joinToString(" → ") + if (it.doneWhen.isNotBlank()) " (done when: ${it.doneWhen})" else "") }
+        }
+        val planText = plan?.let { p ->
+            "Plan from your planner (follow it, adapt if the screen differs):\n" +
+                p.steps.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n") +
+                (if (p.doneWhen.isNotBlank()) "\nDone when: ${p.doneWhen}" else "") + "\n\n"
+        } ?: ""
+        var replans = 0
+
         var useGroq = cfg.groqKey.isNotBlank()
         var switched = false
         fun canSwitch() = !switched && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
         val system = systemPrompt(svc)
-        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips${already}Screen:\n") + svc.readScreen(), canSwitch())
+        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + svc.readScreen(), canSwitch())
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
         val recipe = ArrayList<String>()
@@ -438,7 +464,7 @@ object Agent {
             // Before saying "done", make sure the screen really shows it.
             if (finishMsg != null && checking && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
-                val c = analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true)
+                val c = analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = plan?.doneWhen ?: "")
                 if (c != null && !c.done) {
                     finishRejects++
                     ActivityLog.log("warn", "Not done yet: ${c.text}")
@@ -457,8 +483,10 @@ object Agent {
             }
 
             // Wait for the screen to settle (and for an app we opened to really be in front).
-            val opened = if (turn.calls.any { it.name == "open_app" }) svc.lastOpenedPkg else null
+            val opened = if (turn.calls.any { it.name == "open_app" }) svc.lastOpenedPkg
+                else if (turn.calls.any { it.name == "search_in_app" }) Skills.lastShortcutPkg else null
             svc.lastOpenedPkg = null
+            Skills.lastShortcutPkg = null
             setStatus(svc, "looking")
             var screen = svc.settledScreen(opened)
 
@@ -470,14 +498,23 @@ object Agent {
                 while (recentActions.size > 6) recentActions.removeAt(0)
             }
             lastScreen = screen
-            // Her eyes: look at what happened and check it against the task.
-            if (checking && acted.isNotEmpty()) {
-                setStatus(svc, "checking the screen")
-                val last = acted.joinToString(", ") { stepText(svc, it) ?: "${it.name}${it.args}" }
-                analyze(svc, cfg, prompt, progress, last, screen, finishing = false)?.let { c ->
-                    ActivityLog.log("result", "Check: ${c.text}")
-                    screen += "\n\nCheck (your eyes on the new screen): ${c.text}" +
-                        if (!c.onTrack) "\n⚠ That last step didn't help the task. Go back or look further, don't tap at random." else ""
+            // Her eyes. When Gemini drives, it sees the screenshot itself (one call, not two).
+            // Otherwise a quick check looks after real taps; typing, back and failed steps are skipped.
+            var shot: String? = null
+            val failedAll = acted.isNotEmpty() && results.filter { it.first.name in UI_TOOLS }.all { FAILED.containsMatchIn(it.second) }
+            if (checking && acted.isNotEmpty() && !failedAll) {
+                if (brain is GeminiBrain) {
+                    WorkOverlay.setHidden(true)
+                    delay(60)
+                    shot = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }
+                } else if (acted.any { it.name in CHECK_TOOLS }) {
+                    setStatus(svc, "checking the screen")
+                    val last = acted.joinToString(", ") { stepText(svc, it) ?: "${it.name}${it.args}" }
+                    analyze(svc, cfg, prompt, progress, last, screen, finishing = false)?.let { c ->
+                        ActivityLog.log("result", "Check: ${c.text}")
+                        screen += "\n\nCheck (your eyes on the new screen): ${c.text}" +
+                            if (!c.onTrack) "\n⚠ That last step didn't help the task. Go back or look further, don't tap at random." else ""
+                    }
                 }
             }
             val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
@@ -485,7 +522,17 @@ object Agent {
                 val why = if (repeating) "You did the same action 3 times without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
-                if (cfg.geminiKey.isNotBlank() && step - lastAutoLook >= 3) {
+                val newPlan = if (replans < 2) {
+                    replans++
+                    setStatus(svc, "rethinking the plan")
+                    makePlan(svc, cfg, prompt, history, "Steps done so far:\n" + progress.takeLast(8).joinToString("\n") +
+                        "\nThe assistant is stuck: $why\nScreen now:\n" + screen.take(2500))
+                } else null
+                if (newPlan != null) {
+                    ActivityLog.log("ai", "New plan: " + newPlan.steps.joinToString(" → "))
+                    plan = newPlan
+                    screen += "\n\nNew plan from your planner:\n" + newPlan.steps.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n")
+                } else if (cfg.geminiKey.isNotBlank() && step - lastAutoLook >= 3) {
                     lastAutoLook = step
                     setStatus(svc, "looking closer")
                     val seen = lookAtScreen(svc, cfg, prompt, "The assistant seems stuck. What should it tap next to continue the task?")
@@ -495,13 +542,73 @@ object Agent {
                 if (sameScreen >= 1) sameScreen = 0
                 if (repeating) recentActions.clear()
             }
-            brain.addResults(results, screen)
+            brain.addResults(results, screen, shot)
         }
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
     }
 
     private class Check(val text: String, val done: Boolean, val onTrack: Boolean)
+    private class Plan(val steps: List<String>, val doneWhen: String)
+
+    /** Real taps worth checking afterwards (typing, back and opening an app aren't). */
+    private val CHECK_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll")
+
+    private val QUESTION = Regex("(?i)^\\s*(what|who|when|where|why|how|is|are|do|does|did|can|could|should|tell me|explain)\\b")
+    private val ACTION = Regex("(?i)\\b(open|go( to| on)?|play|watch|listen|send|message|text|find|search|choose|pick|select|scroll|post|order|book|download|install|reply|share|save|turn|set up|subscribe|follow|like|comment|navigate|show me)\\b")
+
+    /** Planning helps multi-step phone tasks, not quick questions or one-tap skills. */
+    private fun worthPlanning(task: String): Boolean {
+        val words = task.trim().split(Regex("\\s+")).size
+        if (words < 3) return false
+        if (QUESTION.containsMatchIn(task) && !ACTION.containsMatchIn(task)) return false
+        return ACTION.containsMatchIn(task)
+    }
+
+    /**
+     * The planner: the stronger AI (Gemini) thinks the whole task through once and writes short
+     * steps; the fast AI then does them. Also used again to rethink when she gets stuck.
+     */
+    private suspend fun makePlan(svc: AgentService, cfg: AiConfig, task: String, history: List<ChatMsg>, situation: String): Plan? {
+        val ask = """
+            You plan tasks for an assistant that controls an Android phone by tapping, typing and scrolling.
+            The user's task: "$task"
+            Recent conversation: ${history.takeLast(3).joinToString(" | ") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(150) }}
+            What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
+            App now on screen: ${svc.currentPackage() ?: "unknown"}
+            Installed apps: ${svc.appList().take(1500)}
+            ${Procedures.matching(svc, task).take(800)}
+            ${Procedures.tipsFor(svc, task).take(600)}
+            $situation
+
+            The assistant's tools include: open_app, search_in_app (youtube, spotify, youtube_music, tiktok, play_store, maps, google:
+            lands straight on search results), find_and_click (tap by visible text), click, type_text, scroll, press (back/home),
+            whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen.
+            Write the fewest, clearest steps (max 7). Use shortcuts where they fit. If the user wants you to choose something,
+            include a step to compare the options with what they like. Say what finished looks like.
+            Reply as JSON: {"steps": ["..."], "done_when": "..."}
+        """.trimIndent()
+        val raw = withTimeoutOrNull(10_000) {
+            try {
+                if (cfg.geminiKey.isNotBlank()) withContext(Dispatchers.IO) {
+                    Gemini.ask(cfg.geminiKey, GEMINI_SMART, ask, config = JSONObject().put("responseMimeType", "application/json"))
+                } else if (cfg.groqKey.isNotBlank()) withContext(Dispatchers.IO) {
+                    Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
+                } else null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ActivityLog.log("warn", "Planner skipped: ${e.message?.take(100)}")
+                null
+            }
+        } ?: return null
+        return runCatching {
+            val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
+            val arr = j.optJSONArray("steps") ?: JSONArray()
+            val steps = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }.take(7)
+            if (steps.isEmpty()) null else Plan(steps, j.optString("done_when"))
+        }.getOrNull()
+    }
 
     private fun checkOn(ctx: android.content.Context) =
         ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE).getBoolean("check_steps", true)
@@ -512,6 +619,7 @@ object Agent {
      */
     private suspend fun analyze(
         svc: AgentService, cfg: AiConfig, task: String, steps: List<String>, last: String, screen: String, finishing: Boolean,
+        doneWhen: String = "",
     ): Check? {
         val ask = """
             You are the eyes of an assistant that controls an Android phone for its user.
@@ -520,6 +628,7 @@ object Agent {
             ${steps.takeLast(6).joinToString("\n") { "- " + it.take(140) }}
             Last action: $last
             ${if (finishing) "The assistant now says the task is finished. Be strict: is it REALLY complete as the user meant it?" else ""}
+            ${if (doneWhen.isNotBlank()) "The task counts as done when: $doneWhen" else ""}
             What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
             Screen elements:
             ${screen.take(3500)}

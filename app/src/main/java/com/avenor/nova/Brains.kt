@@ -11,8 +11,8 @@ interface Brain {
     val name: String
     /** Asks the AI for its next move. Blocking. */
     fun next(): Turn
-    /** Tells the AI what its actions did, plus the screen now. */
-    fun addResults(results: List<Pair<Call, String>>, screen: String)
+    /** Tells the AI what its actions did, plus the screen now (and a screenshot, if it can see). */
+    fun addResults(results: List<Pair<Call, String>>, screen: String, image: String? = null)
 }
 
 class GeminiBrain(
@@ -44,11 +44,16 @@ class GeminiBrain(
         return Turn(calls, said.toString().trim())
     }
 
-    override fun addResults(results: List<Pair<Call, String>>, screen: String) {
+    override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
         // Old screens are dropped so we don't waste tokens (and free quota).
         for (i in 0 until contents.length()) {
             val parts = contents.getJSONObject(i).optJSONArray("parts") ?: continue
             for (j in 0 until parts.length()) {
+                // Old screenshots too: only the newest one matters.
+                if (parts.getJSONObject(j).has("inlineData")) {
+                    parts.put(j, JSONObject().put("text", "(old screenshot removed)"))
+                    continue
+                }
                 val resp = parts.getJSONObject(j).optJSONObject("functionResponse")?.optJSONObject("response") ?: continue
                 if (resp.has("screen")) resp.put("screen", "(old screen removed)")
             }
@@ -62,6 +67,10 @@ class GeminiBrain(
                 call.id?.let { put("id", it) }
                 put("response", response)
             }))
+        }
+        if (image != null) {
+            parts.put(JSONObject().put("text", "Screenshot of the screen now. Check it shows what you expected before your next step."))
+            parts.put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", image)))
         }
         contents.put(JSONObject().put("role", "user").put("parts", parts))
     }
@@ -97,7 +106,7 @@ class GroqBrain(
         return Turn(calls, msg.optString("content").trim())
     }
 
-    override fun addResults(results: List<Pair<Call, String>>, screen: String) {
+    override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
         screenIdx.forEach { messages.getJSONObject(it).put("content", "(old screen removed)") }
         results.forEach { (call, result) ->
             messages.put(JSONObject().put("role", "tool").put("tool_call_id", call.id).put("content", result))

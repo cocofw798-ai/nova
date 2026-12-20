@@ -61,7 +61,12 @@ object Skills {
             "minutes" to prop("INTEGER", "Length in minutes, default 60"),
             "location" to prop("STRING", "Optional location"),
         ), listOf("title", "start")),
-        fn("navigate", "Start Google Maps directions to a place.", mapOf("destination" to prop("STRING", "Address or place")), listOf("destination")),
+        fn("search_in_app", "Jump straight to search results inside an app, in one step (no tapping the search box). " +
+            "Apps: youtube, spotify, play_store, maps, tiktok, google, youtube_music.", mapOf(
+            "app" to prop("STRING", "youtube | spotify | play_store | maps | tiktok | google | youtube_music"),
+            "query" to prop("STRING", "What to search for"),
+        ), listOf("app", "query")),
+                fn("navigate", "Start Google Maps directions to a place.", mapOf("destination" to prop("STRING", "Address or place")), listOf("destination")),
         fn("flashlight", "Turn the flashlight on or off.", mapOf("on" to prop("BOOLEAN", "true = on")), listOf("on")),
         fn("volume", "Change the media volume.", mapOf("percent" to prop("INTEGER", "0-100")), listOf("percent")),
         fn("ringer_mode", "Set sound mode.", mapOf("mode" to prop("STRING", "normal, vibrate or silent")), listOf("mode")),
@@ -93,6 +98,36 @@ object Skills {
 
     private val names = declarations.map { it.getString("name") }.toSet()
     fun handles(name: String) = name in names
+
+    /** Package Nova should wait for after a shortcut (so the next screen read is the right app). */
+    @Volatile var lastShortcutPkg: String? = null
+
+    private fun searchInApp(ctx: Context, app: String, query: String): String {
+        val q = Uri.encode(query.trim())
+        if (q.isEmpty()) return "Say what to search for."
+        data class Target(val pkg: String?, val uri: String, val name: String)
+        val t = when (app.lowercase().replace(" ", "_")) {
+            "youtube" -> Target("com.google.android.youtube", "https://www.youtube.com/results?search_query=$q", "YouTube")
+            "youtube_music" -> Target("com.google.android.apps.youtube.music", "https://music.youtube.com/search?q=$q", "YouTube Music")
+            "spotify" -> Target("com.spotify.music", "spotify:search:$q", "Spotify")
+            "play_store", "playstore" -> Target("com.android.vending", "market://search?q=$q", "Play Store")
+            "maps", "google_maps" -> Target("com.google.android.apps.maps", "geo:0,0?q=$q", "Maps")
+            "tiktok" -> Target("com.zhiliaoapp.musically", "https://www.tiktok.com/search?q=$q", "TikTok")
+            else -> Target(null, "https://www.google.com/search?q=$q", "Google")
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (t.pkg != null) intent.setPackage(t.pkg)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            intent.setPackage(null) // app not installed: fall back to the browser
+            ctx.startActivity(intent)
+            lastShortcutPkg = null
+            return "${t.name} isn't installed, so I opened the search in the browser."
+        }
+        lastShortcutPkg = t.pkg
+        return "Opened ${t.name} search results for \"$query\"."
+    }
 
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {
@@ -157,6 +192,7 @@ object Skills {
                     .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end))
                 "Calendar event opened. Tap Save on screen to save it."
             }
+            "search_in_app" -> searchInApp(ctx, a.optString("app"), a.optString("query"))
             "navigate" -> {
                 start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(a.optString("destination")))))
                 "Directions started."

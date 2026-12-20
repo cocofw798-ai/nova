@@ -142,6 +142,36 @@ object ChatStore {
  * what's outdated, and how do they like me to talk? Runs in the background.
  */
 object Learner {
+    /**
+     * The user corrected her ("no, the other one"): work out what went wrong and keep
+     * it as a lesson for that app, so she doesn't make the same mistake again.
+     */
+    fun lesson(ctx: Context, cfg: AiConfig, task: String, steps: List<String>, correction: String) {
+        val prompt = """
+            An assistant controlling an Android phone did this task: "$task"
+            Its steps (action → result):
+            ${steps.takeLast(15).joinToString("\n") { it.take(160) }}
+            The user then said: "$correction"
+            Work out the mistake and write ONE short, general lesson for next time (no personal content),
+            e.g. "In YouTube, open a video by tapping its title, not the channel name".
+            Use the app's plain name, e.g. "youtube". Set wrong_steps true if the steps themselves were wrong.
+            Return only JSON: {"app":"...","lesson":"...","wrong_steps":true}
+        """.trimIndent()
+        val raw = runCatching {
+            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
+            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+        }.getOrNull() ?: return
+        runCatching {
+            val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
+            val app = j.optString("app"); val lesson = j.optString("lesson")
+            if (app.isNotBlank() && lesson.isNotBlank()) {
+                Procedures.addTip(ctx, app, lesson)
+                android.os.Handler(android.os.Looper.getMainLooper()).post { ActivityLog.log("ai", "Lesson learned ($app): $lesson") }
+            }
+            if (j.optBoolean("wrong_steps")) Procedures.all(ctx).filter { it.task == task }.forEach { Procedures.delete(ctx, it) }
+        }
+    }
+
     fun reflect(ctx: Context, cfg: AiConfig, exchange: String, steps: List<String> = emptyList()) {
         val known = Memory.facts(ctx)
         val prompt = """
