@@ -104,6 +104,9 @@ class MainActivity : ComponentActivity() {
         @Volatile var inFront = false
         /** Bumped each time Nova is opened as the assistant: the screen starts listening. */
         val listenRequests = mutableIntStateOf(0)
+        /** Screenshot tests open a given tab / sheet straight away. */
+        internal var startTab: Tab? = null
+        internal var startSheet: String? = null
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -214,9 +217,9 @@ private fun NovaApp(activity: MainActivity) {
             WakeService.stop(ctx)
         }
     }
-    var showSettings by remember { mutableStateOf(geminiKey.isBlank() && groqKey.isBlank()) }
-    var showMemory by remember { mutableStateOf(false) }
-    var tab by remember { mutableStateOf(Tab.Overview) }
+    var showSettings by remember { mutableStateOf(MainActivity.startSheet == "settings" || (MainActivity.startSheet == null && geminiKey.isBlank() && groqKey.isBlank())) }
+    var showMemory by remember { mutableStateOf(MainActivity.startSheet == "memory") }
+    var tab by remember { mutableStateOf(MainActivity.startTab ?: Tab.Overview) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val uiScope = rememberCoroutineScope()
     LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
