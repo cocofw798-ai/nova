@@ -114,6 +114,37 @@ object Agent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private const val MAX_STEPS = 30
+
+    /** Which free AI is out of quota / busy, and until when. Shared across tasks so the next one starts on the working AI. */
+    private val downUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private fun markDown(p: String) { downUntil[p] = System.currentTimeMillis() + 60_000 }
+    private fun isUp(p: String) = (downUntil[p] ?: 0L) < System.currentTimeMillis()
+
+    /**
+     * One-off thinking (plans, checks): the preferred AI first, the other one if it's out.
+     * [image] is only used by Gemini.
+     */
+    private suspend fun think(cfg: AiConfig, ask: String, preferGemini: Boolean, geminiModel: String, image: String? = null, config: JSONObject? = null): String? {
+        val order = (if (preferGemini) listOf("gemini", "groq") else listOf("groq", "gemini"))
+            .filter { (if (it == "gemini") cfg.geminiKey else cfg.groqKey).isNotBlank() }
+            .sortedBy { if (isUp(it)) 0 else 1 }
+        for (p in order) {
+            try {
+                return withContext(Dispatchers.IO) {
+                    if (p == "gemini") Gemini.ask(cfg.geminiKey, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
+                    else Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ProviderDown) {
+                markDown(p)
+                ActivityLog.log("warn", "$p is out (${e.message?.take(80)}), trying the other AI")
+            } catch (e: Exception) {
+                ActivityLog.log("warn", "$p couldn't answer: ${e.message?.take(80)}")
+            }
+        }
+        return null
+    }
     private val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
     private var promise = ""
     private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
@@ -419,7 +450,7 @@ object Agent {
         val clock = Stopwatch()
         // Easy tasks ("open YouTube", "turn on the flashlight") take the fast lane:
         // no planner and no extra checks. Only real multi-step tasks get them.
-        val complex = isComplex(prompt)
+        var complex = isComplex(prompt)
         var already = ""
         Procedures.replayable(svc, prompt)?.let { r ->
             val done = clock.time("memory") { replay(svc, r) }
@@ -454,9 +485,10 @@ object Agent {
         } ?: ""
         var replans = 0
 
-        var useGroq = cfg.groqKey.isNotBlank()
-        var switched = false
-        fun canSwitch() = !switched && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
+        // Groq drives (fastest) unless it's out right now; then Gemini. They swap whenever one runs out.
+        var useGroq = cfg.groqKey.isNotBlank() && (isUp("groq") || cfg.geminiKey.isBlank() || !isUp("gemini"))
+        var swaps = 0
+        fun canSwitch() = swaps < 6 && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
         val system = systemPrompt(svc)
         var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + svc.readScreen(), canSwitch())
         val progress = ArrayList<String>()
@@ -468,7 +500,7 @@ object Agent {
         var lastAutoLook = -10
         var usedUi = false
         var finishRejects = 0
-        val checking = checkOn(svc) && complex
+        var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
@@ -478,15 +510,20 @@ object Agent {
             val turn = try {
                 clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
             } catch (e: ProviderDown) {
+                markDown(if (useGroq) "groq" else "gemini")
                 if (!canSwitch()) throw e
-                // Out of free quota / busy: hand the task to the other AI.
-                switched = true
+                // Out of free quota / busy: hand the task to the other AI. If both are out, wait a moment first.
+                swaps++
                 useGroq = !useGroq
+                if (!isUp(if (useGroq) "groq" else "gemini")) {
+                    setStatus(svc, "both AIs are busy, waiting a moment")
+                    delay(8_000L * swaps.coerceAtMost(3))
+                }
                 ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching")
                 setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
                 val handover = first + svc.readScreen() +
                     if (progress.isEmpty()) "" else "\n\nAnother assistant already did these steps:\n" + progress.joinToString("\n")
-                brain = makeBrain(useGroq, cfg, system, handover, false)
+                brain = makeBrain(useGroq, cfg, system, handover, canSwitch())
                 step--
                 continue
             }
@@ -592,7 +629,21 @@ object Agent {
                     }
                 }
             }
+            // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
             val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
+            if (!complex && (step >= 5 || sameScreen >= 1 || repeating)) {
+                complex = true
+                checking = checkOn(svc)
+                ActivityLog.log("ai", "This is harder than it looked: planning it properly")
+                setStatus(svc, "this is harder than it looked, planning")
+                makePlan(svc, cfg, prompt, history, "Steps done so far:\n" + progress.takeLast(8).joinToString("\n") + "\nScreen now:\n" + screen.take(2500))?.let { p ->
+                    plan = p
+                    replans++
+                    ActivityLog.log("ai", "Plan: " + p.steps.joinToString(" → "))
+                    screen += "\n\nPlan from your planner (follow it):\n" + p.steps.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n") +
+                        (if (p.doneWhen.isNotBlank()) "\nDone when: ${p.doneWhen}" else "")
+                }
+            }
             if (sameScreen >= 1 || repeating) {
                 val why = if (repeating) "You did the same action 3 times without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
@@ -687,20 +738,8 @@ object Agent {
             include a step to compare the options with what they like. Say what finished looks like.
             Reply as JSON: {"steps": ["..."], "done_when": "..."}
         """.trimIndent()
-        val raw = withTimeoutOrNull(10_000) {
-            try {
-                if (cfg.geminiKey.isNotBlank()) withContext(Dispatchers.IO) {
-                    Gemini.ask(cfg.geminiKey, GEMINI_SMART, ask, config = JSONObject().put("responseMimeType", "application/json"))
-                } else if (cfg.groqKey.isNotBlank()) withContext(Dispatchers.IO) {
-                    Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
-                } else null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ActivityLog.log("warn", "Planner skipped: ${e.message?.take(100)}")
-                null
-            }
-        } ?: return null
+        val raw = withTimeoutOrNull(12_000) { think(cfg, ask, preferGemini = true, geminiModel = GEMINI_SMART) }
+            ?: run { ActivityLog.log("warn", "Planner skipped (no AI answered in time)"); return null }
         return runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
             val arr = j.optJSONArray("steps") ?: JSONArray()
@@ -739,7 +778,8 @@ object Agent {
         """.trimIndent()
         val raw = withTimeoutOrNull(12_000) {
             try {
-                if (cfg.geminiKey.isNotBlank()) {
+                val useGemini = cfg.geminiKey.isNotBlank() && isUp("gemini")
+                if (useGemini || cfg.groqKey.isBlank() || !isUp("groq")) {
                     WorkOverlay.setHidden(true)
                     delay(60)
                     val img = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }
@@ -749,10 +789,8 @@ object Agent {
                         .put("done", JSONObject().put("type", "BOOLEAN"))
                         .put("next", JSONObject().put("type", "STRING")))
                     val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
-                    withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }
-                } else if (cfg.groqKey.isNotBlank()) {
-                    withContext(Dispatchers.IO) { Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true) }
-                } else null
+                    think(cfg, ask, preferGemini = true, geminiModel = cfg.geminiModel, image = img, config = config)
+                } else think(cfg, ask, preferGemini = false, geminiModel = cfg.geminiModel)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
