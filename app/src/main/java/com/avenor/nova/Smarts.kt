@@ -8,6 +8,16 @@ object Smarts {
     /** "Keep going", "continue", "finish it": carry on with the last task instead of starting a new one. */
     val CONTINUE = Regex("(?i)^\\s*(please\\s+)?(keep going|continue|carry on|go on|finish it|finish the task|resume|try again|again|do it again|one more time)[.!]*\\s*(please)?[.!]*\\s*$")
 
+    /**
+     * Actions after which the element numbers she saw are no longer right (they re-read the screen or
+     * move to another screen). A plain tap doesn't renumber, so "tap the field, then type" still works.
+     */
+    val RENUMBERS = setOf("scroll", "find_and_click", "open_app", "press", "swipe", "search_in_app", "open_link")
+
+    /** Actions that point at an element by its number on the last screen read. */
+    fun usesId(name: String, args: org.json.JSONObject) =
+        (name == "click" || name == "long_click") || (name in setOf("type_text", "scroll") && args.has("id"))
+
     /** "Why did you do that?", "what went wrong?": questions about her last task. */
     val WHY = Regex("(?i)\\b(why did you|why didn'?t you|why do you keep|what did you do|what went wrong|how did you do( it| that)?|explain what you did)\\b")
 
@@ -77,5 +87,42 @@ object ToolPick {
         val s = HashSet(CORE)
         GROUPS.forEach { (re, tools) -> if (re.containsMatchIn(task)) s += tools }
         return s
+    }
+}
+
+/** Finds the app the user meant, forgiving spaces, "the … app" and small typos ("tik tok", "instagarm"). */
+object AppMatch {
+    fun norm(s: String) = s.lowercase().replace(Regex("^(the|my)\\s+"), "").replace(Regex("\\s+app$"), "")
+        .replace(Regex("[^\\p{L}\\p{N}]"), "")
+
+    private fun distance(a: String, b: String): Int {
+        val d = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            var prev = d[0]; d[0] = i
+            for (j in 1..b.length) {
+                val t = d[j]
+                d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1)
+                prev = t
+            }
+        }
+        return d[b.length]
+    }
+
+    /** Index of the best match in [labels], or -1. */
+    fun find(query: String, labels: List<String>): Int {
+        val q = norm(query)
+        if (q.isEmpty()) return -1
+        val n = labels.map(::norm)
+        n.indexOf(q).let { if (it >= 0) return it }
+        n.withIndex().filter { it.value.startsWith(q) }.minByOrNull { it.value.length }?.let { return it.index }
+        if (q.length >= 4) n.withIndex().filter { it.value.contains(q) }.minByOrNull { it.value.length }?.let { return it.index }
+        if (q.length >= 5) n.withIndex().map { it.index to distance(q, it.value) }.filter { it.second <= 2 }.minByOrNull { it.second }?.let { return it.first }
+        return -1
+    }
+
+    /** A few close names, for "did you mean…". */
+    fun suggest(query: String, labels: List<String>): List<String> {
+        val q = norm(query)
+        return labels.map { it to distance(q, norm(it).take(q.length + 2)) }.sortedBy { it.second }.take(3).map { it.first }
     }
 }

@@ -152,7 +152,8 @@ class AgentService : AccessibilityService() {
         walk(root, sb)
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
-        sb.append("Screen size: ${dm.widthPixels}x${dm.heightPixels}")
+        val (sw, sh) = realSize()
+        sb.append("Screen size: ${sw}x$sh")
         return if (sb.length > 10_000) sb.substring(0, 10_000) + "\n…(cut)" else sb.toString()
     }
 
@@ -293,8 +294,10 @@ class AgentService : AccessibilityService() {
      */
     suspend fun scroll(id: Int?, direction: String): String {
         val dir = direction.lowercase().trim().let { if (it in setOf("up", "left", "right")) it else "down" }
+        // Look up the list she meant BEFORE re-reading the screen (re-reading renumbers everything).
+        val picked = id?.let { node(it) }
         val before = readScreen()
-        val n = id?.let { node(it) } ?: mainScrollable()
+        val n = picked ?: mainScrollable()
         if (n != null) {
             // Only use the app's own scroll when it says which way it goes. A plain "next" on a sideways
             // pager (TikTok's tabs, Instagram's stories) would swipe LEFT instead of down.
@@ -331,6 +334,16 @@ class AgentService : AccessibilityService() {
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
         return if (readScreen() != before) "Swiped $dir." else "Swiped $dir, but the screen looks the same."
+    }
+
+    /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */
+    fun realSize(): Pair<Int, Int> {
+        if (Build.VERSION.SDK_INT >= 30) runCatching {
+            val b = (getSystemService(WINDOW_SERVICE) as WindowManager).maximumWindowMetrics.bounds
+            if (b.width() > 0 && b.height() > 0) return b.width() to b.height()
+        }
+        val dm = resources.displayMetrics
+        return dm.widthPixels to dm.heightPixels
     }
 
     suspend fun tap(x: Float, y: Float) = if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
@@ -405,10 +418,10 @@ class AgentService : AccessibilityService() {
     fun openApp(name: String): String {
         val q = name.trim().lowercase()
         val all = apps()
-        val app = all.firstOrNull { it.label.lowercase() == q || it.pkg.lowercase() == q }
-            ?: all.firstOrNull { it.label.lowercase().startsWith(q) }
-            ?: all.firstOrNull { it.label.lowercase().contains(q) }
-            ?: return "No app called \"$name\" is installed."
+        val labels = all.map { it.label }
+        val app = all.firstOrNull { it.pkg.lowercase() == q }
+            ?: AppMatch.find(name, labels).takeIf { it >= 0 }?.let { all[it] }
+            ?: return "No app called \"$name\" is installed. Closest names: ${AppMatch.suggest(name, labels).joinToString(", ")}."
         val launch = packageManager.getLaunchIntentForPackage(app.pkg) ?: return "Can't open ${app.label}."
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         lastOpenedPkg = app.pkg

@@ -631,8 +631,12 @@ object Agent {
 
             val results = ArrayList<Pair<Call, String>>()
             var finishMsg: String? = null
+            var screenMoved = false
             for (call in turn.calls) {
-                val result = when (call.name) {
+                val result = if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                    // An earlier action this round changed the screen, so this id may point at something else now.
+                    "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
+                } else when (call.name) {
                     "finish" -> { finishMsg = call.args.optString("message").ifBlank { "Done." }; "ok" }
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
@@ -645,6 +649,12 @@ object Agent {
                         // Remember what was tapped by name, not by id (ids change between screens).
                         val stepName = stepText(svc, call)
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
+                        // Not in the element list (icons often have no label): find it with her eyes instead.
+                        if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
+                            cfg.geminiKey.isNotBlank() && isUp("gemini")) {
+                            setStatus(svc, "looking for ${call.args.optString("text")}")
+                            r = clock.time("looking") { visionTap(svc, cfg, prompt, call.args.optString("text")) } ?: (r + " I also looked at a screenshot: it isn't visible.")
+                        }
                         // Tips she learned about this app before.
                         if (call.name == "open_app" && !FAILED.containsMatchIn(r)) {
                             Procedures.tipsFor(svc, call.args.optString("name"), general = false).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
@@ -655,7 +665,8 @@ object Agent {
                     }
                 }
                 results.add(call to result)
-                if (call.name in UI_TOOLS) usedUi = true
+                if (call.name in UI_TOOLS && !result.startsWith("Skipped")) usedUi = true
+                if (call.name in Smarts.RENUMBERS && !result.startsWith("Skipped")) screenMoved = true
                 if (call.name != "finish") {
                     val shown = if (call.name == "click" || call.name == "long_click")
                         JSONObject(call.args.toString()).put("label", runCatching { svc.label(call.args.optInt("id", -1)) }.getOrDefault("")) else call.args
@@ -941,13 +952,49 @@ object Agent {
         }.getOrNull()
     }
 
+    /**
+     * Finds something by sight (for icons and buttons without a readable label) and taps it.
+     * Returns null when it clearly isn't on screen, so she doesn't tap at random.
+     */
+    private suspend fun visionTap(svc: AgentService, cfg: AiConfig, task: String, what: String): String? {
+        WorkOverlay.setHidden(true)
+        delay(80)
+        val img = (try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }) ?: return null
+        val ask = """
+            Screenshot of an Android phone. An assistant doing the task "$task" wants to tap: "$what".
+            It may be an icon without text (e.g. a magnifier for search, a plus for create, a paper plane for send).
+            Only answer found=true if you clearly see it. Give its centre as x and y from 0 to 1000 (fraction of width/height × 1000).
+        """.trimIndent()
+        val schema = JSONObject().put("type", "OBJECT").put("properties", JSONObject()
+            .put("found", JSONObject().put("type", "BOOLEAN"))
+            .put("x", JSONObject().put("type", "NUMBER"))
+            .put("y", JSONObject().put("type", "NUMBER"))
+            .put("what", JSONObject().put("type", "STRING")))
+        val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
+        val raw = withTimeoutOrNull(12_000) {
+            try { withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) } }
+            catch (e: CancellationException) { throw e }
+            catch (e: ProviderDown) { markDown("gemini"); null }
+            catch (e: Exception) { null }
+        } ?: return null
+        val j = runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull() ?: return null
+        if (!j.optBoolean("found")) return null
+        val fx = j.optDouble("x", -1.0); val fy = j.optDouble("y", -1.0)
+        if (fx !in 0.0..1000.0 || fy !in 0.0..1000.0) return null
+        val (w, h) = svc.realSize()
+        val x = (fx / 1000 * w).toFloat(); val y = (fy / 1000 * h).toFloat()
+        val r = svc.tap(x, y)
+        ActivityLog.log("result", "Found \"$what\" by sight (${j.optString("what")}) @${x.toInt()},${y.toInt()}")
+        return "It had no readable label, so I found it on a screenshot (${j.optString("what").take(60)}) and tapped it at ${x.toInt()},${y.toInt()}: $r"
+    }
+
     /** Gemini looks at a screenshot and reports what's there, with tap positions. */
     private suspend fun lookAtScreen(svc: AgentService, cfg: AiConfig, task: String, question: String): String {
         if (cfg.geminiKey.isBlank()) return "Looking at the screen needs a Gemini key (Settings)."
         svc.hideOverlay()
         delay(150)
         val img = svc.screenshotJpeg() ?: return "Couldn't take a screenshot (needs Android 11+)."
-        val dm = svc.resources.displayMetrics
+        val (sw, sh) = svc.realSize()
         val ask = """
             This is a screenshot of an Android phone. An assistant controlling the phone is doing this task: "$task".
             ${if (question.isNotBlank()) "It asks: \"$question\"" else ""}
@@ -973,8 +1020,8 @@ object Agent {
             if (items.length() > 0) sb.append("\nTap positions (use tap with x,y):")
             for (i in 0 until items.length()) {
                 val it = items.getJSONObject(i)
-                val x = (it.optDouble("x") / 1000 * dm.widthPixels).toInt()
-                val y = (it.optDouble("y") / 1000 * dm.heightPixels).toInt()
+                val x = (it.optDouble("x") / 1000 * sw).toInt()
+                val y = (it.optDouble("y") / 1000 * sh).toInt()
                 sb.append("\n- ").append(it.optString("label")).append(" @").append(x).append(',').append(y)
             }
             sb.toString()

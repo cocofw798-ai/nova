@@ -220,3 +220,36 @@ class SmartsTest {
         listOf("what happened in the news", "open youtube", "why is the sky blue").forEach { assertFalse(it, Smarts.WHY.containsMatchIn(it)) }
     }
 }
+
+class AppMatchTest {
+    private val apps = listOf("Instagram", "Messages", "TikTok", "TikTok Studio", "WhatsApp", "YouTube", "YouTube Music", "Nova", "Settings")
+    private fun open(q: String) = AppMatch.find(q, apps).let { if (it < 0) null else apps[it] }
+
+    @Test fun forgivingNames() {
+        assertEquals("TikTok", open("tik tok"))
+        assertEquals("TikTok", open("TikTok"))
+        assertEquals("TikTok", open("the tiktok app"))
+        assertEquals("WhatsApp", open("whats app"))
+        assertEquals("Instagram", open("insta"))
+        assertEquals("Instagram", open("instagarm"))
+        assertEquals("YouTube", open("youtube"))
+        assertEquals("YouTube Music", open("youtube music"))
+        assertEquals("Settings", open("setings"))
+    }
+
+    @Test fun noWildGuesses() {
+        assertNull(open("spotify"))
+        assertNull(open("x"))
+        assertTrue(AppMatch.suggest("instgrm", apps).contains("Instagram"))
+    }
+
+    @Test fun staleIds() {
+        val withId = org.json.JSONObject().put("id", 3)
+        assertTrue(Smarts.usesId("click", withId))
+        assertTrue(Smarts.usesId("type_text", withId))
+        assertFalse(Smarts.usesId("type_text", org.json.JSONObject()))
+        assertFalse(Smarts.usesId("find_and_click", org.json.JSONObject().put("text", "Send")))
+        assertTrue("scroll" in Smarts.RENUMBERS)
+        assertFalse("click" in Smarts.RENUMBERS) // tap a field, then type into it: still fine
+    }
+}
