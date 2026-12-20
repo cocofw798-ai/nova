@@ -565,7 +565,7 @@ private fun Chat() {
     val running by Agent.running
     val mood = Agent.mood.value
     val recent = Agent.messages.takeLast(2).joinToString(" ") { it.text } + " " + Agent.status.value
-    val nodes = rememberMindNodes(recent, 10)
+    val nodes = rememberMindNodes(recent, 7)
     val mindH by animateDpAsState(if (running || mood == Mood.Thinking || mood == Mood.Acting) 230.dp else 150.dp, tween(600), label = "mindH")
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(mindH)) {

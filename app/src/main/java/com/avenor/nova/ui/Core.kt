@@ -179,6 +179,6 @@ fun GlowFrame(
             }
         }.padding(width),
     ) {
-        Box(inner.clip(shape).background(Color(0xF00E0812)), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
+        Box(Modifier.clip(shape).background(Color(0xF00E0812)).then(inner), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
     }
 }

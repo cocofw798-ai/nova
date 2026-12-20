@@ -234,6 +234,7 @@ fun ParticleMind(
                 }
             }
             drawCircle(n.kind.color.copy(alpha = a), rad, c)
+            if (!n.hot && mz[i] < -0.15f) return
             val (main, det) = labels[i]
             val left = c.x < cx
             val gap = rad + 8f * density
@@ -375,11 +376,12 @@ fun AuroraBackground(mood: Mood, modifier: Modifier = Modifier) {
 object MindData {
     private val skip = setOf("User", "The", "I", "My", "He", "She", "They", "Their", "His", "Her", "It", "This", "Nova", "Likes", "Has", "Is", "Prefers", "Lives", "Works", "Goes")
 
-    fun label(text: String): String {
+    /** A short name for a memory ("Aliza"), or null if it has none worth showing. */
+    fun label(text: String): String? {
         val words = text.split(Regex("[^\\p{L}\\p{N}'’-]+")).filter { it.isNotBlank() }
         val name = words.drop(1).firstOrNull { it.first().isUpperCase() && it !in skip && it.length > 1 }
             ?: words.firstOrNull { it.first().isUpperCase() && it !in skip && it.length > 1 }
-        return (name ?: words.take(2).joinToString(" ")).take(14)
+        return name?.trim('\'', '’', '-')?.removeSuffix("'s")?.removeSuffix("’s")?.take(12)?.takeIf { it.length > 1 }
     }
 
     fun nodes(c: Context, context: String = "", limit: Int = 14): List<MindNode> {
@@ -389,7 +391,7 @@ object MindData {
         val facts = runCatching { Memory.facts(c) }.getOrDefault(emptyList()).reversed()
         facts.forEach { f ->
             val k = when (f.kind) { "people" -> Kind.People; "places" -> Kind.Places; "habits" -> Kind.Routines; else -> Kind.You }
-            val l = label(f.text)
+            val l = label(f.text) ?: return@forEach
             if (out.none { it.label.equals(l, true) }) out += MindNode(l, k, f.text, hot(l))
         }
         runCatching { Procedures.allTips(c).keys }.getOrDefault(emptySet()).forEach { app ->
