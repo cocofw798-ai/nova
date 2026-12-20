@@ -367,7 +367,10 @@ object Agent {
         }
         // Routines: "goodnight" → the routine's task.
         val routine = appCtx?.let { Routines.byPhrase(it, said) }
-        val prompt = routine?.task ?: said
+        // "Try it": run the skill she was just taught, to check she learned it right.
+        val tryTaught = Teach.lastTaught?.takeIf { Teach.TRY.matches(said.trim()) }
+        Teach.lastTaught = null // only right after teaching
+        val prompt = tryTaught ?: routine?.task ?: said
         if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
         keepTalking = byVoice && appCtx?.let { conversationOn(it) } == true && !BYE.containsMatchIn(said)
@@ -405,6 +408,7 @@ object Agent {
 
         promise = ""
         running.value = true
+        appCtx?.let { c -> background { runCatching { NovaWidget.update(c) } } }
         mood.value = Mood.Thinking
         WakeService.pause()
         job = scope.launch {
@@ -430,6 +434,7 @@ object Agent {
                     Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer", lastSteps)
                 }
                 running.value = false
+                background { runCatching { NovaWidget.update(ctx) } }
                 status.value = ""
                 if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
                 WakeService.resumeWhenQuiet()

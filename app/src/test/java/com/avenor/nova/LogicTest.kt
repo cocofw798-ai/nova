@@ -134,3 +134,11 @@ class AgentRulesTest {
         assertEquals("be quicker", Agent.PROMISE.find("**Promise:** be quicker")!!.groupValues[1].trim())
     }
 }
+
+class TryItTest {
+    @Test fun tryPhrases() {
+        assertTrue(Teach.TRY.matches("try it"))
+        assertTrue(Teach.TRY.matches("Okay, try it now!"))
+        assertFalse(Teach.TRY.matches("try it on youtube"))
+    }
+}

@@ -83,28 +83,31 @@ class ScreensTest {
         shot("6_settings")
     }
 
-    @Test fun h_widget_on_home() {
+    /** Renders the real widget (the same RemoteViews the phone gets) on a fake home screen. */
+    private fun widgetShot(wide: Boolean, name: String) {
         val c: Context = ApplicationProvider.getApplicationContext()
         val dp = c.resources.displayMetrics.density
-        val v = android.view.LayoutInflater.from(c).inflate(R.layout.widget_nova, null)
-        v.findViewById<android.widget.ImageView>(R.id.mind).setImageBitmap(NovaWidget.mindBitmap(360, 0L))
-        v.findViewById<android.widget.TextView>(R.id.mood).text = "feeling proud"
-        v.findViewById<android.widget.TextView>(R.id.level).text = "LV 3  ·  🔥4"
-        val size = (170 * dp).toInt()
-        val spec = android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)
-        v.measure(spec, spec); v.layout(0, 0, size, size)
+        Diary.init(c)
+        Diary.write("open youtube and play lo-fi", 2.1f, 3, false, null)
+        val v = NovaWidget.views(c, wide).apply(c, android.widget.FrameLayout(c))
+        val w = ((if (wide) 330 else 170) * dp).toInt(); val h = (170 * dp).toInt()
+        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+        v.layout(0, 0, w, h)
         val pad = (24 * dp).toInt()
-        val bmp = android.graphics.Bitmap.createBitmap(size + pad * 2, size + pad * 2, android.graphics.Bitmap.Config.ARGB_8888)
+        val bmp = android.graphics.Bitmap.createBitmap(w + pad * 2, h + pad * 2, android.graphics.Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bmp)
-        // A wallpaper-ish background so it looks like a home screen.
         canvas.drawPaint(android.graphics.Paint().apply {
             shader = android.graphics.LinearGradient(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(),
                 0xFF2B3A67.toInt(), 0xFF7A4B8C.toInt(), android.graphics.Shader.TileMode.CLAMP)
         })
         canvas.translate(pad.toFloat(), pad.toFloat())
         v.draw(canvas)
-        bmp.captureRoboImage("screens/8_widget_home.png")
+        bmp.captureRoboImage("screens/$name.png")
     }
+
+    @Test fun h_widget_on_home() = widgetShot(false, "8_widget_home")
+    @Test fun i_widget_wide() = widgetShot(true, "11_widget_wide")
 
     @Test fun g_widget() {
         val bmp = NovaWidget.mindBitmap(360, 0L)

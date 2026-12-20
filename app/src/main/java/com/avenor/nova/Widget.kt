@@ -30,11 +30,30 @@ class NovaWidget : AppWidgetProvider() {
     override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) = render(ctx, mgr, ids)
 
     override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action == ACTION_TALK) talk(ctx) else super.onReceive(ctx, intent)
+        when (intent.action) {
+            ACTION_TALK -> talk(ctx)
+            ACTION_FOCUS -> {
+                val msg = if (Focus.isOn(ctx)) Focus.stop(ctx, early = true)
+                else Focus.start(ctx, 25, "", "").substringBefore(" Tell the user") + " You've got this 💪"
+                Agent.init(ctx); Agent.say(msg)
+                android.widget.Toast.makeText(ctx, msg.substringBefore(". ") + ".", android.widget.Toast.LENGTH_SHORT).show()
+                update(ctx)
+            }
+            ACTION_LISTS -> runCatching {
+                ctx.startActivity(Intent(ctx, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Tab.Lists.name)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            else -> super.onReceive(ctx, intent)
+        }
     }
+
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        render(ctx, mgr, intArrayOf(id))
 
     companion object {
         const val ACTION_TALK = "com.avenor.nova.TALK"
+        const val ACTION_FOCUS = "com.avenor.nova.FOCUS"
+        const val ACTION_LISTS = "com.avenor.nova.LISTS"
 
         /** Opens Nova listening: her small window if she's on, otherwise the app. */
         fun talk(ctx: Context) {
@@ -56,19 +75,50 @@ class NovaWidget : AppWidgetProvider() {
             if (ids.isNotEmpty()) render(ctx, mgr, ids)
         }
 
+        private fun action(ctx: Context, code: Int, a: String) = PendingIntent.getBroadcast(ctx, code,
+            Intent(ctx, NovaWidget::class.java).setAction(a), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        /** One line for the widget: what she's doing now, or the last thing she did. */
+        fun lastLine(): String {
+            if (Agent.running.value) return "working… " + Agent.status.value.take(40)
+            val e = Diary.entries.lastOrNull { it.kind == "task" } ?: return "tap to talk"
+            val r = when { e.rating > 0 -> " 👍"; e.rating < 0 -> " 👎"; else -> "" }
+            return "last: ${e.task.take(32)} · ${String.format(java.util.Locale.US, "%.1fs", e.seconds)}$r"
+        }
+
+        /** Fills in either layout (small square or wide with buttons). */
+        internal fun views(ctx: Context, wide: Boolean): RemoteViews {
+            val feeling = Diary.feeling()
+            val focus = Focus.isOn(ctx)
+            val v = RemoteViews(ctx.packageName, if (wide) R.layout.widget_nova_wide else R.layout.widget_nova)
+            v.setImageViewBitmap(R.id.mind, mindBitmap(if (wide) 300 else 360, System.currentTimeMillis()))
+            val mood = when { Agent.running.value -> "working…"; focus -> "focus mode 🔒"; else -> "feeling ${feeling.word}" }
+            v.setTextViewText(R.id.mood, mood)
+            v.setTextViewText(R.id.level, "LV ${Diary.level}" + if (Diary.streak.intValue > 1) "  ·  🔥${Diary.streak.intValue}" else "")
+            v.setOnClickPendingIntent(R.id.root, action(ctx, 11, ACTION_TALK))
+            if (wide) {
+                v.setTextViewText(R.id.last, lastLine())
+                v.setTextViewText(R.id.btn_focus, if (focus) "🔓 End" else "🔒 Focus")
+                v.setOnClickPendingIntent(R.id.btn_talk, action(ctx, 13, ACTION_TALK))
+                v.setOnClickPendingIntent(R.id.btn_focus, action(ctx, 14, ACTION_FOCUS))
+                v.setOnClickPendingIntent(R.id.btn_lists, action(ctx, 15, ACTION_LISTS))
+            }
+            return v
+        }
+
         private fun render(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
             runCatching {
                 Diary.init(ctx)
-                val feeling = Diary.feeling()
-                val focus = Focus.isOn(ctx)
-                val v = RemoteViews(ctx.packageName, R.layout.widget_nova)
-                v.setImageViewBitmap(R.id.mind, mindBitmap(360, System.currentTimeMillis()))
-                v.setTextViewText(R.id.mood, if (focus) "focus mode 🔒" else "feeling ${feeling.word}")
-                v.setTextViewText(R.id.level, "LV ${Diary.level}" + if (Diary.streak.intValue > 1) "  ·  🔥${Diary.streak.intValue}" else "")
-                val tap = PendingIntent.getBroadcast(ctx, 11, Intent(ctx, NovaWidget::class.java).setAction(ACTION_TALK),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                v.setOnClickPendingIntent(R.id.root, tap)
-                mgr.updateAppWidget(ids, v)
+                for (id in ids) {
+                    val views = if (Build.VERSION.SDK_INT >= 31) {
+                        // Android picks the layout that fits as the user resizes the widget.
+                        RemoteViews(mapOf(android.util.SizeF(100f, 100f) to views(ctx, false), android.util.SizeF(230f, 100f) to views(ctx, true)))
+                    } else {
+                        val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                        views(ctx, w >= 230)
+                    }
+                    mgr.updateAppWidget(id, views)
+                }
             }.onFailure { ActivityLog.log("warn", "Widget: ${it.message}") }
         }
 

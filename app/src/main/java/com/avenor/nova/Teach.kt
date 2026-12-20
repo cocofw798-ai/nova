@@ -21,6 +21,9 @@ object Teach {
     var task = ""
         private set
     val steps = mutableStateListOf<String>()
+    /** The skill just learned, so "try it" runs it. */
+    @Volatile var lastTaught: String? = null
+    val TRY = Regex("(?i)^(ok(ay)?,? )?(try it|try it now|test it|show me|do it|do it now|go|yes,? try it)[.!]?$")
 
     private var lastPkg: String? = null
     private var typed: String? = null
@@ -164,10 +167,11 @@ object Teach {
             learned.isEmpty() -> Agent.say("I didn't catch any steps that time 😕 Try again and do it a little slower?")
             else -> {
                 Procedures.addTaught(c, task, learned)
+                lastTaught = task
                 ActivityLog.log("done", "Learned \"$task\" by watching: ${learned.joinToString(" → ")}")
                 Agent.say("Got it! I learned **$task** in ${learned.size} steps:\n" +
                     learned.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n") +
-                    "\n\nJust say \"$task\" and I'll do it myself.")
+                    "\n\nSay **try it** and I'll do it right now so you can check. After that, just say \"$task\" anytime.")
             }
         }
         // Back to Nova so they see what she learned.

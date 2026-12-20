@@ -100,6 +100,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_LISTEN = "listen"
+        const val EXTRA_TAB = "tab"
+        /** A tab to switch to (from the widget's Lists button). */
+        val openTab = mutableStateOf<Tab?>(null)
         /** True while Nova's own screen is in front. */
         @Volatile var inFront = false
         /** Bumped each time Nova is opened as the assistant: the screen starts listening. */
@@ -152,6 +155,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_TAB)?.let { t -> runCatching { Tab.valueOf(t) }.getOrNull()?.let { openTab.value = it } }
         val fromAssistant = intent?.getBooleanExtra(EXTRA_LISTEN, false) == true || intent?.action == Intent.ACTION_ASSIST
         if (fromAssistant) {
             // Show on top of the lock screen when opened with the side button.
@@ -269,6 +273,8 @@ private fun NovaApp(activity: MainActivity) {
         else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    val wantTab by MainActivity.openTab
+    LaunchedEffect(wantTab) { wantTab?.let { tab = it; MainActivity.openTab.value = null } }
     val listenRequests by MainActivity.listenRequests
     LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) { tab = Tab.Chat; listen() } }
     LaunchedEffect(Unit) { if (autoListen && listenRequests == 0) listen() }
