@@ -557,7 +557,7 @@ private fun Hero(onSuggestion: (String) -> Unit) {
                 }, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 26.sp, color = Nova.PinkLight)
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Open YouTube", "Flashlight on", "Timer 5 minutes", "What did I miss?", "Silent mode").forEachIndexed { i, it ->
+                    listOf("Open YouTube", "Focus for 25 minutes", "What did I miss?", "Show my shopping list", "Flashlight on", "Pause the music").forEachIndexed { i, it ->
                         Box(
                             Modifier.clip(RoundedCornerShape(50)).background(Pal.at(i * 0.18f).copy(alpha = 0.12f))
                                 .clickable { onSuggestion(it) }.padding(horizontal = 14.dp, vertical = 9.dp),

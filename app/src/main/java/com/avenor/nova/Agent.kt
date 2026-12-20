@@ -145,7 +145,7 @@ object Agent {
         }
         return null
     }
-    private val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
+    internal val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
     private var promise = ""
     private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
 
@@ -712,7 +712,7 @@ object Agent {
     private val MULTI = Regex("(?i)\\b(and then|then|and|after that|choose|pick|select|find|search|look for|reply|send|message|write|compare|best|scroll|watch|play .+ on)\\b")
 
     /** A real multi-step job (worth a plan and checks), not a one-tap thing. */
-    private fun isComplex(task: String): Boolean {
+    internal fun isComplex(task: String): Boolean {
         val words = task.trim().split(Regex("\\s+")).size
         return worthPlanning(task) && words >= 4 && MULTI.containsMatchIn(task)
     }

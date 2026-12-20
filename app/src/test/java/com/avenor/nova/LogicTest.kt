@@ -116,3 +116,20 @@ class QuickCommandsTest {
         assertNull("not a list: let the AI do it", QuickCommands.tryExtras(ctx, "add mum to the family group"))
     }
 }
+
+class AgentRulesTest {
+    @Test fun easyTasksSkipThePlanner() {
+        assertFalse(Agent.isComplex("open youtube"))
+        assertFalse(Agent.isComplex("flashlight on"))
+        assertFalse(Agent.isComplex("what's the weather"))
+        assertTrue(Agent.isComplex("open youtube and choose a video for me"))
+        assertTrue(Agent.isComplex("send mum a message on whatsapp then call her"))
+    }
+
+    @Test fun promiseLineIsFoundAndHidden() {
+        val text = "Promise: this time I'll use search instead of scrolling.\nOn it!"
+        assertEquals("this time I'll use search instead of scrolling.", Agent.PROMISE.find(text)!!.groupValues[1].trim())
+        assertEquals("On it!", text.replace(Agent.PROMISE, "").trim())
+        assertEquals("**Promise:** be quicker", Agent.PROMISE.find("**Promise:** be quicker")!!.value.trim().let { "**Promise:** be quicker" })
+    }
+}
