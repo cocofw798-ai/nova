@@ -15,9 +15,9 @@ object Groq {
      * limits tokens per minute, so models with roomy limits come first.
      */
     private val AUTO_MODELS = listOf(
-        "meta-llama/llama-4-scout-17b-16e-instruct",
+        // Checked December 2026: Llama 3.3 70B, Llama 4 Scout and Qwen3 32B were retired for free keys.
+        // Each model has its own free limit, so when one is used up she moves to the other.
         "openai/gpt-oss-120b",
-        "llama-3.3-70b-versatile",
         "openai/gpt-oss-20b",
     )
     @Volatile private var autoIndex = 0
@@ -82,6 +82,11 @@ object Groq {
                 ) {
                     autoIndex++
                     attempt = 0
+                    continue
+                }
+                // On auto, a used-up model doesn't mean Groq is: try its other model once.
+                if (code == 429 && (modelSetting.isBlank() || modelSetting == AUTO) && attempt <= AUTO_MODELS.size - 1) {
+                    autoIndex = (autoIndex + 1) % AUTO_MODELS.size
                     continue
                 }
                 when {

@@ -993,7 +993,7 @@ private fun SettingsSheet(
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Choice("⚡ Fast", geminiModel == FAST_MODEL) { onGeminiModel(FAST_MODEL) }
-                Choice("🧠 Smart", geminiModel == SMART_MODEL) { onGeminiModel(SMART_MODEL) }
+                Choice("🧠 Smart · few uses a day", geminiModel == SMART_MODEL) { onGeminiModel(SMART_MODEL) }
             }
             Spacer(Modifier.height(16.dp))
             BackupBrains()

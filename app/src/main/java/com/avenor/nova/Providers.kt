@@ -24,37 +24,23 @@ data class ProviderDef(
 )
 
 object Providers {
+    // Checked December 2026: Mistral (free API access ended), GitHub Models (retired July 2026) and
+    // Cerebras (now only a paid trial) were dropped. These three still have a real free plan without a card.
     val ALL = listOf(
         ProviderDef(
-            "cerebras", "Cerebras", "https://api.cerebras.ai/v1",
-            listOf("gpt-oss-120b", "llama-3.3-70b", "qwen-3-235b-a22b-instruct-2507", "qwen-3-32b", "llama-4-scout-17b-16e-instruct", "llama3.1-8b"),
-            "https://cloud.cerebras.ai", "Very fast, big free daily limit",
-        ),
-        ProviderDef(
-            "mistral", "Mistral", "https://api.mistral.ai/v1",
-            listOf("mistral-medium-latest", "mistral-small-latest", "mistral-large-latest"),
-            "https://console.mistral.ai/api-keys", "Free \"Experiment\" plan",
+            "nvidia", "NVIDIA", "https://integrate.api.nvidia.com/v1",
+            listOf("openai/gpt-oss-120b", "deepseek-ai/deepseek-v3.1", "moonshotai/kimi-k2-instruct", "qwen/qwen3-235b-a22b", "meta/llama-3.3-70b-instruct"),
+            "https://build.nvidia.com/settings/api-keys", "Free, no card · about 40 requests a minute",
         ),
         ProviderDef(
             "openrouter", "OpenRouter", "https://openrouter.ai/api/v1",
-            emptyList(), // picks one of its free (":free") models that can use tools
-            "https://openrouter.ai/keys", "Many free models in one key",
-        ),
-        ProviderDef(
-            "github", "GitHub Models", "https://models.github.ai/inference",
-            listOf("openai/gpt-4.1-mini", "openai/gpt-4o-mini", "openai/gpt-4.1", "meta/Llama-3.3-70B-Instruct"),
-            "https://github.com/settings/personal-access-tokens/new", "Free with GitHub (token with \"Models\" access)",
-            modelsUrl = "https://models.github.ai/catalog/models",
+            emptyList(), // picks its free (":free") models that can use tools
+            "https://openrouter.ai/keys", "Free models · 50 requests a day",
         ),
         ProviderDef(
             "sambanova", "SambaNova", "https://api.sambanova.ai/v1",
-            listOf("Meta-Llama-3.3-70B-Instruct", "Llama-4-Maverick-17B-128E-Instruct", "DeepSeek-V3.1", "DeepSeek-V3-0324", "Qwen3-32B"),
-            "https://cloud.sambanova.ai/apis", "Free tier",
-        ),
-        ProviderDef(
-            "nvidia", "NVIDIA", "https://integrate.api.nvidia.com/v1",
-            listOf("meta/llama-3.3-70b-instruct", "qwen/qwen3-235b-a22b", "mistralai/mistral-medium-3-instruct", "meta/llama-4-maverick-17b-128e-instruct"),
-            "https://build.nvidia.com/settings/api-keys", "Free credits",
+            listOf("gpt-oss-120b", "DeepSeek-V3.1", "DeepSeek-V3.2", "Meta-Llama-3.3-70B-Instruct"),
+            "https://cloud.sambanova.ai/apis", "Free · 20 requests a day per model (Nova uses several)",
         ),
     )
 
@@ -68,46 +54,62 @@ object Providers {
 
     // ---------- Choosing a model ----------
 
-    private val GOOD = listOf("gpt-oss-120b", "llama-3.3-70b", "qwen3-235b", "qwen-3-235b", "deepseek-v3", "deepseek-chat", "mistral-medium",
-        "gpt-4.1-mini", "gpt-4o-mini", "llama-4-maverick", "qwen3", "qwen-3", "glm", "kimi", "mistral-small", "llama-4-scout", "gpt-oss")
-    private val NOT_CHAT = Regex("(?i)embed|whisper|tts|guard|rerank|vision-only|moderation|ocr|audio|image|transcribe|reward|parse")
+    private val GOOD = listOf("gpt-oss-120b", "deepseek-v3", "deepseek-chat", "kimi-k2", "qwen3-235b", "qwen-3-235b", "glm-4", "qwen3", "qwen-3",
+        "llama-4-maverick", "llama-3.3-70b", "mistral-medium", "mistral-small", "gpt-oss", "gemma")
+    private val NOT_CHAT = Regex("(?i)embed|whisper|tts|guard|rerank|vision-only|moderation|ocr|audio|image|transcribe|reward|parse|deepseek-r1|-r1\\b|thinking")
 
     /**
      * The model to use from what the service offers: the first preferred one it has, otherwise the best-looking
      * tool-capable chat model. [tools] are the ids known to support tool calls (empty = unknown).
      */
-    fun pickModel(def: ProviderDef, available: List<String>, tools: Set<String> = emptySet()): String? {
-        if (available.isEmpty()) return def.preferred.firstOrNull()
+    fun pickModel(def: ProviderDef, available: List<String>, tools: Set<String> = emptySet()): String? = pickModels(def, available, tools).firstOrNull()
+
+    /** Usable models, best first (she moves down the list when one hits its own limit). */
+    fun pickModels(def: ProviderDef, available: List<String>, tools: Set<String> = emptySet()): List<String> {
+        if (available.isEmpty()) return def.preferred
         val lower = available.associateBy { it.lowercase() }
-        def.preferred.forEach { p -> lower[p.lowercase()]?.let { return it } }
+        val out = LinkedHashSet<String>()
+        def.preferred.forEach { p -> lower[p.lowercase()]?.let { out.add(it) } }
         val ok = available.filter { !NOT_CHAT.containsMatchIn(it) }
             .filter { def.id != "openrouter" || it.endsWith(":free") }
             .filter { tools.isEmpty() || it in tools }
-        GOOD.forEach { g -> ok.firstOrNull { it.lowercase().contains(g) }?.let { return it } }
-        return ok.firstOrNull()
+        GOOD.forEach { g -> ok.filter { it.lowercase().contains(g) }.forEach { out.add(it) } }
+        if (out.isEmpty()) ok.firstOrNull()?.let { out.add(it) }
+        return out.take(5)
     }
 
-    private val chosen = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val chosen = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+    /** "provider/model" → when it's usable again (each model has its own free limit on some services). */
+    private val modelDown = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
-    /** Asks the service which models it has (once a day) and picks one. Blocking. */
-    fun model(ctx: Context?, def: ProviderDef, key: String): String {
+    /** Asks the service which models it has (once a day) and ranks them. Blocking. */
+    fun models(ctx: Context?, def: ProviderDef, key: String): List<String> {
         chosen[def.id]?.let { return it }
         val p = ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)
-        val cached = p?.getString("model_${def.id}", null)
-        if (cached != null && System.currentTimeMillis() - (p.getLong("model_${def.id}_at", 0)) < 86_400_000) {
+        val cached = p?.getString("models_${def.id}", null)?.split('\n')?.filter { it.isNotBlank() }
+        if (!cached.isNullOrEmpty() && System.currentTimeMillis() - (p.getLong("models_${def.id}_at", 0)) < 86_400_000) {
             chosen[def.id] = cached; return cached
         }
         val (ids, toolIds) = runCatching { listModels(def, key) }.getOrDefault(emptyList<String>() to emptySet())
-        val m = pickModel(def, ids, toolIds) ?: throw ProviderDown("${def.name}: no usable model")
+        val m = pickModels(def, ids, toolIds).ifEmpty { throw ProviderDown("${def.name}: no usable model") }
         chosen[def.id] = m
-        p?.edit()?.putString("model_${def.id}", m)?.putLong("model_${def.id}_at", System.currentTimeMillis())?.apply()
+        p?.edit()?.putString("models_${def.id}", m.joinToString("\n"))?.putLong("models_${def.id}_at", System.currentTimeMillis())?.apply()
         return m
     }
 
-    /** Forget the chosen model (it disappeared), so the next call picks again. */
+    /** The model to use now: the best one that hasn't hit its limit. */
+    fun model(ctx: Context?, def: ProviderDef, key: String): String {
+        val all = models(ctx, def, key)
+        val now = System.currentTimeMillis()
+        return all.firstOrNull { (modelDown["${def.id}/$it"] ?: 0L) < now } ?: throw ProviderDown("${def.name}: all its free models are used up for now")
+    }
+
+    private fun modelOut(def: ProviderDef, model: String, ms: Long) { modelDown["${def.id}/$model"] = System.currentTimeMillis() + ms }
+
+    /** Forget the model list (a model disappeared), so the next call asks again. */
     fun dropModel(ctx: Context?, def: ProviderDef) {
         chosen.remove(def.id)
-        ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.edit()?.remove("model_${def.id}")?.apply()
+        ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.edit()?.remove("models_${def.id}")?.apply()
     }
 
     private fun listModels(def: ProviderDef, key: String): Pair<List<String>, Set<String>> {
@@ -187,11 +189,13 @@ object Providers {
                 val msg = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
                 return clean(msg)
             }
-            // The model was retired or renamed: pick again once.
-            if ((code == 404 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 2) {
-                dropModel(ctx, def); continue
+            // This model hit its own limit: the service may have others with their own.
+            if (code == 429 && tries < 4) { modelOut(def, model, 15 * 60_000); continue }
+            // The model was retired or renamed: skip it, and ask for the list again next time.
+            if ((code == 404 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 4) {
+                modelOut(def, model, 24 * 3_600_000); chosen.remove(def.id); continue
             }
-            if (code == 400 && text.contains("tool", true) && tries < 2) continue // fumbled a tool call: ask again
+            if (code == 400 && text.contains("tool", true) && tries < 3) continue // fumbled a tool call: ask again
             fail(def, code, text)
         }
     }

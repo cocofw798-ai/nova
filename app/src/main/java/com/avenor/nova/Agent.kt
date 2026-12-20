@@ -171,7 +171,7 @@ object Agent {
             try {
                 return withContext(Dispatchers.IO) {
                     when (p) {
-                        "gemini" -> Gemini.ask(cfg.geminiKey, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
+                        "gemini" -> geminiAsk(cfg, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
                         "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
                         else -> Providers.complete(appCtx, Providers.byId(p)!!, cfg.extra[p].orEmpty(), ask + "\nReply with the JSON only.")
                     }
@@ -1097,10 +1097,25 @@ object Agent {
         }
     }
 
+    /**
+     * Gemini's smart model has a tiny free daily limit (about 20 a day in late 2026). When it's used up,
+     * use the everyday model for the next hour instead of treating all of Gemini as down. Blocking.
+     */
+    private fun geminiAsk(cfg: AiConfig, model: String, ask: String, image: String? = null, config: JSONObject? = null): String {
+        val smart = model == GEMINI_SMART && model != cfg.geminiModel
+        if (smart && isUp("gemini-smart")) {
+            try { return Gemini.ask(cfg.geminiKey, model, ask, image, config) } catch (e: ProviderDown) {
+                downUntil["gemini-smart"] = System.currentTimeMillis() + 3_600_000
+                ActivityLog.log("warn", "Gemini's smart model is used up; using the everyday one for now")
+            }
+        }
+        return Gemini.ask(cfg.geminiKey, if (smart) cfg.geminiModel else model, ask, image, config)
+    }
+
     private suspend fun askGemini(cfg: AiConfig, task: String, question: String): String = try {
         withContext(Dispatchers.IO) {
-            Gemini.ask(
-                cfg.geminiKey, GEMINI_SMART,
+            geminiAsk(
+                cfg, GEMINI_SMART,
                 "You are helping an assistant that controls an Android phone. The user's task: \"$task\".\n" +
                     "Question: $question\nAnswer clearly and briefly.",
             )

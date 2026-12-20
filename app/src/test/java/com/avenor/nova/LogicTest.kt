@@ -270,9 +270,14 @@ class NudgeTest {
 @RunWith(RobolectricTestRunner::class)
 class BackupBrainsTest {
     @Test fun order() {
-        val cfg = AiConfig("g", Groq.AUTO, "m", "x", mapOf("cerebras" to "c", "mistral" to "s", "nvidia" to ""))
-        assertEquals(listOf("groq", "cerebras", "mistral", "gemini"), cfg.drivers)
+        val cfg = AiConfig("g", Groq.AUTO, "m", "x", mapOf("sambanova" to "s", "nvidia" to "n", "openrouter" to ""))
+        assertEquals(listOf("groq", "nvidia", "sambanova", "gemini"), cfg.drivers)
         assertEquals(listOf("gemini"), AiConfig("", "", "m", "x").drivers)
+    }
+
+    @Test fun noRetiredServices() {
+        // Dropped in December 2026: no free API any more.
+        listOf("mistral", "github", "cerebras").forEach { assertNull(it, Providers.byId(it)) }
     }
 
     @Test fun switchesToTheNextOneThatsUp() {
@@ -287,10 +292,14 @@ class BackupBrainsTest {
     }
 
     @Test fun picksAModel() {
-        val cerebras = Providers.byId("cerebras")!!
-        assertEquals("llama-3.3-70b", Providers.pickModel(cerebras, listOf("llama3.1-8b", "llama-3.3-70b")))
-        // Unknown new names: still picks a sensible chat model, never an embedding one.
-        assertEquals("qwen-3-coder-480b", Providers.pickModel(cerebras, listOf("text-embed-1", "qwen-3-coder-480b")))
+        val nv = Providers.byId("nvidia")!!
+        assertEquals("openai/gpt-oss-120b", Providers.pickModel(nv, listOf("meta/llama-3.3-70b-instruct", "openai/gpt-oss-120b", "nvidia/embed-qa-4")))
+        // Unknown new names: still a sensible chat model, never an embedding or slow reasoning one.
+        assertEquals("qwen/qwen3-next-80b", Providers.pickModel(nv, listOf("nvidia/text-embed-1", "deepseek-ai/deepseek-r1", "qwen/qwen3-next-80b")))
+        // Several models in order, so she can move on when one hits its own daily limit.
+        val sn = Providers.byId("sambanova")!!
+        assertEquals(listOf("gpt-oss-120b", "DeepSeek-V3.1", "Meta-Llama-3.3-70B-Instruct"),
+            Providers.pickModels(sn, listOf("Meta-Llama-3.3-70B-Instruct", "DeepSeek-V3.1", "gpt-oss-120b", "E5-Mistral-7B-Instruct")).take(3))
         val or = Providers.byId("openrouter")!!
         assertEquals("deepseek/deepseek-chat-v3:free",
             Providers.pickModel(or, listOf("openai/gpt-5", "deepseek/deepseek-chat-v3:free", "some/model:free"), setOf("deepseek/deepseek-chat-v3:free", "openai/gpt-5")))

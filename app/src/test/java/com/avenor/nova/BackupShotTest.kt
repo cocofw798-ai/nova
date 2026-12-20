@@ -28,7 +28,7 @@ class BackupShotTest {
 
     @Test fun backups() {
         val c: Context = ApplicationProvider.getApplicationContext()
-        c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key_cerebras", "demo-key").apply()
+        c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key_nvidia", "demo-key").apply()
         MainActivity.backupsOpen = true
         rule.setContent {
             Column(Modifier.fillMaxSize().background(Color(0xFF160C17)).verticalScroll(rememberScrollState()).padding(22.dp)) { BackupBrains() }
