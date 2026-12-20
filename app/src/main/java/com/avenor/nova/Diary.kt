@@ -97,6 +97,9 @@ object Diary {
     val awaitingMsg = mutableStateOf<Long?>(null)
 
     private var ctx: Context? = null
+    private var lastId = 0L
+    /** Unique page ids (two pages in the same millisecond would crash the diary list). */
+    private fun newId(): Long = maxOf(System.currentTimeMillis(), lastId + 1).also { lastId = it }
     private fun file(c: Context) = File(c.filesDir, "nova_diary.json")
 
     fun init(c: Context) {
@@ -113,7 +116,10 @@ object Diary {
                 val o = a.getJSONObject(i)
                 entries.add(Entry(o.getLong("id"), o.getLong("t"), o.optString("task"), o.optDouble("s").toFloat(), o.optInt("n"),
                     o.optInt("r"), o.optString("f"), o.optString("th"), o.optString("ru"), o.optString("k", "task"),
-                    o.optString("pr"), o.optInt("pd"), o.optInt("kp"), o.optInt("pt")))
+                    o.optString("pr"), o.optInt("pd"), o.optInt("kp"), o.optInt("pt")).let { e ->
+                        // Older diaries could hold two pages with the same id: give the second a fresh one.
+                        if (entries.any { it.id == e.id } || e.id <= lastId) e.copy(id = newId()) else e.also { lastId = e.id }
+                    })
             }
         }
     }
@@ -160,7 +166,7 @@ object Diary {
         addPoints(pts)
         nudgeMood(if (failed) -0.15f else if (pts >= 10) 0.08f else if (pts < 5) -0.06f else 0.02f)
         saveSelf()
-        val e = Entry(System.currentTimeMillis(), System.currentTimeMillis(), task.take(160), seconds, steps, 0, "", thought, "",
+        val e = Entry(newId(), System.currentTimeMillis(), task.take(160), seconds, steps, 0, "", thought, "",
             promise = promise.take(160), predicted = predicted, points = pts)
         entries.add(e)
         awaiting.value = e.id
@@ -256,7 +262,7 @@ object Diary {
             Agent.onMain {
                 val ids = old.map { it.id }.toSet()
                 entries.removeAll { it.id in ids }
-                entries.add(0, Entry(System.currentTimeMillis(), old.first().time, "Looking back", old.map { it.seconds }.average().toFloat(),
+                entries.add(0, Entry(newId(), old.first().time, "Looking back", old.map { it.seconds }.average().toFloat(),
                     0, 0, "", j.optString("thought"), j.optString("rule"), "look_back"))
                 save()
             }

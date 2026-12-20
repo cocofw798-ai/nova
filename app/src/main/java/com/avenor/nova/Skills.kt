@@ -139,7 +139,7 @@ object Skills {
             "phone_info" -> {
                 val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
                 val now = SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.getDefault()).format(Date())
-                "Now: $now. Battery: ${bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%" +
+                "Now: $now. Battery: ${Stats.battery(ctx).percent}%" +
                     if (bm.isCharging) " (charging)." else "."
             }
             "open_link" -> {

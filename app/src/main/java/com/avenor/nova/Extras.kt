@@ -539,7 +539,7 @@ object Nudges {
 
         // Battery: once per discharge, below 15 %.
         val bm = c.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        val level = Stats.battery(c).percent
         if (bm.isCharging || level > 25) p.edit().putBoolean("battery_warned", false).apply()
         else if (level in 1..15 && !p.getBoolean("battery_warned", false) && hour in 7..23) {
             p.edit().putBoolean("battery_warned", true).apply()

@@ -21,16 +21,11 @@ import org.robolectric.annotation.GraphicsMode
 class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    companion object {
-        init {
-            // Runs before the activity starts: sample data so the screens aren't empty.
-            val c: Context = ApplicationProvider.getApplicationContext()
-            c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key", "demo").putString("groq_key", "demo").apply()
-        }
-    }
-
     @Before fun data() {
         val c: Context = ApplicationProvider.getApplicationContext()
+        c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key", "demo").putString("groq_key", "demo").apply()
+        MainActivity.startSheet = "none"
+        MainActivity.startTab = Tab.Overview
         Memory.add(c, "My name is Coco", "me")
         Memory.add(c, "Mum is called Sarah", "people")
         Memory.add(c, "Likes lo-fi music on Spotify", "likes")
@@ -45,7 +40,10 @@ class ScreensTest {
         rule.onRoot().captureRoboImage("screens/$name.png", RoborazziOptions())
     }
 
-    @Test fun a_overview() { shot("1_overview") }
+    @Test fun a_overview() {
+        rule.activityRule.scenario.recreate()
+        shot("1_overview")
+    }
 
     @Test fun b_chat() {
         Agent.say("Hey Coco! ✨ What can I do for you?")
@@ -82,7 +80,6 @@ class ScreensTest {
         MainActivity.startSheet = "settings"
         rule.activityRule.scenario.recreate()
         shot("6_settings")
-        MainActivity.startSheet = null
     }
 
     @Test fun g_widget() {
