@@ -18,6 +18,14 @@ object Smarts {
     fun usesId(name: String, args: org.json.JSONObject) =
         (name == "click" || name == "long_click") || (name in setOf("type_text", "scroll") && args.has("id"))
 
+    private val INTENT = Regex("(?i)^\\s*\\**plan\\**:|\\b(i'?ll|i will|let me|let'?s|i'?m going to|i am going to|going to|next,? i|now i'?ll|first,? i)\\b")
+
+    /**
+     * Text that announces an action instead of doing it ("Plan: open WhatsApp → …", "Let me open Settings").
+     * A question for the user isn't that: she's waiting for an answer.
+     */
+    fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && INTENT.containsMatchIn(text)
+
     /** "Why did you do that?", "what went wrong?": questions about her last task. */
     val WHY = Regex("(?i)\\b(why did you|why didn'?t you|why do you keep|what did you do|what went wrong|how did you do( it| that)?|explain what you did)\\b")
 

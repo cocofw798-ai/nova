@@ -254,3 +254,15 @@ class AppMatchTest {
         assertFalse("click" in Smarts.RENUMBERS) // tap a field, then type into it: still fine
     }
 }
+
+class NudgeTest {
+    @Test fun talkingInsteadOfDoing() {
+        listOf("Plan: open WhatsApp → find Sam → type → send", "Let me open Settings first.", "I'll turn on Bluetooth now.", "**Plan:** open YouTube")
+            .forEach { assertTrue(it, Smarts.soundsUnfinished(it)) }
+    }
+
+    @Test fun realAnswersEndTheTask() {
+        listOf("It's 14 degrees and sunny in Amsterdam.", "Which Sam do you mean, Sam Jones or Sam Lee?", "", "Done! Wi-Fi is on.")
+            .forEach { assertFalse(it, Smarts.soundsUnfinished(it)) }
+    }
+}

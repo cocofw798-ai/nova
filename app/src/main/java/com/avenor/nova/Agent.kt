@@ -220,13 +220,9 @@ object Agent {
         - Routines: when the user asks for something to happen at a time or when they say a phrase
           ("every morning at 8…", "when I say goodnight…"), save it with create_routine. The task is written as
           an instruction to yourself, e.g. "Tell me the weather, my calendar today and unread messages".
-        - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
-          screen text changes to the new video's caption. To go through several videos, use scroll with times
-          (and watch_seconds to stay on each one), in ONE call.
         - To come back to Nova, use open_app with "Nova".
         - Music/video controls (pause, skip, what's playing): use media, never open the app.
-        - In video feeds (TikTok, Reels, Shorts), "scroll" means the next video: scroll with direction "down".
-          Never swipe left/right there unless the user asked (that changes tabs). If asked to keep scrolling, scroll a few times, waiting a moment between.
+        - "Scroll" means down unless the user says otherwise (in video apps: the next video). Left/right changes tabs.
         - "I need to focus/study for an hour": use start_focus (blocks distracting apps). stop_focus ends it.
         - If the user wants to show you how to do something, tell them to say "watch me <task>".
         - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
@@ -293,8 +289,8 @@ object Agent {
             .put(fn("scroll", "Scroll the screen or a list.", mapOf(
                 "direction" to prop("STRING", "down (see what's below / next video), up, left or right"),
                 "id" to prop("INTEGER", "Optional id of the list to scroll"),
-                "times" to prop("INTEGER", "How many times, 1-10 (e.g. 5 to go through 5 videos). Default 1"),
-                "watch_seconds" to prop("NUMBER", "Seconds to stay on each one between scrolls (default 3 when times > 1)"),
+                "times" to prop("INTEGER", "How many times, 1-10. Default 1"),
+                "watch_seconds" to prop("NUMBER", "Seconds to pause between scrolls"),
             ), listOf("direction")))
             .put(fn("tap", "Tap screen coordinates.", mapOf("x" to prop("NUMBER", "x"), "y" to prop("NUMBER", "y")), listOf("x", "y")))
             .put(fn("swipe", "Swipe from one point to another.", mapOf(
@@ -594,6 +590,8 @@ object Agent {
         var lastAutoLook = -10
         var usedUi = false
         var finishRejects = 0
+        var nudges = 0
+        var uiActions = 0
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools" + if (canSwitch()) " (can switch)" else "")
 
@@ -622,6 +620,14 @@ object Agent {
 
             if (turn.text.isNotBlank()) ActivityLog.log("ai", "${brain.name}: ${turn.text.trim()}")
             PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
+            // She talked about doing it ("Plan: …", "Let me open…") but didn't act: push her to act instead of ending here.
+            if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) &&
+                (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.replace(PROMISE, "").isBlank())) {
+                nudges++
+                ActivityLog.log("warn", "Said what she'd do but didn't do it; nudging")
+                brain.nudge("You only wrote text and didn't act. Do the next step now by calling a tool. If the task is already done, call finish.")
+                continue
+            }
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report())
@@ -665,7 +671,7 @@ object Agent {
                     }
                 }
                 results.add(call to result)
-                if (call.name in UI_TOOLS && !result.startsWith("Skipped")) usedUi = true
+                if (call.name in UI_TOOLS && !result.startsWith("Skipped")) { usedUi = true; uiActions++ }
                 if (call.name in Smarts.RENUMBERS && !result.startsWith("Skipped")) screenMoved = true
                 if (call.name != "finish") {
                     val shown = if (call.name == "click" || call.name == "long_click")
@@ -677,7 +683,7 @@ object Agent {
             }
 
             // Before saying "done", make sure the screen really shows it.
-            if (finishMsg != null && checking && usedUi && finishRejects < 2) {
+            if (finishMsg != null && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
                     analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = plan?.doneWhen ?: "")

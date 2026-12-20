@@ -13,6 +13,8 @@ interface Brain {
     fun next(): Turn
     /** Tells the AI what its actions did, plus the screen now (and a screenshot, if it can see). */
     fun addResults(results: List<Pair<Call, String>>, screen: String, image: String? = null)
+    /** A short push from the app itself (e.g. "you didn't act, call a tool"). */
+    fun nudge(text: String)
 }
 
 class GeminiBrain(
@@ -42,6 +44,10 @@ class GeminiBrain(
             if (p.has("text") && !p.optBoolean("thought")) said.append(p.getString("text"))
         }
         return Turn(calls, said.toString().trim())
+    }
+
+    override fun nudge(text: String) {
+        contents.put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", text))))
     }
 
     override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
@@ -104,6 +110,10 @@ class GroqBrain(
             }
         }
         return Turn(calls, msg.optString("content").trim())
+    }
+
+    override fun nudge(text: String) {
+        messages.put(JSONObject().put("role", "user").put("content", text))
     }
 
     override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {

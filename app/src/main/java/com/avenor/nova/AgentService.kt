@@ -256,10 +256,34 @@ class AgentService : AccessibilityService() {
         return "Couldn't find \"$text\", even after scrolling."
     }
 
-    fun type(id: Int?, text: String, submit: Boolean): String {
+    private fun focusedInput(): AccessibilityNodeInfo? =
+        screenRoot()?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+
+    /** Text fields inside [n] (or the whole screen), visible ones only. */
+    private fun editables(n: AccessibilityNodeInfo?, out: ArrayList<AccessibilityNodeInfo> = ArrayList(), depth: Int = 0): ArrayList<AccessibilityNodeInfo> {
+        if (n == null || depth > 40 || out.size > 5) return out
+        if (n.isEditable && n.isVisibleToUser) out.add(n)
+        for (i in 0 until n.childCount) editables(n.getChild(i), out, depth + 1)
+        return out
+    }
+
+    /**
+     * Types into the field she meant. If she pointed at a search button or a box around the field,
+     * it finds the field inside it or taps it open first; with no id it uses the focused field, or the
+     * only field on screen. Then it checks the text really landed.
+     */
+    suspend fun type(id: Int?, text: String, submit: Boolean): String {
         var n = id?.let { node(it) }
-        if (n == null || !n.isEditable) n = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (n == null) return "No text field found. Tap a text field first."
+        if (n != null && !n.isEditable) {
+            val inside = editables(n).firstOrNull()
+            if (inside != null) n = inside else {
+                click(id!!)
+                kotlinx.coroutines.delay(600)
+                n = focusedInput() ?: editables(screenRoot()).singleOrNull()
+            }
+        }
+        if (n == null) n = focusedInput() ?: editables(screenRoot()).singleOrNull()
+        if (n == null) return "No text field found. Tap the search bar or text box first."
         n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
@@ -268,12 +292,22 @@ class AgentService : AccessibilityService() {
             n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) return "This field won't accept text."
         }
+        // Did it land? (Not for password fields: their text is hidden.)
+        if (!n.isPassword && text.isNotBlank()) {
+            kotlinx.coroutines.delay(120)
+            n.refresh()
+            val now = n.text?.toString().orEmpty()
+            // Letters and digits only: apps often add spaces to numbers or format text.
+            fun core(x: String) = x.filter { it.isLetterOrDigit() }.lowercase()
+            if (!core(now).contains(core(text).take(12)))
+                return "The field didn't take the text (it shows \"${now.take(60)}\"). Tap the field, then type again."
+        }
         return if (submit) "Typed. " + pressEnter() else "Typed."
     }
 
     fun pressEnter(): String {
         if (Build.VERSION.SDK_INT < 30) return "Enter isn't supported on this Android version; tap the send/search button instead."
-        val f = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return "No focused text field."
+        val f = focusedInput() ?: return "No focused text field."
         return if (f.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)) "Pressed enter."
         else "Enter didn't work; tap the send/search button instead."
     }
