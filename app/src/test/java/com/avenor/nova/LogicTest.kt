@@ -117,6 +117,7 @@ class QuickCommandsTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
 class AgentRulesTest {
     @Test fun easyTasksSkipThePlanner() {
         assertFalse(Agent.isComplex("open youtube"))
@@ -130,6 +131,6 @@ class AgentRulesTest {
         val text = "Promise: this time I'll use search instead of scrolling.\nOn it!"
         assertEquals("this time I'll use search instead of scrolling.", Agent.PROMISE.find(text)!!.groupValues[1].trim())
         assertEquals("On it!", text.replace(Agent.PROMISE, "").trim())
-        assertEquals("**Promise:** be quicker", Agent.PROMISE.find("**Promise:** be quicker")!!.value.trim().let { "**Promise:** be quicker" })
+        assertEquals("be quicker", Agent.PROMISE.find("**Promise:** be quicker")!!.groupValues[1].trim())
     }
 }
