@@ -200,7 +200,8 @@ class AgentService : AccessibilityService() {
                 if (n.isClickable) add("tap")
                 if (n.isLongClickable) add("hold")
                 if (n.isEditable) add("input")
-                if (n.isScrollable) add("scroll")
+                if (n.isScrollable) add(when (axisOf(n)) { "horizontal" -> "scroll↔"; "vertical" -> "scroll↕"; else -> "scroll" })
+                if (n.isSelected) add("selected")
                 if (n.isCheckable) add(if (n.isChecked) "checked" else "unchecked")
                 if (n.isFocused) add("focused")
                 if (!n.isEnabled) add("disabled")
@@ -245,9 +246,10 @@ class AgentService : AccessibilityService() {
             val idx = if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
             if (idx >= 0) return click(idx).let { if (attempt > 0) "$it (found after scrolling)" else it }
             if (attempt < 3) {
-                val list = mainScrollable() ?: return "Nothing called \"$text\" on screen."
-                if (!list.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return "Nothing called \"$text\" on screen."
-                kotlinx.coroutines.delay(450)
+                // Scroll DOWN only (a plain "next" could swipe a sideways pager instead).
+                if (mainScrollable() == null) return "Nothing called \"$text\" on screen."
+                val moved = scroll(null, "down")
+                if (!moved.startsWith("S") || moved.contains("looks the same")) return "Nothing called \"$text\" on screen (reached the end of the list)."
             }
         }
         return "Couldn't find \"$text\", even after scrolling."

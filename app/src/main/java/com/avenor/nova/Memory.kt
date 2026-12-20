@@ -189,7 +189,11 @@ object Learner {
             - "tips": only if the phone steps below show something non-obvious about using an app
               (where a button is, a path that worked, something that didn't work). Max 2, short, general
               (no personal content). Use the app's plain name, e.g. "instagram". Usually empty.
-            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}]}
+            - "rules": if the USER explained how to do something or how they want it done ("on TikTok swipe up
+              to scroll, not left", "always use Spotify for music", "when it asks for cookies tap reject"), keep it
+              as a rule, close to their words. app = the app's plain name, or "general" if it's about everything.
+              Max 3. Empty if the user didn't explain anything.
+            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}],"rules":[{"app":"...","rule":"..."}]}
 
             Known facts:
             ${if (known.isEmpty()) "(none)" else known.joinToString("\n") { "- " + it.text }}
@@ -224,6 +228,16 @@ object Learner {
                 for (i in 0 until minOf(t.length(), 2)) {
                     val o = t.getJSONObject(i)
                     Procedures.addTip(ctx, o.optString("app"), o.optString("tip"))
+                }
+            }
+            j.optJSONArray("rules")?.let { t ->
+                for (i in 0 until minOf(t.length(), 3)) {
+                    val o = t.getJSONObject(i)
+                    val rule = o.optString("rule")
+                    if (rule.isNotBlank()) {
+                        Procedures.addTip(ctx, o.optString("app").ifBlank { "general" }, "The user said: $rule")
+                        android.os.Handler(android.os.Looper.getMainLooper()).post { ActivityLog.log("ai", "Rule kept (${o.optString("app")}): $rule") }
+                    }
                 }
             }
             val style = j.optString("style")

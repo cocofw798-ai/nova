@@ -34,7 +34,7 @@ class LogicTest {
         Procedures.addTaught(ctx, "order my usual coffee", listOf("open Starbucks", "tap \"Order\"", "tap \"Usual\""))
         val r = Procedures.replayable(ctx, "order my usual coffee")
         assertNotNull(r)
-        assertEquals(1, r!!.uses)
+        assertEquals(2, r!!.uses)
         assertEquals(3, r.steps.size)
     }
 
@@ -162,5 +162,46 @@ class ForgetTest {
         assertNotNull(Procedures.replayable(c, "open tiktok and scroll"))
         assertEquals(1, Procedures.forget(c, "open tiktok and scroll"))
         assertNull(Procedures.replayable(c, "open tiktok and scroll"))
+    }
+}
+
+class SmartsTest {
+    private val tiktokFeed = """
+        Current app: TikTok (com.zhiliaoapp.musically)
+        [0] Text "Following" {tap} @300,120
+        [1] Text "For You" {tap,selected} @540,120
+        [2] Text "cat does a backflip #cats" @400,1700
+        Screen size: 1080x2340
+    """.trimIndent()
+
+    @Test fun continueWords() {
+        listOf("keep going", "Continue", "carry on!", "try again", "please keep going").forEach { assertTrue(it, Smarts.CONTINUE.matches(it)) }
+        listOf("continue the movie on netflix", "keep going to the gym", "open tiktok").forEach { assertFalse(it, Smarts.CONTINUE.matches(it)) }
+    }
+
+    @Test fun noticesNothingChanged() {
+        // Same things, new ids and positions: still "nothing changed".
+        val same = tiktokFeed.replace("[2]", "[5]").replace("@400,1700", "@402,1698")
+        assertEquals("Change: nothing on screen changed.", Smarts.diff(tiktokFeed, same))
+    }
+
+    @Test fun noticesNewVideo() {
+        val next = tiktokFeed.replace("cat does a backflip #cats", "dog learns to skate")
+        val d = Smarts.diff(tiktokFeed, next)
+        assertTrue(d, d.startsWith("Change: 1 new, 1 gone"))
+        assertTrue(d, d.contains("dog learns to skate"))
+    }
+
+    @Test fun noticesAppSwitch() {
+        val home = "Current app: One UI Home (com.sec.android.app.launcher)\n[0] Text \"TikTok\" {tap} @100,100"
+        assertEquals("Change: you're now in One UI Home (was TikTok).", Smarts.diff(tiktokFeed, home))
+        assertEquals("", Smarts.diff("", home))
+    }
+
+    @Test fun strongModelOnlyForHardTasksOnAuto() {
+        assertTrue(Agent.wantsStrong(true, Groq.AUTO, true))
+        assertFalse(Agent.wantsStrong(false, Groq.AUTO, true))
+        assertFalse(Agent.wantsStrong(true, Groq.AUTO, false))
+        assertFalse(Agent.wantsStrong(true, "llama-3.3-70b-versatile", true))
     }
 }

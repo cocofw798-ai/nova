@@ -167,7 +167,8 @@ object Procedures {
     /** Tips for apps mentioned in the text, as text for the AI. */
     fun tipsFor(c: Context, text: String): String {
         val t = text.lowercase()
-        val hits = allTips(c).filter { (app, _) -> t.contains(app) }
+        // "general" rules (how the user wants things done anywhere) always apply.
+        val hits = allTips(c).filter { (app, _) -> app == "general" || t.contains(app) }
         if (hits.isEmpty()) return ""
         return "Tips you learned about these apps:\n" +
             hits.entries.joinToString("\n") { (app, l) -> l.joinToString("\n") { "- $app: $it" } } + "\n\n"
@@ -201,7 +202,7 @@ object Procedures {
         synchronized(this) {
             val l = load(c)
             l.removeAll { similarity(it.task, task) >= 0.9 }
-            l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 1))
+            l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 2))
             while (l.size > 40) l.removeAt(0)
         }
         save(c)

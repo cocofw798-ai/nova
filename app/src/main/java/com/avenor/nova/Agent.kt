@@ -259,6 +259,11 @@ object Agent {
           offline: turning off mobile data, Wi-Fi or airplane mode. Put the exact message/item in the question.
           If confirm says yes, do it straight away. If no, stop and say so briefly.
         - Never type passwords, card numbers or login codes, even if asked: open the screen and let the user type.
+        - Tips that start with "The user said" are the user's own instructions: they beat your own ideas. Follow them exactly.
+        - After each action you get a "Change:" line. "nothing on screen changed" means it did NOT work: do something different.
+          "you're now in <app>" means you left where you were; if that wasn't the plan, press back.
+        - Flags: {selected} = the tab/option currently chosen; scroll↕ = scrolls up/down, scroll↔ = scrolls sideways (tabs, pagers).
+        - Before finish, think: did the screen actually show the result the user wanted? If not, keep going.
         - Keep finish messages short. Reply in the user's language.
     """.trimIndent()
 
@@ -388,7 +393,14 @@ object Agent {
         // "Try it": run the skill she was just taught, to check she learned it right.
         val tryTaught = Teach.lastTaught?.takeIf { Teach.TRY.matches(said.trim()) }
         Teach.lastTaught = null // only right after teaching
-        val prompt = tryTaught ?: routine?.task ?: said
+        // "Keep going" / "try again": carry on with the last task, knowing what was already done.
+        val carryOn = tryTaught == null && routine == null && lastTask.isNotEmpty() && Smarts.CONTINUE.matches(said.trim())
+        val prompt = if (carryOn) lastTask else tryTaught ?: routine?.task ?: said
+        val resume = if (carryOn && lastSteps.isNotEmpty())
+            "You already worked on this task before the user said \"$said\". Your steps last time (action → result):\n" +
+                lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
+                "\nDon't start over blindly: look at the screen and continue from where you are. If a step failed last time, do it differently.\n\n"
+        else ""
         if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
         keepTalking = byVoice && appCtx?.let { conversationOn(it) } == true && !BYE.containsMatchIn(said)
@@ -432,7 +444,7 @@ object Agent {
         WakeService.pause()
         job = scope.launch {
             try {
-                loop(svc, prompt, history, cfg)
+                loop(svc, prompt, history, cfg, resume)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
                 reply("Stopped.")
@@ -448,9 +460,14 @@ object Agent {
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
                 Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
+                // A failed task teaches her something even when nobody corrects her.
+                val steps = lastSteps
+                if (failed && !answer.startsWith("Stopped") && steps.size >= 2) scope.launch(Dispatchers.IO) {
+                    Learner.lesson(ctx, cfg, prompt, steps, "(Nobody said anything: the task FAILED. Nova's last words: \"${answer.take(200)}\")")
+                }
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
-                    Learner.reflect(ctx, cfg, "$recent\nUser: $prompt\nNova: $answer", lastSteps)
+                    Learner.reflect(ctx, cfg, "$recent\nUser: ${if (said == prompt) prompt else "$said (task: $prompt)"}\nNova: $answer", lastSteps)
                 }
                 running.value = false
                 background { runCatching { NovaWidget.update(ctx) } }
@@ -462,18 +479,26 @@ object Agent {
         }
     }
 
-    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean): Brain =
+    /** Groq's strongest free model: better at multi-step phone work, but with tighter free limits. */
+    internal const val STRONG_GROQ = "openai/gpt-oss-120b"
+
+    /** Hard tasks get the strong model when Groq's model is on auto and it hasn't run out lately. */
+    internal fun wantsStrong(complex: Boolean, groqModel: String, strongUp: Boolean) =
+        complex && strongUp && (groqModel.isBlank() || groqModel == Groq.AUTO)
+
+    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, strong: Boolean = false): Brain =
         if (useGroq) {
             val decl = JSONArray(TOOLS.toString())
             if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)
-            GroqBrain(cfg.groqKey, cfg.groqModel, system, decl, first)
+            GroqBrain(cfg.groqKey, if (strong) STRONG_GROQ else cfg.groqModel, system, decl, first)
         } else {
             GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, TOOLS, first, retries = if (canFailOver) 1 else 3)
         }
 
-    private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig) {
+    private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
         val first = buildString {
             append("Task: ").append(prompt).append("\n\n")
+            append(resume)
             if (history.isNotEmpty()) {
                 append("Recent conversation (for context):\n")
                 history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
@@ -497,7 +522,7 @@ object Agent {
             val done = clock.time("memory") { replay(svc, r) }
             lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
-            if (done.size == r.steps.size && r.uses >= 1) {
+            if (done.size == r.steps.size && r.uses >= 2) {
                 Procedures.used(svc, r)
                 ActivityLog.log("done", "Muscle memory: did all ${done.size} learned steps, no AI needed")
                 ActivityLog.log("result", clock.report())
@@ -532,18 +557,22 @@ object Agent {
         var swaps = 0
         fun canSwitch() = swaps < 6 && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
         val system = systemPrompt(svc)
-        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + svc.readScreen(), canSwitch())
+        var strong = useGroq && wantsStrong(complex, cfg.groqModel, isUp("groq-strong"))
+        val startScreen = svc.readScreen()
+        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), strong)
+        fun handover(progress: List<String>) = first.replace("\n\nScreen:\n", "\n\n$tips${plan?.let { p -> "Plan: " + p.steps.joinToString(" → ") + "\n\n" } ?: ""}Screen:\n") +
+            svc.readScreen() + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
         val recipe = ArrayList<String>()
-        var lastScreen = ""
+        var lastScreen = startScreen
         var sameScreen = 0
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
         var usedUi = false
         var finishRejects = 0
         var checking = checkOn(svc) && complex
-        ActivityLog.log("ai", "${brain.name} drives" + if (canSwitch()) " (can switch)" else "")
+        ActivityLog.log("ai", "${brain.name}${if (strong) " (smart model)" else ""} drives" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
         while (step < MAX_STEPS) {
@@ -551,7 +580,19 @@ object Agent {
             setStatus(svc, "thinking…")
             val turn = try {
                 clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
-            } catch (e: ProviderDown) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The smart model ran out (or isn't there): keep going on Groq's fast model.
+                if (strong && useGroq) {
+                    strong = false
+                    downUntil["groq-strong"] = System.currentTimeMillis() + 10 * 60_000
+                    ActivityLog.log("warn", "Groq's smart model is out (${e.message?.take(80)}); using the fast one")
+                    brain = makeBrain(true, cfg, system, handover(progress), canSwitch())
+                    step--
+                    continue
+                }
+                if (e !is ProviderDown) throw e
                 markDown(if (useGroq) "groq" else "gemini")
                 if (!canSwitch()) throw e
                 // Out of free quota / busy: hand the task to the other AI. If both are out, wait a moment first.
@@ -563,9 +604,7 @@ object Agent {
                 }
                 ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching")
                 setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
-                val handover = first + svc.readScreen() +
-                    if (progress.isEmpty()) "" else "\n\nAnother assistant already did these steps:\n" + progress.joinToString("\n")
-                brain = makeBrain(useGroq, cfg, system, handover, canSwitch())
+                brain = makeBrain(useGroq, cfg, system, handover(progress), canSwitch(), useGroq && wantsStrong(complex, cfg.groqModel, isUp("groq-strong")).also { strong = it })
                 step--
                 continue
             }
@@ -646,6 +685,8 @@ object Agent {
             Skills.lastShortcutPkg = null
             setStatus(svc, "looking")
             var screen = clock.time("waiting for screen") { svc.settledScreen(opened) }
+            // What her actions changed, in one line: she notices "nothing happened" instead of guessing.
+            val change = if (turn.calls.any { it.name in UI_TOOLS }) Smarts.diff(lastScreen, screen) else ""
 
             // Getting unstuck: notice when nothing changes or the same move keeps repeating.
             val acted = turn.calls.filter { it.name in UI_TOOLS }
@@ -713,7 +754,7 @@ object Agent {
                 if (sameScreen >= 1) sameScreen = 0
                 if (repeating) recentActions.clear()
             }
-            brain.addResults(results, screen, shot)
+            brain.addResults(results, if (change.isEmpty()) screen else "$change\n$screen", shot)
         }
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
