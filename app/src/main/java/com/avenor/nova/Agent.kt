@@ -50,6 +50,12 @@ object Agent {
         if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
         ActivityLog.init(ctx)
         Diary.init(ctx)
+        // One-time clean-up: skills learned with the old, broken scroll (it could swipe sideways) are wrong.
+        val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
+        if (!p.getBoolean("fix_scroll_recipes", false)) {
+            p.edit().putBoolean("fix_scroll_recipes", true).apply()
+            Procedures.all(ctx).filter { r -> r.steps.any { it.startsWith("scroll") } }.forEach { Procedures.delete(ctx, it) }
+        }
     }
 
     /** Runs work off the main thread / back on it (used by the diary). */
@@ -64,7 +70,16 @@ object Agent {
         messages.add(ChatMsg(true, words))
         persist()
         Diary.rate(cfg, rating, words)
+        if (rating < 0) distrust(lastTask)
         reply(Diary.answerTo(rating))
+    }
+
+    /** A bad rating or a correction: forget the learned shortcut for that task so she really rethinks it. */
+    private fun distrust(task: String) {
+        val c = appCtx ?: return
+        if (task.isBlank()) return
+        val n = Procedures.forget(c, task)
+        if (n > 0) ActivityLog.log("warn", "Forgot the learned steps for \"$task\" (they were wrong)")
     }
 
     private fun persist() {
@@ -208,6 +223,8 @@ object Agent {
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
         - Music/video controls (pause, skip, what's playing): use media, never open the app.
+        - In video feeds (TikTok, Reels, Shorts), "scroll" means the next video: scroll with direction "down".
+          Never swipe left/right there unless the user asked (that changes tabs). If asked to keep scrolling, scroll a few times, waiting a moment between.
         - "I need to focus/study for an hour": use start_focus (blocks distracting apps). stop_focus ends it.
         - If the user wants to show you how to do something, tell them to say "watch me <task>".
         - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
@@ -336,6 +353,7 @@ object Agent {
             messages.add(ChatMsg(true, said))
             persist()
             Diary.rate(cfg, r, said)
+            if (r < 0) distrust(lastTask)
             reply(Diary.answerTo(r))
             return
         }
@@ -377,7 +395,8 @@ object Agent {
         // "No, the other one": learn a lesson from the task she just did.
         val prevTask = lastTask
         val prevSteps = lastSteps
-        if (prevTask.isNotEmpty() && prevSteps.isNotEmpty() && CORRECTION.containsMatchIn(said)) {
+        if (prevTask.isNotEmpty() && CORRECTION.containsMatchIn(said)) {
+            distrust(prevTask)
             appCtx?.let { c -> scope.launch(Dispatchers.IO) { Learner.lesson(c, cfg, prevTask, prevSteps, said) } }
         }
         lastTask = prompt
@@ -476,6 +495,7 @@ object Agent {
         var already = ""
         Procedures.replayable(svc, prompt)?.let { r ->
             val done = clock.time("memory") { replay(svc, r) }
+            lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
             if (done.size == r.steps.size && r.uses >= 1) {
                 Procedures.used(svc, r)

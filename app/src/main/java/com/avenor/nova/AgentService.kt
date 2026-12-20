@@ -276,6 +276,10 @@ class AgentService : AccessibilityService() {
     }
 
     /** The biggest scrollable thing on screen (the main list or feed, not a small tab bar). */
+    /** Which way a list goes, if we can tell: "vertical", "horizontal" or "unknown". */
+    private fun axisOf(n: AccessibilityNodeInfo): String =
+        ScrollRules.axis(n.className?.toString().orEmpty(), n.collectionInfo?.rowCount ?: -1, n.collectionInfo?.columnCount ?: -1)
+
     private fun mainScrollable(): AccessibilityNodeInfo? = nodes.filter { it.isScrollable }.maxByOrNull {
         val r = Rect().also { b -> it.getBoundsInScreen(b) }
         r.width().toLong() * r.height()
@@ -286,13 +290,29 @@ class AgentService : AccessibilityService() {
      * the accessibility scroll, so then Nova swipes with a "finger" instead.
      */
     suspend fun scroll(id: Int?, direction: String): String {
-        val dir = direction.lowercase().trim()
+        val dir = direction.lowercase().trim().let { if (it in setOf("up", "left", "right")) it else "down" }
         val before = readScreen()
-        val vertical = dir != "left" && dir != "right"
         val n = id?.let { node(it) } ?: mainScrollable()
-        if (vertical && n != null) {
-            val action = if (dir == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
-            if (n.performAction(action)) {
+        if (n != null) {
+            // Only use the app's own scroll when it says which way it goes. A plain "next" on a sideways
+            // pager (TikTok's tabs, Instagram's stories) would swipe LEFT instead of down.
+            val wanted = when (dir) {
+                "up" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
+                "left" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT
+                "right" -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT
+                else -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+            }
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            val dm0 = resources.displayMetrics
+            val fullScreen = r.height() > dm0.heightPixels * 0.6f && r.width() > dm0.widthPixels * 0.8f
+            val ok = when {
+                n.actionList.any { it.id == wanted.id } -> n.performAction(wanted.id)
+                // Old-style scroll with no direction: only trust it on normal lists, never on full-screen feeds/pagers.
+                (dir == "down" || dir == "up") && !fullScreen && axisOf(n) == "vertical" ->
+                    n.performAction(if (dir == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                else -> false
+            }
+            if (ok) {
                 kotlinx.coroutines.delay(600)
                 if (readScreen() != before) return "Scrolled $dir."
             }
@@ -464,4 +484,16 @@ class AgentService : AccessibilityService() {
     }
 
     fun hideOverlay() = WorkOverlay.hide(this)
+}
+
+
+/** How to tell which way a list scrolls (kept separate so it can be tested). */
+object ScrollRules {
+    fun axis(cls: String, rows: Int, cols: Int): String {
+        if (cls.contains("HorizontalScrollView") || (cls.contains("ViewPager") && !cls.contains("Vertical"))) return "horizontal"
+        if (cls.endsWith("ScrollView") || cls.endsWith("ListView") || cls.endsWith("GridView")) return "vertical"
+        if (rows > 1 && cols in 0..1) return "vertical"
+        if (cols > 1 && rows in 0..1) return "horizontal"
+        return "unknown"
+    }
 }

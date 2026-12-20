@@ -142,3 +142,25 @@ class TryItTest {
         assertFalse(Teach.TRY.matches("try it on youtube"))
     }
 }
+
+class ScrollRulesTest {
+    @Test fun axis() {
+        assertEquals("horizontal", ScrollRules.axis("androidx.viewpager.widget.ViewPager", -1, -1))
+        assertEquals("horizontal", ScrollRules.axis("android.widget.HorizontalScrollView", -1, -1))
+        assertEquals("vertical", ScrollRules.axis("android.widget.ScrollView", -1, -1))
+        assertEquals("vertical", ScrollRules.axis("androidx.recyclerview.widget.RecyclerView", 20, 1))
+        assertEquals("horizontal", ScrollRules.axis("androidx.recyclerview.widget.RecyclerView", 1, 8))
+        assertEquals("unknown", ScrollRules.axis("androidx.recyclerview.widget.RecyclerView", -1, -1))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class ForgetTest {
+    @Test fun badRatingForgetsShortcut() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        Procedures.addTaught(c, "open tiktok and scroll", listOf("open TikTok", "scroll down"))
+        assertNotNull(Procedures.replayable(c, "open tiktok and scroll"))
+        assertEquals(1, Procedures.forget(c, "open tiktok and scroll"))
+        assertNull(Procedures.replayable(c, "open tiktok and scroll"))
+    }
+}

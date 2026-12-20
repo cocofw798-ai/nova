@@ -207,6 +207,14 @@ object Procedures {
         save(c)
     }
 
+    /** Stop trusting learned steps for a task (after a 👎 or a correction): next time the AI thinks again. */
+    fun forget(c: Context, task: String): Int {
+        var n = 0
+        synchronized(this) { val l = load(c); val before = l.size; l.removeAll { jaccard(it.task, task) >= 0.6 }; n = before - l.size }
+        if (n > 0) save(c)
+        return n
+    }
+
     fun delete(c: Context, r: Recipe) {
         synchronized(this) { load(c).removeAll { it.task == r.task && it.time == r.time } }
         save(c)
