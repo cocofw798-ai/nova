@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -154,9 +155,11 @@ object WorkOverlay {
                     }
                 }
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(Color(0x1AFFFFFF)).clickable { Agent.stop() }
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(if (Teach.active.value) Brush.horizontalGradient(listOf(Pal.Purple, Pal.Pink)) else SolidColor(Color(0x1AFFFFFF)))
+                        .clickable { if (Teach.active.value) Teach.finish() else Agent.stop() }
                         .padding(horizontal = 16.dp, vertical = 11.dp),
-                ) { Text("Stop", color = Color(0xFFEFE8F7), fontSize = 13.sp) }
+                ) { Text(if (Teach.active.value) "Done ✓" else "Stop", color = Color(0xFFEFE8F7), fontSize = 13.sp) }
             }
             // One segment per step, the newest one still filling
             val total = maxOf(4, steps.size + 1)

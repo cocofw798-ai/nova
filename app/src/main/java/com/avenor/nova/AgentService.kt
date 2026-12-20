@@ -42,7 +42,12 @@ class AgentService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) runCatching { Stats.sampleBattery(this) }
+        if (event == null) return
+        if (Teach.active.value) runCatching { Teach.onEvent(this, event) }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            runCatching { Stats.sampleBattery(this) }
+            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) } }
+        }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString() ?: return
             if (pkg == packageName || pkg == "android") return
@@ -355,6 +360,13 @@ class AgentService : AccessibilityService() {
     }
 
     fun appList(): String = apps().joinToString(", ") { it.label }
+
+    /** Package → name of every app with an icon (cached for a minute). */
+    private var launchCache: Pair<Long, Map<String, String>>? = null
+    fun launchableApps(): Map<String, String> {
+        launchCache?.let { if (System.currentTimeMillis() - it.first < 60_000) return it.second }
+        return apps().associate { it.pkg to it.label }.also { launchCache = System.currentTimeMillis() to it }
+    }
 
     private fun appLabel(pkg: String?): String {
         if (pkg == null) return "unknown"

@@ -208,6 +208,8 @@ object Agent {
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
         - Music/video controls (pause, skip, what's playing): use media, never open the app.
+        - "I need to focus/study for an hour": use start_focus (blocks distracting apps). stop_focus ends it.
+        - If the user wants to show you how to do something, tell them to say "watch me <task>".
         - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
         - "What is this", "read this", "translate this sign": use use_camera.
         - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
@@ -346,6 +348,20 @@ object Agent {
         if (NEW_CHAT.matches(said.trim())) {
             clearChat()
             reply("Fresh start ✨ I still remember everything about you.")
+            return
+        }
+        // "Watch me order my usual coffee": she learns by watching you do it once.
+        Teach.taskFrom(said)?.let { name ->
+            messages.add(ChatMsg(true, said)); persist()
+            val svc = AgentService.instance
+            when {
+                svc == null -> reply("I need accessibility access to watch. Open ⚙ and tap \"Turn on\".")
+                name.length < 3 -> reply("Sure! What should I call it? Say something like \"watch me order my usual coffee\".")
+                else -> {
+                    reply("Okay, I'm watching 👀 Do \"$name\" now, step by step. Tap **Done** at the top when you're finished.")
+                    Teach.start(svc, name)
+                }
+            }
             return
         }
         // Routines: "goodnight" → the routine's task.
@@ -891,6 +907,7 @@ object Agent {
                 s.startsWith("tap \"") -> svc.findAndClick(s.substringAfter('"').substringBeforeLast('"'))
                 s.startsWith("scroll ") -> svc.scroll(null, s.removePrefix("scroll "))
                 s.startsWith("press ") && s != "press enter" -> svc.press(s.removePrefix("press "))
+                s.startsWith("type \"") -> svc.type(null, s.substringAfter('"').substringBeforeLast('"'), false)
                 else -> null  // typing, skills, coordinates: leave to the AI
             } ?: break
             if (FAILED.containsMatchIn(res)) break
@@ -960,7 +977,7 @@ object Agent {
 
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
-        "recent_notifications", "phone_info", "copy_text", "use_camera", "media", "list_add", "list_show", "list_done", "list_remove",
+        "recent_notifications", "phone_info", "copy_text", "use_camera", "start_focus", "stop_focus", "focus_status", "media", "list_add", "list_show", "list_done", "list_remove",
         "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder")
 
     /** One step in words, for learned recipes. Null for steps not worth repeating. */

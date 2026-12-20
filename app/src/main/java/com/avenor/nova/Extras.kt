@@ -95,6 +95,13 @@ object Extras {
             "when" to prop("STRING", "arrive or leave"),
         ), listOf("place", "text")),
         fn("list_place_reminders", "List saved places and place reminders."),
+        fn("start_focus", "Start focus mode: blocks distracting apps (TikTok, Instagram, YouTube…) and quiets notifications for a while.", mapOf(
+            "minutes" to prop("NUMBER", "How long, in minutes (default 60)"),
+            "block" to prop("STRING", "Extra apps to block, comma separated (optional)"),
+            "goal" to prop("STRING", "What they're focusing on (optional), e.g. studying maths"),
+        )),
+        fn("stop_focus", "End focus mode early."),
+        fn("focus_status", "How much focus time is left."),
         fn("delete_place_reminder", "Delete place reminders containing some words.", mapOf("about" to prop("STRING", "Words to match")), listOf("about")),
     )
     val names = declarations.map { it.getString("name") }.toSet()
@@ -109,6 +116,9 @@ object Extras {
             "remember_place" -> Places.rememberHere(ctx, a.optString("name"))
             "place_reminder" -> Places.addReminder(ctx, a.optString("place"), a.optString("text"), a.optString("when", "arrive"))
             "list_place_reminders" -> Places.describe(ctx)
+            "start_focus" -> Focus.start(ctx, a.optInt("minutes", 60).takeIf { it > 0 } ?: 60, a.optString("block"), a.optString("goal"))
+            "stop_focus" -> Focus.stop(ctx, early = true)
+            "focus_status" -> Focus.status(ctx)
             "delete_place_reminder" -> Places.delete(ctx, a.optString("about"))
             else -> "Unknown skill."
         }

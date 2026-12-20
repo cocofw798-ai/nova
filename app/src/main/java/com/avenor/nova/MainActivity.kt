@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
         Speaker.init(this)
         Agent.init(this)
         Nudges.schedule(this)
+        Focus.init(this)
         handle(intent)
         setContent {
             MaterialTheme(
@@ -300,6 +301,7 @@ private fun NovaApp(activity: MainActivity) {
                 onSettings = { showSettings = true },
             )
 
+            FocusBanner()
             AnimatedVisibility(!serviceOn) {
                 AccessBanner(onTurnOn = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
             }
@@ -1010,6 +1012,7 @@ private fun SettingsSheet(
             PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
             LocationAllow()
+            FocusAllow()
             Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))

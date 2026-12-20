@@ -195,6 +195,18 @@ object Procedures {
         save(c)
     }
 
+    /** A skill the user taught by showing: trusted straight away (replays with no AI). */
+    fun addTaught(c: Context, task: String, steps: List<String>) {
+        if (steps.isEmpty()) return
+        synchronized(this) {
+            val l = load(c)
+            l.removeAll { similarity(it.task, task) >= 0.9 }
+            l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 1))
+            while (l.size > 40) l.removeAt(0)
+        }
+        save(c)
+    }
+
     fun delete(c: Context, r: Recipe) {
         synchronized(this) { load(c).removeAll { it.task == r.task && it.time == r.time } }
         save(c)

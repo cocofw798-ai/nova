@@ -1,0 +1,150 @@
+package com.avenor.nova
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+
+/**
+ * Teach by showing: "watch me order my usual coffee". The user does it once while Nova watches
+ * (app opens, taps, scrolls, typing); she saves it as a learned skill and does it herself next time.
+ * Password fields are never recorded.
+ */
+object Teach {
+    val active = mutableStateOf(false)
+    var task = ""
+        private set
+    val steps = mutableStateListOf<String>()
+
+    private var lastPkg: String? = null
+    private var typed: String? = null
+    private var oldTypes = 0
+    private var ignore = setOf<String>()
+    private var launchable = mapOf<String, String>()
+
+    val TRIGGER = Regex("(?i)^\\s*(?:hey nova,?\\s*)?(?:watch me|let me show you|i'?ll show you|i will show you|learn (?:this|how)|i'?ll teach you|let me teach you)(?:\\s+how)?(?:\\s+to)?\\s*(.*?)[.!]?\\s*$")
+
+    fun taskFrom(said: String): String? = TRIGGER.matchEntire(said.trim())?.groupValues?.get(1)?.trim()
+
+    fun start(svc: AgentService, name: String) {
+        task = name
+        steps.clear()
+        typed = null
+        lastPkg = null
+        launchable = svc.launchableApps()
+        val home = runCatching {
+            svc.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        }.getOrNull()
+        val imes = runCatching {
+            (svc.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.map { it.packageName }
+        }.getOrDefault(emptyList())
+        ignore = (imes + listOfNotNull(home, svc.packageName, "com.android.systemui", "android")).toSet()
+        runCatching {
+            val info = svc.serviceInfo
+            oldTypes = info.eventTypes
+            info.eventTypes = oldTypes or AccessibilityEvent.TYPE_VIEW_CLICKED or AccessibilityEvent.TYPE_VIEW_LONG_CLICKED or
+                AccessibilityEvent.TYPE_VIEW_SCROLLED or AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+            svc.serviceInfo = info
+        }
+        active.value = true
+        ActivityLog.log("task", "Watching you: $name")
+        svc.showOverlay("watching you: $name")
+        // Start from the home screen, like she will.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }, 1200)
+    }
+
+    private fun add(step: String) {
+        if (steps.size >= 25) return
+        if (steps.lastOrNull() == step && step.startsWith("scroll")) return
+        steps.add(step)
+        AgentService.instance?.showOverlay("watching you · ${steps.size} step${if (steps.size == 1) "" else "s"} · $step")
+    }
+
+    private fun flushTyping() {
+        typed?.takeIf { it.isNotBlank() }?.let { add("type \"${it.take(200)}\"") }
+        typed = null
+    }
+
+    fun onEvent(svc: AgentService, e: AccessibilityEvent) {
+        if (!active.value) return
+        val pkg = e.packageName?.toString() ?: return
+        if (pkg in ignore) {
+            // Back on the home screen: opening the same app again counts as a new step.
+            if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != svc.packageName && pkg != "com.android.systemui") lastPkg = null
+            return
+        }
+        when (e.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                if (pkg != lastPkg && pkg in launchable) {
+                    flushTyping()
+                    add("open ${launchable[pkg]}")
+                }
+                lastPkg = pkg
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
+                val src = e.source
+                if (src?.isEditable == true) return
+                val label = labelOf(e, src) ?: return
+                flushTyping()
+                add((if (e.eventType == AccessibilityEvent.TYPE_VIEW_LONG_CLICKED) "hold" else "tap") + " \"$label\"")
+            }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                flushTyping()
+                val up = Build.VERSION.SDK_INT >= 28 && e.scrollDeltaY < 0
+                add(if (up) "scroll up" else "scroll down")
+            }
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+                if (e.isPassword) { typed = null; return }
+                typed = e.text.joinToString("").ifBlank { null }
+            }
+        }
+    }
+
+    private fun labelOf(e: AccessibilityEvent, src: AccessibilityNodeInfo?): String? {
+        fun clean(s: CharSequence?) = s?.toString()?.replace(Regex("\\s+"), " ")?.trim()?.take(60)?.takeIf { it.isNotEmpty() }
+        clean(e.text.joinToString(" "))?.let { return it }
+        clean(e.contentDescription)?.let { return it }
+        if (src == null) return null
+        clean(src.text)?.let { return it }
+        clean(src.contentDescription)?.let { return it }
+        // A button whose label sits in a child view.
+        for (i in 0 until minOf(src.childCount, 8)) {
+            val c = src.getChild(i) ?: continue
+            (clean(c.text) ?: clean(c.contentDescription))?.let { return it }
+        }
+        return null
+    }
+
+    /** Stops watching and saves what she saw. */
+    fun finish(cancelled: Boolean = false) {
+        if (!active.value) return
+        val svc = AgentService.instance
+        flushTyping()
+        active.value = false
+        svc?.let { s ->
+            runCatching { val info = s.serviceInfo; info.eventTypes = oldTypes; s.serviceInfo = info }
+            s.hideOverlay()
+        }
+        val c = svc?.applicationContext ?: return
+        val learned = steps.toList()
+        when {
+            cancelled -> Agent.say("Okay, I stopped watching. Nothing saved.")
+            learned.isEmpty() -> Agent.say("I didn't catch any steps that time 😕 Try again and do it a little slower?")
+            else -> {
+                Procedures.addTaught(c, task, learned)
+                ActivityLog.log("done", "Learned \"$task\" by watching: ${learned.joinToString(" → ")}")
+                Agent.say("Got it! I learned **$task** in ${learned.size} steps:\n" +
+                    learned.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n") +
+                    "\n\nJust say \"$task\" and I'll do it myself.")
+            }
+        }
+        // Back to Nova so they see what she learned.
+        runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+}
