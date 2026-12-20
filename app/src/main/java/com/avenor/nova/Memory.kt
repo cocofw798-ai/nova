@@ -158,8 +158,7 @@ object Learner {
             Return only JSON: {"app":"...","lesson":"...","wrong_steps":true}
         """.trimIndent()
         val raw = runCatching {
-            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
-            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+            Agent.askText(cfg, prompt) ?: throw Exception("no AI answered")
         }.getOrNull() ?: return
         runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
@@ -208,12 +207,8 @@ object Learner {
         """.trimIndent()
 
         val raw = runCatching {
-            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
-            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
-        }.recoverCatching {
-            if (cfg.geminiKey.isNotBlank()) Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
-            else throw it
-        }.getOrNull() ?: return
+            Agent.askText(cfg, prompt) ?: throw Exception("no AI answered")
+        }.getOrNull() ?: return  // askText already tried every AI
 
         runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))

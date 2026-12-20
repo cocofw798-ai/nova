@@ -149,7 +149,36 @@ object Agent {
         downUntil[p] = System.currentTimeMillis() + if (why?.contains("key") == true) 30 * 60_000 else 60_000
     }
 
-    private fun label(id: String) = when (id) { "groq" -> "Groq"; "gemini" -> "Gemini"; else -> Providers.byId(id)?.name ?: id }
+    /**
+     * Background thinking (memory, lessons, diary, smart replies) through the same scorecard as everything
+     * else, so it spreads over all her AIs instead of quietly using up Groq. Blocking: call off the main thread.
+     */
+    fun askText(cfg: AiConfig, prompt: String, json: Boolean = true): String? {
+        for (p in Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }) {
+            val t0 = System.currentTimeMillis()
+            try {
+                val r = when (p) {
+                    "gemini" -> Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = if (json) JSONObject().put("responseMimeType", "application/json") else null)
+                    "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = json)
+                    else -> Providers.complete(appCtx, Providers.byId(p) ?: continue, cfg.extra[p].orEmpty(), if (json) "$prompt\nReply with the JSON only." else prompt)
+                }
+                Router.record(p, true, System.currentTimeMillis() - t0)
+                if (r.isNotBlank()) return r
+            } catch (e: Exception) {
+                if (e is ProviderDown) markDown(p, e.message)
+                Router.record(p, false, System.currentTimeMillis() - t0, e.message)
+            }
+        }
+        return null
+    }
+
+    /** Count a call that has to go to Gemini (it's the one that can see pictures), so its scorecard stays right. */
+    internal fun usedGemini(ok: Boolean, t0: Long, why: String? = null) = Router.record("gemini", ok, System.currentTimeMillis() - t0, why)
+
+    /** Which AIs did this task, for the Activity tab (proof she really uses all her keys). */
+    private fun aisUsed() = Router.taskSummary(::label).let { if (it.isBlank()) "" else " · 🧠 $it" }
+
+    internal fun label(id: String) = when (id) { "groq" -> "Groq"; "gemini" -> "Gemini"; else -> Providers.byId(id)?.name ?: id }
     private fun isUp(p: String) = (downUntil[p] ?: 0L) < System.currentTimeMillis()
 
     /**
@@ -477,6 +506,7 @@ object Agent {
         }
 
         promise = ""
+        Router.taskStart()
         running.value = true
         appCtx?.let { c -> background { runCatching { NovaWidget.update(c) } } }
         mood.value = Mood.Thinking
@@ -569,7 +599,7 @@ object Agent {
             if (done.size == r.steps.size && r.uses >= 2) {
                 Procedures.used(svc, r)
                 ActivityLog.log("done", "Muscle memory: did all ${done.size} learned steps, no AI needed")
-                ActivityLog.log("result", clock.report())
+                ActivityLog.log("result", clock.report() + aisUsed())
                 reply("Done ✓")
                 return
             }
@@ -666,7 +696,7 @@ object Agent {
             }
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
-                ActivityLog.log("result", clock.report())
+                ActivityLog.log("result", clock.report() + aisUsed())
                 reply(turn.text.replace(PROMISE, "").trim().ifEmpty { "Done." })
                 return
             }
@@ -744,7 +774,7 @@ object Agent {
             }
             finishMsg?.let {
                 ActivityLog.log("done", it)
-                ActivityLog.log("result", clock.report())
+                ActivityLog.log("result", clock.report() + aisUsed())
                 // A task that took real steps and worked: keep the recipe for next time.
                 val worked = recipe.isNotEmpty() && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
                 // (If the AI added nothing to what memory did, the skill was already counted.)
@@ -1032,10 +1062,11 @@ object Agent {
             .put("what", JSONObject().put("type", "STRING")))
         val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
         val raw = withTimeoutOrNull(12_000) {
-            try { withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) } }
+            val t0 = System.currentTimeMillis()
+            try { withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }.also { usedGemini(true, t0) } }
             catch (e: CancellationException) { throw e }
-            catch (e: ProviderDown) { markDown("gemini"); null }
-            catch (e: Exception) { null }
+            catch (e: ProviderDown) { markDown("gemini", e.message); usedGemini(false, t0, e.message); null }
+            catch (e: Exception) { usedGemini(false, t0, e.message); null }
         } ?: return null
         val j = runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull() ?: return null
         if (!j.optBoolean("found")) return null
@@ -1068,9 +1099,12 @@ object Agent {
                 .put("x", JSONObject().put("type", "NUMBER"))
                 .put("y", JSONObject().put("type", "NUMBER"))))))
         val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
+        val t0 = System.currentTimeMillis()
         val raw = try {
-            withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }
+            withContext(Dispatchers.IO) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, ask, img, config) }.also { usedGemini(true, t0) }
         } catch (e: Exception) {
+            if (e is ProviderDown) markDown("gemini", e.message)
+            usedGemini(false, t0, e.message)
             return "Couldn't look at the screen: ${e.message}"
         }
         return runCatching {
@@ -1091,9 +1125,15 @@ object Agent {
     private suspend fun lookUp(cfg: AiConfig, question: String): String {
         if (cfg.geminiKey.isBlank()) return "Live info needs a Gemini key (Settings)."
         return try {
-            withContext(Dispatchers.IO) { Gemini.lookUp(cfg.geminiKey, cfg.geminiModel, question) }
+            val t0 = System.currentTimeMillis()
+            withContext(Dispatchers.IO) { Gemini.lookUp(cfg.geminiKey, cfg.geminiModel, question) }.also { usedGemini(true, t0) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            "Couldn't look it up: ${e.message}"
+            // Gemini is the only one that can search live; another AI can still answer from what it knows.
+            withContext(Dispatchers.IO) { askText(cfg, "Answer briefly: $question", json = false) }
+                ?.let { "$it\n(Live search was unavailable, so this may be out of date: say so.)" }
+                ?: "Couldn't look it up: ${e.message}"
         }
     }
 

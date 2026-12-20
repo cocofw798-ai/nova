@@ -216,8 +216,7 @@ object Diary {
             Reply as JSON: {"thought":"...","rule":"...","kept":true}
         """.trimIndent()
         val raw = runCatching {
-            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
-            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+            Agent.askText(cfg, prompt) ?: throw Exception("no AI answered")
         }.getOrNull() ?: return
         runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
@@ -254,8 +253,7 @@ object Diary {
             Reply as JSON: {"thought":"...","rule":"..."}
         """.trimIndent()
         val raw = runCatching {
-            if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
-            else Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt, config = JSONObject().put("responseMimeType", "application/json"))
+            Agent.askText(cfg, prompt) ?: throw Exception("no AI answered")
         }.getOrNull() ?: return
         runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))

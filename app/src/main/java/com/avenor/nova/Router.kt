@@ -65,6 +65,7 @@ object Router {
     fun record(id: String, ok: Boolean, ms: Long, why: String? = null) {
         val k = card(id)
         k.used++
+        if (ok) task.merge(id, 1, Int::plus)
         k.ms = k.ms * 0.7 + ms.coerceIn(100, 60_000) * 0.3
         k.fail = k.fail * 0.7 + (if (ok) 0.0 else 1.0) * 0.3
         if (ok && k.used > k.budget) k.budget = k.used * 2 // it lets us do more than we thought: the guess was too low
@@ -76,15 +77,33 @@ object Router {
     /** 0..1: how much of today's free use is left. */
     fun left(id: String): Double { val k = card(id); return if (k.outToday) 0.0 else (1.0 - k.used.toDouble() / k.budget).coerceIn(0.0, 1.0) }
 
-    /** Higher is better: free use left matters most, then health, then speed. */
+    /**
+     * Higher is better. What counts most is how many requests are really left today (a service with 1,000
+     * left beats one with 40 left, even if both are "half full"), then health, then speed. Gemini gets a
+     * small handicap for doing the step-by-step work: it's the only one with eyes, so its free use is kept
+     * for looking at the screen and planning.
+     */
     fun score(id: String): Double {
         val k = card(id)
         val left = left(id)
+        val requestsLeft = if (k.outToday) 0.0 else (k.budget - k.used).coerceAtLeast(0).toDouble()
+        val plenty = (requestsLeft / 300.0).coerceIn(0.0, 1.0)
         val speed = (1.0 - (k.ms / 8000.0)).coerceIn(0.0, 1.0)
-        // Nearly empty services are kept as a last resort.
-        val scarce = if (left < 0.15) -1.0 else 0.0
-        return left * 2.0 + speed * 1.0 - k.fail * 2.0 + scarce
+        val scarce = if (left < 0.15) -1.0 else 0.0 // nearly empty: last resort
+        val eyes = if (id == "gemini") -0.3 else 0.0
+        return plenty * 2.0 + speed * 1.0 - k.fail * 2.0 + scarce + eyes
     }
+
+    // ---------- What she used for the current task (shown in Activity) ----------
+
+    private val task = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    fun taskStart() = task.clear()
+    /** e.g. "NVIDIA ×5, Gemini ×1". */
+    fun taskSummary(label: (String) -> String): String =
+        task.entries.sortedByDescending { it.value }.joinToString(", ") { "${label(it.key)} ×${it.value}" }
+
+    /** Requests per AI today, e.g. for Settings: id → count. */
+    fun usedToday(ids: List<String>): Map<String, Int> = ids.associateWith { card(it).used }
 
     /** The AIs that are up, best first; the rest after them, the ones back soonest first. */
     fun rank(drivers: List<String>, up: (String) -> Boolean, backAt: (String) -> Long = { 0L }): List<String> {

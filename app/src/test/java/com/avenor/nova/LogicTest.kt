@@ -286,6 +286,8 @@ class BackupBrainsTest {
         // Fresh day: NVIDIA (big budget) and Groq (fast) lead; scarce OpenRouter is kept for later.
         val r = Router.rank(d, { true })
         assertEquals("openrouter", r.last())
+        // NVIDIA has by far the most free requests: it does the step-by-step work first, saving Groq and Gemini.
+        assertEquals("nvidia", r.first())
         // Groq used 90 of ~100 today: it drops behind the others.
         repeat(90) { Router.record("groq", true, 800) }
         assertTrue(Router.rank(d, { true }).indexOf("groq") > Router.rank(d, { true }).indexOf("nvidia"))
@@ -310,6 +312,15 @@ class BackupBrainsTest {
         assertEquals("sambanova", Router.rank(d, { true }).first())
         // Down right now (busy for a minute): goes after the ones that are up.
         assertEquals("nvidia", Router.rank(listOf("nvidia", "gemini"), { it != "gemini" }).first())
+    }
+
+    @Test fun tallyPerTask() {
+        Router.reset(); Router.today = { 1 }
+        Router.taskStart()
+        repeat(3) { Router.record("nvidia", true, 2000) }
+        Router.record("gemini", true, 1500)
+        Router.record("groq", false, 300, "busy")
+        assertEquals("NVIDIA ×3, Gemini ×1", Router.taskSummary { Agent.label(it) })
     }
 
     @Test fun learnsBiggerLimits() {

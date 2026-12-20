@@ -641,8 +641,7 @@ object SmartReply {
             Message: "$message"
             Reply with only the message text, no quotes, max 2 sentences.
         """.trimIndent()
-        val out = runCatching { if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt) else null }.getOrNull()
-            ?: runCatching { if (cfg.geminiKey.isNotBlank()) Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt) else null }.getOrNull()
+        val out = runCatching { Agent.askText(cfg, prompt, json = false) }.getOrNull()
             ?: return "Couldn't think of a reply right now (check your keys in Settings)."
         return out.trim().removeSurrounding("\"").take(400)
     }

@@ -1252,6 +1252,16 @@ internal fun BackupBrains() {
         }
         Text("Say \"check-up\" to test them all.", color = Nova.Muted, fontSize = 12.sp)
     }
+    // Proof she really uses them: requests per AI today, from her scorecards.
+    val used = remember(added) {
+        Router.init(ctx)
+        val ids = Agent.configFrom(ctx).drivers
+        Router.usedToday(ids).entries.joinToString("  ·  ") { "${Agent.label(it.key)} ${it.value}" }
+    }
+    if (used.isNotBlank()) {
+        Spacer(Modifier.height(8.dp))
+        Text("Used today:  $used", color = Nova.Muted, fontSize = 12.sp)
+    }
 }
 
 @Composable
