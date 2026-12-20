@@ -528,6 +528,7 @@ object Nudges {
     }
 
     fun check(c: Context) {
+        runCatching { NovaWidget.update(c) }
         if (!on(c)) return
         val p = c.getSharedPreferences("nova_nudges", Context.MODE_PRIVATE)
         val now = Calendar.getInstance()

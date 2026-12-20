@@ -74,6 +74,7 @@ object Focus {
             .putBoolean("silenced", silenced).apply()
         endsAt.longValue = ends
         schedule(svc, ends)
+        Agent.background { runCatching { NovaWidget.update(svc) } }
         ActivityLog.log("task", "Focus for $mins min" + if (goal.isNotBlank()) ": $goal" else "")
         val names = (DISTRACTING.values + extra.mapNotNull { (svc as? AgentService)?.launchableApps()?.get(it) }).distinct()
         return "Focus on for $mins minutes. Blocking ${names.take(6).joinToString()}${if (names.size > 6) " and more" else ""}." +
@@ -94,6 +95,7 @@ object Focus {
         p.edit().putLong("ends", 0L).apply()
         Agent.onMain { endsAt.longValue = 0L }
         cancel(c)
+        Agent.background { runCatching { NovaWidget.update(c) } }
         val tryText = when (tries) {
             0 -> "You didn't touch a single distraction. Legend. 🏆"
             in 1..2 -> "You only tried to sneak into $tried $tries time${if (tries == 1) "" else "s"}. Not bad 😏"

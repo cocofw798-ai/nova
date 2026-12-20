@@ -65,6 +65,7 @@ object Diary {
         val c = ctx ?: return
         runCatching { selfFile(c).writeText(JSONObject().put("xp", xp.intValue).put("streak", streak.intValue).put("mood", moodScore.floatValue.toDouble()).toString()) }
         tint()
+        Agent.background { runCatching { NovaWidget.update(c) } }
     }
 
     /** Her mood colours her particles: warm and golden when proud, cold and blue when down. */

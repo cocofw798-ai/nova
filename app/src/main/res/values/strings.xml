@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">Nova</string>
     <string name="a11y_description">Lets Nova, your AI assistant, read the screen and tap, type and scroll for you when you ask it to do something. Made by Avenor Digital Studios.</string>
+    <string name="widget_description">Nova\'s mind and mood. Tap to talk to her.</string>
 </resources>
