@@ -17,7 +17,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Pictures of every screen (for the user's morning summary). Recorded on GitHub, not on the phone. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w411dp-h891dp-xxhdpi-night")
+@Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
