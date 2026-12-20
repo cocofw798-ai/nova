@@ -40,7 +40,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines") }
+enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Diary("Diary") }
 
 // ---------- Building blocks ----------
 
@@ -531,6 +531,7 @@ fun NovaDrawer(
             MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
             MenuItem("Routines", null, current == Tab.Routines) { onTab(Tab.Routines) }
             MenuItem("Activity", null, current == Tab.Activity) { onTab(Tab.Activity) }
+            MenuItem("Her diary", com.avenor.nova.Diary.entries.size.takeIf { it > 0 }, current == Tab.Diary) { onTab(Tab.Diary) }
             MenuItem("Memory", facts.takeIf { it > 0 }, false, onMemory)
             MenuItem("Settings", null, false, onSettings)
             Spacer(Modifier.weight(1f))
@@ -555,7 +556,7 @@ fun NovaDrawer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox, "↻" to Tab.Routines, "≡" to Tab.Activity).forEach { (icon, tab) ->
+            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "✉" to Tab.Inbox, "↻" to Tab.Routines, "≡" to Tab.Activity, "✎" to Tab.Diary).forEach { (icon, tab) ->
                 Box(
                     Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (tab == current) Nova.PinkGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))

@@ -320,6 +320,7 @@ private fun NovaApp(activity: MainActivity) {
                         )
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()
+                        Tab.Diary -> DiaryPage()
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
                     }
@@ -728,6 +729,21 @@ private fun Bubble(m: ChatMsg) {
                     },
                     color = Color(0xFFE4D8EE), fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.padding(top = 3.dp),
                 )
+                // "How did I do?" under her latest reply, until you answer.
+                if (Diary.awaitingMsg.value == m.id && n >= full.length) {
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("How did I do?", color = Nova.Muted, fontSize = 11.sp, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic)
+                        listOf(Triple("👍", 1, "Good"), Triple("👎", -1, "Bad"), Triple("🐢", -1, "Too slow")).forEach { (icon, r, words) ->
+                            Text(
+                                "$icon $words", color = Nova.Text, fontSize = 11.sp,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF))
+                                    .border(0.6.dp, Color(0x22FFFFFF), RoundedCornerShape(50))
+                                    .clickable { Agent.rateFromUi(r, if (words == "Too slow") "too slow" else words.lowercase()) }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                }
                 if (used.isNotEmpty() && n >= full.length) {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         used.forEach { u ->

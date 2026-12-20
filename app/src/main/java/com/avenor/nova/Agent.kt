@@ -49,6 +49,22 @@ object Agent {
         appCtx = ctx.applicationContext
         if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
         ActivityLog.init(ctx)
+        Diary.init(ctx)
+    }
+
+    /** Runs work off the main thread / back on it (used by the diary). */
+    fun background(block: () -> Unit) { scope.launch(Dispatchers.IO) { block() } }
+    fun onMain(block: () -> Unit) { android.os.Handler(android.os.Looper.getMainLooper()).post(block) }
+
+    @Volatile private var lastCfg: AiConfig? = null
+
+    /** The user tapped 👍 / 👎 / 🐢 under her reply. */
+    fun rateFromUi(rating: Int, words: String) {
+        val cfg = lastCfg ?: return
+        messages.add(ChatMsg(true, words))
+        persist()
+        Diary.rate(cfg, rating, words)
+        reply(Diary.answerTo(rating))
     }
 
     private fun persist() {
@@ -263,6 +279,21 @@ object Agent {
             return
         }
         if (running.value || said.isBlank()) return
+        lastCfg = cfg
+        // "Good job" / "too slow" right after a task: that's her rating, not a new task.
+        Diary.ratingOf(said)?.let { r ->
+            messages.add(ChatMsg(true, said))
+            persist()
+            Diary.rate(cfg, r, said)
+            reply(Diary.answerTo(r))
+            return
+        }
+        // A correction counts as a bad rating too; anything else leaves the last task unrated.
+        if (Diary.awaiting.value != null) {
+            if (CORRECTION.containsMatchIn(said)) Diary.rate(cfg, -1, said) else { Diary.awaiting.value = null; Diary.awaitingMsg.value = null }
+        }
+        val startedAt = System.currentTimeMillis()
+        fun secs() = (System.currentTimeMillis() - startedAt) / 1000f
         // "New chat": wipe the conversation, keep everything she has learned.
         if (NEW_CHAT.matches(said.trim())) {
             clearChat()
@@ -299,6 +330,7 @@ object Agent {
             Stats.taskDone(svc)
             ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
+            Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
             return
         }
         if (cfg.groqKey.isBlank() && cfg.geminiKey.isBlank()) {
@@ -322,6 +354,10 @@ object Agent {
                 // Quietly learn from this conversation in the background.
                 val answer = messages.lastOrNull()?.takeIf { !it.fromUser }?.text.orEmpty()
                 val ctx = svc.applicationContext
+                // Into her diary: what she did, how long it took, and her verdict on herself.
+                val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
+                    Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
+                Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id)
                 Stats.taskDone(ctx)
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
@@ -354,6 +390,7 @@ object Agent {
                 append('\n')
             }
             append(Procedures.matching(svc, prompt))
+            append(Diary.forPrompt(prompt))
             append("Installed apps: ").append(svc.appList()).append("\n\n")
             append("Screen:\n")
         }
@@ -619,6 +656,7 @@ object Agent {
             Installed apps: ${svc.appList().take(1500)}
             ${Procedures.matching(svc, task).take(800)}
             ${Procedures.tipsFor(svc, task).take(600)}
+            ${Diary.forPrompt(task).take(900)}
             $situation
 
             The assistant's tools include: open_app, search_in_app (youtube, spotify, youtube_music, tiktok, play_store, maps, google:
