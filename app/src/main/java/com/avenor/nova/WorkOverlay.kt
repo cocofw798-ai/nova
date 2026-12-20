@@ -237,7 +237,7 @@ object WorkOverlay {
         return when (name) {
             "open_app" -> "open ${a?.optString("name")}"
             "find_and_click" -> "tap ${a?.optString("text")}"
-            "click" -> "tap"
+            "click", "long_click" -> "tap ${a?.optString("label").orEmpty()}".trim()
             "type_text" -> "type"
             "scroll" -> "scroll ${a?.optString("direction")}"
             "press" -> "press ${a?.optString("key")}"

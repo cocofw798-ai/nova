@@ -582,7 +582,9 @@ object Agent {
                 results.add(call to result)
                 if (call.name in UI_TOOLS) usedUi = true
                 if (call.name != "finish") {
-                    ActivityLog.log("act", "${call.name} ${call.args} → ${result.take(200)}")
+                    val shown = if (call.name == "click" || call.name == "long_click")
+                        JSONObject(call.args.toString()).put("label", runCatching { svc.label(call.args.optInt("id", -1)) }.getOrDefault("")) else call.args
+                    ActivityLog.log("act", "${call.name} $shown → ${result.take(200)}")
                     progress.add("${call.name}(${call.args}) → ${result.take(150)}")
                     lastSteps = progress.toList()
                 }

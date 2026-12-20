@@ -29,8 +29,8 @@ class OverlayShotsTest {
     }
 
     @Test fun island() {
-        ActivityLog.log("act", "open YouTube")
-        ActivityLog.log("act", "tap \"Search\"")
+        ActivityLog.log("act", "open_app {\"name\":\"YouTube\"} → Opened YouTube.")
+        ActivityLog.log("act", "click {\"id\":4,\"label\":\"Search\"} → Done.")
         ActivityLog.log("result", "Check: search results for lo-fi are showing")
         WorkOverlay.status.value = "picking a video for you"
         rule.mainClock.autoAdvance = false // her animations never stop, so drive the clock by hand
