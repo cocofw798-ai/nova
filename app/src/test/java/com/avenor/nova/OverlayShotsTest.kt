@@ -24,7 +24,6 @@ class OverlayShotsTest {
     @get:Rule val rule = createComposeRule()
 
     private fun shot(name: String) {
-        rule.mainClock.autoAdvance = false
         rule.mainClock.advanceTimeBy(1500)
         rule.onRoot().captureRoboImage("screens/$name.png")
     }
@@ -34,6 +33,7 @@ class OverlayShotsTest {
         ActivityLog.log("act", "tap \"Search\"")
         ActivityLog.log("result", "Check: search results for lo-fi are showing")
         WorkOverlay.status.value = "picking a video for you"
+        rule.mainClock.autoAdvance = false // her animations never stop, so drive the clock by hand
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF3A4A5A)).padding(12.dp)) { WorkOverlay.Island() }
         }
@@ -42,6 +42,7 @@ class OverlayShotsTest {
 
     @Test fun teachPill() {
         Teach.begin("order my usual coffee", emptyMap(), emptySet())
+        rule.mainClock.autoAdvance = false // her animations never stop, so drive the clock by hand
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Color(0xFF3A4A5A)).padding(12.dp), contentAlignment = Alignment.CenterEnd) { WorkOverlay.TeachPill() }
         }
