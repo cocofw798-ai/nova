@@ -162,6 +162,7 @@ object Agent {
     }
     internal val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
     private var promise = ""
+    private val CHECKUP = Regex("(?i)^(run (a )?|do (a )?)?(check[- ]?up|self[- ]?test|self[- ]?check|health check|diagnostics?|check yourself|are you (ok|okay|working))[.!?]*$")
     private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
 
     /** Nova's personality, plus everything she knows and has learned about the user. */
@@ -220,7 +221,8 @@ object Agent {
           ("every morning at 8…", "when I say goodnight…"), save it with create_routine. The task is written as
           an instruction to yourself, e.g. "Tell me the weather, my calendar today and unread messages".
         - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
-          screen text changes to the new video's caption. To scroll several videos, call scroll several times.
+          screen text changes to the new video's caption. To go through several videos, use scroll with times
+          (and watch_seconds to stay on each one), in ONE call.
         - To come back to Nova, use open_app with "Nova".
         - Music/video controls (pause, skip, what's playing): use media, never open the app.
         - In video feeds (TikTok, Reels, Shorts), "scroll" means the next video: scroll with direction "down".
@@ -291,6 +293,8 @@ object Agent {
             .put(fn("scroll", "Scroll the screen or a list.", mapOf(
                 "direction" to prop("STRING", "down (see what's below / next video), up, left or right"),
                 "id" to prop("INTEGER", "Optional id of the list to scroll"),
+                "times" to prop("INTEGER", "How many times, 1-10 (e.g. 5 to go through 5 videos). Default 1"),
+                "watch_seconds" to prop("NUMBER", "Seconds to stay on each one between scrolls (default 3 when times > 1)"),
             ), listOf("direction")))
             .put(fn("tap", "Tap screen coordinates.", mapOf("x" to prop("NUMBER", "x"), "y" to prop("NUMBER", "y")), listOf("x", "y")))
             .put(fn("swipe", "Swipe from one point to another.", mapOf(
@@ -374,6 +378,17 @@ object Agent {
             reply("Fresh start ✨ I still remember everything about you.")
             return
         }
+        // "Check-up": test every part of her and say plainly what works.
+        if (CHECKUP.matches(said.trim())) {
+            messages.add(ChatMsg(true, said)); persist()
+            running.value = true
+            mood.value = Mood.Thinking
+            scope.launch {
+                try { reply(checkUp(cfg)) } catch (e: Exception) { reply("⚠ Check-up failed: ${e.message}") }
+                finally { running.value = false; mood.value = Mood.Idle }
+            }
+            return
+        }
         // "Watch me order my usual coffee": she learns by watching you do it once.
         Teach.taskFrom(said)?.let { name ->
             messages.add(ChatMsg(true, said)); persist()
@@ -411,8 +426,13 @@ object Agent {
             distrust(prevTask)
             appCtx?.let { c -> scope.launch(Dispatchers.IO) { Learner.lesson(c, cfg, prevTask, prevSteps, said) } }
         }
-        lastTask = prompt
-        lastSteps = emptyList()
+        // "Why did you do that?": she answers from what she really did, not a guess.
+        val explain = if (Smarts.WHY.containsMatchIn(said) && prevSteps.isNotEmpty())
+            "Your steps in the last task (\"$prevTask\"), action → result:\n" + prevSteps.takeLast(15).joinToString("\n") { "- " + it.take(160) } +
+                "\nAnswer from these honestly, mistakes included, in a few short sentences. Don't redo the task unless asked.\n\n"
+        else ""
+        lastTask = if (explain.isNotEmpty()) prevTask else prompt
+        lastSteps = if (explain.isNotEmpty()) prevSteps else emptyList()
         taskLogStart.value = ActivityLog.entries.size
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + said)
         val history = messages.takeLast(10)
@@ -444,7 +464,7 @@ object Agent {
         WakeService.pause()
         job = scope.launch {
             try {
-                loop(svc, prompt, history, cfg, resume)
+                loop(svc, prompt, history, cfg, resume + explain)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
                 reply("Stopped.")
@@ -462,7 +482,7 @@ object Agent {
                 Stats.taskDone(ctx)
                 // A failed task teaches her something even when nobody corrects her.
                 val steps = lastSteps
-                if (failed && !answer.startsWith("Stopped") && steps.size >= 2) scope.launch(Dispatchers.IO) {
+                if (failed && !answer.startsWith("Stopped") && !answer.trimEnd().endsWith("?") && steps.size >= 3) scope.launch(Dispatchers.IO) {
                     Learner.lesson(ctx, cfg, prompt, steps, "(Nobody said anything: the task FAILED. Nova's last words: \"${answer.take(200)}\")")
                 }
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
@@ -479,20 +499,21 @@ object Agent {
         }
     }
 
-    /** Groq's strongest free model: better at multi-step phone work, but with tighter free limits. */
-    internal const val STRONG_GROQ = "openai/gpt-oss-120b"
+    /** Only the tools this task can use (see [ToolPick]): smaller, faster requests that stay under the free limits. */
+    internal fun toolsFor(task: String): JSONArray {
+        val want = ToolPick.names(task)
+        val out = JSONArray()
+        for (i in 0 until TOOLS.length()) TOOLS.getJSONObject(i).let { if (it.getString("name") in want) out.put(it) }
+        return out
+    }
 
-    /** Hard tasks get the strong model when Groq's model is on auto and it hasn't run out lately. */
-    internal fun wantsStrong(complex: Boolean, groqModel: String, strongUp: Boolean) =
-        complex && strongUp && (groqModel.isBlank() || groqModel == Groq.AUTO)
-
-    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, strong: Boolean = false): Brain =
+    private fun makeBrain(useGroq: Boolean, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, tools: JSONArray): Brain =
         if (useGroq) {
-            val decl = JSONArray(TOOLS.toString())
+            val decl = JSONArray(tools.toString())
             if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)
-            GroqBrain(cfg.groqKey, if (strong) STRONG_GROQ else cfg.groqModel, system, decl, first)
+            GroqBrain(cfg.groqKey, cfg.groqModel, system, decl, first)
         } else {
-            GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, TOOLS, first, retries = if (canFailOver) 1 else 3)
+            GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, tools, first, retries = if (canFailOver) 1 else 3)
         }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
@@ -518,8 +539,10 @@ object Agent {
         // no planner and no extra checks. Only real multi-step tasks get them.
         var complex = isComplex(prompt)
         var already = ""
+        var replayed: List<String> = emptyList()
         Procedures.replayable(svc, prompt)?.let { r ->
             val done = clock.time("memory") { replay(svc, r) }
+            replayed = done
             lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
             if (done.size == r.steps.size && r.uses >= 2) {
@@ -557,14 +580,14 @@ object Agent {
         var swaps = 0
         fun canSwitch() = swaps < 6 && cfg.groqKey.isNotBlank() && cfg.geminiKey.isNotBlank()
         val system = systemPrompt(svc)
-        var strong = useGroq && wantsStrong(complex, cfg.groqModel, isUp("groq-strong"))
+        val tools = toolsFor(prompt + " " + history.takeLast(2).joinToString(" ") { it.text.take(200) })
         val startScreen = svc.readScreen()
-        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), strong)
+        var brain = makeBrain(useGroq, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
         fun handover(progress: List<String>) = first.replace("\n\nScreen:\n", "\n\n$tips${plan?.let { p -> "Plan: " + p.steps.joinToString(" → ") + "\n\n" } ?: ""}Screen:\n") +
             svc.readScreen() + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
-        val recipe = ArrayList<String>()
+        val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
         var lastScreen = startScreen
         var sameScreen = 0
         val recentActions = ArrayList<String>()
@@ -572,7 +595,7 @@ object Agent {
         var usedUi = false
         var finishRejects = 0
         var checking = checkOn(svc) && complex
-        ActivityLog.log("ai", "${brain.name}${if (strong) " (smart model)" else ""} drives" + if (canSwitch()) " (can switch)" else "")
+        ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
         while (step < MAX_STEPS) {
@@ -580,19 +603,7 @@ object Agent {
             setStatus(svc, "thinking…")
             val turn = try {
                 clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // The smart model ran out (or isn't there): keep going on Groq's fast model.
-                if (strong && useGroq) {
-                    strong = false
-                    downUntil["groq-strong"] = System.currentTimeMillis() + 10 * 60_000
-                    ActivityLog.log("warn", "Groq's smart model is out (${e.message?.take(80)}); using the fast one")
-                    brain = makeBrain(true, cfg, system, handover(progress), canSwitch())
-                    step--
-                    continue
-                }
-                if (e !is ProviderDown) throw e
+            } catch (e: ProviderDown) {
                 markDown(if (useGroq) "groq" else "gemini")
                 if (!canSwitch()) throw e
                 // Out of free quota / busy: hand the task to the other AI. If both are out, wait a moment first.
@@ -604,7 +615,7 @@ object Agent {
                 }
                 ActivityLog.log("warn", "${brain.name} unavailable (${e.message?.take(120)}); switching")
                 setStatus(svc, "switching to ${if (useGroq) "Groq" else "Gemini"}")
-                brain = makeBrain(useGroq, cfg, system, handover(progress), canSwitch(), useGroq && wantsStrong(complex, cfg.groqModel, isUp("groq-strong")).also { strong = it })
+                brain = makeBrain(useGroq, cfg, system, handover(progress), canSwitch(), tools)
                 step--
                 continue
             }
@@ -636,7 +647,7 @@ object Agent {
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
                         // Tips she learned about this app before.
                         if (call.name == "open_app" && !FAILED.containsMatchIn(r)) {
-                            Procedures.tipsFor(svc, call.args.optString("name")).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
+                            Procedures.tipsFor(svc, call.args.optString("name"), general = false).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
                         delay(60)
@@ -673,7 +684,8 @@ object Agent {
                 ActivityLog.log("result", clock.report())
                 // A task that took real steps and worked: keep the recipe for next time.
                 val worked = recipe.isNotEmpty() && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
-                if (worked) Procedures.add(svc, prompt, recipe.toList())
+                // (If the AI added nothing to what memory did, the skill was already counted.)
+                if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
                 reply(it)
                 return
             }
@@ -758,6 +770,44 @@ object Agent {
         }
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
+    }
+
+    /** Tests each part of Nova for real and reports it in plain words (✓ works / ✗ what to do). */
+    private suspend fun checkUp(cfg: AiConfig): String {
+        val ctx = appCtx ?: return "I'm still starting up, try again in a second."
+        val lines = ArrayList<String>()
+        val svc = AgentService.instance
+        lines += if (svc != null) "✓ Phone control (accessibility) is on" else "✗ Phone control is off: open ⚙ and tap \"Turn on\""
+        if (svc != null) {
+            val shot = if (android.os.Build.VERSION.SDK_INT >= 30) runCatching { svc.screenshotJpeg() }.getOrNull() else null
+            lines += if (shot != null) "✓ I can see the screen (screenshots)" else "✗ Screenshots don't work, so I only read text on screen"
+            val screen = svc.readScreen()
+            val n = screen.lines().count { it.startsWith("[") }
+            lines += if (n > 0) "✓ I can read the screen ($n things on it now)" else "✗ I can't read the screen right now"
+        }
+        suspend fun timed(name: String, key: String, call: () -> String) {
+            if (key.isBlank()) { lines += "– $name: no key added (⚙ Settings)"; return }
+            val t = System.currentTimeMillis()
+            lines += try {
+                withTimeoutOrNull(20_000) { withContext(Dispatchers.IO) { call() } }
+                    ?.let { "✓ $name answers (${String.format(java.util.Locale.US, "%.1f", (System.currentTimeMillis() - t) / 1000.0)}s)" }
+                    ?: "✗ $name didn't answer within 20s"
+            } catch (e: ProviderDown) {
+                "✗ $name is out of free quota or busy right now (${e.message?.take(60)})"
+            } catch (e: Exception) {
+                "✗ $name: ${e.message?.take(90)}"
+            }
+        }
+        timed("Groq (${Groq.currentModel(cfg.groqModel).substringAfterLast('/')})", cfg.groqKey) { Groq.complete(cfg.groqKey, cfg.groqModel, "Reply with just: OK") }
+        timed("Gemini (${cfg.geminiModel})", cfg.geminiKey) { Gemini.ask(cfg.geminiKey, cfg.geminiModel, "Reply with just: OK") }
+        val mic = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        lines += if (mic) "✓ Microphone allowed" else "– Microphone not allowed (only needed for talking to me)"
+        val tips = Procedures.allTips(ctx)
+        val rules = tips.values.sumOf { l -> l.count { it.startsWith("The user said") } }
+        lines += "🧠 I know ${Procedures.all(ctx).size} learned skills, ${tips.values.sumOf { it.size } - rules} app tips, $rules of your rules and ${Memory.facts(ctx).size} things about you"
+        val bad = lines.count { it.startsWith("✗") }
+        return (if (bad == 0) "All good, everything works 💪" else "Check-up: $bad thing${if (bad > 1) "s" else ""} need${if (bad > 1) "" else "s"} fixing") +
+            "\n\n" + lines.joinToString("\n")
     }
 
     /** Times each kind of work in a task, so slow parts show up in the Activity log. */
@@ -958,7 +1008,19 @@ object Agent {
         "click" -> svc.click(a.optInt("id", -1))
         "long_click" -> svc.click(a.optInt("id", -1), long = true)
         "type_text" -> svc.type(if (a.has("id")) a.optInt("id") else null, a.optString("text"), a.optBoolean("submit"))
-        "scroll" -> svc.scroll(if (a.has("id")) a.optInt("id") else null, a.optString("direction", "down"))
+        "scroll" -> {
+            val n = a.optInt("times", 1).coerceIn(1, 10)
+            val pause = (a.optDouble("watch_seconds", if (n > 1) 3.0 else 0.0).coerceIn(0.0, 30.0) * 1000).toLong()
+            var r = ""
+            var moved = 0
+            for (i in 0 until n) {
+                if (i > 0 && pause > 0) delay(pause)
+                // The id only fits the first screen; after that, scroll the main list.
+                r = svc.scroll(if (i == 0 && a.has("id")) a.optInt("id") else null, a.optString("direction", "down"))
+                if (r.startsWith("S") && !r.contains("looks the same")) moved++ else break
+            }
+            if (n > 1) "Scrolled $moved of $n times. Last: $r" else r
+        }
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))

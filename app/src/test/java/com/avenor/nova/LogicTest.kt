@@ -199,10 +199,24 @@ class SmartsTest {
         assertEquals("", Smarts.diff("", home))
     }
 
-    @Test fun strongModelOnlyForHardTasksOnAuto() {
-        assertTrue(Agent.wantsStrong(true, Groq.AUTO, true))
-        assertFalse(Agent.wantsStrong(false, Groq.AUTO, true))
-        assertFalse(Agent.wantsStrong(true, Groq.AUTO, false))
-        assertFalse(Agent.wantsStrong(true, "llama-3.3-70b-versatile", true))
+    @Test fun picksToolsForTheTask() {
+        val tiktok = ToolPick.names("open tiktok and scroll")
+        assertTrue(tiktok.containsAll(listOf("open_app", "scroll", "find_and_click", "finish", "look_at_screen")))
+        assertFalse(tiktok.contains("flashlight"))
+        assertFalse(tiktok.contains("whatsapp_message"))
+        assertTrue(ToolPick.names("text mum I'm running late").contains("whatsapp_message"))
+        assertTrue(ToolPick.names("turn on the flashlight").contains("flashlight"))
+        assertTrue(ToolPick.names("wake me up at 7").contains("set_alarm"))
+        assertTrue(ToolPick.names("add milk to my shopping list").contains("list_add"))
+        assertTrue(ToolPick.names("what's this? use the camera").contains("use_camera"))
+        // Every picked name is a real tool.
+        val all = Agent.toolsFor("call text alarm routine flash navigate list camera focus notification copy forget")
+        val real = (0 until all.length()).map { all.getJSONObject(it).getString("name") }.toSet()
+        assertEquals(ToolPick.names("call text alarm routine flash navigate list camera focus notification copy forget") - "ask_gemini", real)
+    }
+
+    @Test fun whyQuestions() {
+        listOf("why did you swipe left?", "What went wrong", "how did you do that").forEach { assertTrue(it, Smarts.WHY.containsMatchIn(it)) }
+        listOf("what happened in the news", "open youtube", "why is the sky blue").forEach { assertFalse(it, Smarts.WHY.containsMatchIn(it)) }
     }
 }

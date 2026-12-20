@@ -145,7 +145,8 @@ object Procedures {
             val l = loadTips(c).getOrPut(a) { ArrayList() }
             if (l.any { it.equals(t, true) }) return
             l.add(t.take(200))
-            while (l.size > 8) l.removeAt(0)
+            // Make room by dropping her own oldest tip; the user's rules ("The user said…") are kept longest.
+            while (l.size > 8) l.removeAt(l.indexOfFirst { !it.startsWith("The user said") }.takeIf { it >= 0 } ?: 0)
             val j = JSONObject(); loadTips(c).forEach { (k, v) -> j.put(k, JSONArray(v)) }
             runCatching { tipsFile(c).writeText(j.toString()) }
         }
@@ -165,10 +166,10 @@ object Procedures {
     }
 
     /** Tips for apps mentioned in the text, as text for the AI. */
-    fun tipsFor(c: Context, text: String): String {
+    fun tipsFor(c: Context, text: String, general: Boolean = true): String {
         val t = text.lowercase()
-        // "general" rules (how the user wants things done anywhere) always apply.
-        val hits = allTips(c).filter { (app, _) -> app == "general" || t.contains(app) }
+        // "general" rules (how the user wants things done anywhere) apply at the start of every task.
+        val hits = allTips(c).filter { (app, _) -> (general && app == "general") || (app != "general" && t.contains(app)) }
         if (hits.isEmpty()) return ""
         return "Tips you learned about these apps:\n" +
             hits.entries.joinToString("\n") { (app, l) -> l.joinToString("\n") { "- $app: $it" } } + "\n\n"
