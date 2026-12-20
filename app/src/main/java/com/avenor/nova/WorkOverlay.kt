@@ -54,7 +54,7 @@ object WorkOverlay {
     /** A touch she made: a tap (x2 < 0) or a swipe. Screen pixels. */
     data class Mark(val x: Float, val y: Float, val x2: Float, val y2: Float, val at: Long)
 
-    private val status = mutableStateOf("")
+    internal val status = mutableStateOf("")
     private val marks = mutableStateListOf<Mark>()
 
     private var island: ComposeView? = null
@@ -140,7 +140,7 @@ object WorkOverlay {
 
     /** Teach mode: how many steps she's seen, and Done. Small so it never covers what you need to tap. */
     @Composable
-    private fun TeachPill() {
+    internal fun TeachPill() {
         val shape = RoundedCornerShape(24.dp)
         Column(
             Modifier.clip(shape).background(Color(0xEB0E0812)).border(0.6.dp, Color(0x33FFFFFF), shape).padding(8.dp),
@@ -158,7 +158,7 @@ object WorkOverlay {
     }
 
     @Composable
-    private fun Island() {
+    internal fun Island() {
         val start by Agent.taskLogStart
         val steps = ActivityLog.entries.drop(start).filter { it.kind == "act" }.map { stepName(it.text) }.takeLast(3)
         val latest = ActivityLog.entries.lastOrNull()?.let { if (it.kind == "result" || it.kind == "ai" || it.kind == "warn") it.text else null }
