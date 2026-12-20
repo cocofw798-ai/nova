@@ -81,6 +81,14 @@ object Agent {
     /** Where the current task starts in the activity log (for the live steps in chat). */
     val taskLogStart = mutableStateOf(0)
 
+    /** Nova speaks first (place reminders, nudges): adds her message to the chat from any thread. */
+    fun say(text: String) = onMain {
+        val m = ChatMsg(false, text)
+        freshId.value = m.id
+        messages.add(m)
+        persist()
+    }
+
     private fun reply(text: String) {
         val m = ChatMsg(false, text)
         freshId.value = m.id
@@ -106,13 +114,18 @@ object Agent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private const val MAX_STEPS = 30
+    private val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
+    private var promise = ""
     private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
 
     /** Nova's personality, plus everything she knows and has learned about the user. */
     private fun systemPrompt(ctx: android.content.Context): String {
         val now = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.US).format(java.util.Date())
         val style = Memory.style(ctx)
-        return PERSONA + "\n\nNow: " + now +
+        val must = Diary.mustRules()
+        return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
+            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" +
+            "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
             "\n" + SYSTEM
@@ -163,6 +176,10 @@ object Agent {
         - Video feeds (TikTok, Reels, Shorts): scroll down = next video. One scroll per video; the
           screen text changes to the new video's caption. To scroll several videos, call scroll several times.
         - To come back to Nova, use open_app with "Nova".
+        - Music/video controls (pause, skip, what's playing): use media, never open the app.
+        - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
+        - "What is this", "read this", "translate this sign": use use_camera.
+        - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
         - If you get a plan from your planner, follow it step by step, adapting when the screen differs.
@@ -338,6 +355,7 @@ object Agent {
             return
         }
 
+        promise = ""
         running.value = true
         mood.value = Mood.Thinking
         WakeService.pause()
@@ -357,7 +375,7 @@ object Agent {
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
-                Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id)
+                Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
                 if (prompt.length > 12) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
@@ -391,6 +409,7 @@ object Agent {
             }
             append(Procedures.matching(svc, prompt))
             append(Diary.forPrompt(prompt))
+            if (Diary.owesPromise(prompt)) append("You were told off for a task like this before. Start your FIRST reply with one line \"Promise: <exactly what you'll do better this time>\". You'll be judged on keeping it.\n\n")
             append("Installed apps: ").append(svc.appList()).append("\n\n")
             append("Screen:\n")
         }
@@ -473,10 +492,11 @@ object Agent {
             }
 
             if (turn.text.isNotBlank()) ActivityLog.log("ai", "${brain.name}: ${turn.text.trim()}")
+            PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report())
-                reply(turn.text.ifEmpty { "Done." })
+                reply(turn.text.replace(PROMISE, "").trim().ifEmpty { "Done." })
                 return
             }
 
@@ -487,6 +507,7 @@ object Agent {
                     "finish" -> { finishMsg = call.args.optString("message").ifBlank { "Done." }; "ok" }
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
+                    "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
                     "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
                     else -> {
@@ -818,6 +839,7 @@ object Agent {
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))
         "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
+        in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
 
@@ -900,7 +922,8 @@ object Agent {
 
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
-        "recent_notifications", "phone_info", "copy_text")
+        "recent_notifications", "phone_info", "copy_text", "use_camera", "media", "list_add", "list_show", "list_done", "list_remove",
+        "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder")
 
     /** One step in words, for learned recipes. Null for steps not worth repeating. */
     private fun stepText(svc: AgentService, c: Call): String? {

@@ -94,7 +94,7 @@ object Skills {
         ), listOf("name", "task")),
         fn("list_routines", "List the user's routines."),
         fn("delete_routine", "Delete a routine by name.", mapOf("name" to prop("STRING", "Routine name")), listOf("name")),
-    ) + PhoneData.declarations
+    ) + PhoneData.declarations + Extras.declarations
 
     private val names = declarations.map { it.getString("name") }.toSet()
     fun handles(name: String) = name in names
@@ -132,6 +132,7 @@ object Skills {
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {
             in PhoneData.names -> PhoneData.run(ctx, name, a)
+            in Extras.names -> Extras.run(ctx, name, a)
             "create_routine" -> Routines.add(ctx, a.optString("name"), a.optString("task"), a.optString("phrase"), a.optString("time"), a.optString("days"))
             "list_routines" -> Routines.describeAll(ctx)
             "delete_routine" -> Routines.deleteByName(ctx, a.optString("name"))

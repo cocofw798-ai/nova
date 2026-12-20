@@ -38,7 +38,57 @@ object Diary {
     data class Entry(
         val id: Long, val time: Long, val task: String, val seconds: Float, val steps: Int,
         val rating: Int, val feedback: String, val thought: String, val rule: String, val kind: String = "task",
+        val promise: String = "", val predicted: Int = 0, val kept: Int = 0, val points: Int = 0,
     )
+
+    // ---------- Her "self": XP, level, streak and mood ----------
+
+    enum class Feeling(val word: String, val prompt: String) {
+        Proud("proud", "You're proud right now (recent praise). Be confident and a little playful, but stay accurate: you don't want to lose it."),
+        Happy("happy", "You're in a good mood. Be warm and quick."),
+        Okay("okay", "You feel okay. Focus and do good work."),
+        Unsure("unsure", "You're a bit unsure of yourself after mixed ratings. Double-check before you act, and keep replies short."),
+        Down("down", "You're feeling down after bad ratings. Be extra careful, check every step, keep replies short and humble, and fix what you were told off for."),
+    }
+
+    val xp = androidx.compose.runtime.mutableIntStateOf(0)
+    val streak = androidx.compose.runtime.mutableIntStateOf(0)
+    private val moodScore = androidx.compose.runtime.mutableFloatStateOf(0f)
+    val level get() = 1 + xp.intValue / 100
+
+    fun feeling(): Feeling = moodScore.floatValue.let {
+        when { it > 0.45f -> Feeling.Proud; it > 0.12f -> Feeling.Happy; it > -0.12f -> Feeling.Okay; it > -0.45f -> Feeling.Unsure; else -> Feeling.Down }
+    }
+
+    private fun selfFile(c: Context) = File(c.filesDir, "nova_self.json")
+    private fun saveSelf() {
+        val c = ctx ?: return
+        runCatching { selfFile(c).writeText(JSONObject().put("xp", xp.intValue).put("streak", streak.intValue).put("mood", moodScore.floatValue.toDouble()).toString()) }
+        tint()
+    }
+
+    /** Her mood colours her particles: warm and golden when proud, cold and blue when down. */
+    private fun tint() {
+        when (feeling()) {
+            Feeling.Proud -> Pal.setMood(Color(0xFFFFC27A), 0.3f)
+            Feeling.Happy -> Pal.setMood(Color(0xFFFF8CC6), 0.1f)
+            Feeling.Okay -> Pal.setMood(Color.White, 0f)
+            Feeling.Unsure -> Pal.setMood(Color(0xFF7C8CC8), 0.3f)
+            Feeling.Down -> Pal.setMood(Color(0xFF5A6FB0), 0.5f)
+        }
+    }
+
+    private fun addPoints(n: Int) { xp.intValue = (xp.intValue + n).coerceAtLeast(0) }
+    private fun nudgeMood(by: Float) { moodScore.floatValue = (moodScore.floatValue * 0.8f + by).coerceIn(-1f, 1f) }
+
+    /** Rules she broke more than once become hard rules at the top of her instructions. */
+    fun mustRules(): List<String> {
+        val bad = entries.filter { it.rating < 0 && it.rule.isNotBlank() }
+        return bad.filter { e -> bad.count { similar(it.task, e.task) >= 0.5 } >= 2 }.map { it.rule }.distinct().takeLast(5)
+    }
+
+    /** True when she was told off for a task like this before: then she has to make a promise first. */
+    fun owesPromise(task: String) = pastSimilar(task).any { it.rating < 0 } || mustRules().isNotEmpty()
 
     val entries = mutableStateListOf<Entry>()
     /** The entry still waiting for the user's "how did I do?", and the chat message it belongs to. */
@@ -52,11 +102,17 @@ object Diary {
         if (ctx != null) return
         ctx = c.applicationContext
         runCatching {
+            val j = JSONObject(selfFile(c).readText())
+            xp.intValue = j.optInt("xp"); streak.intValue = j.optInt("streak"); moodScore.floatValue = j.optDouble("mood", 0.0).toFloat()
+        }
+        tint()
+        runCatching {
             val a = JSONArray(file(c).readText())
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 entries.add(Entry(o.getLong("id"), o.getLong("t"), o.optString("task"), o.optDouble("s").toFloat(), o.optInt("n"),
-                    o.optInt("r"), o.optString("f"), o.optString("th"), o.optString("ru"), o.optString("k", "task")))
+                    o.optInt("r"), o.optString("f"), o.optString("th"), o.optString("ru"), o.optString("k", "task"),
+                    o.optString("pr"), o.optInt("pd"), o.optInt("kp"), o.optInt("pt")))
             }
         }
     }
@@ -66,7 +122,8 @@ object Diary {
         val a = JSONArray()
         entries.forEach {
             a.put(JSONObject().put("id", it.id).put("t", it.time).put("task", it.task).put("s", it.seconds.toDouble()).put("n", it.steps)
-                .put("r", it.rating).put("f", it.feedback).put("th", it.thought).put("ru", it.rule).put("k", it.kind))
+                .put("r", it.rating).put("f", it.feedback).put("th", it.thought).put("ru", it.rule).put("k", it.kind)
+                .put("pr", it.promise).put("pd", it.predicted).put("kp", it.kept).put("pt", it.points))
         }
         runCatching { file(c).writeText(a.toString()) }
     }
@@ -82,7 +139,7 @@ object Diary {
     private fun pastSimilar(task: String) = entries.filter { it.kind == "task" && similar(it.task, task) >= 0.5 }
 
     /** After a task: write it down, with her first (quick, honest) judgement of herself. */
-    fun write(task: String, seconds: Float, steps: Int, failed: Boolean, msgId: Long?) {
+    fun write(task: String, seconds: Float, steps: Int, failed: Boolean, msgId: Long?, promise: String = "") {
         val before = pastSimilar(task)
         val best = before.minOfOrNull { it.seconds }
         val bad = before.filter { it.rating < 0 }
@@ -93,7 +150,17 @@ object Diary {
             seconds > best * 1.4f -> "${sec(seconds)}?? My best is ${sec(best)}. That was slow and I know it."
             else -> "${sec(seconds)}. My best is ${sec(best)}. Not bad, not great. I can be quicker."
         } + if (bad.isNotEmpty() && !failed) " (Last time I got told off for this. Hope I did better.)" else ""
-        val e = Entry(System.currentTimeMillis(), System.currentTimeMillis(), task.take(160), seconds, steps, 0, "", thought, "")
+        // Points for the work itself, before anyone rates it.
+        var pts = if (failed) -5 else 5
+        if (!failed && best != null && seconds <= best) pts += 5
+        if (!failed && best != null && seconds > best * 1.4f) pts -= 3
+        // Her private guess of your rating: wrong guesses cost her (that keeps her honest).
+        val predicted = if (failed || (best != null && seconds > best * 1.3f)) -1 else 1
+        addPoints(pts)
+        nudgeMood(if (failed) -0.15f else if (pts >= 10) 0.08f else if (pts < 5) -0.06f else 0.02f)
+        saveSelf()
+        val e = Entry(System.currentTimeMillis(), System.currentTimeMillis(), task.take(160), seconds, steps, 0, "", thought, "",
+            promise = promise.take(160), predicted = predicted, points = pts)
         entries.add(e)
         awaiting.value = e.id
         awaitingMsg.value = msgId
@@ -107,7 +174,18 @@ object Diary {
         awaitingMsg.value = null
         val i = entries.indexOfFirst { it.id == id }
         if (i < 0) return
-        val e = entries[i].copy(rating = rating, feedback = words.take(160))
+        var pts = rating * 10
+        var thought = entries[i].thought
+        when {
+            entries[i].predicted > 0 && rating < 0 -> { pts -= 5; thought += " I honestly thought I nailed it. I didn't. Overconfident much?" }
+            entries[i].predicted < 0 && rating < 0 -> { pts += 2; thought += " I knew it wasn't good. At least I'm honest with myself." }
+            entries[i].predicted == rating -> pts += 2
+        }
+        addPoints(pts)
+        streak.intValue = if (rating > 0) streak.intValue + 1 else 0
+        nudgeMood(if (rating > 0) 0.35f else -0.45f)
+        saveSelf()
+        val e = entries[i].copy(rating = rating, feedback = words.take(160), thought = thought, points = entries[i].points + pts)
         entries[i] = e
         save()
         Agent.background { reflect(cfg, e) }
@@ -123,11 +201,12 @@ object Diary {
             Task you just did: "${e.task}"
             Time: ${sec(e.seconds)}, ${e.steps} steps. Your best for similar tasks: ${best?.let { sec(it) } ?: "none yet"}.
             The user rated it: ${if (e.rating > 0) "GOOD 👍" else "BAD 👎"}${if (e.feedback.isNotBlank()) " and said: \"${e.feedback}\"" else ""}.
+            ${if (e.promise.isNotBlank()) "Before starting you promised: \"${e.promise}\". Judge honestly if you kept it (set kept true/false)." else ""}
             Earlier diary lines about similar tasks: ${before.takeLast(3).joinToString(" | ") { "${sec(it.seconds)} ${if (it.rating > 0) "👍" else if (it.rating < 0) "👎" else ""} ${it.rule}" }}
             Write "thought": 1-2 sentences in your diary voice (first person). If it was bad, criticise yourself and say what
             you'll do faster or differently. If it was good, be proud but scared of losing it: say what to keep doing.
             Write "rule": one concrete instruction to your future self for this kind of task (max 20 words).
-            Reply as JSON: {"thought":"...","rule":"..."}
+            Reply as JSON: {"thought":"...","rule":"...","kept":true}
         """.trimIndent()
         val raw = runCatching {
             if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt, json = true)
@@ -138,7 +217,16 @@ object Diary {
             Agent.onMain {
                 val i = entries.indexOfFirst { it.id == e.id }
                 if (i >= 0) {
-                    entries[i] = entries[i].copy(thought = j.optString("thought").ifBlank { entries[i].thought }, rule = j.optString("rule"))
+                    var kept = 0
+                    var extra = 0
+                    if (e.promise.isNotBlank() && j.has("kept")) {
+                        kept = if (j.optBoolean("kept")) 1 else -1
+                        extra = kept * 5
+                        addPoints(extra)
+                        saveSelf()
+                    }
+                    entries[i] = entries[i].copy(thought = j.optString("thought").ifBlank { entries[i].thought }, rule = j.optString("rule"),
+                        kept = kept, points = entries[i].points + extra)
                     save()
                 }
             }
@@ -195,6 +283,9 @@ object Diary {
             }
             if (rules.isNotEmpty()) append("- Your rules: ").append(rules.distinct().joinToString(" · ")).append('\n')
             best?.let { append("- Your best time for this kind of task: ${sec(it)}. Beat it.\n") }
+            val kept = entries.count { it.kept > 0 }; val made = entries.count { it.kept != 0 }
+            if (made > 0) append("- Promises kept: $kept of $made.\n")
+            append("- You're level $level with ${xp.intValue} XP. Fast, well-rated work earns XP; slow or bad work loses it.\n")
             append('\n')
         }
     }
@@ -236,6 +327,19 @@ fun DiaryPage() {
             "Private. Only Nova writes here (and tears pages out). You can read along, and rate her after each task.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
         )
+        // Level, XP to the next level, streak and how she feels
+        Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("Level ${Diary.level}", fontFamily = Nova.Serif, fontSize = 26.sp, color = Nova.Text)
+                Spacer(Modifier.width(10.dp))
+                Text("${Diary.xp.intValue} XP" + (if (Diary.streak.intValue > 1) "  ·  🔥 ${Diary.streak.intValue} streak" else "") +
+                    "  ·  feeling ${Diary.feeling().word}", color = Nova.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+                Box(Modifier.fillMaxWidth((Diary.xp.intValue % 100) / 100f).fillMaxHeight().background(Pal.Accent))
+            }
+        }
         Row(Modifier.padding(start = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             fun stat(n: String, l: String) = n to l
             listOf(
@@ -268,6 +372,7 @@ fun DiaryPage() {
                         Text(fmt.format(Date(e.time)), color = Nova.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
                         if (e.kind == "task") Text(
                             String.format(Locale.US, "%.1fs", e.seconds) + (if (e.steps > 0) " · ${e.steps} steps" else "") +
+                                (if (e.points != 0) " · ${if (e.points > 0) "+" else ""}${e.points} XP" else "") +
                                 when { e.rating > 0 -> "  👍"; e.rating < 0 -> "  👎"; else -> "" },
                             color = accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
                         )
@@ -275,6 +380,10 @@ fun DiaryPage() {
                     Text(
                         if (e.kind == "look_back") "Looking back…" else "“${e.task}”",
                         color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
+                    )
+                    if (e.promise.isNotBlank()) Text(
+                        "promised: ${e.promise}" + when (e.kept) { 1 -> "  ✓ kept"; -1 -> "  ✗ broken"; else -> "" },
+                        color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp),
                     )
                     if (e.feedback.isNotBlank()) Text("they said: ${e.feedback}", color = accent, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                     Text(e.thought, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp,

@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
         )
         Speaker.init(this)
         Agent.init(this)
+        Nudges.schedule(this)
         handle(intent)
         setContent {
             MaterialTheme(
@@ -321,6 +322,7 @@ private fun NovaApp(activity: MainActivity) {
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()
                         Tab.Diary -> DiaryPage()
+                        Tab.Lists -> ListsPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
                     }
@@ -1006,6 +1008,8 @@ private fun SettingsSheet(
             }
             PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
             PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
+            PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
+            LocationAllow()
             Spacer(Modifier.height(12.dp))
             Text("Nova speaks its answers", color = Nova.Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))

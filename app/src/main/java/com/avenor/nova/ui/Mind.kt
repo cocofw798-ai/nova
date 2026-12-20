@@ -69,12 +69,19 @@ object Pal {
     val Accent = Brush.linearGradient(listOf(Pink, Purple, Cyan))
     val Orb = Brush.radialGradient(listOf(Color(0xFFFFE6F3), Color(0xFFFF7AC0), Color(0xFF8B6BFF), Color(0xFF4FD8E8)))
 
+    // Her mood tints everything a little (set from her diary).
+    private var moodColor = Color.White
+    private var moodAmt = 0f
+    fun setMood(c: Color, amount: Float) { moodColor = c; moodAmt = amount }
+
     fun at(t: Float): Color {
         val x = ((t % 1f) + 1f) % 1f * 5f
         val i = floor(x).toInt().coerceIn(0, 4)
         val f = x - i
         val a = stops[i]; val b = stops[i + 1]
-        return Color(a.red + (b.red - a.red) * f, a.green + (b.green - a.green) * f, a.blue + (b.blue - a.blue) * f)
+        val r = a.red + (b.red - a.red) * f; val g = a.green + (b.green - a.green) * f; val bl = a.blue + (b.blue - a.blue) * f
+        val m = moodAmt
+        return Color(r + (moodColor.red - r) * m, g + (moodColor.green - g) * m, bl + (moodColor.blue - bl) * m)
     }
 }
 
