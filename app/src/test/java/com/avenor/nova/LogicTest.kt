@@ -89,3 +89,30 @@ class TeachTest {
         Teach.active.value = false
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class QuickCommandsTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Test fun music() {
+        assertEquals("Sent pause.", QuickCommands.tryExtras(ctx, "pause the music"))
+        assertEquals("Sent next.", QuickCommands.tryExtras(ctx, "skip this song"))
+        assertEquals("Sent play.", QuickCommands.tryExtras(ctx, "resume"))
+        assertNull(QuickCommands.tryExtras(ctx, "stop"))
+        assertNull(QuickCommands.tryExtras(ctx, "play lofi on spotify"))
+    }
+
+    @Test fun focus() {
+        assertTrue(QuickCommands.tryExtras(ctx, "focus for 45 minutes")!!.startsWith("Focus on for 45 minutes"))
+        assertTrue(Focus.isOn(ctx))
+        assertTrue(QuickCommands.tryExtras(ctx, "stop focus mode")!!.startsWith("Focus ended"))
+        assertTrue(QuickCommands.tryExtras(ctx, "start focus for 2 hours")!!.startsWith("Focus on for 120 minutes"))
+        Focus.stop(ctx, early = true)
+    }
+
+    @Test fun lists() {
+        assertTrue(QuickCommands.tryExtras(ctx, "add milk and eggs to my shopping list")!!.startsWith("Added 2 to shopping"))
+        assertTrue(QuickCommands.tryExtras(ctx, "show my shopping list")!!.contains("• eggs"))
+        assertNull("not a list: let the AI do it", QuickCommands.tryExtras(ctx, "add mum to the family group"))
+    }
+}

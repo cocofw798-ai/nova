@@ -58,6 +58,8 @@ object QuickCommands {
             return skill(svc, "ringer_mode", JSONObject().put("mode", it.groupValues[5]))
         }
 
+        tryExtras(svc, t)?.let { return it }
+
         // Navigation keys
         when (t) {
             "go home", "home", "home screen" -> return svc.press("home")
@@ -74,6 +76,40 @@ object QuickCommands {
             return if (r.startsWith("Opened")) r else null
         }
 
+        return null
+    }
+
+    private val LIST_NAMES = Regex("^(shopping|groceries|grocery|todo|to do|to-do|ideas|movies|books|packing|gifts|wishlist)$")
+
+    /** Music, focus and lists: instant, no AI (works with any context, so it can be tested). */
+    fun tryExtras(c: android.content.Context, t: String): String? {
+        // Music / video
+        if (Regex("^pause( the)?( music| song| video| it| this)?$|^stop( the)? (music|song|video)$").matches(t)) return Media.act(c, "pause")
+        if (Regex("^(play|resume|unpause)( the)?( music| song| video| it)?$").matches(t)) return Media.act(c, "play")
+        if (Regex("^(next|skip)( the)?( song| track| video| this( song)?| it)?$").matches(t)) return Media.act(c, "next")
+        if (Regex("^(previous|last|go back a|back a)( song| track)$|^previous$").matches(t)) return Media.act(c, "previous")
+        if (Regex("^(what'?s|what is) (playing|this song)( right now| now)?$|^what song is (this|playing)$").matches(t)) return Media.act(c, "now_playing")
+
+        // Focus: "focus for 30 minutes", "focus mode", "stop focus"
+        Regex("^(start |turn on |begin )?(a )?focus( mode| session)?( for)? (\\d+) ?(m|min|mins|minutes?|h|hr|hrs|hours?)$").find(t)?.let {
+            val n = it.groupValues[5].toInt()
+            val mins = if (it.groupValues[6].startsWith("h")) n * 60 else n
+            return Focus.start(c, mins, "", "").substringBefore(" Tell the user") + " You've got this 💪"
+        }
+        if (Regex("^(start |turn on )?(focus mode|focus)$").matches(t)) return Focus.start(c, 25, "", "").substringBefore(" Tell the user") + " You've got this 💪"
+        if (Regex("^(stop|end|turn off|cancel) (the )?focus( mode| session)?$").matches(t)) return Focus.stop(c, early = true)
+
+        // Lists: "add milk and eggs to my shopping list", "show my todo list"
+        Regex("^(put|add) (.+) (to|on) (my |the )?(.+?)( list)?$").find(t)?.let {
+            val list = it.groupValues[5].trim()
+            val known = Lists.all(c).keys.any { k -> k == list }
+            if (!known && !LIST_NAMES.matches(list)) return null
+            val items = it.groupValues[2].replace(Regex(",? and "), ", ")
+            return Lists.add(c, list, items)
+        }
+        Regex("^(show|read|what'?s on|whats on|what is on) (me )?(my |the )?(.+?) list$").find(t)?.let {
+            return Lists.show(c, it.groupValues[4])
+        }
         return null
     }
 
