@@ -119,18 +119,18 @@ class AgentService : AccessibilityService() {
      * Waits until the screen stops changing (and, after opening an app, until that app
      * is really in front), then reads it. Much more reliable than a fixed pause.
      */
-    suspend fun settledScreen(expectPkg: String? = null, maxMs: Long = 4000): String {
+    suspend fun settledScreen(expectPkg: String? = null, maxMs: Long = if (expectPkg != null) 4000 else 2200): String {
         val start = System.currentTimeMillis()
         var last = ""
         var stableCount = 0
-        kotlinx.coroutines.delay(250)
+        kotlinx.coroutines.delay(120)
         while (true) {
             val now = readScreen()
             val pkgOk = expectPkg == null || currentPackage() == expectPkg
             if (pkgOk && now == last && !now.startsWith("(")) stableCount++ else stableCount = 0
             if (stableCount >= 1 || System.currentTimeMillis() - start > maxMs) return now
             last = now
-            kotlinx.coroutines.delay(300)
+            kotlinx.coroutines.delay(180)
         }
     }
 

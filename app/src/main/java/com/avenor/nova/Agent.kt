@@ -360,9 +360,22 @@ object Agent {
 
         // Muscle memory: a task she's done before runs straight from the learned steps,
         // then the AI only checks the result (one call instead of many).
+        val clock = Stopwatch()
+        // Easy tasks ("open YouTube", "turn on the flashlight") take the fast lane:
+        // no planner and no extra checks. Only real multi-step tasks get them.
+        val complex = isComplex(prompt)
         var already = ""
         Procedures.replayable(svc, prompt)?.let { r ->
-            val done = replay(svc, r)
+            val done = clock.time("memory") { replay(svc, r) }
+            // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
+            if (done.size == r.steps.size && r.uses >= 1) {
+                Procedures.used(svc, r)
+                ActivityLog.log("done", "Muscle memory: did all ${done.size} learned steps, no AI needed")
+                ActivityLog.log("result", clock.report())
+                reply("Done ✓")
+                return
+            }
+            if (done.size == r.steps.size) Procedures.used(svc, r)
             if (done.isNotEmpty()) {
                 ActivityLog.log("ai", "Muscle memory: did ${done.size}/${r.steps.size} learned steps without AI")
                 already = "\nAlready done just now, from a skill you learned: " + done.joinToString(" → ") +
@@ -373,9 +386,9 @@ object Agent {
 
         // Planner: the stronger AI thinks the task through once; the fast one does the steps.
         var plan: Plan? = null
-        if (already.isEmpty() && worthPlanning(prompt)) {
+        if (already.isEmpty() && complex) {
             setStatus(svc, "planning")
-            plan = makePlan(svc, cfg, prompt, history, "")
+            plan = clock.time("planning") { makePlan(svc, cfg, prompt, history, "") }
             plan?.let { ActivityLog.log("ai", "Plan: " + it.steps.joinToString(" → ") + if (it.doneWhen.isNotBlank()) " (done when: ${it.doneWhen})" else "") }
         }
         val planText = plan?.let { p ->
@@ -399,7 +412,7 @@ object Agent {
         var lastAutoLook = -10
         var usedUi = false
         var finishRejects = 0
-        val checking = checkOn(svc)
+        val checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives" + if (canSwitch()) " (can switch)" else "")
 
         var step = 0
@@ -407,7 +420,7 @@ object Agent {
             step++
             setStatus(svc, "thinking…")
             val turn = try {
-                withContext(Dispatchers.IO) { brain.next() }
+                clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
             } catch (e: ProviderDown) {
                 if (!canSwitch()) throw e
                 // Out of free quota / busy: hand the task to the other AI.
@@ -425,6 +438,7 @@ object Agent {
             if (turn.text.isNotBlank()) ActivityLog.log("ai", "${brain.name}: ${turn.text.trim()}")
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
+                ActivityLog.log("result", clock.report())
                 reply(turn.text.ifEmpty { "Done." })
                 return
             }
@@ -442,13 +456,13 @@ object Agent {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
                         val stepName = stepText(svc, call)
-                        var r = execute(svc, call.name, call.args)
+                        var r = clock.time("doing") { execute(svc, call.name, call.args) }
                         // Tips she learned about this app before.
                         if (call.name == "open_app" && !FAILED.containsMatchIn(r)) {
                             Procedures.tipsFor(svc, call.args.optString("name")).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
-                        delay(150)
+                        delay(60)
                         r
                     }
                 }
@@ -464,7 +478,9 @@ object Agent {
             // Before saying "done", make sure the screen really shows it.
             if (finishMsg != null && checking && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
-                val c = analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = plan?.doneWhen ?: "")
+                val c = clock.time("checking") {
+                    analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = plan?.doneWhen ?: "")
+                }
                 if (c != null && !c.done) {
                     finishRejects++
                     ActivityLog.log("warn", "Not done yet: ${c.text}")
@@ -475,8 +491,9 @@ object Agent {
             }
             finishMsg?.let {
                 ActivityLog.log("done", it)
+                ActivityLog.log("result", clock.report())
                 // A task that took real steps and worked: keep the recipe for next time.
-                val worked = recipe.size >= 2 && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
+                val worked = recipe.isNotEmpty() && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
                 if (worked) Procedures.add(svc, prompt, recipe.toList())
                 reply(it)
                 return
@@ -488,7 +505,7 @@ object Agent {
             svc.lastOpenedPkg = null
             Skills.lastShortcutPkg = null
             setStatus(svc, "looking")
-            var screen = svc.settledScreen(opened)
+            var screen = clock.time("waiting for screen") { svc.settledScreen(opened) }
 
             // Getting unstuck: notice when nothing changes or the same move keeps repeating.
             val acted = turn.calls.filter { it.name in UI_TOOLS }
@@ -510,7 +527,7 @@ object Agent {
                 } else if (acted.any { it.name in CHECK_TOOLS }) {
                     setStatus(svc, "checking the screen")
                     val last = acted.joinToString(", ") { stepText(svc, it) ?: "${it.name}${it.args}" }
-                    analyze(svc, cfg, prompt, progress, last, screen, finishing = false)?.let { c ->
+                    clock.time("checking") { analyze(svc, cfg, prompt, progress, last, screen, finishing = false) }?.let { c ->
                         ActivityLog.log("result", "Check: ${c.text}")
                         screen += "\n\nCheck (your eyes on the new screen): ${c.text}" +
                             if (!c.onTrack) "\n⚠ That last step didn't help the task. Go back or look further, don't tap at random." else ""
@@ -546,6 +563,29 @@ object Agent {
         }
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
+    }
+
+    /** Times each kind of work in a task, so slow parts show up in the Activity log. */
+    private class Stopwatch {
+        private val start = System.currentTimeMillis()
+        private val parts = LinkedHashMap<String, Long>()
+        suspend fun <T> time(what: String, block: suspend () -> T): T {
+            val t = System.currentTimeMillis()
+            try { return block() } finally { parts[what] = (parts[what] ?: 0) + System.currentTimeMillis() - t }
+        }
+        fun report(): String {
+            fun sec(ms: Long) = String.format(java.util.Locale.US, "%.1fs", ms / 1000.0)
+            return "⏱ " + sec(System.currentTimeMillis() - start) + " total · " +
+                parts.entries.sortedByDescending { it.value }.joinToString(" · ") { "${it.key} ${sec(it.value)}" }
+        }
+    }
+
+    private val MULTI = Regex("(?i)\\b(and then|then|and|after that|choose|pick|select|find|search|look for|reply|send|message|write|compare|best|scroll|watch|play .+ on)\\b")
+
+    /** A real multi-step job (worth a plan and checks), not a one-tap thing. */
+    private fun isComplex(task: String): Boolean {
+        val words = task.trim().split(Regex("\\s+")).size
+        return worthPlanning(task) && words >= 4 && MULTI.containsMatchIn(task)
     }
 
     private class Check(val text: String, val done: Boolean, val onTrack: Boolean)

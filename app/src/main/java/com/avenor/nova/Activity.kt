@@ -173,13 +173,23 @@ object Procedures {
             hits.entries.joinToString("\n") { (app, l) -> l.joinToString("\n") { "- $app: $it" } } + "\n\n"
     }
 
+    /** A skill replayed fine: count it, so she trusts it enough to skip the AI next time. */
+    fun used(c: Context, r: Recipe) {
+        synchronized(this) {
+            val l = load(c)
+            val i = l.indexOfFirst { it.task == r.task && it.time == r.time }
+            if (i >= 0) l[i] = l[i].copy(uses = l[i].uses + 1)
+        }
+        save(c)
+    }
+
     fun add(c: Context, task: String, steps: List<String>) {
-        if (steps.size < 2) return
+        if (steps.isEmpty()) return
         synchronized(this) {
             val l = load(c)
             val old = l.firstOrNull { similarity(it.task, task) >= 0.9 }
             if (old != null) l.remove(old)
-            l.add(Recipe(task.take(200), steps.take(20), System.currentTimeMillis(), (old?.uses ?: 0)))
+            l.add(Recipe(task.take(200), steps.take(20), System.currentTimeMillis(), if (old != null && old.steps == steps.take(20)) old.uses + 1 else 0))
             while (l.size > 40) l.removeAt(0)
         }
         save(c)
