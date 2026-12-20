@@ -58,3 +58,34 @@ class LogicTest {
         assertEquals("Focus mode isn't on.", Focus.stop(ctx, early = true))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class TeachTest {
+    private fun ev(type: Int, pkg: String, text: String? = null, password: Boolean = false) =
+        android.view.accessibility.AccessibilityEvent.obtain(type).apply {
+            packageName = pkg
+            if (text != null) this.text.add(text)
+            isPassword = password
+        }
+
+    @Test fun recordsWhatTheUserDoes() {
+        val A = android.view.accessibility.AccessibilityEvent::class.java
+        Teach.begin("play lofi", mapOf("com.spotify.music" to "Spotify"), setOf("com.launcher", "com.avenor.nova"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.launcher"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.spotify.music"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED, "com.spotify.music"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED, "com.spotify.music", "Search"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, "com.spotify.music", "lo"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, "com.spotify.music", "lofi"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED, "com.spotify.music", "lofi beats"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED, "com.spotify.music"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED, "com.spotify.music"))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED, "com.spotify.music", "secret", password = true))
+        Teach.onEvent(null, ev(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED, "com.avenor.nova", "Done ✓"))
+        assertEquals(
+            listOf("open Spotify", "tap \"Search\"", "type \"lofi\"", "tap \"lofi beats\"", "scroll down"),
+            Teach.snapshot(),
+        )
+        Teach.active.value = false
+    }
+}

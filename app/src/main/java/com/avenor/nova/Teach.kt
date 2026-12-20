@@ -33,18 +33,13 @@ object Teach {
     fun taskFrom(said: String): String? = TRIGGER.matchEntire(said.trim())?.groupValues?.get(1)?.trim()
 
     fun start(svc: AgentService, name: String) {
-        task = name
-        steps.clear()
-        typed = null
-        lastPkg = null
-        launchable = svc.launchableApps()
         val home = runCatching {
             svc.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
         }.getOrNull()
         val imes = runCatching {
             (svc.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).enabledInputMethodList.map { it.packageName }
         }.getOrDefault(emptyList())
-        ignore = (imes + listOfNotNull(home, svc.packageName, "com.android.systemui", "android")).toSet()
+        begin(name, svc.launchableApps(), (imes + listOfNotNull(home, svc.packageName, "com.android.systemui", "android")).toSet())
         runCatching {
             val info = svc.serviceInfo
             oldTypes = info.eventTypes
@@ -59,6 +54,20 @@ object Teach {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME) }, 1200)
     }
 
+    /** Resets the recording (also used by tests). */
+    internal fun begin(name: String, apps: Map<String, String>, skip: Set<String>) {
+        task = name
+        steps.clear()
+        typed = null
+        lastPkg = null
+        launchable = apps
+        ignore = skip
+        active.value = true
+    }
+
+    /** What she saw so far, with any half-typed text (tests). */
+    internal fun snapshot(): List<String> { flushTyping(); return steps.toList() }
+
     private fun add(step: String) {
         if (steps.size >= 25) return
         if (steps.lastOrNull() == step && step.startsWith("scroll")) return
@@ -71,12 +80,12 @@ object Teach {
         typed = null
     }
 
-    fun onEvent(svc: AgentService, e: AccessibilityEvent) {
+    fun onEvent(svc: AgentService?, e: AccessibilityEvent) {
         if (!active.value) return
         val pkg = e.packageName?.toString() ?: return
         if (pkg in ignore) {
             // Back on the home screen: opening the same app again counts as a new step.
-            if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != svc.packageName && pkg != "com.android.systemui") lastPkg = null
+            if (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg != "com.avenor.nova" && pkg != "com.android.systemui") lastPkg = null
             return
         }
         when (e.eventType) {
