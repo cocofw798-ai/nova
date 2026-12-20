@@ -577,8 +577,11 @@ object Nudges {
             }
         }
 
+        // While you focus, she keeps the chit-chat for later (battery and meetings still get through).
+        val focusing = Focus.isOn(c)
+
         // Night summary: what she did for you today.
-        if (hour in 21..22 && p.getInt("night_day", 0) != today) {
+        if (!focusing && hour in 21..22 && p.getInt("night_day", 0) != today) {
             Diary.init(c)
             val start = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
             val done = Diary.entries.filter { it.kind == "task" && it.time >= start }
@@ -599,7 +602,7 @@ object Nudges {
         }
 
         // Morning hello, once a day between 7 and 11.
-        if (hour in 7..10 && p.getInt("morning_day", 0) != today) {
+        if (!focusing && hour in 7..10 && p.getInt("morning_day", 0) != today) {
             p.edit().putInt("morning_day", today).apply()
             val events = runCatching { PhoneData.run(c, "calendar_events", JSONObject().put("days", 1)) }.getOrDefault("")
             val n = Regex("\\n").findAll(events.trim()).count() + if (events.isBlank() || events.startsWith("No")) 0 else 1
