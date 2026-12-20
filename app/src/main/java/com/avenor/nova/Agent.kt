@@ -61,6 +61,7 @@ object Agent {
         if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
         ActivityLog.init(ctx)
         Diary.init(ctx)
+        Router.init(ctx)
         // One-time clean-up: skills learned with the old, broken scroll (it could swipe sideways) are wrong.
         val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
         if (!p.getBoolean("fix_scroll_recipes", false)) {
@@ -148,14 +149,6 @@ object Agent {
         downUntil[p] = System.currentTimeMillis() + if (why?.contains("key") == true) 30 * 60_000 else 60_000
     }
 
-    /** The AI to switch to after [from]: the next one that's up, else the one that's back soonest. */
-    internal fun nextDriver(drivers: List<String>, from: String?, up: (String) -> Boolean, backAt: (String) -> Long): String {
-        val start = drivers.indexOf(from)
-        val order = if (start < 0) drivers else (1..drivers.size).map { drivers[(start + it) % drivers.size] }
-        return order.firstOrNull(up) ?: order.minByOrNull(backAt) ?: drivers.first()
-    }
-    private fun nextDriver(drivers: List<String>, from: String?) = nextDriver(drivers, from, ::isUp) { downUntil[it] ?: 0L }
-
     private fun label(id: String) = when (id) { "groq" -> "Groq"; "gemini" -> "Gemini"; else -> Providers.byId(id)?.name ?: id }
     private fun isUp(p: String) = (downUntil[p] ?: 0L) < System.currentTimeMillis()
 
@@ -164,10 +157,11 @@ object Agent {
      * [image] is only used by Gemini.
      */
     private suspend fun think(cfg: AiConfig, ask: String, preferGemini: Boolean, geminiModel: String, image: String? = null, config: JSONObject? = null): String? {
-        val all = cfg.drivers
-        val order = (if (preferGemini) all.sortedBy { if (it == "gemini") 0 else 1 } else all)
-            .sortedBy { if (isUp(it)) 0 else 1 }
+        // Best AI right now by its scorecard; Gemini first when its eyes/knowledge are wanted.
+        val ranked = Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }
+        val order = if (preferGemini && "gemini" in ranked && isUp("gemini")) listOf("gemini") + (ranked - "gemini") else ranked
         for (p in order) {
+            val t0 = System.currentTimeMillis()
             try {
                 return withContext(Dispatchers.IO) {
                     when (p) {
@@ -175,11 +169,12 @@ object Agent {
                         "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
                         else -> Providers.complete(appCtx, Providers.byId(p)!!, cfg.extra[p].orEmpty(), ask + "\nReply with the JSON only.")
                     }
-                }
+                }.also { Router.record(p, true, System.currentTimeMillis() - t0) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ProviderDown) {
                 markDown(p, e.message)
+                Router.record(p, false, System.currentTimeMillis() - t0, e.message)
                 ActivityLog.log("warn", "${label(p)} is out (${e.message?.take(80)}), trying the other AI")
             } catch (e: Exception) {
                 ActivityLog.log("warn", "$p couldn't answer: ${e.message?.take(80)}")
@@ -603,7 +598,7 @@ object Agent {
 
         // The fastest AI that's up drives; whenever one is busy or out of free use, the next one takes over.
         val drivers = cfg.drivers
-        var driver = nextDriver(drivers, null)
+        var driver = Router.rank(drivers, ::isUp) { downUntil[it] ?: 0L }.first()
         var swaps = 0
         fun canSwitch() = drivers.size > 1 && swaps < drivers.size * 3
         val system = systemPrompt(svc)
@@ -625,23 +620,27 @@ object Agent {
         var didSomething = false // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
         var checking = checkOn(svc) && complex
-        ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools" + if (canSwitch()) " (can switch)" else "")
+        ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
 
         var step = 0
         while (step < MAX_STEPS) {
             step++
             setStatus(svc, "thinking…")
+            val t0 = System.currentTimeMillis()
             val turn = try {
                 clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
+                    .also { Router.record(driver, true, System.currentTimeMillis() - t0) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 // With several AIs, any failure just means: next one. With one, a real error still stops the task.
                 if (e !is ProviderDown && drivers.size < 2) throw e
                 markDown(driver, e.message)
+                Router.record(driver, false, System.currentTimeMillis() - t0, e.message)
                 if (!canSwitch()) throw e
                 swaps++
-                driver = nextDriver(drivers, driver)
+                // The best of the others by their scorecards (free use left, speed, health).
+                driver = Router.rank(drivers - driver, ::isUp) { downUntil[it] ?: 0L }.firstOrNull() ?: driver
                 if (!isUp(driver)) {
                     // Every AI is out at once: wait until the first one is back (at most ~20s).
                     val wait = ((downUntil[driver] ?: 0L) - System.currentTimeMillis()).coerceIn(3_000L, 20_000L)
@@ -869,6 +868,7 @@ object Agent {
             timed(def.name, key) { Providers.complete(ctx, def, key, "Reply with just: OK") }
             if (lines.last().startsWith("✓")) lines[lines.size - 1] = lines.last() + " · model ${Providers.model(ctx, def, key)}"
         }
+        cfg.drivers.forEach { lines += "   ${label(it)}: ${Router.describe(it)}" }
         lines += "🔁 ${cfg.drivers.size} AI${if (cfg.drivers.size == 1) "" else "s"} to switch between" +
             if (cfg.drivers.size < 3) " (add backup keys in ⚙ so I never have to stop)" else ""
         val mic = ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED

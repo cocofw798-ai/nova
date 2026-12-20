@@ -280,15 +280,42 @@ class BackupBrainsTest {
         listOf("mistral", "github", "cerebras").forEach { assertNull(it, Providers.byId(it)) }
     }
 
-    @Test fun switchesToTheNextOneThatsUp() {
-        val d = listOf("groq", "cerebras", "mistral", "gemini")
-        val down = mutableSetOf("cerebras")
-        val back = mapOf("groq" to 50L, "cerebras" to 10L, "mistral" to 30L, "gemini" to 20L)
-        assertEquals("groq", Agent.nextDriver(d, null, { it !in down }, { back[it]!! }))
-        assertEquals("mistral", Agent.nextDriver(d, "groq", { it !in down }, { back[it]!! }))
-        assertEquals("groq", Agent.nextDriver(d, "gemini", { it !in down }, { back[it]!! }))
-        // All out: the one that's back soonest.
-        assertEquals("cerebras", Agent.nextDriver(d, "groq", { false }, { back[it]!! }))
+    @Test fun picksTheAiWithTheMostLeft() {
+        Router.reset(); Router.today = { 1 }
+        val d = listOf("groq", "nvidia", "openrouter", "gemini")
+        // Fresh day: NVIDIA (big budget) and Groq (fast) lead; scarce OpenRouter is kept for later.
+        val r = Router.rank(d, { true })
+        assertEquals("openrouter", r.last())
+        // Groq used 90 of ~100 today: it drops behind the others.
+        repeat(90) { Router.record("groq", true, 800) }
+        assertTrue(Router.rank(d, { true }).indexOf("groq") > Router.rank(d, { true }).indexOf("nvidia"))
+        assertTrue(Router.rank(d, { true }).indexOf("groq") > Router.rank(d, { true }).indexOf("gemini"))
+    }
+
+    @Test fun usedUpMeansUntilTomorrow() {
+        Router.reset(); var day = 1; Router.today = { day }
+        val d = listOf("nvidia", "gemini")
+        repeat(200) { Router.record("gemini", true, 1500) }
+        Router.record("gemini", false, 300, "Gemini free limit reached for now (429)")
+        assertEquals("gemini", Router.rank(d, { true }).last())
+        assertEquals("used up today", Router.describe("gemini"))
+        day = 2 // a new day: free use is back
+        assertTrue(Router.left("gemini") > 0.9)
+    }
+
+    @Test fun avoidsAnAiThatKeepsFailing() {
+        Router.reset(); Router.today = { 1 }
+        val d = listOf("nvidia", "sambanova")
+        repeat(4) { Router.record("nvidia", false, 9000, "error 500") }
+        assertEquals("sambanova", Router.rank(d, { true }).first())
+        // Down right now (busy for a minute): goes after the ones that are up.
+        assertEquals("nvidia", Router.rank(listOf("nvidia", "gemini"), { it != "gemini" }).first())
+    }
+
+    @Test fun learnsBiggerLimits() {
+        Router.reset(); Router.today = { 1 }
+        repeat(70) { Router.record("openrouter", true, 2000) }
+        assertTrue(Router.left("openrouter") > 0.1) // it allowed 70, so the budget grew past the guessed 50
     }
 
     @Test fun picksAModel() {
