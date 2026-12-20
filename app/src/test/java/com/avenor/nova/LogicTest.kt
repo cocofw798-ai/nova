@@ -221,6 +221,7 @@ class SmartsTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
 class AppMatchTest {
     private val apps = listOf("Instagram", "Messages", "TikTok", "TikTok Studio", "WhatsApp", "YouTube", "YouTube Music", "Nova", "Settings")
     private fun open(q: String) = AppMatch.find(q, apps).let { if (it < 0) null else apps[it] }
