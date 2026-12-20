@@ -79,21 +79,29 @@ object WorkOverlay {
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.TOP or Gravity.START }
+        val teaching = Teach.active.value
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            if (teaching) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP
-            y = (30 * svc.resources.displayMetrics.density).toInt()
-            horizontalMargin = 0.03f
+            if (teaching) {
+                // While you teach her, stay out of the way: a small pill on the right edge, mid-screen.
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                x = (6 * svc.resources.displayMetrics.density).toInt()
+            } else {
+                gravity = Gravity.TOP
+                y = (30 * svc.resources.displayMetrics.density).toInt()
+                horizontalMargin = 0.03f
+            }
         }
         runCatching {
             val e = view { Edge() }
             wm.addView(e, edgeLp)
             edge = e
-            val i = view { Island() }
+            val i = view { if (teaching) TeachPill() else Island() }
             wm.addView(i, lp)
             island = i; islandLp = lp; owner = o
         }.onFailure { hide(svc) }
@@ -128,6 +136,25 @@ object WorkOverlay {
         owner?.stop()
         island = null; edge = null; owner = null; islandLp = null
         marks.clear()
+    }
+
+    /** Teach mode: how many steps she's seen, and Done. Small so it never covers what you need to tap. */
+    @Composable
+    private fun TeachPill() {
+        val shape = RoundedCornerShape(24.dp)
+        Column(
+            Modifier.clip(shape).background(Color(0xEB0E0812)).border(0.6.dp, Color(0x33FFFFFF), shape).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            MiniMind(Agent.mood.value, Modifier.size(40.dp))
+            Text("WATCHING", color = Color(0xFFA898B6), fontSize = 8.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+            Text("${Teach.steps.size} step${if (Teach.steps.size == 1) "" else "s"}", color = Color(0xFFEFE8F7), fontSize = 12.sp)
+            Spacer(Modifier.height(6.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Pal.Purple, Pal.Pink)))
+                    .clickable { Teach.finish() }.padding(horizontal = 12.dp, vertical = 8.dp),
+            ) { Text("Done", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
+        }
     }
 
     @Composable
