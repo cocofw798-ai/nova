@@ -310,6 +310,11 @@ private fun MiniStat(value: String, label: String, modifier: Modifier) {
 @Composable
 private fun MessageRow(m: Notifications.Item, onReply: (String) -> Unit) {
     val who = m.title.ifEmpty { m.app }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var draft by remember(m.time) { mutableStateOf<String?>(null) }
+    var thinking by remember(m.time) { mutableStateOf(false) }
+    Column {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { onReply(who) }.padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -325,8 +330,40 @@ private fun MessageRow(m: Notifications.Item, onReply: (String) -> Unit) {
         }
         if (m.canReply) {
             Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                    .clickable(enabled = !thinking) {
+                        thinking = true
+                        scope.launch {
+                            draft = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SmartReply.suggest(ctx, who, m.text) }
+                            thinking = false
+                        }
+                    }.padding(horizontal = 10.dp, vertical = 6.dp),
+            ) { Text(if (thinking) "…" else "✨", fontSize = 12.sp, color = Nova.Text) }
+            Spacer(Modifier.width(6.dp))
             Chip("Reply", highlighted = true)
         }
+    }
+    // Her suggested reply, in your style: send it as is, or dismiss.
+    draft?.let { d ->
+        Column(
+            Modifier.fillMaxWidth().padding(start = 52.dp, end = 4.dp, bottom = 8.dp).clip(RoundedCornerShape(14.dp))
+                .background(Color(0x14FFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(14.dp)).padding(12.dp),
+        ) {
+            Text("NOVA SUGGESTS", color = Nova.Pink, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text(d, color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient)
+                        .clickable { Agent.say(Notifications.reply(ctx, who, d)); draft = null }.padding(horizontal = 14.dp, vertical = 6.dp),
+                ) { Text("Send", color = Nova.OnPink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                        .clickable { draft = null }.padding(horizontal = 14.dp, vertical = 6.dp),
+                ) { Text("Dismiss", color = Nova.Muted, fontSize = 12.sp) }
+            }
+        }
+    }
     }
 }
 

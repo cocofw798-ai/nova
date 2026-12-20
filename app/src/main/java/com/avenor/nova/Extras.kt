@@ -612,3 +612,25 @@ class NudgeReceiver : BroadcastReceiver() {
         }.start()
     }
 }
+
+
+// ---------------------------------------------------------------- Smart replies
+
+/** Drafts a reply to a message in the user's own style (they always see it before it's sent). */
+object SmartReply {
+    fun suggest(c: Context, who: String, message: String): String {
+        val cfg = Agent.configFrom(c)
+        val prompt = """
+            Write a short reply the user could send to this message. Write it as the user, in their style, same language as the message.
+            How the user writes (learned): ${Memory.style(c).ifBlank { "casual, short" }}
+            What you know about the user: ${Memory.asPrompt(c).take(800)}
+            From: $who
+            Message: "$message"
+            Reply with only the message text, no quotes, max 2 sentences.
+        """.trimIndent()
+        val out = runCatching { if (cfg.groqKey.isNotBlank()) Groq.complete(cfg.groqKey, cfg.groqModel, prompt) else null }.getOrNull()
+            ?: runCatching { if (cfg.geminiKey.isNotBlank()) Gemini.ask(cfg.geminiKey, cfg.geminiModel, prompt) else null }.getOrNull()
+            ?: return "Couldn't think of a reply right now (check your keys in Settings)."
+        return out.trim().removeSurrounding("\"").take(400)
+    }
+}

@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
         Agent.init(this)
         Nudges.schedule(this)
         Focus.init(this)
+        WhatsNew.check(this)
         handle(intent)
         setContent {
             MaterialTheme(
