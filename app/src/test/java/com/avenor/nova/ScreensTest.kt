@@ -83,6 +83,29 @@ class ScreensTest {
         shot("6_settings")
     }
 
+    @Test fun h_widget_on_home() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        val dp = c.resources.displayMetrics.density
+        val v = android.view.LayoutInflater.from(c).inflate(R.layout.widget_nova, null)
+        v.findViewById<android.widget.ImageView>(R.id.mind).setImageBitmap(NovaWidget.mindBitmap(360, 0L))
+        v.findViewById<android.widget.TextView>(R.id.mood).text = "feeling proud"
+        v.findViewById<android.widget.TextView>(R.id.level).text = "LV 3  ·  🔥4"
+        val size = (170 * dp).toInt()
+        val spec = android.view.View.MeasureSpec.makeMeasureSpec(size, android.view.View.MeasureSpec.EXACTLY)
+        v.measure(spec, spec); v.layout(0, 0, size, size)
+        val pad = (24 * dp).toInt()
+        val bmp = android.graphics.Bitmap.createBitmap(size + pad * 2, size + pad * 2, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        // A wallpaper-ish background so it looks like a home screen.
+        canvas.drawPaint(android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(),
+                0xFF2B3A67.toInt(), 0xFF7A4B8C.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        })
+        canvas.translate(pad.toFloat(), pad.toFloat())
+        v.draw(canvas)
+        bmp.captureRoboImage("screens/8_widget_home.png")
+    }
+
     @Test fun g_widget() {
         val bmp = NovaWidget.mindBitmap(360, 0L)
         bmp.captureRoboImage("screens/7_widget_mind.png")
