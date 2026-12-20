@@ -67,7 +67,7 @@ object Router {
         k.used++
         k.ms = k.ms * 0.7 + ms.coerceIn(100, 60_000) * 0.3
         k.fail = k.fail * 0.7 + (if (ok) 0.0 else 1.0) * 0.3
-        if (ok && k.used > k.budget) k.budget = k.used + 20 // it lets us do more than we thought
+        if (ok && k.used > k.budget) k.budget = k.used * 2 // it lets us do more than we thought: the guess was too low
         // "Limit reached" for the day: don't keep knocking until tomorrow.
         if (!ok && why != null && Regex("(?i)limit|quota|exhaust|used up|429|per day|daily").containsMatchIn(why) && k.used >= k.budget / 3) k.outToday = true
         save()
