@@ -165,6 +165,7 @@ class ForgetTest {
     }
 }
 
+@RunWith(RobolectricTestRunner::class)
 class SmartsTest {
     private val tiktokFeed = """
         Current app: TikTok (com.zhiliaoapp.musically)
