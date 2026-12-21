@@ -48,7 +48,7 @@ import kotlin.math.sin
 
 /** Her past tasks, read back from the activity log: what, when, how long, how many steps, and whether it worked. */
 object Runs {
-    data class Run(val task: String, val start: Long, val end: Long, val ok: Boolean, val steps: Int) {
+    data class Run(val task: String, val start: Long, val end: Long, val ok: Boolean, val steps: Int, val answer: String = "") {
         val secs get() = ((end - start) / 1000).coerceAtLeast(1)
     }
 
@@ -63,11 +63,18 @@ object Runs {
             "act" -> steps++
             "done", "error" -> task?.let {
                 val stopped = e.text.startsWith("Stopped")
-                if (!stopped) out.add(Run(it, start, e.time, e.kind == "done" && !FAILED.containsMatchIn(e.text.take(120)), steps))
+                if (!stopped) out.add(Run(it, start, e.time, e.kind == "done" && !FAILED.containsMatchIn(e.text.take(120)), steps, e.text))
                 task = null
             }
         }
         return out.asReversed()
+    }
+
+    /** The mission a reply of hers finished, if any (to head it as a report). */
+    fun forReply(runs: List<Run>, reply: String): Run? {
+        val r = reply.trim().removePrefix("⚡ ").take(50)
+        if (r.length < 3) return null
+        return runs.firstOrNull { it.answer.trim().removePrefix("Switch by hand: ").take(50).let { a -> a.isNotEmpty() && (a == r || r.startsWith(a) || a.startsWith(r)) } }
     }
 
     /** The jobs you give her most, as one-tap missions; ideas fill the gaps. */
@@ -423,8 +430,11 @@ fun HudGrid(runs: List<Runs.Run>, onMemory: () -> Unit) {
                 }
                 Text("${today.sumOf { it.steps }} taps for you", color = Nova.Muted, fontSize = 10.sp, fontFamily = Mono)
                 Spacer(Modifier.height(6.dp))
-                val mx = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-                Bars(week.map { it / mx }, Modifier.fillMaxWidth().height(30.dp))
+                // Per day this week: what Stats counted, or the missions in the log if that's more
+                val perDay = (6 downTo 0).map { d -> runs.count { it.start >= dayStart - d * 86_400_000L && it.start < dayStart - (d - 1) * 86_400_000L } }
+                val days = week.zip(perDay) { a, b -> maxOf(a, b) }
+                val mx = (days.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+                Bars(days.map { it / mx }, Modifier.fillMaxWidth().height(30.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.height(IntrinsicSize.Min)) {
@@ -442,8 +452,8 @@ fun HudGrid(runs: List<Runs.Run>, onMemory: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                val used = (storage.usedGb / storage.totalGb).coerceIn(0f, 1f)
-                Text("STORAGE %.0f/%.0f GB".format(storage.usedGb, storage.totalGb), color = Nova.Faint, fontSize = 8.sp, fontFamily = Mono)
+                val used = if (storage.totalGb > 0f) (storage.usedGb / storage.totalGb).coerceIn(0f, 1f) else 0f
+                Text(if (storage.totalGb > 0f) "STORAGE %.0f/%.0f GB".format(storage.usedGb, storage.totalGb) else "STORAGE –", color = Nova.Faint, fontSize = 8.sp, fontFamily = Mono)
                 Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x18FFFFFF))) {
                     Box(Modifier.fillMaxWidth(used).fillMaxHeight().background(Pal.Accent))
                 }

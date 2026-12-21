@@ -558,6 +558,12 @@ class MissionTest {
         assertEquals(4, Runs.missions(emptyList()).size) // ideas fill the gaps
     }
 
+    @Test fun replyIsMatchedToItsMission() {
+        val runs = Runs.from(listOf(e(0, "task", "Dark mode"), e(9000, "done", "Dark mode is on now."), e(10_000, "task", "x"), e(11_000, "done", "Other")))
+        assertEquals("Dark mode", Runs.forReply(runs, "Dark mode is on now.")?.task)
+        assertNull(Runs.forReply(runs, "Hi there, what can I do?"))
+    }
+
     @Test fun stepNamesAreReadable() {
         assertEquals("Tap “Send”", stepText("find_and_click {\"text\":\"Send\"} → Done."))
         assertEquals("Open display settings", stepText("open_settings {\"page\":\"display\"} → ok"))

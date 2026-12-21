@@ -40,7 +40,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Overview"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Diary") }
+enum class Tab(val title: String) { Overview("Mission control"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Diary") }
 
 // ---------- Building blocks ----------
 
@@ -459,7 +459,7 @@ fun NovaDrawer(
                 }
             }
             Spacer(Modifier.height(22.dp))
-            MenuItem("Overview", null, current == Tab.Overview) { onTab(Tab.Overview) }
+            MenuItem("Mission control", null, current == Tab.Overview) { onTab(Tab.Overview) }
             MenuItem("Chat", Agent.messages.size.takeIf { it > 0 }, current == Tab.Chat) { onTab(Tab.Chat) }
             MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
             MenuItem("Routines", null, current == Tab.Routines) { onTab(Tab.Routines) }

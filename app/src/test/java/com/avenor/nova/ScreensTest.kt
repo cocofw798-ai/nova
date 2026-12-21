@@ -85,6 +85,8 @@ class ScreensTest {
     }
 
     @Test fun b_chat() {
+        Agent.messages.add(ChatMsg(true, "How much storage is left?"))
+        Agent.messages.add(ChatMsg(false, "Done."))
         Agent.say("Hey Coco! ✨ What can I do for you?")
         MainActivity.startTab = Tab.Chat
         rule.activityRule.scenario.recreate()

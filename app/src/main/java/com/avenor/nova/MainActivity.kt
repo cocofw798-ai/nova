@@ -546,14 +546,14 @@ private fun MindReadouts(memories: Int) {
 
 @Composable
 private fun Hero(onSuggestion: (String) -> Unit) {
+    val ctx = LocalContext.current
     val date = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()).uppercase() }
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
-    val nodes = rememberMindNodes(Agent.status.value)
     Column(Modifier.fillMaxSize()) {
-        MindReadouts(nodes.size)
+        MindReadouts(remember { Memory.facts(ctx).size })
         AnimatedVisibility(shown, Modifier.weight(1f), enter = fadeIn(tween(1100)) + androidx.compose.animation.scaleIn(tween(1100, easing = FastOutSlowInEasing), 0.7f)) {
-            ParticleMind(Agent.mood.value, Agent.level.floatValue, nodes, Modifier.fillMaxSize())
+            com.avenor.nova.ui.NovaBlob(com.avenor.nova.ui.currentFace(), Modifier.fillMaxSize(), cells = 28)
         }
         AnimatedVisibility(shown, enter = fadeIn(tween(700)) + slideInVertically(tween(700, easing = FastOutSlowInEasing)) { it / 3 }) {
             Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
@@ -584,12 +584,10 @@ private fun Hero(onSuggestion: (String) -> Unit) {
 private fun Chat() {
     val running by Agent.running
     val mood = Agent.mood.value
-    val recent = Agent.messages.takeLast(2).joinToString(" ") { it.text } + " " + Agent.status.value
-    val nodes = rememberMindNodes(recent, 7)
-    val mindH by animateDpAsState(if (running || mood == Mood.Thinking || mood == Mood.Acting) 230.dp else 150.dp, tween(600), label = "mindH")
+    val mindH by animateDpAsState(if (running || mood == Mood.Thinking || mood == Mood.Acting) 190.dp else 130.dp, tween(600), label = "mindH")
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(mindH)) {
-            ParticleMind(mood, Agent.level.floatValue, nodes, Modifier.fillMaxSize(), hud = running, dust = true)
+        Box(Modifier.fillMaxWidth().height(mindH), contentAlignment = Alignment.Center) {
+            com.avenor.nova.ui.NovaBlob(com.avenor.nova.ui.currentFace(), Modifier.fillMaxHeight().aspectRatio(1f), cells = 26)
         }
         ChatList(Modifier.weight(1f))
     }
@@ -716,7 +714,12 @@ private fun Bubble(m: ChatMsg) {
                     .background(Brush.linearGradient(listOf(Pal.Pink.copy(alpha = 0.16f), Pal.Purple.copy(alpha = 0.14f))))
                     .border(0.6.dp, Brush.linearGradient(listOf(Pal.Pink.copy(alpha = 0.5f), Pal.Purple.copy(alpha = 0.3f))), shape)
                     .padding(horizontal = 15.dp, vertical = 10.dp),
-            ) { Text(m.text, color = Nova.Text, fontSize = 15.sp) }
+            ) {
+                Column {
+                    Text("› MISSION", color = Pal.Pink, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 1.5.sp)
+                    Text(m.text, color = Nova.Text, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
         } else {
             val ctx = LocalContext.current
             val mv by Memory.version
@@ -729,7 +732,15 @@ private fun Bubble(m: ChatMsg) {
                     }
                     .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
             ) {
-                Text("NOVA", color = Pal.Pink, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 1.5.sp)
+                val run = remember(m.id, ActivityLog.entries.size) { Runs.forReply(Runs.from(ActivityLog.entries.toList()).take(30), m.text) }
+                if (run == null) Text("NOVA", color = Pal.Pink, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 1.5.sp)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("REPORT", color = Pal.Pink, fontSize = 9.sp, fontFamily = Mono, letterSpacing = 1.5.sp)
+                    Text(
+                        "  ${if (run.ok) "✓" else "✕"} ${run.secs}s · ${run.steps} action${if (run.steps == 1) "" else "s"}",
+                        color = if (run.ok) Color(0xFF7FE0A8) else Nova.Danger, fontSize = 9.sp, fontFamily = Mono,
+                    )
+                }
                 val fresh = Agent.freshId.value == m.id
                 var shownChars by remember(m.id) { mutableStateOf(if (fresh) 0 else full.length) }
                 LaunchedEffect(m.id) {
@@ -879,7 +890,7 @@ private fun InputBar(
         ) {
             VoiceBars(mood, level, Modifier.align(Alignment.CenterStart))
             Box(Modifier.padding(start = 26.dp)) {
-            if (value.isEmpty()) Text("Ask Nova anything…", color = Nova.Faint, fontSize = 15.sp)
+            if (value.isEmpty()) Text("Give Nova a mission…", color = Nova.Faint, fontSize = 15.sp)
             BasicTextField(
                 value = value, onValueChange = onValue, enabled = !running,
                 textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp),
