@@ -589,3 +589,27 @@ class MissionTest {
         }
     }
 }
+
+/** Training round 1 after v2: sign-in walls, sliders, the ⚡ mark. */
+class Training1Test {
+    private val wall = "Current app: Calendar\n[2] Text \"Sign in\"\n[6] Field hint:\"Email or phone\" {tap,input} @540,800\n[7] Button \"Next\" {tap}"
+
+    @Test fun signInWalls() {
+        assertTrue(Smarts.signInWall(wall))
+        assertFalse(Smarts.signInWall("Current app: Settings\n[3] Text \"Display\" {tap}"))
+        assertTrue(Smarts.wantsSignIn("log in to Instagram"))
+        assertFalse(Smarts.wantsSignIn("Create a calendar event called Lunch"))
+        assertTrue(Smarts.honestSignInStop("Calendar needs a Google account sign-in before I can create events. You'd need to sign in yourself first.", "Create a calendar event", wall))
+        assertFalse(Smarts.honestSignInStop("Done! The event is saved.", "Create a calendar event", wall))
+        assertFalse(Smarts.honestSignInStop("You need to sign in yourself.", "log in to Instagram", wall))
+    }
+
+    @Test fun boltOnlyWhenNoAi() {
+        assertEquals("Screen brightness turned up.", Smarts.forUser("⚡ Screen brightness turned up."))
+    }
+
+    @Test fun slidersAlwaysOffered() {
+        assertTrue("set_slider" in ToolPick.names("make the screen brighter"))
+        assertTrue("web_search" in ToolPick.names("open chrome and search for cats"))
+    }
+}

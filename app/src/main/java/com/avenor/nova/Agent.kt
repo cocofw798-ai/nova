@@ -403,6 +403,10 @@ object Agent {
                 "x1" to prop("NUMBER", "start x"), "y1" to prop("NUMBER", "start y"),
                 "x2" to prop("NUMBER", "end x"), "y2" to prop("NUMBER", "end y"),
             ), listOf("x1", "y1", "x2", "y2")))
+            .put(fn("set_slider", "Set a slider (brightness, volume, font size…) on the screen to a percentage in one step. Sliders show as Slider … {at N%}.", mapOf(
+                "id" to prop("INTEGER", "The slider's id (optional if there's only one)"),
+                "percent" to prop("INTEGER", "0-100"),
+            ), listOf("percent")))
             .put(fn("press", "Press a system key.", mapOf(
                 "key" to prop("STRING", "back, home, recents, notifications, quick_settings or enter")
             ), listOf("key")))
@@ -443,9 +447,23 @@ object Agent {
 
     fun stop() {
         listenAfterSpeaking = false
+        val wasRunning = job?.isActive == true
         job?.cancel()
         Speaker.stop()
+        // Free her right away, even if the stopped task is still stuck in a slow call: found on the test phone,
+        // a task stuck after Stop made her ignore the next one for 4 minutes. Its own clean-up won't undo this.
+        if (wasRunning) {
+            runGen++
+            running.value = false
+            status.value = ""
+            mood.value = Mood.Idle
+            AgentService.instance?.hideOverlay()
+            WakeService.resumeWhenQuiet()
+        }
     }
+
+    /** Which task owns the "running" state (a stopped one that finishes late mustn't touch it). */
+    @Volatile private var runGen = 0
 
     /** Conversation mode: after a spoken answer, listen again for the next thing. */
     @Volatile var listenAfterSpeaking = false
@@ -587,6 +605,7 @@ object Agent {
         appCtx?.let { c -> background { runCatching { NovaWidget.update(c) } } }
         mood.value = Mood.Thinking
         WakeService.pause()
+        val gen = ++runGen
         job = scope.launch {
             try {
                 if (plainSwitch) {
@@ -622,12 +641,14 @@ object Agent {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
                     Learner.reflect(ctx, cfg, "$recent\nUser: ${if (said == prompt) prompt else "$said (task: $prompt)"}\nNova: $answer", lastSteps)
                 }
-                running.value = false
                 background { runCatching { NovaWidget.update(ctx) } }
-                status.value = ""
-                if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
-                WakeService.resumeWhenQuiet()
-                AgentService.instance?.hideOverlay()
+                if (gen == runGen) {
+                    running.value = false
+                    status.value = ""
+                    if (mood.value == Mood.Thinking || mood.value == Mood.Acting) mood.value = Mood.Idle
+                    WakeService.resumeWhenQuiet()
+                    AgentService.instance?.hideOverlay()
+                }
             }
         }
     }
@@ -812,7 +833,7 @@ object Agent {
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen)) {
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen) && !Smarts.honestSignInStop(said, prompt, lastScreen)) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
                         analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
@@ -847,6 +868,10 @@ object Agent {
                     if (flipped.any { it.startsWith("$label:") })
                         "Not tapped: it's $st now because you turned it $st a moment ago. If it's the right switch, the task is done: tell the user you turned it $st."
                     else "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st."
+                } else if ((call.name == "type_text" || (call.name == "click" && svc.editable(call.args.optInt("id", -1)))) &&
+                    Smarts.signInWall(lastScreen) && !Smarts.wantsSignIn(prompt)) {
+                    // Found on the test phone: Calendar wanted a Google sign-in and she kept tapping the email field.
+                    "Not done: this is a sign-in screen. You never sign in for the user. Tell them plainly that this app needs them to sign in first (they do that themselves), then finish."
                 } else when (call.name) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))
@@ -920,7 +945,7 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || Smarts.honestSignInStop(m, prompt, lastScreen) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
@@ -1391,6 +1416,7 @@ object Agent {
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))
+        "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100))
         "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
@@ -1476,7 +1502,7 @@ object Agent {
     }
 
     /** Tools that tap and type on screen: watched for getting stuck. */
-    private val UI_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app")
+    private val UI_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app", "set_slider")
 
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("note", "confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
@@ -1514,6 +1540,7 @@ object Agent {
     }
 
     private fun setStatus(svc: AgentService, s: String) {
+        if (!running.value) return // a stopped task finishing late
         status.value = s
         mood.value = if (s == "thinking…" || s.startsWith("asking") || s.startsWith("switching")) Mood.Thinking else Mood.Acting
         svc.showOverlay(s)

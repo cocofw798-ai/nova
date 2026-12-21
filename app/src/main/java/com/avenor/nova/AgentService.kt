@@ -177,7 +177,8 @@ class AgentService : AccessibilityService() {
         val text = n.text?.toString()?.trim()?.replace('\n', ' ')
         val desc = n.contentDescription?.toString()?.trim()?.replace('\n', ' ')
         val hint = n.hintText?.toString()?.trim()
-        val useful = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable ||
+        val range = n.rangeInfo?.takeIf { it.max > it.min }
+        val useful = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable || range != null ||
             !text.isNullOrEmpty() || !desc.isNullOrEmpty()
 
         val r = Rect().also { n.getBoundsInScreen(it) }
@@ -193,11 +194,11 @@ class AgentService : AccessibilityService() {
             val id = nodes.size
             nodes.add(n)
             sb.append('[').append(id).append("] ")
-            sb.append(shortType(n.className))
+            sb.append(if (range != null) "Slider" else shortType(n.className))
             if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(90)).append('"')
             if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
             // A bare switch or icon button says nothing on its own: name it after the row it sits in.
-            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable)) rowLabel(n)?.let { sb.append(" for \"").append(it.take(60)).append('"') }
+            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { sb.append(" for \"").append(it.take(60)).append('"') }
             if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
             val flags = buildList {
                 if (n.isClickable) add("tap")
@@ -208,6 +209,7 @@ class AgentService : AccessibilityService() {
                 if (n.isCheckable) add(if (n.isChecked) "checked" else "unchecked")
                 if (n.isFocused) add("focused")
                 if (!n.isEnabled) add("disabled")
+                if (range != null) add("at ${sliderPercent(range)}%")
             }
             if (flags.isNotEmpty()) sb.append(" {").append(flags.joinToString(",")).append('}')
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
@@ -242,6 +244,9 @@ class AgentService : AccessibilityService() {
     // ---------- Actions ----------
 
     private fun node(id: Int): AccessibilityNodeInfo? = nodes.getOrNull(id)
+
+    /** Is element [id] on the last screen a text field? */
+    fun editable(id: Int): Boolean = node(id)?.isEditable == true
 
     suspend fun click(id: Int, long: Boolean = false): String {
         val n = node(id) ?: return "No element [$id] on the last screen."
@@ -359,6 +364,37 @@ class AgentService : AccessibilityService() {
             null -> "Tapped $name (I couldn't confirm it's $word)."
             else -> "I tapped $name but it's still not $word."
         }
+    }
+
+    private fun sliderPercent(r: AccessibilityNodeInfo.RangeInfo) = (((r.current - r.min) / (r.max - r.min)) * 100).toInt().coerceIn(0, 100)
+
+    /**
+     * Sets a slider (brightness, volume…) to [percent] in one step: no guessing swipe positions.
+     * Falls back to tapping the right spot along the slider if the app ignores the direct way.
+     */
+    suspend fun setSlider(id: Int?, percent: Int): String {
+        val pct = percent.coerceIn(0, 100)
+        val n = (id?.let { node(it) }?.takeIf { it.rangeInfo != null })
+            ?: nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
+            ?: return "There's no slider on this screen. Open the page that has it first."
+        val r = n.rangeInfo
+        val target = r.min + (r.max - r.min) * pct / 100f
+        val args = android.os.Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, target) }
+        var ok = n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)
+        kotlinx.coroutines.delay(400)
+        runCatching { n.refresh() }
+        var now = n.rangeInfo?.let { sliderPercent(it) }
+        if (!ok || now == null || kotlin.math.abs(now - pct) > 8) {
+            val b = Rect().also { n.getBoundsInScreen(it) }
+            val x = b.left + b.width() * pct / 100f
+            gesture(x.coerceIn(b.left + 2f, b.right - 2f), b.exactCenterY(), x.coerceIn(b.left + 2f, b.right - 2f), b.exactCenterY(), 60)
+            kotlinx.coroutines.delay(400)
+            runCatching { n.refresh() }
+            now = n.rangeInfo?.let { sliderPercent(it) }
+            ok = now != null && kotlin.math.abs(now - pct) <= 8
+        }
+        val name = n.contentDescription?.toString() ?: n.text?.toString() ?: rowLabel(n) ?: "The slider"
+        return if (now != null) "$name is now at $now%." else if (ok) "Set $name to $pct%." else "I couldn't move $name."
     }
 
     /** The switch's state right now (re-read from the phone, not from the last screen list). */

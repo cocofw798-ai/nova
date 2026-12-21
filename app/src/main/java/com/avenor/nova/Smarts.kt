@@ -4,6 +4,21 @@ package com.avenor.nova
  * Small helpers that make Nova's thinking sharper. Kept free of Android so they can be tested.
  */
 object Smarts {
+    // ---------- Sign-in walls ----------
+    private val SIGN_IN = Regex("(?i)\\b(sign in|sign-in|log in|login|email or phone|use your google account|enter your password|forgot (email|password)|create account)\\b")
+
+    /** A screen asking to sign in: sign-in words and a text field. */
+    fun signInWall(screen: String) = SIGN_IN.containsMatchIn(screen) && screen.contains("input")
+
+    /** The user asked her to sign in / log in (she still never types the password). */
+    fun wantsSignIn(task: String) = Regex("(?i)\\b(sign|log)\\s*(in|into|on)\\b|\\blog-?in\\b").containsMatchIn(task)
+
+    private val SIGN_IN_BLOCKER = Regex("(?i)(need(s)? (you )?to|have to|must|can'?t|cannot|not able to|unable to)[^.]{0,80}\\b(sign|log)(ged)?[ -]?in|\\b(sign|log)[ -]?in\\b[^.]{0,60}\\b(yourself|first)\\b")
+
+    /** Her answer honestly says the app needs the user to sign in, and the screen shows a sign-in wall: that's a real end. */
+    fun honestSignInStop(answer: String, task: String, screen: String) =
+        !wantsSignIn(task) && SIGN_IN_BLOCKER.containsMatchIn(answer) && (signInWall(screen) || SIGN_IN.containsMatchIn(screen))
+
     /** An action without the bits that vary (key order, ids from different screens stay as they are). */
     fun actionKey(name: String, args: org.json.JSONObject): String =
         name + args.keys().asSequence().sorted().joinToString(",", "(", ")") { "$it=${args.opt(it).toString().lowercase().trim()}" }
@@ -96,6 +111,7 @@ object Smarts {
 
     /** Her "Step 3:" bookkeeping isn't for the user. */
     fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
+        .removePrefix("⚡").trim() // ⚡ means "no AI needed": her AI copying it from the chat would be a fib
 
     /** A message's text; JSON null (sent when it only made tool calls) is no text, not the word "null". */
     fun content(msg: org.json.JSONObject): String = if (msg.isNull("content")) "" else msg.optString("content", "")
@@ -144,7 +160,7 @@ object Smarts {
 object ToolPick {
     val CORE = setOf(
         "open_app", "click", "find_and_click", "long_click", "type_text", "scroll", "tap", "swipe", "press", "wait",
-        "look_at_screen", "look_up", "confirm", "finish", "note", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media",
+        "look_at_screen", "look_up", "confirm", "finish", "note", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media", "set_slider",
     )
     private val GROUPS: List<Pair<Regex, Set<String>>> = listOf(
         Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|contacts|number|mum|mom|dad|tell)\\b") to

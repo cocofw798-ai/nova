@@ -38,7 +38,10 @@ object Skills {
     val declarations: List<JSONObject> = listOf(
         fn("phone_info", "Get the date, time, battery level and charging state."),
         fn("open_link", "Open a website or link in the browser.", mapOf("url" to prop("STRING", "Full URL")), listOf("url")),
-        fn("web_search", "Search Google in the browser.", mapOf("query" to prop("STRING", "Search terms")), listOf("query")),
+        fn("web_search", "Search Google in the browser, in one step: use it for \"open Chrome and search for X\" too.", mapOf(
+            "query" to prop("STRING", "Search terms"),
+            "browser" to prop("STRING", "Optional: chrome, samsung or firefox (default: the phone's browser)"),
+        ), listOf("query")),
         fn("call_number", "Open the dialer with a number ready; the user taps call.", mapOf("number" to prop("STRING", "Phone number")), listOf("number")),
         fn("draft_sms", "Open an SMS to a number with the text filled in (user or you then tap send).", mapOf(
             "number" to prop("STRING", "Phone number"), "text" to prop("STRING", "Message"),
@@ -149,8 +152,17 @@ object Skills {
                 start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url))); "Opened $url."
             }
             "web_search" -> {
-                start(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(a.optString("query")))))
-                "Searching Google."
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(a.optString("query"))))
+                val pkg = when (a.optString("browser").lowercase().trim()) {
+                    "chrome", "google chrome" -> "com.android.chrome"
+                    "samsung", "samsung internet", "internet" -> "com.sec.android.app.sbrowser"
+                    "firefox" -> "org.mozilla.firefox"
+                    else -> null
+                }
+                val inApp = pkg != null && runCatching { start(ctx, Intent(i).setPackage(pkg)) }.isSuccess
+                if (!inApp) start(ctx, i)
+                lastShortcutPkg = if (inApp) pkg else null
+                "Opened Google results for \"${a.optString("query")}\"" + if (inApp) " in ${a.optString("browser")}." else "."
             }
             "call_number" -> { start(ctx, Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(a.optString("number"))))); "Dialer opened; the call button still needs a tap." }
             "draft_sms" -> {
