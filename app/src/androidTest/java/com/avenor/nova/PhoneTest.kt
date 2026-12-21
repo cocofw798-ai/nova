@@ -57,7 +57,8 @@ class PhoneTest {
         s.screenshotJpeg()?.let { File(dir, "$name.jpg").writeBytes(android.util.Base64.decode(it, 0)) }
     }
 
-    private fun home(s: AgentService) = runBlocking { s.press("home"); delay(1200) }
+    /** Close keyboards and sub-screens, then go home, so each test starts clean. */
+    private fun home(s: AgentService) = runBlocking { repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1200) }
 
     @Before fun setup() {
         Agent.offline = true
@@ -66,6 +67,7 @@ class PhoneTest {
 
     @Test fun a_connects() {
         val s = svc()
+        home(s)
         val screen = s.readScreen()
         assertTrue(screen, screen.startsWith("Current app:"))
     }
@@ -130,6 +132,18 @@ class PhoneTest {
         home(s)
     }
 
+    @Test fun e2_scrollingNeverTypesOnTheKeyboard() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        s.findAndClick("Search settings"); s.settledScreen()
+        s.type(null, "battery", false); s.settledScreen()
+        repeat(3) { s.scroll(null, "down") }
+        look(s, "e2_after_scrolls")
+        val field = Regex("Field \"([^\"]*)\"").find(s.readScreen())?.groupValues?.get(1).orEmpty()
+        assertEquals("the keyboard got typed on", "battery", field.trim())
+        home(s)
+    }
+
     /** A brain that follows a script instead of asking an AI, so her whole loop can be tested. */
     class Script(private val turns: List<Turn>) : Brain {
         override val name = "Script"
@@ -180,7 +194,7 @@ class PhoneTest {
             Turn(listOf(call("open_app", "name" to "Settings")), ""),
             Turn(listOf(call("finish", "message" to "Opened Settings for real.")), ""),
         ))
-        val answer = runTask("open the settings app", script)
+        val answer = runTask("open settings and check the battery", script)
         assertEquals("Opened Settings for real.", answer)
         assertTrue(script.seen.first().contains("haven't opened"))
         home(s)

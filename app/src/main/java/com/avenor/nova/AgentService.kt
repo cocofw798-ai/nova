@@ -256,8 +256,27 @@ class AgentService : AccessibilityService() {
         return "Couldn't find \"$text\", even after scrolling."
     }
 
-    private fun focusedInput(): AccessibilityNodeInfo? =
-        screenRoot()?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+    /** Top of the on-screen keyboard, if it's open. */
+    fun keyboardTop(): Int? = runCatching {
+        windows.firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top }?.takeIf { it > 0 }
+    }.getOrNull()
+
+    /** App windows, the one in front first (not the keyboard or Nova's own overlays). */
+    private fun appRoots(): List<AccessibilityNodeInfo> {
+        val ws = runCatching { windows }.getOrNull().orEmpty()
+            .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION || it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
+            .sortedBy { if (it.isActive) 0 else if (it.isFocused) 1 else 2 }
+        return (listOfNotNull(screenRoot()) + ws.mapNotNull { it.root } + listOfNotNull(rootInActiveWindow)).distinct()
+    }
+
+    /** The text box that has the cursor; else the one that's focused or the only one on screen. */
+    private fun focusedInput(): AccessibilityNodeInfo? {
+        val roots = appRoots()
+        roots.forEach { r -> r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.let { return it } }
+        val all = roots.flatMap { editables(it) }.distinct()
+        return all.firstOrNull { it.isFocused } ?: all.singleOrNull()
+    }
 
     /** Text fields inside [n] (or the whole screen), visible ones only. */
     private fun editables(n: AccessibilityNodeInfo?, out: ArrayList<AccessibilityNodeInfo> = ArrayList(), depth: Int = 0): ArrayList<AccessibilityNodeInfo> {
@@ -279,10 +298,10 @@ class AgentService : AccessibilityService() {
             if (inside != null) n = inside else {
                 click(id!!)
                 kotlinx.coroutines.delay(600)
-                n = focusedInput() ?: editables(screenRoot()).singleOrNull()
+                n = focusedInput()
             }
         }
-        if (n == null) n = focusedInput() ?: editables(screenRoot()).singleOrNull()
+        if (n == null) n = focusedInput()
         if (n == null) return "No text field found. Tap the search bar or text box first."
         n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         val args = Bundle().apply {
@@ -356,14 +375,18 @@ class AgentService : AccessibilityService() {
                 if (readScreen() != before) return "Scrolled $dir."
             }
         }
-        // Real swipe in the middle of the screen. "down" = see what's below = finger moves up.
+        // Real swipe. "down" = see what's below = finger moves up. Never on the keyboard:
+        // a swipe that starts on it types letters (found on a real phone: "battery tttt").
         val dm = resources.displayMetrics
-        val w = dm.widthPixels.toFloat(); val h = dm.heightPixels.toFloat()
+        val w = dm.widthPixels.toFloat()
+        val area = ScrollRules.swipeArea(dm.heightPixels, keyboardTop())
+        val top = area.first.toFloat(); val bottom = area.second.toFloat()
+        val mid = (top + bottom) / 2
         val ok = when (dir) {
-            "up" -> gesture(w / 2, h * 0.3f, w / 2, h * 0.75f, 250)
-            "left" -> gesture(w * 0.85f, h / 2, w * 0.15f, h / 2, 250)
-            "right" -> gesture(w * 0.15f, h / 2, w * 0.85f, h / 2, 250)
-            else -> gesture(w / 2, h * 0.75f, w / 2, h * 0.25f, 250)
+            "up" -> gesture(w / 2, top + (bottom - top) * 0.2f, w / 2, top + (bottom - top) * 0.8f, 250)
+            "left" -> gesture(w * 0.85f, mid, w * 0.15f, mid, 250)
+            "right" -> gesture(w * 0.15f, mid, w * 0.85f, mid, 250)
+            else -> gesture(w / 2, top + (bottom - top) * 0.8f, w / 2, top + (bottom - top) * 0.2f, 250)
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
@@ -538,6 +561,13 @@ class AgentService : AccessibilityService() {
 
 /** How to tell which way a list scrolls (kept separate so it can be tested). */
 object ScrollRules {
+    /** Where a finger swipe may go (top, bottom): below the status bar and above the keyboard when it's open. */
+    fun swipeArea(screenH: Int, keyboardTop: Int?): Pair<Int, Int> {
+        val top = (screenH * 0.18f).toInt()
+        val bottom = if (keyboardTop != null && keyboardTop > top + 200) keyboardTop - 40 else (screenH * 0.85f).toInt()
+        return top to bottom
+    }
+
     fun axis(cls: String, rows: Int, cols: Int): String {
         if (cls.contains("HorizontalScrollView") || (cls.contains("ViewPager") && !cls.contains("Vertical"))) return "horizontal"
         if (cls.endsWith("ScrollView") || cls.endsWith("ListView") || cls.endsWith("GridView")) return "vertical"

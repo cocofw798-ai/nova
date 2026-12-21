@@ -144,6 +144,12 @@ class TryItTest {
 }
 
 class ScrollRulesTest {
+    @Test fun swipesStayOffTheKeyboard() {
+        val (top, bottom) = ScrollRules.swipeArea(2400, 1500)
+        assertTrue(bottom < 1500 && top < bottom)
+        assertEquals(2040, ScrollRules.swipeArea(2400, null).second)
+    }
+
     @Test fun axis() {
         assertEquals("horizontal", ScrollRules.axis("androidx.viewpager.widget.ViewPager", -1, -1))
         assertEquals("horizontal", ScrollRules.axis("android.widget.HorizontalScrollView", -1, -1))
