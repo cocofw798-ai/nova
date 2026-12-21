@@ -459,6 +459,8 @@ class TrialFindings2Test {
     @Test fun writtenCallsGetNudged() {
         assertTrue(Smarts.soundsUnfinished("Step 1: open_app(\"Settings\")"))
         assertFalse(Smarts.soundsUnfinished("Your phone is running Android 14."))
+        assertTrue(Smarts.soundsUnfinished("open Settings app"))
+        assertFalse(Smarts.soundsUnfinished("Opened Chrome and searched for the weather in Amsterdam (currently 8°C)."))
     }
 
     @Test fun stepLinesAreHiddenFromTheUser() {

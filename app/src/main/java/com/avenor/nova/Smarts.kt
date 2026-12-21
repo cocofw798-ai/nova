@@ -44,7 +44,9 @@ object Smarts {
     fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && (INTENT.containsMatchIn(text) || writesACall(text))
 
     /** She wrote a tool call as text ("Step 1: open_app("Settings")") instead of making it. */
-    fun writesACall(text: String) = WRITTEN_CALL.containsMatchIn(text)
+    fun writesACall(text: String) = WRITTEN_CALL.containsMatchIn(text) || BARE_STEP.matches(text.trim())
+    /** A reply that is only her next step ("open Settings app", "tap About phone"): found on the test phone. */
+    private val BARE_STEP = Regex("(?i)^(step \\d+:?\\s*)?(open|launch|tap|click|go to|scroll|find|type|press|search|swipe|select)\\b[^.!?\\n]{0,50}$")
     private val WRITTEN_CALL = Regex("\\b(open_app|open_settings|find_and_click|click|long_click|type_text|scroll|tap|swipe|press|search_in_app|open_link|look_at_screen|finish)\\s*\\(")
 
     /** On or off, when the task clearly asks for one of them (null when it's unclear or both). */
