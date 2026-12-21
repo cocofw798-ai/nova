@@ -429,3 +429,23 @@ class PlanTrackTest {
         assertEquals(1, t.notes.size) // notes outlive a new plan
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class TrialFindingsTest {
+    private fun a(name: String, vararg kv: Pair<String, Any>) = Smarts.actionKey(name, org.json.JSONObject().apply { kv.forEach { (k, v) -> put(k, v) } })
+
+    @Test fun noticesGoingInCircles() {
+        // Found on the test phone: type → wait → back → type → wait → scroll → back → type … never caught before.
+        val loop = listOf(a("type_text", "id" to 3, "text" to "About phone", "submit" to true), a("press", "key" to "back"),
+            a("type_text", "text" to "About phone", "submit" to true, "id" to 3), a("scroll", "direction" to "down"), a("press", "key" to "back"),
+            a("type_text", "submit" to true, "id" to 3, "text" to "About phone"))
+        assertTrue(Smarts.goingInCircles(loop))
+        assertFalse(Smarts.goingInCircles(listOf(a("open_app", "name" to "Settings"), a("find_and_click", "text" to "Display"), a("click", "id" to 19))))
+    }
+
+    @Test fun suggestsCloseNames() {
+        val labels = listOf("Network & internet", "About emulated device", "System", "Search settings")
+        assertEquals(listOf("About emulated device"), Smarts.similar("About phone", labels))
+        assertTrue(Smarts.similar("Bluetooth", labels).isEmpty())
+    }
+}

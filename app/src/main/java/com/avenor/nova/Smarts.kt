@@ -4,6 +4,23 @@ package com.avenor.nova
  * Small helpers that make Nova's thinking sharper. Kept free of Android so they can be tested.
  */
 object Smarts {
+    /** An action without the bits that vary (key order, ids from different screens stay as they are). */
+    fun actionKey(name: String, args: org.json.JSONObject): String =
+        name + args.keys().asSequence().sorted().joinToString(",", "(", ")") { "$it=${args.opt(it).toString().lowercase().trim()}" }
+
+    /** The same action 3 times in the last 8, even with other steps in between: she's going round in circles. */
+    fun goingInCircles(recent: List<String>): Boolean =
+        recent.takeLast(8).groupingBy { it }.eachCount().values.any { it >= 3 }
+
+    /** Labels on screen that share a real word with what she looked for ("About phone" → "About emulated device"). */
+    fun similar(want: String, labels: List<String>): List<String> {
+        val words = want.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length >= 3 && it !in SMALL }
+        if (words.isEmpty()) return emptyList()
+        return labels.map { it.trim() }.filter { it.isNotEmpty() && it.length < 60 }.distinct()
+            .filter { l -> val lw = l.lowercase(); words.any { lw.contains(it) } }.take(5)
+    }
+    private val SMALL = setOf("the", "and", "for", "you", "your", "with", "button", "tap", "icon", "menu", "phone", "settings")
+
 
     /** "Keep going", "continue", "finish it": carry on with the last task instead of starting a new one. */
     val CONTINUE = Regex("(?i)^\\s*(please\\s+)?(keep going|continue|carry on|go on|finish it|finish the task|resume|try again|again|do it again|one more time)[.!]*\\s*(please)?[.!]*\\s*$")

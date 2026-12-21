@@ -65,6 +65,12 @@ class TrialTest {
         val summary = StringBuilder("# Nova tries tasks\n\n")
         val cfg = Agent.configFrom(ctx)
         summary.append("AIs with keys: ").append(cfg.drivers.joinToString { Agent.label(it) }).append("\n\n")
+        // How each backup service answers, before she starts (finds broken setups fast).
+        val probes = StringBuilder("# Backup brains\n\n")
+        for ((id, key) in cfg.extra) Providers.byId(id)?.let { def ->
+            probes.append("## ${def.name}\n").append(runCatching { Providers.probe(ctx, def, key) }.getOrElse { "failed: ${it.message}" }).append("\n")
+        }
+        File(out, "providers.md").writeText(probes.toString())
 
         tasks.forEachIndexed { i, task ->
             val dir = File(out, String.format("%02d", i + 1)).apply { mkdirs() }

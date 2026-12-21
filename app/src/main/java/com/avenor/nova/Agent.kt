@@ -812,8 +812,9 @@ object Agent {
             val acted = turn.calls.filter { it.name in UI_TOOLS }
             if (acted.isNotEmpty()) {
                 sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
-                acted.forEach { recentActions.add("${it.name}${it.args}#${screen.hashCode()}") }
-                while (recentActions.size > 6) recentActions.removeAt(0)
+                // Scrolling a feed again and again is fine while the screen keeps changing, so scrolls count with the screen they led to.
+                acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + if (it.name == "scroll" || it.name == "swipe") "#${screen.hashCode()}" else "") }
+                while (recentActions.size > 8) recentActions.removeAt(0)
             }
             lastScreen = screen
             // Her eyes. When Gemini drives, it sees the screenshot itself (one call, not two).
@@ -837,7 +838,7 @@ object Agent {
                 }
             }
             // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
-            val repeating = recentActions.size >= 3 && recentActions.takeLast(3).toSet().size == 1
+            val repeating = Smarts.goingInCircles(recentActions)
             if (!complex && (step >= 5 || sameScreen >= 1 || repeating)) {
                 complex = true
                 checking = checkOn(svc)
@@ -851,7 +852,7 @@ object Agent {
                 }
             }
             if (sameScreen >= 1 || repeating) {
-                val why = if (repeating) "You did the same action 3 times without getting anywhere." else "The screen didn't change after your last action."
+                val why = if (repeating) "You keep doing the same thing (3 times now) without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
                 val newPlan = if (replans < 2) {
@@ -1036,7 +1037,11 @@ object Agent {
             Steps so far:
             ${steps.takeLast(6).joinToString("\n") { "- " + it.take(140) }}
             Last action: $last
-            ${if (finishing) "The assistant now says the task is finished. Be strict: is it REALLY complete as the user meant it?" else ""}
+            ${if (finishing) """The assistant now says the task is finished. Is it really complete as the user meant it?
+            Its finish message IS how it tells the user, so don't wait for anything to be "said" or "spoken".
+            If the user wanted information and the screen shows it (or showed it in the steps), done = true.
+            If the user wanted a setting on/off and it is in that state now (even if it already was), done = true.
+            done = false only when something the user asked for clearly hasn't happened yet.""" else ""}
             ${if (doneWhen.isNotBlank()) "The task counts as done when: $doneWhen" else ""}
             ${if (planned.isEmpty()) "" else "The assistant's plan:\n" + planned.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n")}
             ${plan?.notes?.takeIf { it.isNotEmpty() }?.let { "Notes it took so far: " + it.joinToString(" | ").take(800) } ?: ""}

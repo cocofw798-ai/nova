@@ -273,7 +273,15 @@ class AgentService : AccessibilityService() {
             return if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
         }
         find().let { if (it >= 0) return click(it) }
-        if (mainScrollable() == null) return "Nothing called \"$text\" on screen."
+        // Everything seen while looking, to suggest close names ("About phone" is "About emulated device" here).
+        val seenLabels = LinkedHashSet<String>()
+        fun collect() = nodes.forEach { n -> (n.text ?: n.contentDescription)?.toString()?.let { seenLabels.add(it) } }
+        fun notFound(where: String): String {
+            val close = Smarts.similar(text, seenLabels.toList())
+            return "Nothing called \"$text\" $where." + if (close.isEmpty()) "" else " Similar: " + close.joinToString(", ") { "\"$it\"" } + " (tap one of these with find_and_click if it's what you meant)."
+        }
+        collect()
+        if (mainScrollable() == null) return notFound("on screen")
         // Look below first, then above (the list may already be scrolled past it).
         // Only up and down: a plain "next" could swipe a sideways pager instead.
         for ((dir, tries) in listOf("down" to 4, "up" to 8)) {
@@ -281,10 +289,11 @@ class AgentService : AccessibilityService() {
                 val moved = scroll(null, dir)
                 val stuck = !moved.startsWith("S") || moved.contains("looks the same")
                 find().let { if (it >= 0) return click(it).let { r -> "$r (found after scrolling $dir)" } }
+                collect()
                 if (stuck) break
             }
         }
-        return "Nothing called \"$text\" here, even after scrolling the whole list."
+        return notFound("here, even after scrolling the whole list")
     }
 
     /** Top of the on-screen keyboard, if it's open. */

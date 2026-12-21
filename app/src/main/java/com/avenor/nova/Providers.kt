@@ -150,6 +150,30 @@ object Providers {
         }
     }
 
+    private fun errorText(text: String) =
+        runCatching { JSONObject(text).optJSONObject("error")?.optString("message") }.getOrNull()?.takeIf { it.isNotBlank() } ?: text.take(200)
+
+    /** For the test phone: what the service says to listing models, one plain question and one tool call. Blocking. */
+    fun probe(ctx: Context?, def: ProviderDef, key: String): String = buildString {
+        val (ids, toolIds) = runCatching { listModels(def, key) }.getOrElse { append("models: failed ${it.message}\n"); emptyList<String>() to emptySet() }
+        append("models listed: ${ids.size} (${toolIds.size} say they use tools)\n")
+        val picked = pickModels(def, ids, toolIds)
+        append("picked: ${picked.joinToString()}\n")
+        for (m in picked.take(3)) {
+            val plain = JSONObject().put("model", m).put("max_tokens", 20)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Say hi")))
+            val (c1, t1) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, plain.toString()) }.getOrElse { -1 to (it.message ?: "") }
+            append("$m plain → $c1 ${if (c1 in 200..299) "ok" else errorText(t1).take(200)}\n")
+            val tool = JSONObject().put("type", "function").put("function", JSONObject().put("name", "finish").put("description", "End the task")
+                .put("parameters", JSONObject().put("type", "object").put("properties", JSONObject().put("message", JSONObject().put("type", "string"))).put("required", JSONArray().put("message"))))
+            val withTool = JSONObject(plain.toString()).put("max_tokens", 200).put("tools", JSONArray().put(tool)).put("tool_choice", "auto")
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Call finish with the message hi")))
+            if (m.contains("gpt-oss")) withTool.put("reasoning_effort", "low")
+            val (c2, t2) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, withTool.toString()) }.getOrElse { -1 to (it.message ?: "") }
+            append("$m tools → $c2 ${if (c2 in 200..299) (if (t2.contains("tool_calls")) "ok, called the tool" else "ok but no tool call") else errorText(t2).take(200)}\n")
+        }
+    }
+
     /** Every problem becomes [ProviderDown], so Nova simply moves on to the next AI. */
     private fun fail(def: ProviderDef, code: Int, text: String): Nothing {
         val msg = runCatching { JSONObject(text).optJSONObject("error")?.optString("message") }.getOrNull()?.takeIf { it.isNotBlank() } ?: text.take(160)
@@ -189,6 +213,8 @@ object Providers {
                 val msg = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
                 return clean(msg)
             }
+            // Say what really went wrong (in Activity), so a broken service isn't just "used up".
+            runCatching { ActivityLog.log("warn", "${def.name} · ${model.substringAfterLast('/')}: error $code ${errorText(text).take(160)}") }
             // This model hit its own limit: the service may have others with their own.
             if (code == 429 && tries < 4) { modelOut(def, model, 15 * 60_000); continue }
             // The model was retired or renamed: skip it, and ask for the list again next time.
