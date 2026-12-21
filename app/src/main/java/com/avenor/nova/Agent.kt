@@ -187,6 +187,36 @@ object Agent {
      * One-off thinking (plans, checks): the preferred AI first, the other one if it's out.
      * [image] is only used by Gemini.
      */
+    /** One AI, one question. Blocking. */
+    private fun askOne(cfg: AiConfig, p: String, ask: String, geminiModel: String, image: String?, config: JSONObject?): String = when (p) {
+        "gemini" -> geminiAsk(cfg, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
+        "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
+        else -> Providers.complete(appCtx, Providers.byId(p)!!, cfg.extra[p].orEmpty(), ask + "\nReply with the JSON only.")
+    }
+
+    /**
+     * Asks the best [n] AIs at once and takes the first good answer: a plan in ~3s instead of waiting out
+     * one slow AI (found on the test phone: planning often hit its 15s limit). [ok] says if an answer is usable.
+     */
+    private suspend fun race(cfg: AiConfig, ask: String, ms: Long, n: Int = 2, ok: (String) -> Boolean): String? {
+        if (offline) return null
+        val ranked = Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }.filter(::isUp).take(n)
+        if (ranked.isEmpty()) return null
+        val result = CompletableDeferred<String?>()
+        val left = java.util.concurrent.atomic.AtomicInteger(ranked.size)
+        for (p in ranked) CoroutineScope(Dispatchers.IO).launch {
+            val t0 = System.currentTimeMillis()
+            val answer = try {
+                askOne(cfg, p, ask, cfg.geminiModel, null, null).also { Router.record(p, true, System.currentTimeMillis() - t0) }
+            } catch (e: ProviderDown) {
+                markDown(p, e.message); Router.record(p, false, System.currentTimeMillis() - t0, e.message); null
+            } catch (e: Exception) { null }
+            if (answer != null && runCatching { ok(answer) }.getOrDefault(false)) result.complete(answer)
+            if (left.decrementAndGet() == 0) result.complete(null)
+        }
+        return withTimeoutOrNull(ms) { result.await() }
+    }
+
     private suspend fun think(cfg: AiConfig, ask: String, preferGemini: Boolean, geminiModel: String, image: String? = null, config: JSONObject? = null): String? {
         if (offline) return null
         // Best AI right now by its scorecard; Gemini first when its eyes/knowledge are wanted.
@@ -197,13 +227,7 @@ object Agent {
             try {
                 // Off the waiting coroutine, so a time limit around think() really ends the wait
                 // (a blocking call can't be interrupted: found on the test phone, "planning 143.8s").
-                return detached {
-                    when (p) {
-                        "gemini" -> geminiAsk(cfg, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
-                        "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
-                        else -> Providers.complete(appCtx, Providers.byId(p)!!, cfg.extra[p].orEmpty(), ask + "\nReply with the JSON only.")
-                    }
-                }.also { Router.record(p, true, System.currentTimeMillis() - t0) }
+                return detached { askOne(cfg, p, ask, geminiModel, image, config) }.also { Router.record(p, true, System.currentTimeMillis() - t0) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ProviderDown) {
@@ -1116,7 +1140,7 @@ object Agent {
         """.trimIndent()
         // The best AI that's up right now plans (by its scorecard), not always Gemini: Gemini's few
         // daily uses ran out early and then she planned nothing at all.
-        val raw = withTimeoutOrNull(15_000) { think(cfg, ask, preferGemini = false, geminiModel = GEMINI_SMART) }
+        val raw = race(cfg, ask, 10_000) { r -> r.contains("\"steps\"") && r.indexOf('{') >= 0 && r.lastIndexOf('}') > r.indexOf('{') }
             ?: run { ActivityLog.log("warn", "Planner skipped (no AI answered in time)"); return null }
         return runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
@@ -1354,7 +1378,11 @@ object Agent {
             setStatus(svc, "from memory: $s")
             val res = when {
                 s.startsWith("open ") -> svc.openApp(s.removePrefix("open "))
-                s.startsWith("tap \"") -> svc.findAndClick(s.substringAfter('"').substringBeforeLast('"'))
+                // Only what's on screen (one short wait if it's still loading): a full scroll search for a button that
+                // isn't there cost 27s on the test phone. If it's missing, the AI takes over from here.
+                s.startsWith("tap \"") -> s.substringAfter('"').substringBeforeLast('"').let { t ->
+                    svc.findAndClick(t, searchList = false).let { r -> if (FAILED.containsMatchIn(r) || r.startsWith("Nothing")) { delay(700); svc.findAndClick(t, searchList = false) } else r }
+                }
                 s.startsWith("scroll ") -> svc.scroll(null, s.removePrefix("scroll "))
                 s.startsWith("press ") && s != "press enter" -> svc.press(s.removePrefix("press "))
                 s.startsWith("type \"") -> svc.type(null, s.substringAfter('"').substringBeforeLast('"'), false)

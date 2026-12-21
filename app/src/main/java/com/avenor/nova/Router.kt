@@ -90,8 +90,10 @@ object Router {
         val plenty = (requestsLeft / 300.0).coerceIn(0.0, 1.0)
         val speed = (1.0 - (k.ms / 8000.0)).coerceIn(0.0, 1.0)
         val scarce = if (left < 0.15) -1.0 else 0.0 // nearly empty: last resort
-        val eyes = if (id == "gemini") -0.3 else 0.0
-        return plenty * 2.0 + speed * 1.0 - k.fail * 2.0 + scarce + eyes
+        // Gemini's few daily uses are kept for what only it can do (looking at screenshots). Found on the test
+        // phone: it drove most tasks while NVIDIA (no daily limit) sat idle after a couple of hiccups.
+        val eyes = if (id == "gemini") -0.6 else 0.0
+        return plenty * 2.0 + speed * 1.0 - k.fail * 1.2 + scarce + eyes
     }
 
     // ---------- What she used for the current task (shown in Activity) ----------

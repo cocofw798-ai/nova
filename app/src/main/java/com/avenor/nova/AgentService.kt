@@ -384,7 +384,7 @@ class AgentService : AccessibilityService() {
     }
 
     /** Finds an element by its text or description (scrolling down if needed) and taps it. */
-    suspend fun findAndClick(text: String): String {
+    suspend fun findAndClick(text: String, searchList: Boolean = true): String {
         val want = text.trim().lowercase()
         if (want.isEmpty()) return "Say what to tap."
         fun lbl(n: AccessibilityNodeInfo) =
@@ -403,7 +403,7 @@ class AgentService : AccessibilityService() {
             return "Nothing called \"$text\" $where." + if (close.isEmpty()) "" else " Similar: " + close.joinToString(", ") { "\"$it\"" } + " (tap one of these with find_and_click if it's what you meant)."
         }
         collect()
-        if (mainScrollable() == null) return notFound("on screen")
+        if (!searchList || mainScrollable() == null) return notFound("on screen")
         // Look below first, then above (the list may already be scrolled past it).
         // Only up and down: a plain "next" could swipe a sideways pager instead.
         for ((dir, tries) in listOf("down" to 4, "up" to 8)) {
