@@ -264,7 +264,8 @@ class AgentService : AccessibilityService() {
         val page = when {
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
-            names.contains("wifi") -> android.provider.Settings.ACTION_WIFI_SETTINGS
+            // Samsung: "Connections" has the Wi-Fi switch right on it.
+            names.contains("wifi") -> if (Samsung.isSamsung) android.provider.Settings.ACTION_WIRELESS_SETTINGS else android.provider.Settings.ACTION_WIFI_SETTINGS
             names.contains("location") -> android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
             names.contains("dark theme") -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
             names.contains("battery saver") -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS

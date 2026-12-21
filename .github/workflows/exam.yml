@@ -1,0 +1,60 @@
+name: Nova's daily exam
+
+# Every night: the same 10 everyday tasks on the test phone with her real AIs, and her speed kept in a history.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: trial
+
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      TASKS: "turn on dark mode | turn off dark mode | open settings and tell me how much storage is used | set a timer for 2 minutes | check settings and tell me which android version this phone has | open chrome and search for the weather in amsterdam | find the battery percentage setting and turn it on | add a contact called Exam Test with number 0612345678 | open the clock app and tell me what alarms are set | open settings and turn off notifications for Chrome"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: ./gradlew assembleDebug assembleDebugAndroidTest -Pemu --stacktrace
+      - name: Nova takes her exam
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GROQ_KEY: ${{ secrets.GROQ_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+          OPENROUTER_KEY: ${{ secrets.OPENROUTER_KEY }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/scripts/trial.sh
+      - name: Add to her history (exam-history branch)
+        if: always()
+        run: |
+          git fetch origin exam-history:exam-history 2>/dev/null && git worktree add hist exam-history || (mkdir -p hist && cd hist && git init -q && git checkout -q -b exam-history)
+          VERSION="1.$(gh api repos/${{ github.repository }}/actions/workflows/build.yml/runs -q '.workflow_runs[0].run_number' 2>/dev/null || echo '?')" python3 .github/scripts/exam_history.py
+          rm -rf hist/latest && mkdir -p hist/latest && cp -r trial/* hist/latest/ 2>/dev/null || true
+          cd hist
+          git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Exam $(date -u +%F)" || exit 0
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:exam-history
+        env:
+          GH_TOKEN: ${{ github.token }}

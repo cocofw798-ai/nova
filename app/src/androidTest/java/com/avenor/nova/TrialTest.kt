@@ -72,6 +72,7 @@ class TrialTest {
         }
         File(out, "providers.md").writeText(probes.toString())
 
+        val results = org.json.JSONArray()
         tasks.forEachIndexed { i, task ->
             val dir = File(out, String.format("%02d", i + 1)).apply { mkdirs() }
             // Each task starts online (an earlier task may have turned airplane mode on).
@@ -111,10 +112,12 @@ class TrialTest {
                 File(dir, "report.md").writeText(
                     "## $task\n\nAnswer (${secs}s${if (timedOut) ", TIMED OUT" else ""}): $answer\n\nScreens seen: $frames\n\n### Activity\n```\n$log\n```\n"
                 )
+                results.put(org.json.JSONObject().put("task", task).put("secs", secs).put("timedOut", timedOut).put("answer", answer.take(300)))
                 summary.append("## ${i + 1}. $task\n").append("${secs}s${if (timedOut) " · TIMED OUT" else ""} · ${frames} screens\n")
                     .append("Answer: ").append(answer.take(400)).append("\n\n")
             }
         }
         File(out, "summary.md").writeText(summary.toString())
+        File(out, "results.json").writeText(results.toString(1))
     }
 }

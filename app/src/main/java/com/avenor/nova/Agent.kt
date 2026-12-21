@@ -265,6 +265,7 @@ object Agent {
             "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
+            (if (Samsung.isSamsung) "\n" + Samsung.GUIDE + "\n" else "") +
             "\n" + SYSTEM
     }
 
@@ -1129,6 +1130,8 @@ object Agent {
             scroll, press (back/home/notifications/quick_settings), note (write down a finding for the final answer),
             open_settings (jumps straight to a settings page: ${SettingsPages.NAMES}, app_notifications/app_info with an app name),
             whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen.
+
+            ${if (Samsung.isSamsung) Samsung.GUIDE else ""}
 
             How to plan well:
             - Each step is ONE thing you can see happen on screen ("Open Instagram", "Tap the messages icon (top right)",
