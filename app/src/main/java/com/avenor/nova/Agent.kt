@@ -753,6 +753,28 @@ object Agent {
                 brain.nudge("You changed this yourself in this task (${flipped.joinToString()}), so it wasn't 'already' like that. Answer again, telling the user what you did.")
                 continue
             }
+            // Ending by just answering gets the same checks as finish (it used to skip them).
+            if (turn.calls.isEmpty() && finishRejects < 2) {
+                val said = turn.text.replace(PROMISE, "").trim()
+                if (!didSomething && Smarts.needsScreen(prompt)) {
+                    finishRejects++
+                    ActivityLog.log("warn", "Tried to answer without opening anything")
+                    brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
+                    continue
+                }
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi) {
+                    setStatus(svc, "checking it's done")
+                    val c = clock.time("checking") {
+                        analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
+                    }
+                    if (c != null && !c.done) {
+                        finishRejects++
+                        ActivityLog.log("warn", "Not done yet: ${c.text}")
+                        brain.nudge("Not finished yet. Check: ${c.text}\nKeep going until it's really done, then answer.")
+                        continue
+                    }
+                }
+            }
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report() + aisUsed())
@@ -803,8 +825,15 @@ object Agent {
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
                         if (switchWas != null && r.startsWith("Done")) {
-                            flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
-                            r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
+                            // Check it really changed (found on the test phone: a tap on a sliding panel missed, and she said "it's on").
+                            var now: Boolean? = null
+                            for (t in 0 until 4) { delay(350); now = svc.switchStateNow(call.args.optInt("id", -1)); if (now != switchWas) break }
+                            if (now == switchWas) {
+                                r = "Tapped, but \"$switchLabel\" is still ${if (switchWas) "on" else "off"}: the tap didn't change it. Look at the screen and try again."
+                            } else {
+                                flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
+                                r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
+                            }
                         }
                         delay(60)
                         r
@@ -1119,7 +1148,7 @@ object Agent {
             Reply as JSON: {"see": "one short sentence: what the screen shows now",
             "on_track": true if the last action moved toward the task,
             "done": true only if the whole task is fully complete (e.g. the chosen video is actually playing),
-            "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"${if (finishing) ",\n            \"missing\": \"what the user asked for that clearly hasn't happened yet, or empty if nothing\"" else ""}${if (planned.isEmpty()) "" else ",\n            \"step\": the number of the plan step to work on now (the first one not done yet; ${planned.size + 1} if all are done)"}}
+            "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"${if (finishing) ",\n            \"proof\": \"what on the screen (or in the steps) shows it's done; empty if nothing shows it\",\n            \"missing\": \"what the user asked for that hasn't happened or can't be seen yet (e.g. 'the notifications switch was never shown'), or empty\"" else ""}${if (planned.isEmpty()) "" else ",\n            \"step\": the number of the plan step to work on now (the first one not done yet; ${planned.size + 1} if all are done)"}}
         """.trimIndent()
         val raw = withTimeoutOrNull(12_000) {
             try {
@@ -1133,7 +1162,7 @@ object Agent {
                         .put("on_track", JSONObject().put("type", "BOOLEAN"))
                         .put("done", JSONObject().put("type", "BOOLEAN"))
                         .put("next", JSONObject().put("type", "STRING"))
-                        .apply { if (finishing) put("missing", JSONObject().put("type", "STRING")) }
+                        .apply { if (finishing) { put("missing", JSONObject().put("type", "STRING")); put("proof", JSONObject().put("type", "STRING")) } }
                         .apply { if (planned.isNotEmpty()) put("step", JSONObject().put("type", "INTEGER")) })
                     val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
                     think(cfg, ask, preferGemini = true, geminiModel = cfg.geminiModel, image = img, config = config)
@@ -1151,7 +1180,9 @@ object Agent {
             // Finishing: only "not done" when it can name what's missing (found on the test phone: it said
             // "the results are showing… not done" for finished tasks, again and again).
             val missing = j.optString("missing").trim().takeUnless { Regex("(?i)^(none|nothing|n/?a|-|null|\"\")?\\.?$").matches(it) }.orEmpty()
-            val done = j.optBoolean("done", false) || (finishing && missing.isEmpty())
+            // …and only "done" with something on screen that shows it (found: "notifications are already off" without ever seeing them).
+            val proof = j.optString("proof").trim().takeUnless { Regex("(?i)^(none|nothing|n/?a|-|null)?\\.?$").matches(it) }.orEmpty()
+            val done = if (finishing) missing.isEmpty() && (proof.isNotEmpty() || j.optBoolean("done", false)) else j.optBoolean("done", false)
             Check((if (finishing && missing.isNotEmpty()) "Still missing: $missing. " else "") + text.trim(), done, j.optBoolean("on_track", true), j.optInt("step", 0))
         }.getOrNull()
     }

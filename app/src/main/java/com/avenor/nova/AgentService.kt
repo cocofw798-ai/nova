@@ -286,6 +286,9 @@ class AgentService : AccessibilityService() {
         }
     }
 
+    /** The switch's state right now (re-read from the phone, not from the last screen list). */
+    fun switchStateNow(id: Int): Boolean? { runCatching { node(id)?.refresh() }; return switchState(id) }
+
     /** On/off state of a switch (or a row holding one) from the last screen; null if it isn't one. */
     fun switchState(id: Int): Boolean? {
         val n = node(id) ?: return null
