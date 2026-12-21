@@ -360,7 +360,7 @@ fun MissionsGrid(runs: List<Runs.Run>, onRun: (String) -> Unit, onTeach: () -> U
 // ---------- The HUD ----------
 
 @Composable
-fun HudGrid(runs: List<Runs.Run>, onMemory: () -> Unit) {
+fun HudGrid(runs: List<Runs.Run>, onMemory: () -> Unit, onRun: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val statsV by Stats.version
     val active by Router.active
@@ -474,13 +474,14 @@ fun HudGrid(runs: List<Runs.Run>, onMemory: () -> Unit) {
         HudPanel("Log", Modifier.fillMaxWidth(), tag = if (runs.isEmpty()) "" else "${runs.size} missions") {
             if (runs.isEmpty()) Text("Her finished missions show up here.", color = Nova.Muted, fontSize = 12.sp)
             runs.take(5).forEach { r ->
-                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(6.dp)).clickable { onRun(r.task) }.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(hm(r.start), color = Nova.Faint, fontSize = 10.sp, fontFamily = Mono)
                     Spacer(Modifier.width(8.dp))
                     Text(if (r.ok) "✓" else "✕", color = if (r.ok) Ok else Bad, fontSize = 11.sp, fontFamily = Mono)
                     Spacer(Modifier.width(6.dp))
                     Text(r.task, color = Nova.Text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(" ${r.secs}s · ${r.steps}", color = Nova.Muted, fontSize = 10.sp, fontFamily = Mono)
+                    Text("  ↻", color = Pal.Pink.copy(alpha = 0.7f), fontSize = 11.sp)
                 }
             }
         }

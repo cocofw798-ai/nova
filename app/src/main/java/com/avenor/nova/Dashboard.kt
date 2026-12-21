@@ -127,7 +127,7 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
         Rise(0) { MissionHero(name, onTap = onAsk) }
         LivePanel()
         Rise(1) { MissionsGrid(runs, onRun, onTeach = { onSuggest("Watch me ") }) }
-        Rise(2) { HudGrid(runs, onMemory) }
+        Rise(2) { HudGrid(runs, onMemory, onRun) }
 
         // Nova herself: level, XP, mood and quick actions
         Rise(1) { NovaCard(onTab, onSuggest) }
