@@ -627,6 +627,8 @@ class Training1Test {
         assertEquals("There was a problem with the server [400]. Something went wrong",
             Smarts.appError("Current app: YouTube\n[3] Text \"There was a problem with the server [400]. Something went wrong\"\n[4] Button \"RETRY\" {tap}"))
         assertNull(Smarts.appError("Current app: Settings\n[3] Text \"Display\" {tap}"))
+        assertNotNull(Smarts.errorIn("The YouTube search shows a server error [400] for 'lofi music'. Tap RETRY."))
+        assertNull(Smarts.errorIn("YouTube is open with a search box."))
     }
 
     @Test fun slidersAlwaysOffered() {

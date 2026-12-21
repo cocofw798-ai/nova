@@ -763,6 +763,7 @@ object Agent {
         var lastScreen = startScreen
         var signInSeen = 0
         var appErrors = 0
+        var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
         // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
         var dataAnswered = false
         var sameScreen = 0
@@ -888,7 +889,7 @@ object Agent {
                 } else when (call.name) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))
-                    "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
+                    "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")).also { lastLook = it } }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
                     "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
                     "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
@@ -1029,7 +1030,8 @@ object Agent {
             val repeating = Smarts.goingInCircles(recentActions)
             // The app itself shows an error and retrying changes nothing (found on the test phone: YouTube's
             // "server error, RETRY" tapped for 4 minutes): say so instead of retrying forever.
-            Smarts.appError(screen)?.let { err ->
+            val retried = acted.any { Regex("(?i)\\b(retry|try again|reload)\\b").containsMatchIn(it.args.optString("label") + " " + it.args.optString("text")) }
+            (Smarts.appError(screen) ?: Smarts.errorIn(lastLook) ?: if (retried && sameScreen >= 1) "the Retry button changes nothing" else null)?.let { err ->
                 if (sameScreen >= 1 || repeating) {
                     appErrors++
                     ActivityLog.log("warn", "The app shows an error: $err")
@@ -1067,7 +1069,7 @@ object Agent {
                 } else if (cfg.geminiKey.isNotBlank() && step - lastAutoLook >= 3) {
                     lastAutoLook = step
                     setStatus(svc, "looking closer")
-                    val seen = lookAtScreen(svc, cfg, prompt, "The assistant seems stuck. What should it tap next to continue the task?")
+                    val seen = lookAtScreen(svc, cfg, prompt, "The assistant seems stuck. What should it tap next to continue the task?").also { lastLook = it }
                     ActivityLog.log("result", "Auto look: ${seen.take(300)}")
                     screen += "\n\nWhat a screenshot shows:\n$seen"
                 }

@@ -13,6 +13,11 @@ object Smarts {
 
     private val APP_ERROR = Regex("(?i)(something went wrong|server error|error \\[?\\d{3}|an error occurred|couldn[’']?t load|can[’']?t load|failed to load|no (internet )?connection|you[’']?re offline|try again later|connection problem|not available right now)")
 
+    /** An error her eyes reported ("shows a server error [400]"), as a short quote, or null. */
+    fun errorIn(look: String): String? = APP_ERROR.find(look)?.let { m ->
+        look.substring((m.range.first - 40).coerceAtLeast(0), (m.range.last + 40).coerceAtMost(look.length)).trim()
+    }
+
     /** An error message the app shows on screen ("Something went wrong", "server error [400]"), or null. */
     fun appError(screen: String): String? = screen.lineSequence().filter { it.startsWith("[") }
         .mapNotNull { l -> Regex("\"([^\"]{3,120})\"").find(l)?.groupValues?.get(1)?.takeIf { APP_ERROR.containsMatchIn(it) } }.firstOrNull()
