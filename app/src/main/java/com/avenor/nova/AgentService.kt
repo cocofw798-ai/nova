@@ -265,21 +265,26 @@ class AgentService : AccessibilityService() {
     suspend fun findAndClick(text: String): String {
         val want = text.trim().lowercase()
         if (want.isEmpty()) return "Say what to tap."
-        repeat(4) { attempt ->
+        fun lbl(n: AccessibilityNodeInfo) =
+            (n.text?.toString() ?: "").trim().lowercase() to (n.contentDescription?.toString() ?: "").trim().lowercase()
+        fun find(): Int {
             readScreen()
-            fun lbl(n: AccessibilityNodeInfo) =
-                (n.text?.toString() ?: "").trim().lowercase() to (n.contentDescription?.toString() ?: "").trim().lowercase()
             val exact = nodes.indexOfFirst { val (t, d) = lbl(it); t == want || d == want }
-            val idx = if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
-            if (idx >= 0) return click(idx).let { if (attempt > 0) "$it (found after scrolling)" else it }
-            if (attempt < 3) {
-                // Scroll DOWN only (a plain "next" could swipe a sideways pager instead).
-                if (mainScrollable() == null) return "Nothing called \"$text\" on screen."
-                val moved = scroll(null, "down")
-                if (!moved.startsWith("S") || moved.contains("looks the same")) return "Nothing called \"$text\" on screen (reached the end of the list)."
+            return if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
+        }
+        find().let { if (it >= 0) return click(it) }
+        if (mainScrollable() == null) return "Nothing called \"$text\" on screen."
+        // Look below first, then above (the list may already be scrolled past it).
+        // Only up and down: a plain "next" could swipe a sideways pager instead.
+        for ((dir, tries) in listOf("down" to 4, "up" to 8)) {
+            for (i in 0 until tries) {
+                val moved = scroll(null, dir)
+                val stuck = !moved.startsWith("S") || moved.contains("looks the same")
+                find().let { if (it >= 0) return click(it).let { r -> "$r (found after scrolling $dir)" } }
+                if (stuck) break
             }
         }
-        return "Couldn't find \"$text\", even after scrolling."
+        return "Nothing called \"$text\" here, even after scrolling the whole list."
     }
 
     /** Top of the on-screen keyboard, if it's open. */

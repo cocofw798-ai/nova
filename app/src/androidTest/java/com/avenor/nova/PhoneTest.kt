@@ -138,6 +138,7 @@ class PhoneTest {
     @Test fun e2_scrollingNeverTypesOnTheKeyboard() = runBlocking {
         val s = svc()
         s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        repeat(2) { s.scroll(null, "down") } // the search bar is now above: she has to look up for it
         s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }; s.settledScreen()
         s.type(null, "battery", false).let { assertTrue(it, it.startsWith("Typed")) }; s.settledScreen()
         look(s, "e2_before_scrolls")
@@ -259,7 +260,7 @@ class PhoneTest {
         s.findAndClick("Display"); s.settledScreen()
         s.press("back"); delay(1000)
         val back = s.settledScreen()
-        assertTrue(back, back.contains("Network") || back.contains("Display") && !back.contains("Dark theme"))
+        assertTrue(back, back.contains("\"Display\"") && !back.contains("Brightness level"))
         assertEquals("com.android.settings", s.currentPackage())
         home(s)
     }
