@@ -1,0 +1,14 @@
+Current app: Clock (com.google.android.deskclock)
+[0] Text "Timer" @137,211
+[1] Image (More options) {tap,hold} @1027,211
+[2] Text "Nova" @482,412
+[3] Button (Delete) {tap} @947,409
+[4] Text "−2:30" (2 minutes 31 seconds remaining) @540,977
+[5] Button "+1:00" (Add 1 minute) {tap} @368,1581
+[6] Button (Stop) {tap,focused} @711,1581
+[7] Button (Add timer) {tap} @540,1959
+[8] Box (Alarm) {tap} @108,2232
+[9] Box (Clock) {tap} @324,2232
+[12] Box (Stopwatch) {tap} @756,2232
+[13] Box (Bedtime) {tap} @972,2232
+Screen size: 1080x2400

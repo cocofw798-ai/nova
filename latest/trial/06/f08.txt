@@ -1,0 +1,32 @@
+Current app: Chrome (com.android.chrome)
+[0] List {scroll↕,focused} @540,1232
+[1] Field "Search or type web address" {tap,hold,input} @410,729
+[2] Image (Start voice search) {tap} @838,729
+[3] Image (Search with your camera using Google Lens) {tap} @964,729
+[4] Box (Navigate: Facebook: m.facebook.com) {tap,hold} @178,959
+[5] Text "Facebook" @178,1039
+[6] Box (Navigate: YouTube: m.youtube.com) {tap,hold} @419,959
+[7] Text "YouTube" @419,1039
+[8] Box (Navigate: Amazon.com: www.amazon.com) {tap,hold} @660,959
+[9] Text "Amazon.com" @660,1039
+[10] Box (Navigate: Wikipedia: en.m.wikipedia.org) {tap,hold} @901,959
+[11] Text "Wikipedia" @901,1039
+[12] Box (Navigate: ESPN.com: www.espn.com) {tap,hold} @178,1177
+[13] Text "ESPN.com" @178,1257
+[14] Box (Navigate: Yahoo: www.yahoo.com) {tap,hold} @419,1177
+[15] Text "Yahoo" @419,1257
+[16] Box (Navigate: eBay: m.ebay.com) {tap,hold} @660,1177
+[17] Text "eBay" @660,1257
+[18] Box (Navigate: Instagram: www.instagram.com) {tap,hold} @901,1177
+[19] Text "Instagram" @901,1257
+[20] Text "Discover" @118,1404
+[21] Button (Options for Discover) {tap} @1011,1405
+[22] Box for "FIFA World Cup, YouTube, 1d" {tap,hold} @540,1663
+[23] Box (FIFA World Cup, YouTube, 1d) {tap} @167,1800
+[24] Box (Share Best Strike Showings From Group G | Belgium, Egypt, Iran, New Zealand | 2026 World C) {tap} @896,1800
+[25] Box (Card Menu Best Strike Showings From Group G | Belgium, Egypt, Iran, New Zealand | 2026 Wor) {tap} @1012,1800
+[26] Box for "WMUR-TV, 14h" {tap,hold} @540,2119
+[27] Button (Home) {tap,hold} @63,201
+[28] Button (Switch or close tabs) {tap,hold} @891,201
+[29] Button (More options) {tap} @1017,201
+Screen size: 1080x2400

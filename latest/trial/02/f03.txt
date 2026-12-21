@@ -1,0 +1,12 @@
+Current app: Settings (com.android.settings)
+[1] List {scroll↕} @540,1168
+[3] Button (Navigate up) {tap} @73,201
+[4] Text "Dark theme uses a black background to help keep your battery alive longer. Dark theme sche" @550,687
+[5] Box for "Use Dark theme" {tap} @540,938
+[6] Box for "Use Dark theme" {tap} @540,938
+[7] Text "Use Dark theme" @446,938
+[8] Toggle for "Use Dark theme" {unchecked} @912,938
+[9] Box for "Schedule" {tap} @540,1182
+[10] Text "Schedule" @171,1156
+[11] Text "None" @106,1217
+Screen size: 1080x2400

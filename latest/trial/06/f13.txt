@@ -1,0 +1,17 @@
+Current app: Chrome (com.android.chrome)
+[0] WebView "weather in amsterdam - Google Search" {scroll,focused} @542,1307
+[1] Box (Go to Google Home) {tap} @542,366
+[2] Box (Sign in) {tap} @955,353
+[3] Text "Sign in" @955,350
+[4] Button "Main menu" {tap} @80,359
+[5] Button "Google Search" {tap} @105,497
+[6] Field "weather in amsterdam" hint:"Google Search Search" {tap,input} @477,498
+[7] Button "Clear Search" {tap} @848,497
+[8] Button "Search by voice" {tap} @977,497
+[9] Button (Home) {tap,hold} @63,201
+[10] Box for "Connection is secure" {tap,hold} @179,201
+[11] Image (Connection is secure) @178,201
+[12] Field "google.com/search?q=weather+in+amsterdam&oq=weather+in+amsterdam&aqs=chrome..69i57j0i512l6" hint:"Search or type web address" {tap,hold,input} @514,201
+[13] Button (Switch or close tabs) {tap,hold} @891,201
+[14] Button (More options) {tap} @1017,201
+Screen size: 1080x2400

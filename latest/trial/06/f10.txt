@@ -1,0 +1,47 @@
+Current app: Chrome (com.android.chrome)
+[0] Box {tap} @540,1232
+[1] List {scroll↕} @540,1232
+[2] Box (Navigate: Facebook: m.facebook.com) {tap,hold} @178,431
+[3] Text "Facebook" @178,511
+[4] Box (Navigate: YouTube: m.youtube.com) {tap,hold} @419,431
+[5] Text "YouTube" @419,511
+[6] Box (Navigate: Amazon.com: www.amazon.com) {tap,hold} @660,431
+[7] Text "Amazon.com" @660,511
+[8] Box (Navigate: Wikipedia: en.m.wikipedia.org) {tap,hold} @901,431
+[9] Text "Wikipedia" @901,511
+[10] Box (Navigate: ESPN.com: www.espn.com) {tap,hold} @178,649
+[11] Text "ESPN.com" @178,729
+[12] Box (Navigate: Yahoo: www.yahoo.com) {tap,hold} @419,649
+[13] Text "Yahoo" @419,729
+[14] Box (Navigate: eBay: m.ebay.com) {tap,hold} @660,649
+[15] Text "eBay" @660,729
+[16] Box (Navigate: Instagram: www.instagram.com) {tap,hold} @901,649
+[17] Text "Instagram" @901,729
+[18] Text "Discover" @118,1404
+[19] Button (Options for Discover) {tap} @1011,1405
+[20] Box for "FIFA World Cup, YouTube, 1d" {tap,hold} @540,1663
+[21] Box (FIFA World Cup, YouTube, 1d) {tap} @167,1800
+[22] Box (Share Best Strike Showings From Group G | Belgium, Egypt, Iran, New Zealand | 2026 World C) {tap} @896,1800
+[23] Box (Card Menu Best Strike Showings From Group G | Belgium, Egypt, Iran, New Zealand | 2026 Wor) {tap} @1012,1800
+[24] Box for "WMUR-TV, 14h" {tap,hold} @540,2119
+[25] Text "Trending searches" @540,333
+[26] Box for "speedx shipping" {tap,hold} @540,464
+[27] Text "speedx shipping" @540,464
+[28] Image (Refine: speedx shipping) {tap} @996,464
+[29] Box for "hay house allison janice death" {tap,hold} @540,611
+[30] Text "hay house allison janice death" @540,611
+[31] Image (Refine: hay house allison janice death) {tap} @996,611
+[32] Box for "nfl rams cowboys" {tap,hold} @540,758
+[33] Text "nfl rams cowboys" @540,758
+[34] Image (Refine: nfl rams cowboys) {tap} @996,758
+[35] Box for "snow storm weather forecast" {tap,hold} @540,905
+[36] Text "snow storm weather forecast" @540,905
+[37] Image (Refine: snow storm weather forecast) {tap} @996,905
+[38] Box for "young sheldon workers losing benefits" {tap,hold} @540,1052
+[39] Text "young sheldon workers losing benefits" @540,1052
+[40] Image (Refine: young sheldon workers losing benefits) {tap} @996,1052
+[41] Box for "Search or type web address" {tap,hold} @74,201
+[42] Field "Search or type web address" {tap,hold,input,focused} @461,201
+[43] Button (Start voice search) {tap} @870,201
+[44] Button (Search with your camera using Google Lens) {tap} @996,201
+Screen size: 1080x2400

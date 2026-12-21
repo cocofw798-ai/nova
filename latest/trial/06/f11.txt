@@ -1,0 +1,43 @@
+Current app: Chrome (com.android.chrome)
+[0] Box {tap} @540,822
+[1] List {scroll↕} @540,822
+[2] Box (Navigate: Facebook: m.facebook.com) {tap,hold} @178,431
+[3] Text "Facebook" @178,511
+[4] Box (Navigate: YouTube: m.youtube.com) {tap,hold} @419,431
+[5] Text "YouTube" @419,511
+[6] Box (Navigate: Amazon.com: www.amazon.com) {tap,hold} @660,431
+[7] Text "Amazon.com" @660,511
+[8] Box (Navigate: Wikipedia: en.m.wikipedia.org) {tap,hold} @901,431
+[9] Text "Wikipedia" @901,511
+[10] Box (Navigate: ESPN.com: www.espn.com) {tap,hold} @178,649
+[11] Text "ESPN.com" @178,729
+[12] Box (Navigate: Yahoo: www.yahoo.com) {tap,hold} @419,649
+[13] Text "Yahoo" @419,729
+[14] Box (Navigate: eBay: m.ebay.com) {tap,hold} @660,649
+[15] Text "eBay" @660,729
+[16] Box (Navigate: Instagram: www.instagram.com) {tap,hold} @901,649
+[17] Text "Instagram" @901,729
+[18] Text "Discover" @118,1404
+[19] Button (Options for Discover) {tap} @1011,1405
+[20] Box for "FIFA World Cup, YouTube, 1d" {tap,hold} @540,1492
+[21] Text "Trending searches" @540,333
+[22] Box for "speedx shipping" {tap,hold} @540,464
+[23] Text "speedx shipping" @540,464
+[24] Image (Refine: speedx shipping) {tap} @996,464
+[25] Box for "hay house allison janice death" {tap,hold} @540,611
+[26] Text "hay house allison janice death" @540,611
+[27] Image (Refine: hay house allison janice death) {tap} @996,611
+[28] Box for "nfl rams cowboys" {tap,hold} @540,758
+[29] Text "nfl rams cowboys" @540,758
+[30] Image (Refine: nfl rams cowboys) {tap} @996,758
+[31] Box for "snow storm weather forecast" {tap,hold} @540,905
+[32] Text "snow storm weather forecast" @540,905
+[33] Image (Refine: snow storm weather forecast) {tap} @996,905
+[34] Box for "young sheldon workers losing benefits" {tap,hold} @540,1052
+[35] Text "young sheldon workers losing benefits" @540,1052
+[36] Image (Refine: young sheldon workers losing benefits) {tap} @996,1052
+[37] Box for "Search or type web address" {tap,hold} @74,201
+[38] Field "Search or type web address" {tap,hold,input,focused} @461,201
+[39] Button (Start voice search) {tap} @870,201
+[40] Button (Search with your camera using Google Lens) {tap} @996,201
+Screen size: 1080x2400

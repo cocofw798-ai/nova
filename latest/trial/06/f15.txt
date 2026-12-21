@@ -1,0 +1,79 @@
+Current app: Chrome (com.android.chrome)
+[0] WebView "weather in amsterdam - Google Search" {scroll,focused} @542,1307
+[1] Box (Go to Google Home) {tap} @542,366
+[2] Box (Sign in) {tap} @955,353
+[3] Text "Sign in" @955,350
+[4] Button "Main menu" {tap} @80,359
+[5] Button "Google Search" {tap} @105,497
+[6] Field "weather in amsterdam" hint:"Google Search Double-tap to search Google." {tap,input} @477,498
+[7] Button "Clear Search" {tap} @848,497
+[8] Button "Search by voice" {tap} @977,497
+[9] Box {tap} @542,618
+[10] Box for "All" {tap,scroll} @542,618
+[11] Box for "All" {tap} @808,618
+[12] Box for "All" {tap} @62,618
+[13] Box (All) {tap,disabled} @62,618
+[14] Text "All" @62,618
+[15] Box for "News" {tap} @195,618
+[16] Box (News) {tap} @195,618
+[17] Text "News" @195,617
+[18] Box for "Images" {tap} @367,618
+[19] Box (Images) {tap} @367,618
+[20] Text "Images" @367,617
+[21] Box for "Videos" {tap} @551,618
+[22] Box (Videos) {tap} @551,618
+[23] Text "Videos" @549,617
+[24] Box for "Forums" {tap} @734,618
+[25] Box (Forums) {tap} @734,618
+[26] Text "Forums" @734,617
+[27] Box for "Shopping" {tap} @943,618
+[28] Box (Shopping) {tap} @943,618
+[29] Text "Shopping" @943,617
+[30] Button "Search tools" {tap} @1216,618
+[31] Text "Search Results" @2,707
+[32] Box for "Amsterdam, Netherlands" {tap} @542,731
+[33] Text "Amsterdam, Netherlands" @295,743
+[34] Button "Choose area" {tap} @678,730
+[35] Button "How location is used" {tap} @1019,745
+[36] Box for "People also ask" {tap} @542,1569
+[37] Box for "AI Overview" {tap} @542,908
+[38] Text "AI Overview" @192,866
+[39] Text "Weather" @484,951
+[40] Button "More options for Weather" {tap} @1017,871
+[41] Button "Froggy's World game" {tap} @998,951
+[42] Box {tap} @542,1675
+[43] Box for "Now, 47°F, Mostly cloudy, Feels like 45°F" {tap} @542,1362
+[44] Box "Now, 47°F, Mostly cloudy, Feels like 45°F" @542,1150
+[45] Box "Now,47°F,Mostly cloudy 4 PM,47°F,Light rain,30% chance of precipitation 5 PM,46°F,Cloudy 6" {tap,scroll} @542,1392
+[46] Box "Now,47°F,Mostly cloudy" @146,1392
+[47] Box "4 PM,47°F,Light rain,30% chance of precipitation" @293,1392
+[48] Box "5 PM,46°F,Cloudy" @440,1392
+[49] Box "6 PM,45°F,Light rain,20% chance of precipitation" @587,1392
+[50] Box "7 PM,45°F,Light rain,20% chance of precipitation" @734,1392
+[51] Box "8 PM,45°F,Light rain,20% chance of precipitation" @881,1392
+[52] Box "9 PM,45°F,Cloudy" @1028,1392
+[53] Button "Toggle the weather animation" {tap} @542,1253
+[54] Box for "Mon, Cloudy, High of 48, Low of 43, Selected" {tap,scroll} @542,1830
+[55] Box for "Mon, Cloudy, High of 48, Low of 43, Selected" {tap} @122,1830
+[56] Button "Mon, Cloudy, High of 48, Low of 43, Selected" {tap} @122,1830
+[57] Box for "Tue, Cloudy, High of 47, Low of 44" {tap} @297,1830
+[58] Button "Tue, Cloudy, High of 47, Low of 44" {tap} @297,1830
+[59] Box for "Wed, Cloudy, High of 51, Low of 43" {tap} @479,1830
+[60] Button "Wed, Cloudy, High of 51, Low of 43" {tap} @479,1830
+[61] Box for "Thu, Cloudy, High of 52, Low of 49" {tap} @654,1830
+[62] Button "Thu, Cloudy, High of 52, Low of 49" {tap} @654,1830
+[63] Box for "Fri, Cloudy, High of 53, Low of 52" {tap} @836,1830
+[64] Button "Fri, Cloudy, High of 53, Low of 52" {tap} @836,1830
+[65] Box for "Sat, Rain, High of 52, Low of 47" {tap} @1011,1830
+[66] Button "Sat, Rain, High of 52, Low of 47" {tap} @1011,1830
+[67] Box for "Precipitation·10% ." {tap} @542,2042
+[68] Button "Precipitation·10% ." {tap} @542,2042
+[69] Box for "Wind·5 mph ." {tap} @542,2179
+[70] Button "Wind·5 mph ." {tap} @542,2179
+[71] Button (Home) {tap,hold} @63,201
+[73] Box for "Connection is secure" {tap,hold} @179,201
+[75] Image (Connection is secure) @178,201
+[76] Field "google.com/search?q=weather+in+amsterdam&oq=weather+in+amsterdam&aqs=chrome..69i57j0i512l6" hint:"Search or type web address" {tap,hold,input} @514,201
+[78] Button (Switch or close tabs) {tap,hold} @891,201
+[80] Button (More options) {tap} @1017,201
+Screen size: 1080x2400

@@ -1,0 +1,23 @@
+Current app: Contacts (com.google.android.contacts)
+[0] Button (Cancel) {tap} @73,211
+[1] Text "Create contact" @354,211
+[2] Button "Save" {tap} @838,211
+[3] Image (More options) {tap,hold} @1017,211
+[4] List {scroll↕} @540,1316
+[5] Box for "Add contact photo" {tap} @539,542
+[6] Image (Add contact photo) @539,506
+[7] Text "Add photo" @539,699
+[8] Field "Exam Test" hint:"First name" {tap,hold,input,focused} @535,877
+[9] Field "Last name" {tap,hold,input} @535,1062
+[10] Box for "Show more name fields" {tap} @1006,861
+[11] Image (Show more name fields) @1006,861
+[12] Field "Company" {tap,hold,input} @535,1268
+[13] Field "Phone" {tap,hold,input} @535,1474
+[14] Spinner "Mobile" (Mobile Phone) hint:"Label" {tap,hold,input} @361,1659
+[15] Button (Show dropdown menu) {tap,unchecked} @523,1659
+[16] Field "Email" {tap,hold,input} @535,1870
+[17] Spinner "Home" (Home Email) hint:"Label" {tap,hold,input} @347,2055
+[18] Button (Show dropdown menu) {tap,unchecked} @494,2055
+[19] Field "Significant date" {tap,hold,input} @535,2264
+[20] Button (Show date picker) {tap} @870,2266
+Screen size: 1080x2400
