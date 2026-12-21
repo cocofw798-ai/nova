@@ -46,6 +46,8 @@ object PhoneData {
     val declarations: List<JSONObject> = listOf(
         fn("find_contact", "Look up a contact's phone numbers and email by name (also nicknames like mum, if saved that way).",
             mapOf("name" to prop("STRING", "Name to search for")), listOf("name")),
+        fn("new_contact", "Open the phone's 'new contact' form with the name, number and email already filled in. Then tap Save on screen. Much faster than tapping through the Contacts app.",
+            mapOf("name" to prop("STRING", "Full name"), "phone" to prop("STRING", "Phone number"), "email" to prop("STRING", "Email (optional)")), listOf("name")),
         fn("calendar_events", "Read the user's calendar: events from today for a number of days.",
             mapOf("days" to prop("INTEGER", "1 = today, 7 = this week")), emptyList()),
         fn("recent_calls", "Read recent phone calls (who, when, missed or not).",
@@ -58,6 +60,16 @@ object PhoneData {
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {
             "find_contact" -> findContact(ctx, a.optString("name"))
+            "new_contact" -> {
+                // Found on the test phone: in the Contacts app she kept tapping "Add" on the favourites tab (134s).
+                val i = android.content.Intent(android.provider.ContactsContract.Intents.Insert.ACTION)
+                    .setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
+                    .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, a.optString("name"))
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                a.optString("phone").takeIf { it.isNotBlank() }?.let { i.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, it) }
+                a.optString("email").takeIf { it.isNotBlank() }?.let { i.putExtra(android.provider.ContactsContract.Intents.Insert.EMAIL, it) }
+                runCatching { ctx.startActivity(i) }.fold({ "Opened the new contact form, filled in. Check it on screen, then tap Save." }, { "Couldn't open the contact form: ${it.message}" })
+            }
             "calendar_events" -> events(ctx, a.optInt("days", 1).coerceIn(1, 31))
             "recent_calls" -> calls(ctx, a.optInt("count", 10).coerceIn(1, 30))
             "call_now" -> {

@@ -147,8 +147,8 @@ object ToolPick {
         "look_at_screen", "look_up", "confirm", "finish", "note", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media",
     )
     private val GROUPS: List<Pair<Regex, Set<String>>> = listOf(
-        Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|number|mum|mom|dad|tell)\\b") to
-            setOf("call_number", "draft_sms", "whatsapp_message", "email", "reply_to_message", "recent_notifications", "find_contact", "recent_calls", "call_now"),
+        Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|contacts|number|mum|mom|dad|tell)\\b") to
+            setOf("call_number", "draft_sms", "whatsapp_message", "email", "reply_to_message", "recent_notifications", "find_contact", "new_contact", "recent_calls", "call_now"),
         Regex("(?i)\\b(alarm|timer|wake|remind|reminder|calendar|event|meeting|appointment|schedule|day|today|tomorrow|week)\\b") to
             setOf("set_alarm", "set_timer", "add_calendar_event", "calendar_events", "create_routine", "place_reminder"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to
