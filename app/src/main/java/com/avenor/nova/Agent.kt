@@ -216,6 +216,13 @@ object Agent {
         }
         return null
     }
+    /** Is there any internet right now? */
+    private fun online(ctx: android.content.Context): Boolean = runCatching {
+        val cm = ctx.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }.getOrDefault(true)
+
     private suspend fun <T> detached(block: () -> T): T =
         CoroutineScope(Dispatchers.IO).async { block() }.await()
 
@@ -685,6 +692,15 @@ object Agent {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                // No internet at all: no AI can answer, so don't cycle through them for minutes (found on the test phone).
+                if (!online(svc)) {
+                    val offline = flipped.any { Regex("(?i)airplane|flight|wi-?fi|mobile data").containsMatchIn(it) }
+                    ActivityLog.log("warn", "No internet: stopping")
+                    ActivityLog.log("result", clock.report() + aisUsed())
+                    reply(if (offline) "Done: ${flipped.last().substringBefore(':').substringBefore(',').trim()} is ${flipped.last().substringAfterLast(':').trim()} now. I'm offline, so I'll stop here."
+                        else "⚠ I lost the internet connection, so I had to stop." + if (progress.isEmpty()) "" else " I got as far as: " + progress.last().substringBefore(" →").take(80))
+                    return
+                }
                 // With several AIs, any failure just means: next one. With one, a real error still stops the task.
                 if (e !is ProviderDown && drivers.size < 2) throw e
                 markDown(driver, e.message)
@@ -998,7 +1014,7 @@ object Agent {
     private val CHECK_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll")
 
     private val QUESTION = Regex("(?i)^\\s*(what|who|when|where|why|how|is|are|do|does|did|can|could|should|tell me|explain)\\b")
-    private val ACTION = Regex("(?i)\\b(open|go( to| on)?|play|watch|listen|send|message|text|find|search|choose|pick|select|scroll|post|order|book|download|install|reply|share|save|turn|set up|subscribe|follow|like|comment|navigate|show me|check|look at|look through|read|go through|see if|clear|delete|change|enable|disable|switch|add|create|call)\\b")
+    private val ACTION = Regex("(?i)\\b(open|go( to| on)?|play|watch|listen|send|message|text|find|search|choose|pick|select|scroll|post|order|book|download|install|reply|share|save|turn|set up|subscribe|follow|like|comment|navigate|show me|set|make|increase|decrease|raise|lower|mute|unmute|start|stop|pause|resume|check|look at|look through|read|go through|see if|clear|delete|change|enable|disable|switch|add|create|call)\\b")
 
     /** Planning helps multi-step phone tasks, not quick questions or one-tap skills. */
     private fun worthPlanning(task: String): Boolean {

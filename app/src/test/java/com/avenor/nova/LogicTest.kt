@@ -485,3 +485,12 @@ class SwitchIntentTest {
         assertNull(Smarts.wantsSwitch("turn off wifi and turn on bluetooth"))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class TrialFindings3Test {
+    @Test fun settingTasksAreActions() {
+        // "set the screen timeout to 2 minutes" ended with only a written plan: "set" wasn't an action word.
+        assertFalse(Agent.isComplex("set the screen timeout to 2 minutes")) // easy lane, but still nudged to act
+        assertTrue(Smarts.soundsUnfinished("Plan: open Settings → find Display/Screen timeout → set it to 2 minutes"))
+    }
+}
