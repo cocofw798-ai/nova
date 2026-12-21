@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -194,7 +195,9 @@ object Agent {
         for (p in order) {
             val t0 = System.currentTimeMillis()
             try {
-                return withContext(Dispatchers.IO) {
+                // Off the waiting coroutine, so a time limit around think() really ends the wait
+                // (a blocking call can't be interrupted: found on the test phone, "planning 143.8s").
+                return detached {
                     when (p) {
                         "gemini" -> geminiAsk(cfg, geminiModel, ask, image, config ?: JSONObject().put("responseMimeType", "application/json"))
                         "groq" -> Groq.complete(cfg.groqKey, cfg.groqModel, ask, json = true)
@@ -213,6 +216,9 @@ object Agent {
         }
         return null
     }
+    private suspend fun <T> detached(block: () -> T): T =
+        CoroutineScope(Dispatchers.IO).async { block() }.await()
+
     internal val PROMISE = Regex("(?im)^\\s*\\**promise:?\\**:?\\s*(.+)$")
     private var promise = ""
     private val CHECKUP = Regex("(?i)^(run (a )?|do (a )?)?(check[- ]?up|self[- ]?test|self[- ]?check|health check|diagnostics?|check yourself|are you (ok|okay|working))[.!?]*$")

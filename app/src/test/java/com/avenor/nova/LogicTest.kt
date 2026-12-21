@@ -344,7 +344,10 @@ class BackupBrainsTest {
         val nv = Providers.byId("nvidia")!!
         assertEquals("openai/gpt-oss-120b", Providers.pickModel(nv, listOf("meta/llama-3.3-70b-instruct", "openai/gpt-oss-120b", "nvidia/embed-qa-4")))
         // Unknown new names: still a sensible chat model, never an embedding or slow reasoning one.
-        assertEquals("qwen/qwen3-next-80b", Providers.pickModel(nv, listOf("nvidia/text-embed-1", "deepseek-ai/deepseek-r1", "qwen/qwen3-next-80b")))
+        val odd = Providers.pickModels(nv, listOf("nvidia/text-embed-1", "deepseek-ai/deepseek-r1", "qwen/qwen3-next-80b"))
+        assertTrue(odd.contains("qwen/qwen3-next-80b") && !odd.contains("nvidia/text-embed-1") && !odd.contains("deepseek-ai/deepseek-r1"))
+        // NVIDIA's list can leave out (or wrongly offer) models: the known good ones are always tried first.
+        assertEquals("openai/gpt-oss-120b", Providers.pickModel(nv, listOf("google/gemma-3-12b-it", "google/gemma-3-4b-it")))
         // Several models in order, so she can move on when one hits its own daily limit.
         val sn = Providers.byId("sambanova")!!
         assertEquals(listOf("gpt-oss-120b", "DeepSeek-V3.1", "Meta-Llama-3.3-70B-Instruct"),

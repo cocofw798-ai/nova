@@ -69,13 +69,16 @@ object Providers {
         if (available.isEmpty()) return def.preferred
         val lower = available.associateBy { it.lowercase() }
         val out = LinkedHashSet<String>()
+        // Preferred models always come first, listed or not: NVIDIA's list is incomplete and offered
+        // models a free account can't run (found on the test phone: every call was "Not found").
         def.preferred.forEach { p -> lower[p.lowercase()]?.let { out.add(it) } }
+        out.addAll(def.preferred)
         val ok = available.filter { !NOT_CHAT.containsMatchIn(it) }
             .filter { def.id != "openrouter" || it.endsWith(":free") }
             .filter { tools.isEmpty() || it in tools }
         GOOD.forEach { g -> ok.filter { it.lowercase().contains(g) }.forEach { out.add(it) } }
         if (out.isEmpty()) ok.firstOrNull()?.let { out.add(it) }
-        return out.take(5)
+        return out.take(def.preferred.size + 3)
     }
 
     private val chosen = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
