@@ -332,33 +332,10 @@ private fun DrawScope.drawHud(cx: Float, cy: Float, rb: Float, s: Float, energy:
     drawCircle(Color.White.copy(alpha = 0.8f), 1.5f * density, Offset(cx + cos(ma) * rm, cy + sin(ma) * rm))
 }
 
-/** A small version of her for the top bar, the chat and the "Nova is…" window. */
+/** A small version of her for the top bar, the chat and the "Nova is…" window: her pixel body (see [NovaBlob]). */
 @Composable
-fun MiniMind(mood: Mood, modifier: Modifier = Modifier) {
-    val speed by animateFloatAsState(when (mood) { Mood.Idle -> 0.5f; Mood.Thinking, Mood.Acting -> 1.8f; else -> 1f }, tween(600), label = "ms")
-    val time = rememberTime(speed)
-    val pts = remember { sphere(220, 1f, 9) }
-    val ring = remember { val r = Random(10); Array(80) { floatArrayOf(r.nextFloat() * 6.283f, 1.35f + r.nextFloat() * 0.15f) } }
-    Canvas(modifier) {
-        val s = time.value
-        val c = Offset(size.width / 2, size.height / 2)
-        val r = size.minDimension * 0.3f
-        drawCircle(Brush.radialGradient(listOf(Pal.at(s * 0.05f).copy(alpha = 0.4f), Color.Transparent), c, size.minDimension / 2), size.minDimension / 2, c)
-        val rot = s * 1.6f; val cr = cos(rot); val sr = sin(rot)
-        for (q in pts) {
-            val wob = 1 + 0.1f * sin(q[1] * 6 + s * 5)
-            val x = q[0] * cr - q[2] * sr; val z = q[0] * sr + q[2] * cr
-            val a = 0.25f + 0.75f * (z + 1) / 2
-            drawCircle(Pal.at(q[1] * 0.3f + s * 0.15f + q[3] * 0.12f).copy(alpha = a), (0.35f + 0.5f * (z + 1) / 2) * density * size.minDimension / (56f * density),
-                Offset(c.x + x * r * wob, c.y + q[1] * r * wob))
-        }
-        for (q in ring) {
-            val a = q[0] - s * 2.4f
-            val x = cos(a) * q[1]; val z = sin(a) * q[1]
-            drawCircle(Color(0xFFFFDCF0).copy(alpha = 0.3f + 0.5f * (z / q[1] + 1) / 2), 0.4f * density * size.minDimension / (40f * density),
-                Offset(c.x + x * r, c.y + z * r * 0.39f))
-        }
-    }
+fun MiniMind(@Suppress("UNUSED_PARAMETER") mood: Mood, modifier: Modifier = Modifier) {
+    NovaBlob(currentFace(), modifier, cells = 18)
 }
 
 /** The screen behind everything: night with slow colour clouds. */

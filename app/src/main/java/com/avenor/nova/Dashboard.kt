@@ -106,7 +106,7 @@ fun userName(ctx: android.content.Context): String? {
 // ---------- Overview ----------
 
 @Composable
-fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit, onTab: (Tab) -> Unit = {}, onSuggest: (String) -> Unit = {}) {
+fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit, onTab: (Tab) -> Unit = {}, onSuggest: (String) -> Unit = {}, onRun: (String) -> Unit = onSuggest) {
     val ctx = LocalContext.current
     val statsV by Stats.version
     val memV by Memory.version
@@ -115,61 +115,19 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
 
     val battery = remember(statsV) { Stats.battery(ctx) }
     val history = remember(statsV) { Stats.batteryHistory(ctx) }
-    val tasks = remember(statsV) { Stats.tasksWeek(ctx) }
-    val storage = remember { Stats.storage() }
-    val alarm = remember(statsV) { Stats.nextAlarm(ctx) }
-    val facts = remember(memV) { Memory.facts(ctx) }
     val name = remember(memV) { userName(ctx) }
     val inbox = remember(notesV) { Notifications.items() }
-    val today = remember(notesV) {
-        val start = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }.timeInMillis
-        inbox.count { it.time >= start }
-    }
-    val date = remember { SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(Date()).uppercase() }
-    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-    val greet = when (hour) { in 5..11 -> "Good morning"; in 12..17 -> "Good afternoon"; in 18..22 -> "Good evening"; else -> "Good night" }
-
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         UpdateCard()
-        // Greeting
-        Rise(0) {
-            Column(Modifier.padding(horizontal = 6.dp, vertical = 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(date, color = Nova.Muted, fontSize = 11.sp, letterSpacing = 2.sp)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            if (name != null) "$greet, $name" else greet,
-                            fontFamily = Nova.Serif, fontSize = 42.sp, lineHeight = 44.sp, color = Nova.Text,
-                        )
-                    }
-                    com.avenor.nova.ui.MiniMind(
-                        Agent.mood.value,
-                        Modifier.size(130.dp).clip(CircleShape).clickable(onClick = onAsk),
-                    )
-                }
-                val parts = buildList {
-                    add(if (today == 1) "1 new message" else "$today new messages")
-                    alarm?.let { add("alarm ${timeText(it)}") }
-                    add("battery ${battery.percent}%")
-                }
-                Text(parts.joinToString(" · "), color = Nova.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(
-                        Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient).clickable(onClick = onAsk)
-                            .padding(horizontal = 18.dp, vertical = 10.dp),
-                    ) { Text("✦  Ask Nova", color = Nova.OnPink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
-                    Box(
-                        Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
-                            .clickable(onClick = onInbox).padding(horizontal = 18.dp, vertical = 10.dp),
-                    ) { Text("Inbox", color = Nova.Text, fontSize = 14.sp) }
-                }
-            }
-        }
+        // Mission control: Nova herself, her brains, what she's doing, and one-tap missions
+        val runs = remember(ActivityLog.entries.size) { Runs.from(ActivityLog.entries.toList()) }
+        Rise(0) { MissionHero(name, onTap = onAsk) }
+        LivePanel()
+        Rise(1) { MissionsGrid(runs, onRun, onTeach = { onSuggest("Watch me ") }) }
+        Rise(2) { HudGrid(runs, onMemory) }
 
         // Nova herself: level, XP, mood and quick actions
         Rise(1) { NovaCard(onTab, onSuggest) }
@@ -201,71 +159,6 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                 AreaChart(values, Modifier.fillMaxWidth().height(130.dp))
                 if (history.size < 3) {
                     Text("Nova draws this as the day goes on.", color = Nova.Faint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                }
-            }
-        }
-
-        // Storage gauge
-        Rise(2) {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("Storage", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 15.sp)
-                Text("How full your phone is", color = Nova.Muted, fontSize = 12.sp)
-                val used = (storage.usedGb / storage.totalGb).coerceIn(0f, 1f)
-                Box(Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.BottomCenter) {
-                    Gauge(used, Modifier.size(220.dp, 150.dp))
-                    Text(
-                        "${(used * 100).toInt()}%", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 30.sp, color = Nova.Text,
-                        modifier = Modifier.padding(bottom = 0.dp),
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniStat("%.0f GB".format(storage.totalGb - storage.usedGb), "Free", Modifier.weight(1f))
-                    MiniStat("%.0f GB".format(storage.usedGb), "Used", Modifier.weight(1f))
-                    MiniStat("%.0f GB".format(storage.totalGb), "Total", Modifier.weight(1f))
-                }
-            }
-        }
-
-        // Tiles
-        Rise(3) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassCard(Modifier.weight(1f).height(150.dp), padding = 16.dp) {
-                    Label("Tasks this week")
-                    Text("${tasks.sum()}", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
-                    Spacer(Modifier.weight(1f))
-                    Sparkline(tasks.map { it.toFloat() / (tasks.maxOrNull()?.coerceAtLeast(1) ?: 1) }, Modifier.fillMaxWidth().height(40.dp))
-                }
-                GlassCard(Modifier.weight(1f).height(150.dp), padding = 16.dp) {
-                    Label("Messages today")
-                    Text("$today", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
-                    Spacer(Modifier.weight(1f))
-                    val canReply = inbox.count { it.canReply }
-                    Text(if (canReply > 0) "$canReply Nova can answer" else "Nova reads them for you", color = Nova.Muted, fontSize = 12.sp)
-                }
-            }
-        }
-        Rise(4) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassCard(Modifier.weight(1f).height(150.dp).clickable(onClick = onMemory), padding = 16.dp) {
-                    Label("Nova knows")
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("${facts.size}", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
-                        Text(" things", color = Nova.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    val colors = listOf(Nova.Rose, Color(0xFFE2B45A), Color(0xFFB57BE6), Color(0xFF7FD1A8), Nova.PinkLight, Nova.Muted)
-                    val total = facts.size.coerceAtLeast(1).toFloat()
-                    val parts = Memory.kinds.mapIndexed { i, k -> facts.count { it.kind == k } / total to colors[i] }.filter { it.first > 0f }
-                    SegmentBar(parts.ifEmpty { listOf(0f to Nova.Rose) }, Modifier.fillMaxWidth().height(8.dp))
-                }
-                GlassCard(Modifier.weight(1f).height(150.dp), padding = 16.dp) {
-                    Label("Next alarm")
-                    Text(alarm?.let { timeText(it) } ?: "None", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        alarm?.let { SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(it)) } ?: "Say \"set an alarm for 7\"",
-                        color = Nova.Muted, fontSize = 12.sp,
-                    )
                 }
             }
         }

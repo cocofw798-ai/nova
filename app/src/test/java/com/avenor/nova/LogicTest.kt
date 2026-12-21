@@ -526,3 +526,59 @@ class FasterCheckTest {
         assertNull(SettingsPages.action("banana"))
     }
 }
+
+/** v2 home screen: missions read back from the log, and her pixel body. */
+class MissionTest {
+    private fun e(t: Long, k: String, x: String) = ActivityLog.Entry(t, k, x)
+
+    @Test fun runsFromTheLog() {
+        val log = listOf(
+            e(0, "task", "🎙 Turn on dark mode"), e(1000, "act", "open_settings {}"), e(2000, "act", "find_and_click {}"), e(8000, "done", "Done."),
+            e(10_000, "task", "Call Bob"), e(12_000, "done", "Stopped by the user."),
+            e(20_000, "task", "What's the weather?"), e(30_000, "done", "Sorry, I couldn't find it."),
+            e(40_000, "task", "Turn on dark mode"), e(45_000, "error", "boom"),
+        )
+        val runs = Runs.from(log)
+        assertEquals(3, runs.size) // the stopped one is left out
+        assertEquals("Turn on dark mode", runs[2].task) // newest first; voice mark removed
+        assertEquals(2, runs[2].steps); assertEquals(8, runs[2].secs); assertTrue(runs[2].ok)
+        assertFalse(runs[1].ok) // "couldn't" means it failed
+        assertFalse(runs[0].ok)
+    }
+
+    @Test fun missionsArePickedFromWhatYouAskMost() {
+        val r = { task: String, t: Long -> Runs.Run(task, t, t + 5000, true, 2) }
+        val runs = listOf(r("Set a timer for 5 minutes", 9), r("Turn on wifi", 5), r("turn on wifi", 3), r("What time is it?", 2))
+        val m = Runs.missions(runs, 3)
+        assertEquals("Turn on wifi", m[0]) // asked twice
+        assertEquals("Set a timer for 5 minutes", m[1])
+        assertFalse(m.any { it.endsWith("?") && it == "What time is it?" }) // questions aren't missions
+        assertEquals(3, m.size)
+        assertEquals(4, Runs.missions(emptyList()).size) // ideas fill the gaps
+    }
+
+    @Test fun stepNamesAreReadable() {
+        assertEquals("Tap “Send”", stepText("find_and_click {\"text\":\"Send\"} → Done."))
+        assertEquals("Open display settings", stepText("open_settings {\"page\":\"display\"} → ok"))
+    }
+
+    @Test fun planIsPublishedLive() {
+        var seen: Pair<List<String>, Int>? = null
+        val p = PlanTrack.empty()
+        p.listener = { s, a -> seen = s to a }
+        p.replace(listOf("Open Settings", "Tap Display"), "")
+        assertEquals(0, seen!!.second)
+        p.onStep(2)
+        assertEquals(1, seen!!.second)
+    }
+
+    @Test fun herBodyHasACoreAndDroplets() {
+        for (f in com.avenor.nova.ui.Face.values()) for (t in listOf(0f, 1.7f, 33f)) {
+            val b = com.avenor.nova.ui.Blob.blobs(f, t)
+            assertEquals(18, b.size)
+            // the middle of her is always solid, the far corner never is
+            assertTrue(com.avenor.nova.ui.Blob.field(b, b[0], b[1]) > 1f)
+            assertTrue(com.avenor.nova.ui.Blob.field(b, 0.78f, -0.78f) < 1f || f == com.avenor.nova.ui.Face.Think)
+        }
+    }
+}

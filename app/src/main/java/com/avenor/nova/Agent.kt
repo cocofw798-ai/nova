@@ -129,6 +129,14 @@ object Agent {
     }
     val running = mutableStateOf(false)
     val status = mutableStateOf("")
+    /** Her plan for the task she's doing, live, and the step she's on (for the home screen). */
+    val planSteps = mutableStateOf<List<String>>(emptyList())
+    val planAt = androidx.compose.runtime.mutableIntStateOf(0)
+    /** When the current task started, and what it is. */
+    val taskStarted = androidx.compose.runtime.mutableLongStateOf(0L)
+    val taskNow = mutableStateOf("")
+    /** How the last task ended: worked or not, and when (her face shows it for a few seconds). */
+    val outcome = mutableStateOf<Pair<Boolean, Long>?>(null)
     val serviceOn = mutableStateOf(false)
 
     /** What the last task did, step by step (for learning app tips). */
@@ -573,6 +581,8 @@ object Agent {
 
         promise = ""
         Router.taskStart()
+        planSteps.value = emptyList(); planAt.intValue = 0
+        taskStarted.longValue = System.currentTimeMillis(); taskNow.value = said
         running.value = true
         appCtx?.let { c -> background { runCatching { NovaWidget.update(c) } } }
         mood.value = Mood.Thinking
@@ -600,6 +610,7 @@ object Agent {
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
+                if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
                 Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
                 // A failed task teaches her something even when nobody corrects her.
@@ -695,6 +706,7 @@ object Agent {
         // Planner: the stronger AI thinks the task through once; the fast one does the steps.
         // Her plan is tracked step by step and shown after every action, with her notes, so it never fades away.
         val track = PlanTrack.empty()
+        track.listener = { st, at -> onMain { planSteps.value = st; planAt.intValue = at } }
         val startScreen = svc.readScreen()
         if (already.isEmpty() && complex) {
             setStatus(svc, "planning")

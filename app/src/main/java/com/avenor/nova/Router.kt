@@ -61,8 +61,16 @@ object Router {
         return k
     }
 
+    /** The AI that answered last (lit up on the home screen). */
+    val active = androidx.compose.runtime.mutableStateOf("")
+
+    /** For the home screen: share of today's free use left, typical answer time, and how often it fails lately. */
+    data class Health(val left: Double, val ms: Double, val fail: Double, val used: Int, val out: Boolean)
+    fun health(id: String): Health { val k = card(id); return Health(left(id), k.ms, k.fail, k.used, k.outToday) }
+
     /** After every call to an AI: did it work, and how long did it take. */
     fun record(id: String, ok: Boolean, ms: Long, why: String? = null) {
+        if (ok) active.value = id
         val k = card(id)
         k.used++
         if (ok) task.merge(id, 1, Int::plus)

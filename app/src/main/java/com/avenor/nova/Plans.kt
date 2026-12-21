@@ -9,11 +9,16 @@ class PlanTrack(steps: List<String>, doneWhen: String) {
     var doneWhen: String = doneWhen; private set
     /** The step she's working on (0-based). steps.size means every step is done. */
     var at = 0; private set
+    /** Told about every change, so the screen can show her plan live. */
+    var listener: ((List<String>, Int) -> Unit)? = null
+    private fun changed() { listener?.invoke(steps, at) }
+
     /** What she found along the way (messages seen, prices, names), for her final answer. */
     val notes = ArrayList<String>()
 
     fun replace(newSteps: List<String>, newDoneWhen: String) {
         steps = newSteps; doneWhen = newDoneWhen; at = 0
+        changed()
     }
 
     /** "Step 3: …" in her reply means she's on step 3 now. */
@@ -25,6 +30,7 @@ class PlanTrack(steps: List<String>, doneWhen: String) {
     fun onStep(n: Int) {
         if (n < 1 || n > steps.size + 1) return
         if (n - 1 >= at - 1) at = n - 1
+        changed()
     }
 
     /** The current step was "open X" and X is in front now: that step is done. */
@@ -33,7 +39,7 @@ class PlanTrack(steps: List<String>, doneWhen: String) {
         val app = AppMatch.norm(appLabel ?: return)
         if (app.length < 2 || !OPEN.containsMatchIn(s)) return
         val words = s.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
-        if (words.any { AppMatch.norm(it) == app } || AppMatch.norm(s).contains(app)) at++
+        if (words.any { AppMatch.norm(it) == app } || AppMatch.norm(s).contains(app)) { at++; changed() }
     }
 
     fun note(text: String): String {

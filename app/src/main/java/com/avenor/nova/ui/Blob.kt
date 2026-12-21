@@ -1,0 +1,161 @@
+package com.avenor.nova.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.avenor.nova.Agent
+import com.avenor.nova.Mood
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/** How Nova looks right now. */
+enum class Face { Rest, Think, Work, Happy, Stuck }
+
+/** Her face from what she's doing; after a task she looks happy (done) or worried (stuck) for a few seconds. */
+@Composable
+fun currentFace(): Face {
+    val mood by Agent.mood
+    val running by Agent.running
+    val outcome by Agent.outcome
+    var fresh by remember { mutableStateOf(false) }
+    LaunchedEffect(outcome) {
+        val o = outcome ?: return@LaunchedEffect
+        val left = 4000 - (System.currentTimeMillis() - o.second)
+        if (left <= 0) { fresh = false; return@LaunchedEffect }
+        fresh = true; delay(left); fresh = false
+    }
+    return when {
+        running && mood == Mood.Acting -> Face.Work
+        running || mood == Mood.Thinking || mood == Mood.Listening -> Face.Think
+        mood == Mood.Speaking -> Face.Happy
+        fresh && outcome?.first == true -> Face.Happy
+        fresh && outcome?.first == false -> Face.Stuck
+        else -> Face.Rest
+    }
+}
+
+/**
+ * Nova herself: a drop of liquid made of glowing pixels. A big core and five droplets that drift,
+ * merge and split, so she always moves a little. Thinking, the droplets swirl out; working, they reach
+ * out to the side; done, she bounces; stuck, she sags and turns blue. She has two little eyes that blink.
+ *
+ * Everything is a pure function of [face] and time, the same maths as the design mock-up.
+ */
+@Composable
+fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true) {
+    val time = rememberTime(if (face == Face.Think) 1.3f else 1f)
+    Canvas(modifier) {
+        val t = time.value
+        val s = size.minDimension
+        val ox = (size.width - s) / 2; val oy = (size.height - s) / 2
+        if (glow) {
+            val c = Offset(size.width / 2, size.height / 2)
+            drawCircle(
+                Brush.radialGradient(listOf(Blob.tint(face, t).copy(alpha = 0.35f), Color.Transparent), c, s / 2), s / 2, c,
+            )
+        }
+        val cell = s / cells
+        val B = Blob.blobs(face, t)
+        val look = Blob.look(face, t)
+        val by = B[1]
+        val blink = (t % 4.2f) < 0.14f
+        for (j in 0 until cells) for (i in 0 until cells) {
+            val x = ((i + 0.5f) / cells * 2 - 1) * 0.78f
+            val y = ((j + 0.5f) / cells * 2 - 1) * 0.78f
+            val f = Blob.field(B, x, y)
+            val th = 1 + 0.12f * sin(x * 7 + t * 3) * cos(y * 6 - t * 2.2f)
+            if (f < th * 0.55f) continue
+            var col = Pal.at(t * 0.04f + x * 0.25f + y * 0.18f + if (face == Face.Stuck) 0.45f else 0f)
+            var k: Float; var sz: Float; var a = 1f
+            if (f < th) { // mist around her
+                if ((i * 7 + j * 13 + floor(t * 6).toInt()) % 5 != 0) continue
+                a = (f - th * 0.55f) / (th * 0.45f) * 0.35f; sz = 0.35f; k = 1f
+            } else {
+                val inner = min(1f, (f - th) / 2.5f)
+                k = 0.55f + 0.45f * (1 - inner) + if (f < th * 1.25f) 0.35f else 0f // bright rim
+                sz = 0.84f
+                val gx = x + 0.25f; val gy = y - by + 0.25f
+                if (gx * gx + gy * gy < 0.008f) { col = Color(0xFFFFF0FA); k = 1.1f } // shine
+                // eyes
+                val ex = abs(x - look.first) - 0.14f
+                val ey = y - (by - 0.04f + look.second)
+                val eye = if (face == Face.Happy) {
+                    abs(abs(ex) - (-ey) * 0.9f) < 0.04f && abs(ex) < 0.08f && ey <= 0.02f && ey > -0.09f
+                } else {
+                    val h = if (blink) 0.015f else if (face == Face.Stuck) 0.035f else 0.075f
+                    abs(ex) < 0.045f && abs(ey) < h
+                }
+                if (eye) { col = Color(0xFF160C22); k = 1f; sz = 0.9f }
+            }
+            val c = Color(min(1f, col.red * k), min(1f, col.green * k), min(1f, col.blue * k), a)
+            val w = cell * sz; val o = (cell - w) / 2
+            drawRoundRect(c, Offset(ox + i * cell + o, oy + j * cell + o), Size(w, w), CornerRadius(w * 0.28f))
+        }
+    }
+}
+
+/** The maths of her body, kept apart so it can be tested without drawing. */
+object Blob {
+    /** x, y, r of the core then the five droplets, flat. */
+    fun blobs(face: Face, t: Float): FloatArray {
+        val out = FloatArray(18)
+        var cy = 0f; var cr = 0.40f + 0.015f * sin(t * 2.1f)
+        if (face == Face.Happy) cy = -abs(sin(t * 4)) * 0.12f + 0.05f
+        if (face == Face.Stuck) { cy = 0.06f; cr = 0.37f }
+        out[0] = 0f; out[1] = cy; out[2] = cr
+        for (i in 0 until 5) {
+            val ph = i * 1.2566f
+            var sp = 0.5f; var rad = 0.30f + 0.06f * sin(t * 1.3f + i); var r = 0.13f + 0.03f * sin(t * 1.7f + i * 2)
+            when (face) {
+                Face.Think -> { sp = 1.6f; rad = 0.5f + 0.12f * sin(t * 2 + i * 1.7f); r *= 0.75f }
+                Face.Work -> { sp = 0.9f; rad = 0.32f + 0.32f * max(0f, sin(t * 2.4f - i * 0.9f)) }
+                Face.Happy -> { sp = 1f; rad = 0.36f }
+                Face.Stuck -> { sp = 0.25f; rad = 0.3f }
+                Face.Rest -> {}
+            }
+            var a = ph + t * sp * (if (i % 2 == 1) 1 else -1) * 0.8f + t * sp * 0.4f
+            var x = cos(a) * rad; var y = sin(a) * rad * 0.85f
+            if (face == Face.Work) { a = -0.5f + (i - 2) * 0.35f; x = cos(a) * rad; y = sin(a) * rad * 0.6f }
+            if (face == Face.Stuck) { y = abs(y) + 0.25f + 0.05f * sin(t + i); x *= 1.2f }
+            out[3 + i * 3] = x; out[4 + i * 3] = cy + y; out[5 + i * 3] = r
+        }
+        return out
+    }
+
+    fun field(b: FloatArray, x: Float, y: Float): Float {
+        var f = 0f
+        var k = 0
+        while (k < b.size) {
+            val dx = x - b[k]; val dy = y - b[k + 1]
+            f += b[k + 2] * b[k + 2] / (dx * dx + dy * dy + 1e-4f)
+            k += 3
+        }
+        return f
+    }
+
+    /** Where her eyes look. */
+    fun look(face: Face, t: Float): Pair<Float, Float> = when (face) {
+        Face.Rest -> sin(t * 0.6f) * 0.04f to 0f
+        Face.Think -> 0.06f to -0.08f
+        Face.Work -> 0.09f to -0.02f
+        Face.Happy -> 0f to -0.02f
+        Face.Stuck -> -0.02f to 0.06f
+    }
+
+    fun tint(face: Face, t: Float): Color = if (face == Face.Stuck) Pal.Blue else Pal.at(t * 0.04f)
+}

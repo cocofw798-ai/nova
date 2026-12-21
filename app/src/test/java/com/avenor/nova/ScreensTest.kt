@@ -32,6 +32,22 @@ class ScreensTest {
         Lists.add(c, "shopping", "Milk, Eggs, Strawberries, Pasta")
         Lists.toggle(c, "shopping", "Eggs")
         Lists.add(c, "todo", "Call the bank, Book the dentist")
+        c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key_nvidia", "demo").apply()
+        Router.init(c)
+        repeat(3) { Router.record("nvidia", true, 2100) }
+        Router.record("groq", true, 800); Router.record("gemini", true, 2600)
+        // A few finished missions for the log, record and missions grid
+        val now = System.currentTimeMillis()
+        ActivityLog.entries.clear()
+        fun run(task: String, ago: Long, secs: Long, steps: Int, ok: Boolean) {
+            val t = now - ago * 60_000
+            ActivityLog.entries.add(ActivityLog.Entry(t, "task", task))
+            repeat(steps) { ActivityLog.entries.add(ActivityLog.Entry(t + 1000, "act", "find_and_click {\"text\":\"x\"} → Done.")) }
+            ActivityLog.entries.add(ActivityLog.Entry(t + secs * 1000, if (ok) "done" else "error", if (ok) "Done." else "Timed out"))
+        }
+        run("Turn on dark mode", 300, 11, 3, true); run("Set a timer for 10 minutes", 240, 2, 1, true)
+        run("Add Sarah as a contact", 200, 46, 7, true); run("What's the weather today?", 150, 47, 4, false)
+        run("Turn on dark mode", 90, 8, 3, true); run("How much storage is left?", 30, 13, 4, true)
     }
 
     private fun shot(name: String) {
@@ -43,6 +59,29 @@ class ScreensTest {
     @Test fun a_overview() {
         rule.activityRule.scenario.recreate()
         shot("1_overview")
+    }
+
+    /** The whole home screen, top to bottom. */
+    @Config(qualifiers = "w411dp-h2000dp-night-xxhdpi")
+    @Test fun a2_overview_full() {
+        rule.activityRule.scenario.recreate()
+        shot("1b_overview_full")
+    }
+
+    /** Home while she works: her live plan. */
+    @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    @Test fun a3_overview_working() {
+        Agent.planSteps.value = listOf("Open Display settings", "Find the Light / Dark choice", "Tap “Dark”", "Check it really changed")
+        Agent.planAt.intValue = 2
+        Agent.taskNow.value = "Turn on dark mode"
+        Agent.taskStarted.longValue = System.currentTimeMillis() - 14_000
+        Agent.status.value = "tapping “Dark”"
+        Agent.mood.value = Mood.Acting
+        Agent.running.value = true
+        Router.active.value = "nvidia"
+        rule.activityRule.scenario.recreate()
+        shot("1c_overview_working")
+        Agent.running.value = false; Agent.mood.value = Mood.Idle; Agent.status.value = ""
     }
 
     @Test fun b_chat() {
