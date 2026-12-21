@@ -20,8 +20,8 @@ class LogicTest {
     }
 
     @Test fun lists() {
-        assertTrue(Lists.add(ctx, "shopping", "milk, eggs, bread").startsWith("Added 3"))
-        assertTrue(Lists.add(ctx, "Shopping list", "Milk, cheese").startsWith("Added 1"))
+        assertTrue(Lists.add(ctx, "shopping", "milk, eggs, bread").startsWith("Added milk, eggs and bread"))
+        assertTrue(Lists.add(ctx, "Shopping list", "Milk, cheese").startsWith("Added cheese"))
         assertTrue(Lists.show(ctx, "shopping").contains("• cheese"))
         assertEquals("Ticked off eggs.", Lists.toggle(ctx, "shopping", "egg"))
         assertTrue(Lists.show(ctx, "").contains("✓ eggs"))
