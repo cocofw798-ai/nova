@@ -333,6 +333,9 @@ class AgentService : AccessibilityService() {
             }
         }
         if (n == null) n = focusedInput()
+        // A search screen that's still opening: give the field a moment to appear (found on the test phone).
+        var waited = 0
+        while (n == null && waited < 2000) { kotlinx.coroutines.delay(250); waited += 250; n = focusedInput() }
         if (n == null) return "No text field found. Tap the search bar or text box first."
         n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         val args = Bundle().apply {
