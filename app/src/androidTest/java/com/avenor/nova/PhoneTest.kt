@@ -60,6 +60,14 @@ class PhoneTest {
     /** Close keyboards and sub-screens, then go home, so each test starts clean. */
     private fun home(s: AgentService) = runBlocking { repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1200) }
 
+    /** Settings from its main page (a fresh start), so a test never begins where the last one left it. */
+    private suspend fun freshSettings(s: AgentService) {
+        shell("am force-stop com.android.settings")
+        shell("am force-stop com.google.android.settings.intelligence")
+        delay(400)
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+    }
+
     @Before fun setup() {
         Agent.offline = true
         ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).apply()
@@ -87,7 +95,7 @@ class PhoneTest {
 
     @Test fun c_tapsByNameAndScrolls() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         look(s, "c1_settings")
         val before = s.readScreen()
         // Rows named after their own text, never all after the first row in the list.
@@ -109,7 +117,7 @@ class PhoneTest {
 
     @Test fun d_typesIntoSearch() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         // Tap the search bar by name, then type with no id: she must find the field herself.
         s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }
         s.settledScreen()
@@ -123,7 +131,7 @@ class PhoneTest {
 
     @Test fun e_typesWhenPointedAtTheWrongThing() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         // Point type_text at the (not editable) search bar: she should open it and type anyway.
         val screen = s.readScreen()
         val id = Regex("\\[(\\d+)][^\\n]*Search settings").find(screen)?.groupValues?.get(1)?.toInt()
@@ -137,7 +145,7 @@ class PhoneTest {
 
     @Test fun e2_scrollingNeverTypesOnTheKeyboard() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         repeat(2) { s.scroll(null, "down") } // the search bar is now above: she has to look up for it
         s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }; s.settledScreen()
         s.type(null, "battery", false).let { assertTrue(it, it.startsWith("Typed")) }; s.settledScreen()
@@ -223,7 +231,7 @@ class PhoneTest {
 
     @Test fun i_flipsASwitchAndKnowsWhichOne() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         s.findAndClick("Display"); s.settledScreen()
         val screen = s.readScreen()
         look(s, "i1_display")
@@ -255,7 +263,7 @@ class PhoneTest {
         assertTrue(screen, Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE).containsMatchIn(screen))
         s.press("back"); delay(800); s.press("back"); delay(800)
         // Back again inside an app returns to where she came from.
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         val top = s.readScreen()
         s.findAndClick("Display"); s.settledScreen()
         s.press("back"); delay(1000)
@@ -267,7 +275,7 @@ class PhoneTest {
 
     @Test fun k_typesInADialogAndCancels() = runBlocking {
         val s = svc()
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        freshSettings(s)
         assertTrue(s.findAndClick("About").startsWith("Done")); s.settledScreen()
         assertTrue(s.findAndClick("Device name").startsWith("Done")); s.settledScreen()
         val dialog = s.readScreen()
