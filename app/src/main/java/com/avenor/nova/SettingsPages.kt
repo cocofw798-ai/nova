@@ -1,0 +1,55 @@
+package com.avenor.nova
+
+import android.provider.Settings
+
+/**
+ * Shortcuts straight to settings pages. They work on Samsung (One UI) too, so she never has to find
+ * "Software information" or "Battery and device care" by scrolling through menus.
+ */
+object SettingsPages {
+    private val PAGES = linkedMapOf(
+        "wifi" to Settings.ACTION_WIFI_SETTINGS,
+        "bluetooth" to Settings.ACTION_BLUETOOTH_SETTINGS,
+        "airplane" to Settings.ACTION_AIRPLANE_MODE_SETTINGS,
+        "mobile_data" to Settings.ACTION_DATA_ROAMING_SETTINGS,
+        "hotspot" to "android.settings.TETHER_SETTINGS",
+        "nfc" to Settings.ACTION_NFC_SETTINGS,
+        "display" to Settings.ACTION_DISPLAY_SETTINGS,
+        "dark_mode" to "android.settings.DARK_THEME_SETTINGS",
+        "screen_timeout" to Settings.ACTION_DISPLAY_SETTINGS,
+        "sound" to Settings.ACTION_SOUND_SETTINGS,
+        "do_not_disturb" to "android.settings.ZEN_MODE_SETTINGS",
+        "notifications" to "android.settings.ALL_APPS_NOTIFICATION_SETTINGS",
+        "battery" to android.content.Intent.ACTION_POWER_USAGE_SUMMARY,
+        "battery_saver" to Settings.ACTION_BATTERY_SAVER_SETTINGS,
+        "storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
+        "apps" to Settings.ACTION_APPLICATION_SETTINGS,
+        "default_apps" to Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS,
+        "location" to Settings.ACTION_LOCATION_SOURCE_SETTINGS,
+        "security" to Settings.ACTION_SECURITY_SETTINGS,
+        "privacy" to Settings.ACTION_PRIVACY_SETTINGS,
+        "accessibility" to Settings.ACTION_ACCESSIBILITY_SETTINGS,
+        "date_time" to Settings.ACTION_DATE_SETTINGS,
+        "language" to Settings.ACTION_LOCALE_SETTINGS,
+        "keyboard" to Settings.ACTION_INPUT_METHOD_SETTINGS,
+        "about" to Settings.ACTION_DEVICE_INFO_SETTINGS,
+        "accounts" to Settings.ACTION_SYNC_SETTINGS,
+        "developer" to Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS,
+    )
+    /** Other words people (and AIs) use for the same pages. */
+    private val ALIASES = mapOf(
+        "internet" to "wifi", "wi-fi" to "wifi", "flight" to "airplane", "flight_mode" to "airplane", "airplane_mode" to "airplane",
+        "data" to "mobile_data", "tethering" to "hotspot", "dark" to "dark_mode", "dark_theme" to "dark_mode", "theme" to "dark_mode",
+        "timeout" to "screen_timeout", "brightness" to "display", "font" to "display", "text_size" to "display", "volume" to "sound",
+        "ringtone" to "sound", "dnd" to "do_not_disturb", "power" to "battery", "battery_percentage" to "battery",
+        "about_phone" to "about", "software_information" to "about", "android_version" to "about", "phone_info" to "about", "device_info" to "about",
+        "applications" to "apps", "gps" to "location", "lock_screen" to "security", "date" to "date_time", "time" to "date_time",
+        "languages" to "language", "keyboards" to "keyboard",
+    )
+    val NAMES: String get() = PAGES.keys.joinToString(", ")
+
+    fun action(page: String): String? {
+        val p = page.lowercase().trim().replace(' ', '_').replace('-', '_').removeSuffix("_settings").removeSuffix("_page")
+        return PAGES[p] ?: ALIASES[p]?.let { PAGES[it] } ?: ALIASES[p.replace('_', '-')]?.let { PAGES[it] }
+    }
+}

@@ -321,6 +321,8 @@ object Agent {
         - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
+        - Anything in Settings: call open_settings with the page first (e.g. storage, about, battery, display,
+          app_notifications with app="Chrome"). It jumps straight there, on Samsung too; never scroll through Settings to find it.
         - Read a switch before tapping it ({checked} = on, {unchecked} = off). Tell the user what you really did:
           "I turned it on" if you tapped it, "it was already on" only if you didn't change it.
         - If you get a plan from your planner, follow it step by step, adapting when the screen differs.
@@ -797,7 +799,7 @@ object Agent {
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi) {
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen)) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
                         analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
@@ -903,8 +905,11 @@ object Agent {
                 if (i >= 0) results[i] = results[i].first to "Not finished: you changed this yourself in this task (${flipped.joinToString()}), so it wasn't 'already' like that. Finish again, telling the user what you did."
                 finishMsg = null
             }
-            // Before saying "done", make sure the screen really shows it.
-            if (finishMsg != null && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
+            // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
+            // or a switch she was asked to set was seen changing).
+            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
+            if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
                     analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
@@ -1122,6 +1127,7 @@ object Agent {
             The assistant's tools: open_app, search_in_app (youtube, spotify, youtube_music, tiktok, play_store, maps, google:
             lands straight on search results), find_and_click (tap by visible text, scrolls to find it), click, type_text,
             scroll, press (back/home/notifications/quick_settings), note (write down a finding for the final answer),
+            open_settings (jumps straight to a settings page: ${SettingsPages.NAMES}, app_notifications/app_info with an app name),
             whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen.
 
             How to plan well:
@@ -1185,10 +1191,14 @@ object Agent {
             "done": true only if the whole task is fully complete (e.g. the chosen video is actually playing),
             "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"${if (finishing) ",\n            \"proof\": \"what on the screen (or in the steps) shows it's done; empty if nothing shows it\",\n            \"missing\": \"what the user asked for that hasn't happened or can't be seen yet (e.g. 'the notifications switch was never shown'), or empty\"" else ""}${if (planned.isEmpty()) "" else ",\n            \"step\": the number of the plan step to work on now (the first one not done yet; ${planned.size + 1} if all are done)"}}
         """.trimIndent()
-        val raw = withTimeoutOrNull(12_000) {
+        // Fast: the screen as text, to the two best AIs at once (first good answer wins). A screenshot (Gemini)
+        // only when there's hardly any text to read (videos, photos, games). Found on the test phone: the
+        // screenshot check took up to 24s a task.
+        val textLines = screen.lines().count { it.startsWith("[") && it.contains('"') }
+        val needEyes = textLines < 5 && cfg.geminiKey.isNotBlank() && isUp("gemini")
+        val raw = (if (!needEyes) race(cfg, ask, 8_000) { r -> r.contains("\"done\"") || r.contains("\"see\"") } else null) ?: withTimeoutOrNull(12_000) {
             try {
-                val useGemini = cfg.geminiKey.isNotBlank() && isUp("gemini")
-                if (useGemini || cfg.groqKey.isBlank() || !isUp("groq")) {
+                if (cfg.geminiKey.isNotBlank() && isUp("gemini")) {
                     WorkOverlay.setHidden(true)
                     delay(60)
                     val img = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }

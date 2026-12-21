@@ -70,8 +70,9 @@ object Skills {
         fn("flashlight", "Turn the flashlight on or off.", mapOf("on" to prop("BOOLEAN", "true = on")), listOf("on")),
         fn("volume", "Change the media volume.", mapOf("percent" to prop("INTEGER", "0-100")), listOf("percent")),
         fn("ringer_mode", "Set sound mode.", mapOf("mode" to prop("STRING", "normal, vibrate or silent")), listOf("mode")),
-        fn("open_settings", "Open a settings page.", mapOf(
-            "page" to prop("STRING", "wifi, bluetooth, display, sound, battery, apps, location, notifications, storage, mobile_data, airplane, or main"),
+        fn("open_settings", "Jump straight to a settings page (much faster than tapping through Settings). Use it first for anything in Settings.", mapOf(
+            "page" to prop("STRING", "One of: " + SettingsPages.NAMES + ", app_notifications or app_info (with app), or main"),
+            "app" to prop("STRING", "For app_notifications / app_info: the app's name, e.g. Chrome"),
         ), listOf("page")),
         fn("copy_text", "Copy text to the clipboard.", mapOf("text" to prop("STRING", "Text")), listOf("text")),
         fn("share_text", "Open the share sheet with some text.", mapOf("text" to prop("STRING", "Text")), listOf("text")),
@@ -221,21 +222,19 @@ object Skills {
                 "Sound mode: ${a.optString("mode")}."
             }
             "open_settings" -> {
-                val action = when (a.optString("page").lowercase()) {
-                    "wifi" -> Settings.ACTION_WIFI_SETTINGS
-                    "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
-                    "display" -> Settings.ACTION_DISPLAY_SETTINGS
-                    "sound" -> Settings.ACTION_SOUND_SETTINGS
-                    "battery" -> Intent.ACTION_POWER_USAGE_SUMMARY
-                    "apps" -> Settings.ACTION_APPLICATION_SETTINGS
-                    "location" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
-                    "notifications" -> "android.settings.ALL_APPS_NOTIFICATION_SETTINGS"
-                    "storage" -> Settings.ACTION_INTERNAL_STORAGE_SETTINGS
-                    "mobile_data" -> Settings.ACTION_DATA_ROAMING_SETTINGS
-                    "airplane" -> Settings.ACTION_AIRPLANE_MODE_SETTINGS
-                    else -> Settings.ACTION_SETTINGS
+                val page = a.optString("page").lowercase().trim().replace(' ', '_')
+                // An app's own pages: its notifications or its info screen.
+                val appPkg = a.optString("app").takeIf { it.isNotBlank() }?.let { name ->
+                    val apps = AgentService.instance?.launchableApps().orEmpty().entries.toList() // package → label
+                    AppMatch.find(name, apps.map { it.value }).takeIf { it >= 0 }?.let { apps[it].key }
                 }
-                start(ctx, Intent(action)); "Opened settings."
+                val intent = when {
+                    page == "app_notifications" && appPkg != null -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, appPkg)
+                    (page == "app_info" || page == "app") && appPkg != null -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$appPkg"))
+                    else -> Intent(SettingsPages.action(page) ?: Settings.ACTION_SETTINGS)
+                }
+                val shown = if (SettingsPages.action(page) != null || appPkg != null) page.replace('_', ' ') else "main"
+                if (runCatching { start(ctx, intent) }.isSuccess) "Opened the $shown settings page." else { start(ctx, Intent(Settings.ACTION_SETTINGS)); "That page doesn't exist on this phone; opened the main settings." }
             }
             "copy_text" -> {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)

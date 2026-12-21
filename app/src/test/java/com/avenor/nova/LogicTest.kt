@@ -504,3 +504,25 @@ class OfflineSwitchTest {
         assertNull(Smarts.switchNames("open settings and tell me how much storage is used"))
     }
 }
+
+class FasterCheckTest {
+    private val storage = "Current app: Settings\n[3] Box for \"Storage\" {tap} @540,436\n[5] Text \"36% used - 5.10 GB free\" @384,442\nScreen size: 1080x2400"
+    private val about = "Current app: Settings\n[14] Text \"Android version\" @300,900\n[15] Text \"14\" @300,950\n"
+
+    @Test fun answerFromTheScreenNeedsNoCheck() {
+        assertTrue(Smarts.quotesScreen("36% of your storage is used (5.10 GB free).", storage))
+        assertTrue(Smarts.quotesScreen("Your phone is running Android 14.", about))
+        assertFalse(Smarts.quotesScreen("You have 2 unread messages.", storage))
+        // Ids and positions don't count as proof.
+        assertFalse(Smarts.quotesScreen("It's 540 meters away.", storage))
+        assertFalse(Smarts.quotesScreen("Dark mode is on!", storage))
+    }
+
+    @Test fun settingsShortcuts() {
+        assertNotNull(SettingsPages.action("about"))
+        assertEquals(SettingsPages.action("about"), SettingsPages.action("Software information"))
+        assertEquals(SettingsPages.action("storage"), SettingsPages.action("storage_settings"))
+        assertEquals(SettingsPages.action("airplane"), SettingsPages.action("flight mode"))
+        assertNull(SettingsPages.action("banana"))
+    }
+}

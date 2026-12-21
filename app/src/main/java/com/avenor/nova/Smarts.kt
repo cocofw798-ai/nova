@@ -80,6 +80,20 @@ object Smarts {
         listOf("battery saver", "power saving") to listOf("battery saver", "power saving"),
     )
 
+    /**
+     * Her answer quotes facts that are visibly on screen ("2.7 GB", "Android 14", "47°F"): it's proven, no check needed.
+     * Needs a number-ish fact from the answer to appear on screen, word for word.
+     */
+    fun quotesScreen(answer: String, screen: String): Boolean {
+        if (screen.isBlank()) return false
+        // Only the words shown on screen (in quotes or brackets), never ids or positions like [14] @540,1724.
+        val shown = Regex("\"([^\"]*)\"|\\(([^)]*)\\)").findAll(screen).joinToString(" | ") { it.groupValues[1] + it.groupValues[2] }
+            .lowercase().replace(Regex("\\s+"), " ")
+        val facts = Regex("[\\p{L}%°]*\\d[\\d.,:/]*\\s?(?:gb|mb|tb|%|°[cf]?|am|pm|min|minutes|hours|h)?", RegexOption.IGNORE_CASE)
+            .findAll(answer.lowercase()).map { it.value.trim().trimEnd('.', ',') }.filter { it.length >= 2 && it.any(Char::isDigit) }.toList()
+        return facts.isNotEmpty() && facts.any { shown.contains(it) }
+    }
+
     /** Her "Step 3:" bookkeeping isn't for the user. */
     fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
 
@@ -139,7 +153,7 @@ object ToolPick {
             setOf("set_alarm", "set_timer", "add_calendar_event", "calendar_events", "create_routine", "place_reminder"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to
             setOf("create_routine", "list_routines", "delete_routine"),
-        Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone)\\b") to
+        Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone|android|version|notifications?|timeout|font|text|dark|language|keyboard|location|hotspot|airplane|flight|disturb|privacy|security|default)\\b") to
             setOf("flashlight", "volume", "ringer_mode", "open_settings", "phone_info"),
         Regex("(?i)\\b(navigate|directions|drive|route|map|maps|how far|get to|way to|home|work|leave|arrive|place|here)\\b") to
             setOf("navigate", "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder"),
