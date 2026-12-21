@@ -717,6 +717,13 @@ object Agent {
                 brain.nudge("You only wrote text and didn't act. Do the next step now by calling a tool. If the task is already done, call finish.")
                 continue
             }
+            // Same honesty rule when she ends by just answering: she changed it, so it wasn't "already" like that.
+            if (turn.calls.isEmpty() && flipped.isNotEmpty() && finishRejects < 2 && Regex("(?i)\\balready\\b").containsMatchIn(turn.text)) {
+                finishRejects++
+                ActivityLog.log("warn", "Said 'already' about a switch she changed herself; correcting")
+                brain.nudge("You changed this yourself in this task (${flipped.joinToString()}), so it wasn't 'already' like that. Answer again, telling the user what you did.")
+                continue
+            }
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report() + aisUsed())
@@ -766,7 +773,10 @@ object Agent {
                             Procedures.tipsFor(svc, call.args.optString("name"), general = false).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
-                        if (switchWas != null && r.startsWith("Done")) flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
+                        if (switchWas != null && r.startsWith("Done")) {
+                            flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
+                            r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
+                        }
                         delay(60)
                         r
                     }
