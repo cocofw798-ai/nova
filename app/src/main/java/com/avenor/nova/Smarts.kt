@@ -47,6 +47,13 @@ object Smarts {
     fun writesACall(text: String) = WRITTEN_CALL.containsMatchIn(text)
     private val WRITTEN_CALL = Regex("\\b(open_app|open_settings|find_and_click|click|long_click|type_text|scroll|tap|swipe|press|search_in_app|open_link|look_at_screen|finish)\\s*\\(")
 
+    /** On or off, when the task clearly asks for one of them (null when it's unclear or both). */
+    fun wantsSwitch(task: String): Boolean? {
+        val on = Regex("(?i)\\b(turn|switch|put|set) (it |that |this )?on\\b|\\benable\\b|\\bturn .{1,30} on\\b").containsMatchIn(task)
+        val off = Regex("(?i)\\b(turn|switch|put|set) (it |that |this )?off\\b|\\bdisable\\b|\\bturn .{1,30} off\\b").containsMatchIn(task)
+        return if (on == off) null else on
+    }
+
     /** Her "Step 3:" bookkeeping isn't for the user. */
     fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
 

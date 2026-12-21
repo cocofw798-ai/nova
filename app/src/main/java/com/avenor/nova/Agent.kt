@@ -290,6 +290,8 @@ object Agent {
         - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
+        - Read a switch before tapping it ({checked} = on, {unchecked} = off). Tell the user what you really did:
+          "I turned it on" if you tapped it, "it was already on" only if you didn't change it.
         - If you get a plan from your planner, follow it step by step, adapting when the screen differs.
           Start your reply with "Step N:" when you move on to step N. Your plan and progress are shown after every action.
         - When you need to report back what you find (messages, prices, names, results) and especially across several apps,
@@ -725,9 +727,14 @@ object Agent {
             var finishMsg: String? = null
             var screenMoved = false
             for (call in turn.calls) {
+                val want = Smarts.wantsSwitch(prompt)
                 val result = if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
+                } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want) {
+                    // Found on the test phone: she flipped a switch that was already how the user wanted it, then flipped it back.
+                    val st = if (want) "on" else "off"
+                    "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st."
                 } else when (call.name) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))

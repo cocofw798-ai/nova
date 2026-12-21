@@ -254,6 +254,19 @@ class AgentService : AccessibilityService() {
             "Done (tapped its position)." else "Couldn't tap it."
     }
 
+    /** On/off state of a switch (or a row holding one) from the last screen; null if it isn't one. */
+    fun switchState(id: Int): Boolean? {
+        val n = node(id) ?: return null
+        if (n.isCheckable) return n.isChecked
+        fun find(x: AccessibilityNodeInfo, d: Int): AccessibilityNodeInfo? {
+            if (x.isCheckable) return x
+            if (d >= 3) return null
+            for (i in 0 until x.childCount) x.getChild(i)?.let { c -> find(c, d + 1)?.let { return it } }
+            return null
+        }
+        return (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { find(it, 1) } }?.isChecked
+    }
+
     /** The visible label of an element from the last screen (used to remember steps). */
     fun label(id: Int): String {
         val n = node(id) ?: return "#$id"

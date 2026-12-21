@@ -473,3 +473,15 @@ class TrialFindings2Test {
         assertEquals("hi", Smarts.content(org.json.JSONObject().put("content", "hi")))
     }
 }
+
+class SwitchIntentTest {
+    @Test fun readsOnOrOff() {
+        assertEquals(true, Smarts.wantsSwitch("turn on dark mode"))
+        assertEquals(false, Smarts.wantsSwitch("turn off dark mode"))
+        assertEquals(true, Smarts.wantsSwitch("find the battery percentage setting and turn it on"))
+        assertEquals(false, Smarts.wantsSwitch("turn the wifi off"))
+        assertEquals(false, Smarts.wantsSwitch("disable bluetooth"))
+        assertNull(Smarts.wantsSwitch("open settings and tell me how much storage is used"))
+        assertNull(Smarts.wantsSwitch("turn off wifi and turn on bluetooth"))
+    }
+}
