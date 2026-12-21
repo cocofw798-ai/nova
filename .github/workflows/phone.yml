@@ -42,7 +42,7 @@ jobs:
             sleep 5
             adb shell dumpsys accessibility | grep -iE "nova|bound|enabled|installed" | head -30
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
+            adb shell am instrument -w -r -e class com.avenor.nova.PhoneTest com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             mkdir -p phone && adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
             adb logcat -d > phone/logcat_full.txt || true

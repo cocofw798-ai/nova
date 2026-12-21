@@ -1,0 +1,112 @@
+package com.avenor.nova
+
+import android.app.UiAutomation
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * Nova with her real AI brains, doing real tasks on the test phone. Nothing is scripted:
+ * for each task this saves what she answered, her whole Activity log and a picture of every
+ * screen she went through, so her work can be looked at step by step.
+ *
+ * Run by the "Nova tries tasks" workflow. Keys come from the repository's secrets and are never saved in the results.
+ */
+@RunWith(AndroidJUnit4::class)
+class TrialTest {
+    private val inst get() = InstrumentationRegistry.getInstrumentation()
+    private val ctx: Context get() = inst.targetContext
+    private val args get() = InstrumentationRegistry.getArguments()
+
+    private fun shell(cmd: String) {
+        val ua = inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).bufferedReader().readText()
+    }
+
+    private fun svc(): AgentService = runBlocking {
+        repeat(60) {
+            AgentService.instance?.let { return@runBlocking it }
+            if (it == 2 || it == 20 || it == 40) {
+                shell("settings put secure enabled_accessibility_services null")
+                shell("settings put secure accessibility_enabled 0")
+                Thread.sleep(800)
+                shell("settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService")
+                shell("settings put secure accessibility_enabled 1")
+            }
+            delay(500)
+        }
+        throw IllegalStateException("Nova's phone control never connected")
+    }
+
+    @Test fun tryTasks() {
+        val tasks = (args.getString("tasks") ?: "").split("|").map { it.trim() }.filter { it.isNotEmpty() }
+        assumeTrue("no tasks given", tasks.isNotEmpty())
+        // Her keys, as if typed into Settings.
+        val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit()
+        args.getString("groq")?.takeIf { it.isNotBlank() }?.let { p.putString("groq_key", it) }
+        args.getString("gemini")?.takeIf { it.isNotBlank() }?.let { p.putString("key", it) }
+        for (id in listOf("nvidia", "openrouter", "sambanova")) args.getString(id)?.takeIf { it.isNotBlank() }?.let { p.putString("key_$id", it) }
+        p.commit()
+        Agent.offline = false
+        Agent.testBrain = null
+        Agent.testPlanner = null
+
+        val s = svc()
+        val out = File(ctx.getExternalFilesDir(null), "trial").apply { deleteRecursively(); mkdirs() }
+        val summary = StringBuilder("# Nova tries tasks\n\n")
+        val cfg = Agent.configFrom(ctx)
+        summary.append("AIs with keys: ").append(cfg.drivers.joinToString { Agent.label(it) }).append("\n\n")
+
+        tasks.forEachIndexed { i, task ->
+            val dir = File(out, String.format("%02d", i + 1)).apply { mkdirs() }
+            runBlocking { repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1500) }
+            val logStart = ActivityLog.entries.size
+            val msgStart = Agent.messages.size
+            val t0 = System.currentTimeMillis()
+            var frames = 0
+            runBlocking {
+                // A picture of every new screen while she works.
+                val watcher = launch(Dispatchers.Default) {
+                    var last = ""
+                    while (frames < 40) {
+                        val screen = runCatching { s.readScreen() }.getOrDefault("")
+                        val key = screen.substringBefore("Screen size")
+                        if (key != last) {
+                            last = key
+                            frames++
+                            val n = String.format("%02d", frames)
+                            File(dir, "f$n.txt").writeText(screen)
+                            runCatching { s.screenshotJpeg() }.getOrNull()?.let { File(dir, "f$n.jpg").writeBytes(android.util.Base64.decode(it, 0)) }
+                        }
+                        delay(1200)
+                    }
+                }
+                inst.runOnMainSync { Agent.run(task, Agent.configFrom(ctx)) }
+                var waited = 0
+                while (waited < 240 && (Agent.running.value || Agent.messages.size <= msgStart + 1)) { delay(1000); waited++ }
+                val timedOut = waited >= 240
+                if (timedOut) withContext(Dispatchers.Main) { Agent.stop() }
+                delay(2500)
+                watcher.cancel()
+                val secs = (System.currentTimeMillis() - t0) / 1000
+                val answer = Agent.messages.drop(msgStart).lastOrNull { !it.fromUser }?.text ?: "(no answer)"
+                val log = ActivityLog.entries.drop(logStart).joinToString("\n") { "[${it.kind}] ${it.text}" }
+                File(dir, "report.md").writeText(
+                    "## $task\n\nAnswer (${secs}s${if (timedOut) ", TIMED OUT" else ""}): $answer\n\nScreens seen: $frames\n\n### Activity\n```\n$log\n```\n"
+                )
+                summary.append("## ${i + 1}. $task\n").append("${secs}s${if (timedOut) " · TIMED OUT" else ""} · ${frames} screens\n")
+                    .append("Answer: ").append(answer.take(400)).append("\n\n")
+            }
+        }
+        File(out, "summary.md").writeText(summary.toString())
+    }
+}
