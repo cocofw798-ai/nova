@@ -608,6 +608,17 @@ class Training1Test {
         assertEquals("Screen brightness turned up.", Smarts.forUser("⚡ Screen brightness turned up."))
     }
 
+    @Test fun plainWebSearches() {
+        assertEquals("cute cats" to "chrome", Smarts.webSearch("Open Chrome and search for cute cats"))
+        assertEquals("cheap flights to Rome" to null, Smarts.webSearch("search for cheap flights to Rome"))
+        assertEquals("best pizza near me" to null, Smarts.webSearch("Google best pizza near me"))
+        assertEquals("lo-fi beats" to "chrome", Smarts.webSearch("search lo-fi beats in Chrome"))
+        assertNull(Smarts.webSearch("search for lo-fi on YouTube"))
+        assertNull(Smarts.webSearch("open Instagram and check my messages"))
+        assertNull(Smarts.webSearch("what's the weather today?"))
+        assertTrue("apps_by_size" in ToolPick.names("What apps are installed that I could delete to save space?"))
+    }
+
     @Test fun slidersAlwaysOffered() {
         assertTrue("set_slider" in ToolPick.names("make the screen brighter"))
         assertTrue("web_search" in ToolPick.names("open chrome and search for cats"))

@@ -4,6 +4,28 @@ package com.avenor.nova
  * Small helpers that make Nova's thinking sharper. Kept free of Android so they can be tested.
  */
 object Smarts {
+    // ---------- Plain web searches ----------
+    private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
+
+    /**
+     * "Open Chrome and search for cute cats" → ("cute cats", "chrome"): done in one step, no AI.
+     * Found on the test phone: tapping through Chrome's welcome screens took 72-84s.
+     * Not for searches inside other apps ("search YouTube for…") or questions she should answer herself.
+     */
+    fun webSearch(task: String): Pair<String, String?>? {
+        val m = WEB.find(task.trim()) ?: return null
+        val q = m.groupValues[2].trim().removeSurrounding("\"").trim()
+        if (q.isEmpty() || Regex("(?i)\\b(on|in) (youtube|spotify|tiktok|maps|instagram|play store|amazon|ebay|netflix)\\b|\\band\\b.*\\b(tell|send|open|tap|play)\\b").containsMatchIn(q)) return null
+        val app = (m.groupValues[1].ifEmpty { m.groupValues[3] }).lowercase()
+        val browser = when {
+            "chrome" in app -> "chrome"
+            "samsung" in app -> "samsung"
+            "firefox" in app -> "firefox"
+            else -> null
+        }
+        return q to browser
+    }
+
     // ---------- Sign-in walls ----------
     private val SIGN_IN = Regex("(?i)\\b(sign in|sign-in|log in|login|email or phone|use your google account|enter your password|forgot (email|password)|create account)\\b")
 
@@ -182,6 +204,7 @@ object ToolPick {
         Regex("(?i)\\b(notification|notifications|unread|who texted|who messaged|missed)\\b") to
             setOf("recent_notifications", "reply_to_message", "recent_calls"),
         Regex("(?i)\\b(copy|clipboard|share|paste)\\b") to setOf("copy_text", "share_text", "share_photo"),
+        Regex("(?i)\\b(delete|uninstall|remove|unused|space|storage|free up|apps installed|installed apps|biggest|largest)\\b") to setOf("apps_by_size", "open_settings"),
         Regex("(?i)\\b(forget|remember|know about me|memory)\\b") to setOf("remember", "forget"),
     )
 

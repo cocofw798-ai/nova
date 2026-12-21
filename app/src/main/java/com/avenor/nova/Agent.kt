@@ -608,6 +608,14 @@ object Agent {
         val gen = ++runGen
         job = scope.launch {
             try {
+                Smarts.webSearch(prompt)?.let { (q, browser) ->
+                    setStatus(svc, "searching")
+                    val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))
+                    ActivityLog.log("done", "Web search by hand: $r")
+                    ActivityLog.log("result", "⚡ no AI needed")
+                    reply("⚡ $r")
+                    return@launch
+                }
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
                     val r = svc.quickSwitch(switchNames!!, switchWant!!)
@@ -753,6 +761,7 @@ object Agent {
         // Steps that changed something, kept as a recipe if the task succeeds.
         val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
         var lastScreen = startScreen
+        var signInSeen = 0
         var sameScreen = 0
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
@@ -1049,6 +1058,12 @@ object Agent {
                 if (sameScreen >= 1) sameScreen = 0
                 if (repeating) recentActions.clear()
             }
+            // Found on the test phone: Calendar asked for a Google sign-in and she went round in circles for 4 minutes.
+            if (Smarts.signInWall(screen) && !Smarts.wantsSignIn(prompt) && ++signInSeen == 2) {
+                ActivityLog.log("warn", "Sign-in screen again: she should stop and tell the user")
+                screen += "\n\nThis app keeps asking the user to sign in. You can't sign in for them (never type emails or passwords). " +
+                    "Stop now: tell the user plainly they need to sign in to this app themselves first, and that you can do the task after that."
+            }
             // Her plan and notes, every time: where she is and what's left.
             track.opened(Regex("^Current app: (.+?)(?: \\(|$)", RegexOption.MULTILINE).find(screen)?.groupValues?.get(1))
             track.render().takeIf { it.isNotEmpty() }?.let { screen += "\n\n$it" }
@@ -1181,6 +1196,8 @@ object Agent {
               and end with "Tell the user what you found". Never plan to answer from memory instead of looking.
             - If the user wants you to choose, add a step to compare the options with what they like.
             - Start from the app on screen now if it helps. Skip steps that are already done.
+            - Never plan to sign in, or to type emails, passwords or codes. If an app needs the user to sign in, the plan is
+              to tell the user that.
             - At most 8 steps. Say what finished looks like on screen.
             Reply as JSON: {"steps": ["..."], "done_when": "..."}
         """.trimIndent()
@@ -1258,7 +1275,8 @@ object Agent {
                 ActivityLog.log("warn", "Check skipped: ${e.message?.take(100)}")
                 null
             }
-        } ?: return null
+        } ?: (if (needEyes) race(cfg, ask, 8_000) { r -> r.contains("\"done\"") || r.contains("\"see\"") } else null) // eyes out: read the text instead
+            ?: return null
         return runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
             val text = j.optString("see") + j.optString("next").let { if (it.isNotBlank()) " Next: $it" else "" }
