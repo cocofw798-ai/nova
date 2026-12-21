@@ -111,7 +111,7 @@ class QuickCommandsTest {
     }
 
     @Test fun lists() {
-        assertTrue(QuickCommands.tryExtras(ctx, "add milk and eggs to my shopping list")!!.startsWith("Added 2 to shopping"))
+        assertTrue(QuickCommands.tryExtras(ctx, "add milk and eggs to my shopping list")!!.startsWith("Added milk and eggs to your shopping list"))
         assertTrue(QuickCommands.tryExtras(ctx, "show my shopping list")!!.contains("• eggs"))
         assertNull("not a list: let the AI do it", QuickCommands.tryExtras(ctx, "add mum to the family group"))
     }

@@ -200,7 +200,9 @@ object Lists {
         val new = items.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() && l.none { x -> x.text.equals(it, true) } }
         l.addAll(new.map { Item(it, false) })
         save(c, m)
-        return "Added ${new.size} to $k. It has ${l.count { !it.done }} open item(s)."
+        val open = l.count { !it.done }
+        val what = when (new.size) { 0 -> return "Those are already on your $k list."; 1 -> new[0]; else -> new.dropLast(1).joinToString(", ") + " and " + new.last() }
+        return "Added $what to your $k list ($open item${if (open == 1) "" else "s"} on it now)."
     }
 
     fun show(c: Context, list: String): String {
