@@ -74,6 +74,8 @@ class TrialTest {
 
         tasks.forEachIndexed { i, task ->
             val dir = File(out, String.format("%02d", i + 1)).apply { mkdirs() }
+            // Each task starts online (an earlier task may have turned airplane mode on).
+            if (i > 0 && !task.contains("airplane", true)) { shell("cmd connectivity airplane-mode disable"); Thread.sleep(2500) }
             runBlocking { repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1500) }
             val logStart = ActivityLog.entries.size
             val msgStart = Agent.messages.size

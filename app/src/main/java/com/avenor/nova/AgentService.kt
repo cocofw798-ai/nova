@@ -326,12 +326,13 @@ class AgentService : AccessibilityService() {
         fun locate(): Pair<String, AccessibilityNodeInfo>? {
             readScreen()
             return nodes.mapNotNull { n ->
-                val l = label(n).lowercase().trim()
-                if (l.isEmpty()) return@mapNotNull null
-                val score = when { names.any { l.startsWith(it) } -> 0; names.any { l.contains(it) } -> 1; else -> return@mapNotNull null }
+                if (label(n).isBlank()) return@mapNotNull null
                 val row = rowOf(n) ?: return@mapNotNull null
-                val st = tileState(row) ?: return@mapNotNull null
-                Triple(score + if (checkable(row) != null) 0 else 1, label(n).substringBefore(',').trim(), row).takeIf { st != null }
+                // Judged by the tile/row's own name, not by words inside it ("Internet, Airplane mode" is the Internet tile).
+                val own = label(row).ifBlank { label(n) }.lowercase().trim()
+                val score = when { names.any { own.startsWith(it) } -> 0; names.any { own.contains(it) } -> 1; else -> return@mapNotNull null }
+                tileState(row) ?: return@mapNotNull null
+                Triple(score * 2 + if (checkable(row) != null) 0 else 1, label(n).substringBefore(',').trim(), row)
             }.minByOrNull { it.first }?.let { it.second to it.third }
         }
         val (name, row) = locate() ?: return null
@@ -340,7 +341,13 @@ class AgentService : AccessibilityService() {
         if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
         // Look again from scratch: some switches (dark theme) rebuild the whole screen.
         var now: Boolean? = null
-        for (t in 0 until 8) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
+        for (t in 0 until 5) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
+        // Tapping the row did nothing (Android 14's "Use Dark theme" bar): tap the switch itself.
+        if (now != want) locate()?.second?.let { checkable(it) }?.let { sw ->
+            val b = Rect().also { sw.getBoundsInScreen(it) }
+            if (!(sw.isClickable && sw.performAction(AccessibilityNodeInfo.ACTION_CLICK))) gesture(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 60)
+            for (t in 0 until 6) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
+        }
         return when (now) {
             want -> "Turned $name $word."
             null -> "Tapped $name (I couldn't confirm it's $word)."
