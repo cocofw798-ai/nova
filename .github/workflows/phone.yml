@@ -1,0 +1,59 @@
+name: Phone tests (emulator)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Build
+        run: ./gradlew assembleDebug assembleDebugAndroidTest -Pemu --stacktrace
+      - name: Run on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+            adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
+            adb shell settings put secure accessibility_enabled 1
+            sleep 5
+            adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
+            cat instrument.txt
+            mkdir -p phone && adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
+            adb logcat -d -s AndroidRuntime:E TestRunner:* > phone/logcat.txt || true
+            cp instrument.txt phone/
+      - name: Publish results to the phone-results branch
+        if: always()
+        run: |
+          mkdir -p out && cp -r phone/* out/ 2>/dev/null || true
+          cd out
+          git init -q && git checkout -q -b phone-results
+          git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Phone test results" || exit 0
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results
+      - name: Fail if a phone test failed
+        run: grep -q "^OK (" phone/instrument.txt

@@ -18,7 +18,12 @@ android {
         versionCode = build
         versionName = "1.$build"
         // Samsung S-series and most modern phones are 64-bit ARM; keeps the app smaller.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+            // Phone tests on GitHub run on an x86_64 emulator.
+            if (project.hasProperty("emu")) abiFilters += listOf("x86_64")
+        }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Fixed key so each new build installs over the old one.
@@ -62,4 +67,8 @@ dependencies {
     testImplementation(bom)
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+    // Phone tests on a real Android emulator (GitHub)
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
 }

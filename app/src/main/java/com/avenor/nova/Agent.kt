@@ -154,6 +154,7 @@ object Agent {
      * else, so it spreads over all her AIs instead of quietly using up Groq. Blocking: call off the main thread.
      */
     fun askText(cfg: AiConfig, prompt: String, json: Boolean = true): String? {
+        if (offline) return null
         for (p in Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }) {
             val t0 = System.currentTimeMillis()
             try {
@@ -186,6 +187,7 @@ object Agent {
      * [image] is only used by Gemini.
      */
     private suspend fun think(cfg: AiConfig, ask: String, preferGemini: Boolean, geminiModel: String, image: String? = null, config: JSONObject? = null): String? {
+        if (offline) return null
         // Best AI right now by its scorecard; Gemini first when its eyes/knowledge are wanted.
         val ranked = Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }
         val order = if (preferGemini && "gemini" in ranked && isUp("gemini")) listOf("gemini") + (ranked - "gemini") else ranked
@@ -556,7 +558,12 @@ object Agent {
         return out
     }
 
+    /** Test hooks (phone tests on GitHub): a scripted brain instead of a real AI, and no other AI calls. */
+    @Volatile internal var testBrain: ((first: String) -> Brain)? = null
+    @Volatile internal var offline = false
+
     private fun makeBrain(driver: String, cfg: AiConfig, system: String, first: String, canFailOver: Boolean, tools: JSONArray): Brain {
+        testBrain?.let { return it(first) }
         if (driver == "gemini") return GeminiBrain(cfg.geminiKey, cfg.geminiModel, system, tools, first, retries = if (canFailOver) 1 else 3)
         val decl = JSONArray(tools.toString())
         if (cfg.geminiKey.isNotBlank()) decl.put(ASK_GEMINI)

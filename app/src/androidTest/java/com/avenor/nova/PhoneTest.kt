@@ -1,0 +1,196 @@
+package com.avenor.nova
+
+import android.app.UiAutomation
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.io.File
+
+/**
+ * Nova's hands on a real Android (an emulator on GitHub): opening apps, reading the screen,
+ * tapping by name, scrolling, typing, and whole tasks through her real step-by-step loop.
+ */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class PhoneTest {
+    private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun shell(cmd: String): String {
+        // Keep accessibility services running while we use the shell.
+        val ua = InstrumentationRegistry.getInstrumentation().getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        val pfd = ua.executeShellCommand(cmd)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().readText()
+    }
+
+    private fun svc(): AgentService = runBlocking {
+        repeat(60) {
+            AgentService.instance?.let { return@runBlocking it }
+            if (it == 5 || it == 30) {
+                shell("settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService")
+                shell("settings put secure accessibility_enabled 1")
+            }
+            delay(500)
+        }
+        fail("Nova's phone control never connected")
+        throw IllegalStateException()
+    }
+
+    /** What she sees, saved for the report (taken with her own screenshot function). */
+    private fun look(s: AgentService, name: String) = runBlocking {
+        val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }
+        File(dir, "$name.txt").writeText(s.readScreen())
+        s.screenshotJpeg()?.let { File(dir, "$name.jpg").writeBytes(android.util.Base64.decode(it, 0)) }
+    }
+
+    private fun home(s: AgentService) = runBlocking { s.press("home"); delay(1200) }
+
+    @Before fun setup() {
+        Agent.offline = true
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).apply()
+    }
+
+    @Test fun a_connects() {
+        val s = svc()
+        val screen = s.readScreen()
+        assertTrue(screen, screen.startsWith("Current app:"))
+    }
+
+    @Test fun b_opensAppsByLooseNames() = runBlocking {
+        val s = svc()
+        home(s)
+        for (name in listOf("settings", "the settings app", "Setings")) {
+            assertTrue(name, s.openApp(name).startsWith("Opened"))
+            val screen = s.settledScreen(s.lastOpenedPkg)
+            assertEquals(name, "com.android.settings", s.currentPackage())
+            assertTrue(screen.contains("Settings"))
+            home(s)
+        }
+        assertTrue(s.openApp("Nonexistent App Xyz").startsWith("No app called"))
+    }
+
+    @Test fun c_tapsByNameAndScrolls() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        look(s, "c1_settings")
+        val before = s.readScreen()
+        val r = s.scroll(null, "down")
+        look(s, "c2_scrolled")
+        assertTrue(r, r.startsWith("Scrolled") || r.startsWith("Swiped"))
+        assertNotEquals("scrolling changed nothing", before, s.readScreen())
+        // "About emulated device" / "About phone" is at the very bottom: find_and_click has to scroll to it.
+        val t = s.findAndClick("About")
+        s.settledScreen()
+        look(s, "c3_about")
+        assertTrue(t, t.startsWith("Done"))
+        assertTrue(s.readScreen().contains("Android version") || s.readScreen().contains("Model"))
+        s.press("back"); delay(800)
+        home(s)
+    }
+
+    @Test fun d_typesIntoSearch() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        // Tap the search bar by name, then type with no id: she must find the field herself.
+        s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }
+        s.settledScreen()
+        val typed = s.type(null, "wifi", false)
+        s.settledScreen()
+        look(s, "d1_typed")
+        assertTrue(typed, typed.startsWith("Typed"))
+        assertTrue(s.readScreen().lowercase().contains("wifi") || s.readScreen().lowercase().contains("wi‑fi") || s.readScreen().lowercase().contains("wi-fi"))
+        home(s)
+    }
+
+    @Test fun e_typesWhenPointedAtTheWrongThing() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        // Point type_text at the (not editable) search bar: she should open it and type anyway.
+        val screen = s.readScreen()
+        val id = Regex("\\[(\\d+)][^\\n]*Search settings").find(screen)?.groupValues?.get(1)?.toInt()
+        assertNotNull(screen, id)
+        val typed = s.type(id, "battery", false)
+        s.settledScreen()
+        look(s, "e1_typed_wrong_target")
+        assertTrue(typed, typed.startsWith("Typed"))
+        home(s)
+    }
+
+    /** A brain that follows a script instead of asking an AI, so her whole loop can be tested. */
+    class Script(private val turns: List<Turn>) : Brain {
+        override val name = "Script"
+        private var i = 0
+        val seen = ArrayList<String>()
+        override fun next(): Turn = turns.getOrElse(i++) { Turn(listOf(Call("f", "finish", JSONObject().put("message", "script ended"))), "") }
+        override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) { seen.add(results.joinToString { it.second } + "\n" + screen) }
+        override fun nudge(text: String) { seen.add("NUDGE: $text") }
+    }
+
+    private fun call(name: String, vararg args: Pair<String, Any>) =
+        Call(name + System.nanoTime(), name, JSONObject().apply { args.forEach { (k, v) -> put(k, v) } })
+
+    private fun runTask(task: String, script: Script): String = runBlocking {
+        Agent.testBrain = { script }
+        val before = Agent.messages.size
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.run(task, AiConfig("test", Groq.AUTO, "", "")) }
+        repeat(120) { if (!Agent.running.value && Agent.messages.size > before + 1) return@repeat; delay(500) }
+        delay(500)
+        Agent.testBrain = null
+        Agent.messages.last().text
+    }
+
+    @Test fun f_wholeTaskThroughHerLoop() {
+        val s = svc()
+        home(s)
+        val script = Script(listOf(
+            Turn(emptyList(), "Let me open Settings first."), // talks instead of acting: must be nudged, not end here
+            Turn(listOf(call("open_app", "name" to "Settings")), ""),
+            Turn(listOf(call("find_and_click", "text" to "Display")), ""),
+            Turn(listOf(call("finish", "message" to "Display settings are open.")), ""),
+        ))
+        val answer = runTask("open settings and go to display", script)
+        look(s, "f1_display")
+        assertEquals("Display settings are open.", answer)
+        assertTrue(script.seen.any { it.startsWith("NUDGE") })
+        assertTrue(s.readScreen().contains("Dark theme") || s.readScreen().contains("Brightness"))
+        // She noticed what each action changed.
+        assertTrue(script.seen.joinToString("\n"), script.seen.any { it.contains("Change:") })
+        home(s)
+    }
+
+    @Test fun g_cantClaimDoneWithoutOpening() {
+        val s = svc()
+        home(s)
+        val script = Script(listOf(
+            Turn(listOf(call("finish", "message" to "All checked!")), ""), // lying: never opened anything
+            Turn(listOf(call("open_app", "name" to "Settings")), ""),
+            Turn(listOf(call("finish", "message" to "Opened Settings for real.")), ""),
+        ))
+        val answer = runTask("open the settings app", script)
+        assertEquals("Opened Settings for real.", answer)
+        assertTrue(script.seen.first().contains("haven't opened"))
+        home(s)
+    }
+
+    @Test fun h_staleIdsAreRefused() {
+        val s = svc()
+        home(s)
+        val script = Script(listOf(
+            Turn(listOf(call("open_app", "name" to "Settings")), ""),
+            // Scroll, then tap an id from BEFORE the scroll in the same turn: must be refused, not tap something random.
+            Turn(listOf(call("scroll", "direction" to "down"), call("click", "id" to 3)), ""),
+            Turn(listOf(call("finish", "message" to "ok")), ""),
+        ))
+        runTask("open settings and scroll", script)
+        assertTrue(script.seen.joinToString("\n"), script.seen.any { it.contains("Skipped: the screen changed") })
+        home(s)
+    }
+}
