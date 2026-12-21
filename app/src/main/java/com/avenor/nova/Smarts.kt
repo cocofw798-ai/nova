@@ -4,6 +4,13 @@ package com.avenor.nova
  * Small helpers that make Nova's thinking sharper. Kept free of Android so they can be tested.
  */
 object Smarts {
+    /** Tools that read the phone's own data: their answer is the proof. */
+    val DATA_TOOLS = setOf("apps_by_size", "calendar_events", "recent_calls", "find_contact", "phone_info", "recent_notifications", "list_show", "focus_status", "list_routines")
+
+    /** The user asked a question (wants information back), not for something to be done. */
+    fun isQuestion(task: String) = task.trim().endsWith("?") ||
+        Regex("(?i)^\\s*(what|which|who|when|where|how (much|many|long|old)|is|are|do|does|did|have|has|can|tell me|show me|list)\\b").containsMatchIn(task)
+
     // ---------- Plain web searches ----------
     private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
 
@@ -35,7 +42,7 @@ object Smarts {
     /** The user asked her to sign in / log in (she still never types the password). */
     fun wantsSignIn(task: String) = Regex("(?i)\\b(sign|log)\\s*(in|into|on)\\b|\\blog-?in\\b").containsMatchIn(task)
 
-    private val SIGN_IN_BLOCKER = Regex("(?i)(need(s)? (you )?to|have to|must|can'?t|cannot|not able to|unable to)[^.]{0,80}\\b(sign|log)(ged)?[ -]?in|\\b(sign|log)[ -]?in\\b[^.]{0,60}\\b(yourself|first)\\b")
+    private val SIGN_IN_BLOCKER = Regex("(?i)(need(s)? (you )?to|have to|must|can[’']?t|cannot|won[’']?t|not able to|unable to|asking you to)[^.]{0,80}\\b(sign|log)(ged)?[ -]?in|\\b(sign|log)[ -]?in\\b[^.]{0,60}\\b(yourself|first)\\b|\\bplease (sign|log)[ -]?in\\b")
 
     /** Her answer honestly says the app needs the user to sign in, and the screen shows a sign-in wall: that's a real end. */
     fun honestSignInStop(answer: String, task: String, screen: String) =

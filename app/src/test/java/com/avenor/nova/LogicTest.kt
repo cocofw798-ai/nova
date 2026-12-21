@@ -602,6 +602,10 @@ class Training1Test {
         assertTrue(Smarts.honestSignInStop("Calendar needs a Google account sign-in before I can create events. You'd need to sign in yourself first.", "Create a calendar event", wall))
         assertFalse(Smarts.honestSignInStop("Done! The event is saved.", "Create a calendar event", wall))
         assertFalse(Smarts.honestSignInStop("You need to sign in yourself.", "log in to Instagram", wall))
+        // Seen on the test phone, curly apostrophes and "please log in" included:
+        assertTrue(Smarts.honestSignInStop("I can’t save the event because the Calendar app is asking you to sign in. Please log in, then I’ll add it.", "Create a calendar event", wall))
+        assertTrue(Smarts.isQuestion("What apps are installed that I could delete to save space?"))
+        assertFalse(Smarts.isQuestion("Turn on bluetooth"))
     }
 
     @Test fun boltOnlyWhenNoAi() {

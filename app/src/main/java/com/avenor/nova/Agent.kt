@@ -762,6 +762,8 @@ object Agent {
         val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
         var lastScreen = startScreen
         var signInSeen = 0
+        // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
+        var dataAnswered = false
         var sameScreen = 0
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
@@ -819,7 +821,7 @@ object Agent {
             track.fromText(turn.text)
             PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
             // She talked about doing it ("Plan: …", "Let me open…") but didn't act: push her to act instead of ending here.
-            if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) &&
+            if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) &&
                 (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.replace(PROMISE, "").isBlank())) {
                 nudges++
                 ActivityLog.log("warn", "Said what she'd do but didn't do it; nudging")
@@ -842,7 +844,8 @@ object Agent {
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen) && !Smarts.honestSignInStop(said, prompt, lastScreen)) {
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
+                    !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
                         analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
@@ -897,6 +900,7 @@ object Agent {
                         val switchWas = if (call.name == "click") svc.switchState(call.args.optInt("id", -1)) else null
                         val switchLabel = if (switchWas != null) svc.label(call.args.optInt("id", -1)) else ""
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
+                        if (call.name in Smarts.DATA_TOOLS && r.length > 20 && !Regex("(?i)^(couldn'?t|no permission|i need|allow)").containsMatchIn(r)) dataAnswered = true
                         // Not in the element list (icons often have no label): find it with her eyes instead.
                         if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
                             cfg.geminiKey.isNotBlank() && isUp("gemini")) {
@@ -954,7 +958,7 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || Smarts.honestSignInStop(m, prompt, lastScreen) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
@@ -1181,7 +1185,8 @@ object Agent {
             lands straight on search results), find_and_click (tap by visible text, scrolls to find it), click, type_text,
             scroll, press (back/home/notifications/quick_settings), note (write down a finding for the final answer),
             open_settings (jumps straight to a settings page: ${SettingsPages.NAMES}, app_notifications/app_info with an app name),
-            whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen.
+            whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen, set_slider (sliders like
+            brightness in one step), apps_by_size (the apps the user installed, biggest first: for "which apps could I delete").
 
             ${if (Samsung.isSamsung) Samsung.GUIDE else ""}
 
