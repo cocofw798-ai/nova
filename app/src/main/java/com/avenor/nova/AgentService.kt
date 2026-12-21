@@ -283,17 +283,22 @@ class AgentService : AccessibilityService() {
             if (ok) {
                 kotlinx.coroutines.delay(1500)
                 flipOnScreen(rowNames, want)?.let { return it }
+                // Further down the page (airplane mode is below the other network rows).
+                if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
             }
         }
-        // Otherwise: quick settings, both pages.
+        if (names.contains("wifi")) return "I couldn't find that switch."
+        // Otherwise: quick settings. It reopens on the last page used, so go back to page 1, then forward.
         press("quick_settings"); kotlinx.coroutines.delay(1500)
-        var r = flipOnScreen(names, want)
-        if (r == null) {
-            val dm = resources.displayMetrics
-            gesture(dm.widthPixels * 0.85f, dm.heightPixels * 0.35f, dm.widthPixels * 0.15f, dm.heightPixels * 0.35f, 250)
-            kotlinx.coroutines.delay(1000)
-            r = flipOnScreen(names, want)
+        val dm = resources.displayMetrics
+        suspend fun page(forward: Boolean) {
+            val (a, b) = if (forward) 0.85f to 0.15f else 0.15f to 0.85f
+            gesture(dm.widthPixels * a, dm.heightPixels * 0.35f, dm.widthPixels * b, dm.heightPixels * 0.35f, 250)
+            kotlinx.coroutines.delay(900)
         }
+        var r = flipOnScreen(names, want)
+        if (r == null) { repeat(3) { page(forward = false) }; r = flipOnScreen(names, want) }
+        for (p in 0 until 3) { if (r != null) break; page(forward = true); r = flipOnScreen(names, want) }
         press("back"); kotlinx.coroutines.delay(300); press("back")
         return r ?: "I couldn't find that switch."
     }

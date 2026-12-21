@@ -65,7 +65,8 @@ object Smarts {
     }
     private val SWITCHES = listOf(
         listOf("airplane", "aeroplane", "flight") to listOf("airplane", "flight", "aeroplane"),
-        listOf("wifi", "wi-fi", "wi‑fi", "internet") to listOf("internet", "wi-fi", "wi‑fi", "wifi"),
+        // Not "internet": on Android 14 that tile mixes Wi-Fi and mobile data (found on the test phone).
+        listOf("wifi", "wi-fi", "wi‑fi") to listOf("wi-fi", "wi‑fi", "wifi"),
         listOf("bluetooth") to listOf("bluetooth"),
         listOf("flashlight", "torch") to listOf("flashlight", "torch"),
         listOf("mobile data", "data") to listOf("mobile data", "internet"),

@@ -498,7 +498,7 @@ class TrialFindings3Test {
 class OfflineSwitchTest {
     @Test fun knowsTheSwitch() {
         assertEquals("airplane", Smarts.switchNames("turn off airplane mode")!!.first())
-        assertTrue(Smarts.switchNames("switch the wifi back on")!!.contains("internet"))
+        assertTrue(Smarts.switchNames("switch the wifi back on")!!.contains("wifi"))
         assertNull(Smarts.switchNames("open settings and tell me how much storage is used"))
     }
 }
