@@ -528,6 +528,7 @@ class FasterCheckTest {
 }
 
 /** v2 home screen: missions read back from the log, and her pixel body. */
+@RunWith(RobolectricTestRunner::class)
 class MissionTest {
     private fun e(t: Long, k: String, x: String) = ActivityLog.Entry(t, k, x)
 
