@@ -89,14 +89,14 @@ object Providers {
     fun models(ctx: Context?, def: ProviderDef, key: String): List<String> {
         chosen[def.id]?.let { return it }
         val p = ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)
-        val cached = p?.getString("models_${def.id}", null)?.split('\n')?.filter { it.isNotBlank() }
-        if (!cached.isNullOrEmpty() && System.currentTimeMillis() - (p.getLong("models_${def.id}_at", 0)) < 86_400_000) {
+        val cached = p?.getString("models2_${def.id}", null)?.split('\n')?.filter { it.isNotBlank() }
+        if (!cached.isNullOrEmpty() && System.currentTimeMillis() - (p.getLong("models2_${def.id}_at", 0)) < 86_400_000) {
             chosen[def.id] = cached; return cached
         }
         val (ids, toolIds) = runCatching { listModels(def, key) }.getOrDefault(emptyList<String>() to emptySet())
         val m = pickModels(def, ids, toolIds).ifEmpty { throw ProviderDown("${def.name}: no usable model") }
         chosen[def.id] = m
-        p?.edit()?.putString("models_${def.id}", m.joinToString("\n"))?.putLong("models_${def.id}_at", System.currentTimeMillis())?.apply()
+        p?.edit()?.putString("models2_${def.id}", m.joinToString("\n"))?.putLong("models2_${def.id}_at", System.currentTimeMillis())?.apply()
         return m
     }
 
@@ -112,7 +112,7 @@ object Providers {
     /** Forget the model list (a model disappeared), so the next call asks again. */
     fun dropModel(ctx: Context?, def: ProviderDef) {
         chosen.remove(def.id)
-        ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.edit()?.remove("models_${def.id}")?.apply()
+        ctx?.getSharedPreferences("nova", Context.MODE_PRIVATE)?.edit()?.remove("models2_${def.id}")?.apply()
     }
 
     private fun listModels(def: ProviderDef, key: String): Pair<List<String>, Set<String>> {
