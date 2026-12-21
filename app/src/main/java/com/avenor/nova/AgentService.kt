@@ -313,24 +313,34 @@ class AgentService : AccessibilityService() {
             val st = ((if (android.os.Build.VERSION.SDK_INT >= 30) n.stateDescription else null)?.toString() ?: label(n)).lowercase()
             return when { Regex("\\bon\\b").containsMatchIn(st) -> true; Regex("\\boff\\b").containsMatchIn(st) -> false; else -> null }
         }
-        readScreen()
-        // The tappable row (or tile) around the name, with a switch (or an on/off state) in it. Titles don't count.
         fun rowOf(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
             var r: AccessibilityNodeInfo? = n
             var up = 0
             while (r != null && !r.isClickable && up < 4) { r = r.parent; up++ }
             return r
         }
-        val (hit, row) = nodes.asSequence()
-            .filter { n -> val l = label(n).lowercase(); l.isNotEmpty() && names.any { l.contains(it) } }
-            .mapNotNull { n -> rowOf(n)?.let { n to it } }
-            .firstOrNull { tileState(it.second) != null } ?: return null
-        val name = label(hit).substringBefore(',').trim()
+        /**
+         * The switch called that on screen, best match first: a label that STARTS with the name beats one that
+         * only mentions it (found on the test phone: "Internet, Airplane mode" was taken for the airplane switch).
+         */
+        fun locate(): Pair<String, AccessibilityNodeInfo>? {
+            readScreen()
+            return nodes.mapNotNull { n ->
+                val l = label(n).lowercase().trim()
+                if (l.isEmpty()) return@mapNotNull null
+                val score = when { names.any { l.startsWith(it) } -> 0; names.any { l.contains(it) } -> 1; else -> return@mapNotNull null }
+                val row = rowOf(n) ?: return@mapNotNull null
+                val st = tileState(row) ?: return@mapNotNull null
+                Triple(score + if (checkable(row) != null) 0 else 1, label(n).substringBefore(',').trim(), row).takeIf { st != null }
+            }.minByOrNull { it.first }?.let { it.second to it.third }
+        }
+        val (name, row) = locate() ?: return null
         if (tileState(row) == want) return "$name was already $word."
         val r = Rect().also { row.getBoundsInScreen(it) }
         if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
+        // Look again from scratch: some switches (dark theme) rebuild the whole screen.
         var now: Boolean? = null
-        for (t in 0 until 6) { kotlinx.coroutines.delay(400); runCatching { row.refresh() }; checkable(row)?.refresh(); now = tileState(row); if (now == want) break }
+        for (t in 0 until 8) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
         return when (now) {
             want -> "Turned $name $word."
             null -> "Tapped $name (I couldn't confirm it's $word)."
