@@ -54,6 +54,29 @@ object Smarts {
         return if (on == off) null else on
     }
 
+    /**
+     * The names a quick-settings tile for the switch in a task may have ("turn off airplane mode" → airplane, flight).
+     * Null when the task isn't a plain switch.
+     */
+    fun switchNames(task: String): List<String>? {
+        val t = task.lowercase()
+        for ((keys, names) in SWITCHES) if (keys.any { t.contains(it) }) return names
+        return null
+    }
+    private val SWITCHES = listOf(
+        listOf("airplane", "aeroplane", "flight") to listOf("airplane", "flight", "aeroplane"),
+        listOf("wifi", "wi-fi", "wi‑fi", "internet") to listOf("internet", "wi-fi", "wi‑fi", "wifi"),
+        listOf("bluetooth") to listOf("bluetooth"),
+        listOf("flashlight", "torch") to listOf("flashlight", "torch"),
+        listOf("mobile data", "data") to listOf("mobile data", "internet"),
+        listOf("do not disturb", "dnd") to listOf("do not disturb"),
+        listOf("location", "gps") to listOf("location"),
+        listOf("hotspot") to listOf("hotspot"),
+        listOf("dark mode", "dark theme") to listOf("dark theme", "dark mode"),
+        listOf("auto rotate", "rotation", "rotate") to listOf("rotate", "rotation"),
+        listOf("battery saver", "power saving") to listOf("battery saver", "power saving"),
+    )
+
     /** Her "Step 3:" bookkeeping isn't for the user. */
     fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
 

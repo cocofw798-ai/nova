@@ -494,3 +494,11 @@ class TrialFindings3Test {
         assertTrue(Smarts.soundsUnfinished("Plan: open Settings → find Display/Screen timeout → set it to 2 minutes"))
     }
 }
+
+class OfflineSwitchTest {
+    @Test fun knowsTheSwitch() {
+        assertEquals("airplane", Smarts.switchNames("turn off airplane mode")!!.first())
+        assertTrue(Smarts.switchNames("switch the wifi back on")!!.contains("internet"))
+        assertNull(Smarts.switchNames("open settings and tell me how much storage is used"))
+    }
+}

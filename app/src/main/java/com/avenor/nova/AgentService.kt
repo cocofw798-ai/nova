@@ -254,6 +254,38 @@ class AgentService : AccessibilityService() {
             "Done (tapped its position)." else "Couldn't tap it."
     }
 
+    /**
+     * Without any AI (e.g. offline): flips a quick-settings tile by name and checks it.
+     * Found on the test phone: after "turn on airplane mode" she couldn't think any more, so couldn't turn it back off.
+     */
+    suspend fun quickSwitch(names: List<String>, want: Boolean): String {
+        fun label(n: AccessibilityNodeInfo) = ((n.contentDescription ?: n.text)?.toString() ?: "")
+        fun state(i: Int): Boolean? {
+            switchState(i)?.let { return it }
+            val n = node(i) ?: return null
+            val st = ((if (android.os.Build.VERSION.SDK_INT >= 30) n.stateDescription else null)?.toString() ?: label(n)).lowercase()
+            return when { Regex("\\bon\\b").containsMatchIn(st) -> true; Regex("\\boff\\b").containsMatchIn(st) -> false; else -> null }
+        }
+        fun find(): Int { readScreen(); return nodes.indexOfFirst { n -> val l = label(n).lowercase(); n.isClickable && names.any { l.contains(it) } } }
+        val word = if (want) "on" else "off"
+        press("quick_settings"); kotlinx.coroutines.delay(1500)
+        var i = find()
+        if (i < 0) { press("quick_settings"); kotlinx.coroutines.delay(1200); i = find() }
+        if (i < 0) { scroll(null, "left"); i = find() }
+        if (i < 0) { press("back"); press("back"); return "I couldn't find that switch in quick settings." }
+        val name = label(node(i)!!).substringBefore(',').trim()
+        if (state(i) == want) { press("back"); press("back"); return "$name was already $word." }
+        click(i); kotlinx.coroutines.delay(1500)
+        val j = find()
+        val now = if (j >= 0) state(j) else null
+        press("back"); kotlinx.coroutines.delay(300); press("back")
+        return when (now) {
+            want -> "Turned $name $word."
+            null -> "Tapped $name (I couldn't confirm it's $word: check quick settings)."
+            else -> "I tapped $name but it's still not $word."
+        }
+    }
+
     /** On/off state of a switch (or a row holding one) from the last screen; null if it isn't one. */
     fun switchState(id: Int): Boolean? {
         val n = node(id) ?: return null

@@ -526,6 +526,19 @@ object Agent {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
+        // No internet means no AI: plain switches ("turn off airplane mode") still work, done by hand.
+        if (!online(svc)) {
+            val want = Smarts.wantsSwitch(prompt)
+            val names = Smarts.switchNames(prompt)
+            if (want != null && names != null) {
+                running.value = true
+                scope.launch {
+                    try { reply(svc.quickSwitch(names, want)) } catch (e: Exception) { reply("⚠ ${e.message}") }
+                    finally { running.value = false; mood.value = Mood.Idle }
+                }
+            } else reply("I'm offline, so I can't think right now 📵 I can still flip switches without internet, like \"turn off airplane mode\".")
+            return
+        }
 
         promise = ""
         Router.taskStart()
