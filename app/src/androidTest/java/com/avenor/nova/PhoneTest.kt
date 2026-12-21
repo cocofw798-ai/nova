@@ -213,4 +213,72 @@ class PhoneTest {
         assertTrue(script.seen.joinToString("\n"), script.seen.any { it.contains("Skipped: the screen changed") })
         home(s)
     }
+
+    private fun toggleLine(screen: String, label: String) = screen.lines().firstOrNull { it.contains(label) && Regex("[{,](un)?checked").containsMatchIn(it) }
+
+    @Test fun i_flipsASwitchAndKnowsWhichOne() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        s.findAndClick("Display"); s.settledScreen()
+        val screen = s.readScreen()
+        look(s, "i1_display")
+        // The bare switch must carry its row's name, or she can't tell switches apart.
+        val line = toggleLine(screen, "Dark theme")
+        assertNotNull(screen, line)
+        val wasOn = line!!.contains(",checked") || line.contains("{checked")
+        val id = Regex("^\\[(\\d+)]").find(line)!!.groupValues[1].toInt()
+        assertTrue(s.click(id).startsWith("Done"))
+        delay(1500); s.settledScreen()
+        val after = toggleLine(s.readScreen(), "Dark theme")
+        look(s, "i2_flipped")
+        assertNotNull(after)
+        val isOn = after!!.contains(",checked") || after.contains("{checked")
+        assertNotEquals("the switch didn't flip: $after", wasOn, isOn)
+        // Put it back.
+        Regex("^\\[(\\d+)]").find(after)?.groupValues?.get(1)?.toInt()?.let { s.click(it) }
+        delay(1500)
+        home(s)
+    }
+
+    @Test fun j_quickSettingsAndBack() = runBlocking {
+        val s = svc()
+        home(s)
+        assertTrue(s.press("quick_settings").startsWith("Opened"))
+        delay(1500)
+        val screen = s.readScreen()
+        look(s, "j1_quick_settings")
+        assertTrue(screen, Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE).containsMatchIn(screen))
+        s.press("back"); delay(800); s.press("back"); delay(800)
+        // Back again inside an app returns to where she came from.
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        val top = s.readScreen()
+        s.findAndClick("Display"); s.settledScreen()
+        s.press("back"); delay(1000)
+        val back = s.settledScreen()
+        assertTrue(back, back.contains("Network") || back.contains("Display") && !back.contains("Dark theme"))
+        assertEquals("com.android.settings", s.currentPackage())
+        home(s)
+    }
+
+    @Test fun k_typesInADialogAndCancels() = runBlocking {
+        val s = svc()
+        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        assertTrue(s.findAndClick("About").startsWith("Done")); s.settledScreen()
+        assertTrue(s.findAndClick("Device name").startsWith("Done")); s.settledScreen()
+        val dialog = s.readScreen()
+        look(s, "k1_dialog")
+        val field = Regex("^\\[(\\d+)] Field", RegexOption.MULTILINE).find(dialog)?.groupValues?.get(1)?.toInt()
+        assertNotNull(dialog, field)
+        val typed = s.type(field, "Nova Test", false)
+        s.settledScreen()
+        look(s, "k2_typed")
+        assertTrue(typed, typed.startsWith("Typed"))
+        assertTrue(s.readScreen(), s.readScreen().contains("Nova Test"))
+        // Cancel, so nothing really changes.
+        val c = s.findAndClick("Cancel")
+        s.settledScreen()
+        assertTrue(c, c.startsWith("Done"))
+        assertFalse(s.readScreen().contains("\"Nova Test\""))
+        home(s)
+    }
 }

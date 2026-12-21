@@ -196,6 +196,8 @@ class AgentService : AccessibilityService() {
             sb.append(shortType(n.className))
             if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(90)).append('"')
             if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
+            // A bare switch or icon button says nothing on its own: name it after the row it sits in.
+            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable)) rowLabel(n)?.let { sb.append(" for \"").append(it.take(60)).append('"') }
             if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
             val flags = buildList {
                 if (n.isClickable) add("tap")
@@ -211,6 +213,25 @@ class AgentService : AccessibilityService() {
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
         }
         for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb) }
+    }
+
+    /** The first text in the row around a node (its parents, up to 3 levels), e.g. "Dark theme" for its switch. */
+    private fun rowLabel(n: AccessibilityNodeInfo): String? {
+        var p = n.parent
+        repeat(3) {
+            val row = p ?: return null
+            firstText(row, n, 0)?.let { return it }
+            p = row.parent
+        }
+        return null
+    }
+
+    private fun firstText(n: AccessibilityNodeInfo, skip: AccessibilityNodeInfo, depth: Int): String? {
+        if (depth > 4 || n == skip) return null
+        n.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        n.contentDescription?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+        for (i in 0 until n.childCount) n.getChild(i)?.let { c -> firstText(c, skip, depth + 1)?.let { return it } }
+        return null
     }
 
     // ---------- Actions ----------
