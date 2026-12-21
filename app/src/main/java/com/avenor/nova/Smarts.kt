@@ -41,7 +41,17 @@ object Smarts {
      * Text that announces an action instead of doing it ("Plan: open WhatsApp → …", "Let me open Settings").
      * A question for the user isn't that: she's waiting for an answer.
      */
-    fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && INTENT.containsMatchIn(text)
+    fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && (INTENT.containsMatchIn(text) || writesACall(text))
+
+    /** She wrote a tool call as text ("Step 1: open_app("Settings")") instead of making it. */
+    fun writesACall(text: String) = WRITTEN_CALL.containsMatchIn(text)
+    private val WRITTEN_CALL = Regex("\\b(open_app|open_settings|find_and_click|click|long_click|type_text|scroll|tap|swipe|press|search_in_app|open_link|look_at_screen|finish)\\s*\\(")
+
+    /** Her "Step 3:" bookkeeping isn't for the user. */
+    fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*"), "").trim()
+
+    /** A message's text; JSON null (sent when it only made tool calls) is no text, not the word "null". */
+    fun content(msg: org.json.JSONObject): String = if (msg.isNull("content")) "" else msg.optString("content", "")
 
     private val SCREEN_TASK = Regex("(?i)\\b(open|launch|go (on|to|in|into)|tap|click|scroll|swipe|search (on|in)|use (the|my) apps?|in the app)\\b|\\bapps?\\b.*\\b(check|look)|\\b(check|look)\\b.*\\b(apps?|instagram|tiktok|snapchat|whatsapp|facebook|messenger|discord|reddit|telegram|x)\\b")
 

@@ -453,3 +453,23 @@ class TrialFindingsTest {
         assertTrue(Smarts.similar("Bluetooth", labels).isEmpty())
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class TrialFindings2Test {
+    @Test fun writtenCallsGetNudged() {
+        assertTrue(Smarts.soundsUnfinished("Step 1: open_app(\"Settings\")"))
+        assertFalse(Smarts.soundsUnfinished("Your phone is running Android 14."))
+    }
+
+    @Test fun stepLinesAreHiddenFromTheUser() {
+        assertEquals("The Android version is 14.", Smarts.forUser("Step 5: The Android version is 14."))
+        assertEquals("All set.", Smarts.forUser("**Step 2:** All set."))
+        assertEquals("Next steps are easy.", Smarts.forUser("Next steps are easy."))
+    }
+
+    @Test fun nullContentIsNoText() {
+        assertEquals("", Smarts.content(org.json.JSONObject().put("content", org.json.JSONObject.NULL)))
+        assertEquals("", Smarts.content(org.json.JSONObject()))
+        assertEquals("hi", Smarts.content(org.json.JSONObject().put("content", "hi")))
+    }
+}

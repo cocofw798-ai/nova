@@ -109,7 +109,7 @@ class GroqBrain(
                 calls.add(Call(c.optString("id"), f.optString("name"), args))
             }
         }
-        return Turn(calls, msg.optString("content").trim())
+        return Turn(calls, Smarts.content(msg).trim())
     }
 
     override fun nudge(text: String) {

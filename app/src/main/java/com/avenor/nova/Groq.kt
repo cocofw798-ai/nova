@@ -122,7 +122,7 @@ object Groq {
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             if (code !in 200..299) throw ProviderDown("Groq error $code")
-            return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
+            return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
         } finally {
             conn.disconnect()
         }

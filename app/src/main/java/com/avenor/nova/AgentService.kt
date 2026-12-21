@@ -361,8 +361,17 @@ class AgentService : AccessibilityService() {
             val now = n.text?.toString().orEmpty()
             // Letters and digits only: apps often add spaces to numbers or format text.
             fun core(x: String) = x.filter { it.isLetterOrDigit() }.lowercase()
-            if (!core(now).contains(core(text).take(12)))
-                return "The field didn't take the text (it shows \"${now.take(60)}\"). Tap the field, then type again."
+            if (!core(now).contains(core(text).take(12))) {
+                // Some boxes are only a button until tapped (Chrome's start page): tap it and type into the real field.
+                n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                kotlinx.coroutines.delay(700)
+                val real = focusedInput()
+                val landed = real != null && real.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args) && run {
+                    kotlinx.coroutines.delay(150); real.refresh(); core(real.text?.toString().orEmpty()).contains(core(text).take(12))
+                }
+                if (!landed) return "The field didn't take the text (it shows \"${now.take(60)}\"). Tap the field, then type again."
+                return if (submit) "Typed. " + pressEnter() else "Typed."
+            }
         }
         return if (submit) "Typed. " + pressEnter() else "Typed."
     }

@@ -717,7 +717,7 @@ object Agent {
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report() + aisUsed())
-                reply(turn.text.replace(PROMISE, "").trim().ifEmpty { "Done." })
+                reply(Smarts.forUser(turn.text.replace(PROMISE, "")).ifEmpty { "Done." })
                 return
             }
 
@@ -729,7 +729,7 @@ object Agent {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else when (call.name) {
-                    "finish" -> { finishMsg = call.args.optString("message").ifBlank { "Done." }; "ok" }
+                    "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
@@ -1058,7 +1058,7 @@ object Agent {
             Reply as JSON: {"see": "one short sentence: what the screen shows now",
             "on_track": true if the last action moved toward the task,
             "done": true only if the whole task is fully complete (e.g. the chosen video is actually playing),
-            "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"${if (planned.isEmpty()) "" else ",\n            \"step\": the number of the plan step to work on now (the first one not done yet; ${planned.size + 1} if all are done)"}}
+            "next": "the next step, naming the exact thing to tap; if the user asked to choose something, name the best option for them and why"${if (finishing) ",\n            \"missing\": \"what the user asked for that clearly hasn't happened yet, or empty if nothing\"" else ""}${if (planned.isEmpty()) "" else ",\n            \"step\": the number of the plan step to work on now (the first one not done yet; ${planned.size + 1} if all are done)"}}
         """.trimIndent()
         val raw = withTimeoutOrNull(12_000) {
             try {
@@ -1072,6 +1072,7 @@ object Agent {
                         .put("on_track", JSONObject().put("type", "BOOLEAN"))
                         .put("done", JSONObject().put("type", "BOOLEAN"))
                         .put("next", JSONObject().put("type", "STRING"))
+                        .apply { if (finishing) put("missing", JSONObject().put("type", "STRING")) }
                         .apply { if (planned.isNotEmpty()) put("step", JSONObject().put("type", "INTEGER")) })
                     val config = JSONObject().put("responseMimeType", "application/json").put("responseSchema", schema)
                     think(cfg, ask, preferGemini = true, geminiModel = cfg.geminiModel, image = img, config = config)
@@ -1086,7 +1087,11 @@ object Agent {
         return runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
             val text = j.optString("see") + j.optString("next").let { if (it.isNotBlank()) " Next: $it" else "" }
-            Check(text.trim(), j.optBoolean("done", false), j.optBoolean("on_track", true), j.optInt("step", 0))
+            // Finishing: only "not done" when it can name what's missing (found on the test phone: it said
+            // "the results are showing… not done" for finished tasks, again and again).
+            val missing = j.optString("missing").trim().takeUnless { Regex("(?i)^(none|nothing|n/?a|-|null|\"\")?\\.?$").matches(it) }.orEmpty()
+            val done = j.optBoolean("done", false) || (finishing && missing.isEmpty())
+            Check((if (finishing && missing.isNotEmpty()) "Still missing: $missing. " else "") + text.trim(), done, j.optBoolean("on_track", true), j.optInt("step", 0))
         }.getOrNull()
     }
 

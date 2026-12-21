@@ -195,7 +195,7 @@ object Providers {
 
     /** Only the fields every service accepts, when sending her own earlier replies back. */
     fun clean(msg: JSONObject): JSONObject {
-        val out = JSONObject().put("role", "assistant").put("content", msg.optString("content", ""))
+        val out = JSONObject().put("role", "assistant").put("content", Smarts.content(msg))
         msg.optJSONArray("tool_calls")?.let { tc ->
             val a = JSONArray()
             for (i in 0 until tc.length()) {
@@ -244,7 +244,7 @@ object Providers {
             .put("temperature", 0.3).put("max_tokens", 1024)
         val (code, text) = http("POST", "${def.baseUrl}/chat/completions", key, body.toString())
         if (code !in 200..299) fail(def, code, text)
-        return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").optString("content")
+        return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
     }
 }
 
@@ -280,7 +280,7 @@ class OpenAiBrain(
                 calls.add(Call(c.optString("id"), f.optString("name"), args))
             }
         }
-        return Turn(calls, msg.optString("content").trim())
+        return Turn(calls, Smarts.content(msg).trim())
     }
 
     override fun nudge(text: String) {
