@@ -215,11 +215,16 @@ class AgentService : AccessibilityService() {
         for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb) }
     }
 
-    /** The first text in the row around a node (its parents, up to 3 levels), e.g. "Dark theme" for its switch. */
+    /**
+     * A name for a bare switch or button: first its own inner text, then the row it sits in
+     * (e.g. "Dark theme" for its switch). Never climbs into a list, or every row would get the list's first name.
+     */
     private fun rowLabel(n: AccessibilityNodeInfo): String? {
+        for (i in 0 until n.childCount) n.getChild(i)?.let { c -> firstText(c, n, 1)?.let { return it } }
         var p = n.parent
-        repeat(3) {
+        repeat(2) {
             val row = p ?: return null
+            if (row.isScrollable || row.childCount > 4) return null
             firstText(row, n, 0)?.let { return it }
             p = row.parent
         }

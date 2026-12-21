@@ -68,7 +68,7 @@ class PhoneTest {
     @Test fun a_connects() {
         val s = svc()
         home(s)
-        val screen = s.readScreen()
+        val screen = runBlocking { s.settledScreen() }
         assertTrue(screen, screen.startsWith("Current app:"))
     }
 
@@ -90,6 +90,9 @@ class PhoneTest {
         s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
         look(s, "c1_settings")
         val before = s.readScreen()
+        // Rows named after their own text, never all after the first row in the list.
+        val names = Regex("for \"([^\"]+)\"").findAll(before).map { it.groupValues[1] }.toList()
+        assertEquals(before, names.size, names.toSet().size)
         val r = s.scroll(null, "down")
         look(s, "c2_scrolled")
         assertTrue(r, r.startsWith("Scrolled") || r.startsWith("Swiped"))
@@ -135,9 +138,10 @@ class PhoneTest {
     @Test fun e2_scrollingNeverTypesOnTheKeyboard() = runBlocking {
         val s = svc()
         s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
-        s.findAndClick("Search settings"); s.settledScreen()
-        s.type(null, "battery", false); s.settledScreen()
-        repeat(3) { s.scroll(null, "down") }
+        s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }; s.settledScreen()
+        s.type(null, "battery", false).let { assertTrue(it, it.startsWith("Typed")) }; s.settledScreen()
+        look(s, "e2_before_scrolls")
+        repeat(3) { s.scroll(null, "down").also { r -> File(File(ctx.getExternalFilesDir(null), "emu"), "e2_scroll_$it.txt").writeText(r + "\n" + s.readScreen()) } }
         look(s, "e2_after_scrolls")
         val field = Regex("Field \"([^\"]*)\"").find(s.readScreen())?.groupValues?.get(1).orEmpty()
         assertEquals("the keyboard got typed on", "battery", field.trim())
