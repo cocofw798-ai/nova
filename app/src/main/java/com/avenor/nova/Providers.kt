@@ -162,11 +162,15 @@ object Providers {
         append("models listed: ${ids.size} (${toolIds.size} say they use tools)\n")
         val picked = pickModels(def, ids, toolIds)
         append("picked: ${picked.joinToString()}\n")
-        for (m in picked.take(3)) {
+        // Every listed model gets a tool call, to see which ones really work on a free key.
+        val tryAll = if (ids.size <= 40) (picked + ids.filter { !NOT_CHAT.containsMatchIn(it) && (def.id != "openrouter" || it.endsWith(":free")) }).distinct() else picked.take(3)
+        for (m in tryAll) {
             val plain = JSONObject().put("model", m).put("max_tokens", 20)
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Say hi")))
-            val (c1, t1) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, plain.toString()) }.getOrElse { -1 to (it.message ?: "") }
-            append("$m plain → $c1 ${if (c1 in 200..299) "ok" else errorText(t1).take(200)}\n")
+            if (tryAll.size <= 4) {
+                val (c1, t1) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, plain.toString()) }.getOrElse { -1 to (it.message ?: "") }
+                append("$m plain → $c1 ${if (c1 in 200..299) "ok" else errorText(t1).take(200)}\n")
+            } else Thread.sleep(700) // stay under the free per-minute limit
             val tool = JSONObject().put("type", "function").put("function", JSONObject().put("name", "finish").put("description", "End the task")
                 .put("parameters", JSONObject().put("type", "object").put("properties", JSONObject().put("message", JSONObject().put("type", "string"))).put("required", JSONArray().put("message"))))
             val withTool = JSONObject(plain.toString()).put("max_tokens", 200).put("tools", JSONArray().put(tool)).put("tool_choice", "auto")
@@ -219,9 +223,9 @@ object Providers {
             // Say what really went wrong (in Activity), so a broken service isn't just "used up".
             runCatching { ActivityLog.log("warn", "${def.name} · ${model.substringAfterLast('/')}: error $code ${errorText(text).take(160)}") }
             // This model hit its own limit: the service may have others with their own.
-            if (code == 429 && tries < 4) { modelOut(def, model, 15 * 60_000); continue }
+            if (code == 429 && tries < 8) { modelOut(def, model, 15 * 60_000); continue }
             // The model was retired or renamed: skip it, and ask for the list again next time.
-            if ((code == 404 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 4) {
+            if ((code == 404 || code == 410 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 8) {
                 modelOut(def, model, 24 * 3_600_000); chosen.remove(def.id); continue
             }
             if (code == 400 && text.contains("tool", true) && tries < 3) continue // fumbled a tool call: ask again
