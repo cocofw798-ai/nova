@@ -125,6 +125,11 @@ class AgentRulesTest {
         assertFalse(Agent.isComplex("what's the weather"))
         assertTrue(Agent.isComplex("open youtube and choose a video for me"))
         assertTrue(Agent.isComplex("send mum a message on whatsapp then call her"))
+        // The real task that went wrong: she answered from notifications without planning or opening anything.
+        assertTrue(Agent.isComplex("check the social media apps i use often and look at messages and tell me if I got any"))
+        assertTrue(Agent.isComplex("check my instagram, tiktok and whatsapp for unread messages"))
+        assertFalse(Agent.isComplex("turn on dark mode"))
+        assertFalse(Agent.isComplex("what time is it in Tokyo"))
     }
 
     @Test fun promiseLineIsFoundAndHidden() {
@@ -362,5 +367,65 @@ class BackupBrainsTest {
         listOf("open the apps to make sure", "check the social media apps i use and look at messages", "check instagram for messages", "open tiktok")
             .forEach { assertTrue(it, Smarts.needsScreen(it)) }
         listOf("did I get any messages?", "what's the weather", "set an alarm for 7").forEach { assertFalse(it, Smarts.needsScreen(it)) }
+    }
+}
+
+class PlanTrackTest {
+    private fun plan() = PlanTrack(listOf("Open Instagram", "Tap the messages icon", "Note any unread chats", "Open WhatsApp", "Note unread chats", "Tell the user what you found"), "the user has heard about both apps")
+
+    @Test fun showsWhereSheIs() {
+        val t = plan()
+        val r = t.render()
+        assertTrue(r, r.contains("step 1 of 6"))
+        assertTrue(r.contains("→ 1. Open Instagram"))
+        assertTrue(r.contains("Done when:"))
+    }
+
+    @Test fun movesOnWhenTheAppOpens() {
+        val t = plan()
+        t.opened("Settings")
+        assertEquals(0, t.at)
+        t.opened("Instagram")
+        assertEquals(1, t.at)
+        assertTrue(t.render().contains("✓ 1. Open Instagram"))
+        assertTrue(t.render().contains("→ 2. Tap the messages icon"))
+        // Not an "open" step: opening something doesn't tick it off.
+        t.opened("Instagram")
+        assertEquals(1, t.at)
+    }
+
+    @Test fun followsHerStepLines() {
+        val t = plan()
+        t.fromText("Step 4: opening WhatsApp now")
+        assertEquals(3, t.at)
+        t.opened("WhatsApp")
+        assertEquals(4, t.at)
+        t.fromText("step 99") // nonsense is ignored
+        assertEquals(4, t.at)
+        t.onStep(1) // can't jump far back by mistake
+        assertEquals(4, t.at)
+        t.onStep(7)
+        assertTrue(t.render().contains("all 6 steps done"))
+    }
+
+    @Test fun notesSurviveAndShow() {
+        val t = PlanTrack.empty()
+        assertEquals("", t.render())
+        t.note("Instagram: 2 unread from Sam")
+        t.note("instagram: 2 unread from sam") // same thing twice
+        t.note("WhatsApp: nothing new")
+        assertEquals(2, t.notes.size)
+        val r = t.render()
+        assertTrue(r, r.contains("Your notes so far") && r.contains("WhatsApp: nothing new"))
+        repeat(40) { t.note("long note number $it " + "x".repeat(100)) }
+        assertTrue(t.notes.sumOf { it.length } <= 2500)
+    }
+
+    @Test fun keepsPlanAcrossReplans() {
+        val t = plan()
+        t.opened("Instagram"); t.note("Instagram: nothing new")
+        t.replace(listOf("Open WhatsApp", "Tell the user"), "")
+        assertEquals(0, t.at)
+        assertEquals(1, t.notes.size) // notes outlive a new plan
     }
 }

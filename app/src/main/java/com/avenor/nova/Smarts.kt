@@ -70,7 +70,7 @@ object Smarts {
 object ToolPick {
     val CORE = setOf(
         "open_app", "click", "find_and_click", "long_click", "type_text", "scroll", "tap", "swipe", "press", "wait",
-        "look_at_screen", "look_up", "confirm", "finish", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media",
+        "look_at_screen", "look_up", "confirm", "finish", "note", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media",
     )
     private val GROUPS: List<Pair<Regex, Set<String>>> = listOf(
         Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|number|mum|mom|dad|tell)\\b") to

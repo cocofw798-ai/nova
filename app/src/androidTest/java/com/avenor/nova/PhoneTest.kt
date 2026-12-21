@@ -286,4 +286,31 @@ class PhoneTest {
         assertFalse(s.readScreen().contains("\"Nova Test\""))
         home(s)
     }
+
+    @Test fun l_followsAPlanAcrossAppsAndKeepsNotes() {
+        val s = svc()
+        home(s)
+        Agent.testPlanner = { listOf("Open Settings", "Open Display and note if dark theme is on", "Open Clock", "Tell the user what you found") }
+        val script = Script(listOf(
+            Turn(listOf(call("open_app", "name" to "Settings")), "Step 1: opening Settings"),
+            Turn(listOf(call("find_and_click", "text" to "Display")), "Step 2: Display"),
+            Turn(listOf(call("note", "text" to "Dark theme: off")), ""),
+            Turn(listOf(call("open_app", "name" to "Clock")), "Step 3: Clock"),
+            Turn(listOf(call("finish", "message" to "Dark theme is off, and Clock is open.")), "Step 4"),
+        ))
+        try {
+            val answer = runTask("check settings, see if dark theme is on, then open the clock app", script)
+            val all = script.seen.joinToString("\n=====\n")
+            File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "l_seen.txt").writeText(all)
+            assertEquals(all, "Dark theme is off, and Clock is open.", answer)
+            // After opening Settings her plan shows step 1 ticked off.
+            assertTrue(all, script.seen[0].contains("✓ 1. Open Settings"))
+            // The note is carried along after she leaves Settings for Clock.
+            assertTrue(all, script.seen[3].contains("Your notes so far") && script.seen[3].contains("Dark theme: off"))
+            assertTrue(all, script.seen[3].contains("✓ 3. Open Clock"))
+        } finally {
+            Agent.testPlanner = null
+        }
+        home(s)
+    }
 }
