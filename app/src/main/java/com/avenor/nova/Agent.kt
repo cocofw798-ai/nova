@@ -454,6 +454,7 @@ object Agent {
         // a task stuck after Stop made her ignore the next one for 4 minutes. Its own clean-up won't undo this.
         if (wasRunning) {
             runGen++
+            reply("Stopped.")
             running.value = false
             status.value = ""
             mood.value = Mood.Idle
@@ -626,7 +627,8 @@ object Agent {
                 loop(svc, prompt, history, cfg, resume + explain)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
-                reply("Stopped.")
+                // stop() already said it; a stopped task finishing late mustn't answer in the middle of the next one.
+                if (gen == runGen) reply("Stopped.")
             } catch (e: Exception) {
                 ActivityLog.log("error", e.toString())
                 reply("⚠ ${e.message ?: "Something went wrong."}")

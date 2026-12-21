@@ -233,6 +233,9 @@ object Providers {
             // That one model is broken right now on the service's side: use another for an hour.
             if (code in 400..599 && text.contains("DEGRADED", true) && tries < 8) { modelOut(def, model, 3_600_000); continue }
             if (code == 400 && text.contains("tool", true) && tries < 3) continue // fumbled a tool call: ask again
+            // A hiccup on the service's side for this model (seen: NVIDIA 503 "content safety screening is temporarily
+            // unavailable"): another model there usually still works, so don't give up on the whole service.
+            if (code in 500..504 && tries < 4) { modelOut(def, model, 10 * 60_000); continue }
             fail(def, code, text)
         }
     }
