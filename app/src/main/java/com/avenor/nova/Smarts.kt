@@ -48,7 +48,7 @@ object Smarts {
     private val WRITTEN_CALL = Regex("\\b(open_app|open_settings|find_and_click|click|long_click|type_text|scroll|tap|swipe|press|search_in_app|open_link|look_at_screen|finish)\\s*\\(")
 
     /** Her "Step 3:" bookkeeping isn't for the user. */
-    fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*"), "").trim()
+    fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
 
     /** A message's text; JSON null (sent when it only made tool calls) is no text, not the word "null". */
     fun content(msg: org.json.JSONObject): String = if (msg.isNull("content")) "" else msg.optString("content", "")
