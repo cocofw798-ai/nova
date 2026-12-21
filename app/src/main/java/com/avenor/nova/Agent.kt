@@ -670,6 +670,7 @@ object Agent {
         var nudges = 0
         var didSomething = false // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
+        val flipped = ArrayList<String>() // switches she changed herself in this task ("Dark theme: on")
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
 
@@ -734,7 +735,10 @@ object Agent {
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want) {
                     // Found on the test phone: she flipped a switch that was already how the user wanted it, then flipped it back.
                     val st = if (want) "on" else "off"
-                    "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st."
+                    val label = svc.label(call.args.optInt("id", -1))
+                    if (flipped.any { it.startsWith("$label:") })
+                        "Not tapped: it's $st now because you turned it $st a moment ago. If it's the right switch, the task is done: tell the user you turned it $st."
+                    else "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st."
                 } else when (call.name) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))
@@ -748,6 +752,8 @@ object Agent {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
                         val stepName = stepText(svc, call)
+                        val switchWas = if (call.name == "click") svc.switchState(call.args.optInt("id", -1)) else null
+                        val switchLabel = if (switchWas != null) svc.label(call.args.optInt("id", -1)) else ""
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
                         // Not in the element list (icons often have no label): find it with her eyes instead.
                         if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
@@ -760,6 +766,7 @@ object Agent {
                             Procedures.tipsFor(svc, call.args.optString("name"), general = false).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
+                        if (switchWas != null && r.startsWith("Done")) flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
                         delay(60)
                         r
                     }
@@ -784,6 +791,13 @@ object Agent {
                 val i = results.indexOfFirst { it.first.name == "finish" }
                 if (i >= 0) results[i] = results[i].first to "Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. " +
                     "Open the app(s) now and look for real. Then finish with only what you actually saw on screen."
+                finishMsg = null
+            }
+            // She changed a switch herself but says it "already" was (found on the test phone): she says what she did.
+            if (finishMsg != null && flipped.isNotEmpty() && finishRejects < 2 && Regex("(?i)\\balready\\b").containsMatchIn(finishMsg!!)) {
+                finishRejects++
+                val i = results.indexOfFirst { it.first.name == "finish" }
+                if (i >= 0) results[i] = results[i].first to "Not finished: you changed this yourself in this task (${flipped.joinToString()}), so it wasn't 'already' like that. Finish again, telling the user what you did."
                 finishMsg = null
             }
             // Before saying "done", make sure the screen really shows it.
@@ -822,7 +836,8 @@ object Agent {
             val change = if (turn.calls.any { it.name in UI_TOOLS }) Smarts.diff(lastScreen, screen) else ""
 
             // Getting unstuck: notice when nothing changes or the same move keeps repeating.
-            val acted = turn.calls.filter { it.name in UI_TOOLS }
+            // A tap the switch guard held back changed nothing on purpose: that's not being stuck.
+            val acted = turn.calls.filter { c -> c.name in UI_TOOLS && results.none { it.first === c && it.second.startsWith("Not tapped") } }
             if (acted.isNotEmpty()) {
                 sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
                 // Scrolling a feed again and again is fine while the screen keeps changing, so scrolls count with the screen they led to.
