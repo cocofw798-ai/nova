@@ -29,7 +29,9 @@ object Providers {
     val ALL = listOf(
         ProviderDef(
             "nvidia", "NVIDIA", "https://integrate.api.nvidia.com/v1",
-            listOf("openai/gpt-oss-120b", "deepseek-ai/deepseek-v3.1", "moonshotai/kimi-k2-instruct", "qwen/qwen3-235b-a22b", "meta/llama-3.3-70b-instruct"),
+            // Tested with a free key on the test phone (Dec 2026): these answer with tool calls. gpt-oss, kimi-k2 and
+            // llama-3.3 were retired ("end of life"), deepseek-v3.1 and qwen3-235b are gone.
+            listOf("nvidia/nemotron-3.5-super-vl-120b-a12b", "qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-lightning-30b-a3b", "poolside/laguna-xs-2.1"),
             "https://build.nvidia.com/settings/api-keys", "Free, no card · about 40 requests a minute",
         ),
         ProviderDef(
@@ -54,9 +56,9 @@ object Providers {
 
     // ---------- Choosing a model ----------
 
-    private val GOOD = listOf("gpt-oss-120b", "deepseek-v3", "deepseek-chat", "kimi-k2", "qwen3-235b", "qwen-3-235b", "glm-4", "qwen3", "qwen-3",
+    private val GOOD = listOf("nemotron-3.5-super", "qwen4", "glm-5", "kimi-k3", "deepseek-v4", "nemotron-3.5", "gpt-oss-120b", "deepseek-v3", "deepseek-chat", "kimi-k2", "qwen3-235b", "qwen-3-235b", "glm-4", "qwen3", "qwen-3",
         "llama-4-maverick", "llama-3.3-70b", "mistral-medium", "mistral-small", "gpt-oss", "gemma")
-    private val NOT_CHAT = Regex("(?i)embed|whisper|tts|guard|rerank|vision-only|moderation|ocr|audio|image|transcribe|reward|parse|deepseek-r1|-r1\\b|thinking")
+    private val NOT_CHAT = Regex("(?i)embed|whisper|tts|guard|rerank|vision-only|moderation|ocr|audio|image|transcribe|reward|parse|deepseek-r1|-r1\\b|thinking|detector|calibration|clip|translate|pii|starcoder|coder|decider|cosmos|guard|safety")
 
     /**
      * The model to use from what the service offers: the first preferred one it has, otherwise the best-looking
@@ -228,6 +230,8 @@ object Providers {
             if ((code == 404 || code == 410 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 8) {
                 modelOut(def, model, 24 * 3_600_000); chosen.remove(def.id); continue
             }
+            // That one model is broken right now on the service's side: use another for an hour.
+            if (code in 400..599 && text.contains("DEGRADED", true) && tries < 8) { modelOut(def, model, 3_600_000); continue }
             if (code == 400 && text.contains("tool", true) && tries < 3) continue // fumbled a tool call: ask again
             fail(def, code, text)
         }
