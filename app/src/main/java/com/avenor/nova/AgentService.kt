@@ -255,33 +255,85 @@ class AgentService : AccessibilityService() {
     }
 
     /**
-     * Without any AI (e.g. offline): flips a quick-settings tile by name and checks it.
-     * Found on the test phone: after "turn on airplane mode" she couldn't think any more, so couldn't turn it back off.
+     * Without any AI (fast, and works offline): opens the settings page for a switch, flips it and checks it.
+     * Found on the test phone: airplane mode sits on the 2nd page of quick settings, she wandered for minutes,
+     * and once it was on she couldn't think any more to turn it back off.
      */
     suspend fun quickSwitch(names: List<String>, want: Boolean): String {
-        fun label(n: AccessibilityNodeInfo) = ((n.contentDescription ?: n.text)?.toString() ?: "")
-        fun state(i: Int): Boolean? {
-            switchState(i)?.let { return it }
-            val n = node(i) ?: return null
+        val word = if (want) "on" else "off"
+        val page = when {
+            names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
+            names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
+            names.contains("wifi") -> android.provider.Settings.ACTION_WIFI_SETTINGS
+            names.contains("location") -> android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+            names.contains("dark theme") -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
+            names.contains("battery saver") -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+            else -> null
+        }
+        // On a settings page the switch's row says e.g. "Use Wi‑Fi" or "Airplane mode".
+        val rowNames = names + when {
+            names.contains("wifi") -> listOf("use wi")
+            names.contains("bluetooth") -> listOf("use bluetooth")
+            names.contains("location") -> listOf("use location")
+            names.contains("battery saver") -> listOf("use battery saver")
+            else -> emptyList()
+        }
+        if (page != null) {
+            val ok = runCatching { startActivity(Intent(page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess
+            if (ok) {
+                kotlinx.coroutines.delay(1500)
+                flipOnScreen(rowNames, want)?.let { return it }
+            }
+        }
+        // Otherwise: quick settings, both pages.
+        press("quick_settings"); kotlinx.coroutines.delay(1500)
+        var r = flipOnScreen(names, want)
+        if (r == null) {
+            val dm = resources.displayMetrics
+            gesture(dm.widthPixels * 0.85f, dm.heightPixels * 0.35f, dm.widthPixels * 0.15f, dm.heightPixels * 0.35f, 250)
+            kotlinx.coroutines.delay(1000)
+            r = flipOnScreen(names, want)
+        }
+        press("back"); kotlinx.coroutines.delay(300); press("back")
+        return r ?: "I couldn't find that switch."
+    }
+
+    /** Finds a switch by name on the current screen and sets it. Null if it isn't on screen. */
+    private suspend fun flipOnScreen(names: List<String>, want: Boolean): String? {
+        val word = if (want) "on" else "off"
+        fun label(n: AccessibilityNodeInfo) = ((n.text ?: n.contentDescription)?.toString() ?: "")
+        fun checkable(n: AccessibilityNodeInfo, d: Int = 0): AccessibilityNodeInfo? {
+            if (n.isCheckable) return n
+            if (d >= 3) return null
+            for (i in 0 until n.childCount) n.getChild(i)?.let { c -> checkable(c, d + 1)?.let { return it } }
+            return null
+        }
+        fun tileState(n: AccessibilityNodeInfo): Boolean? {
+            checkable(n)?.let { return it.isChecked }
             val st = ((if (android.os.Build.VERSION.SDK_INT >= 30) n.stateDescription else null)?.toString() ?: label(n)).lowercase()
             return when { Regex("\\bon\\b").containsMatchIn(st) -> true; Regex("\\boff\\b").containsMatchIn(st) -> false; else -> null }
         }
-        fun find(): Int { readScreen(); return nodes.indexOfFirst { n -> val l = label(n).lowercase(); n.isClickable && names.any { l.contains(it) } } }
-        val word = if (want) "on" else "off"
-        press("quick_settings"); kotlinx.coroutines.delay(1500)
-        var i = find()
-        if (i < 0) { press("quick_settings"); kotlinx.coroutines.delay(1200); i = find() }
-        if (i < 0) { scroll(null, "left"); i = find() }
-        if (i < 0) { press("back"); press("back"); return "I couldn't find that switch in quick settings." }
-        val name = label(node(i)!!).substringBefore(',').trim()
-        if (state(i) == want) { press("back"); press("back"); return "$name was already $word." }
-        click(i); kotlinx.coroutines.delay(1500)
-        val j = find()
-        val now = if (j >= 0) state(j) else null
-        press("back"); kotlinx.coroutines.delay(300); press("back")
+        readScreen()
+        // The tappable row (or tile) around the name, with a switch (or an on/off state) in it. Titles don't count.
+        fun rowOf(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+            var r: AccessibilityNodeInfo? = n
+            var up = 0
+            while (r != null && !r.isClickable && up < 4) { r = r.parent; up++ }
+            return r
+        }
+        val (hit, row) = nodes.asSequence()
+            .filter { n -> val l = label(n).lowercase(); l.isNotEmpty() && names.any { l.contains(it) } }
+            .mapNotNull { n -> rowOf(n)?.let { n to it } }
+            .firstOrNull { tileState(it.second) != null } ?: return null
+        val name = label(hit).substringBefore(',').trim()
+        if (tileState(row) == want) return "$name was already $word."
+        val r = Rect().also { row.getBoundsInScreen(it) }
+        if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
+        var now: Boolean? = null
+        for (t in 0 until 6) { kotlinx.coroutines.delay(400); runCatching { row.refresh() }; checkable(row)?.refresh(); now = tileState(row); if (now == want) break }
         return when (now) {
             want -> "Turned $name $word."
-            null -> "Tapped $name (I couldn't confirm it's $word: check quick settings)."
+            null -> "Tapped $name (I couldn't confirm it's $word)."
             else -> "I tapped $name but it's still not $word."
         }
     }

@@ -526,14 +526,18 @@ object Agent {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
-        // No internet means no AI: plain switches ("turn off airplane mode") still work, done by hand.
+        // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
+        val switchWant = Smarts.wantsSwitch(prompt)
+        val switchNames = Smarts.switchNames(prompt)
+        val plainSwitch = switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
+            !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
+        // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
         if (!online(svc)) {
-            val want = Smarts.wantsSwitch(prompt)
-            val names = Smarts.switchNames(prompt)
-            if (want != null && names != null) {
+            if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
-                    try { reply(svc.quickSwitch(names, want)) } catch (e: Exception) { reply("⚠ ${e.message}") }
+                    try { reply(svc.quickSwitch(switchNames, switchWant).let { if (it.startsWith("I ")) it else "⚡ $it" }) }
+                    catch (e: Exception) { reply("⚠ ${e.message}") }
                     finally { running.value = false; mood.value = Mood.Idle }
                 }
             } else reply("I'm offline, so I can't think right now 📵 I can still flip switches without internet, like \"turn off airplane mode\".")
@@ -548,6 +552,13 @@ object Agent {
         WakeService.pause()
         job = scope.launch {
             try {
+                if (plainSwitch) {
+                    setStatus(svc, "flipping the switch")
+                    val r = svc.quickSwitch(switchNames!!, switchWant!!)
+                    ActivityLog.log(if (r.startsWith("I ")) "warn" else "done", "Switch by hand: $r")
+                    // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
+                    if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
+                }
                 loop(svc, prompt, history, cfg, resume + explain)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
