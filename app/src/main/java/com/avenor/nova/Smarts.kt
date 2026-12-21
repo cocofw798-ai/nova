@@ -11,6 +11,12 @@ object Smarts {
     fun isQuestion(task: String) = task.trim().endsWith("?") ||
         Regex("(?i)^\\s*(what|which|who|when|where|how (much|many|long|old)|is|are|do|does|did|have|has|can|tell me|show me|list)\\b").containsMatchIn(task)
 
+    private val APP_ERROR = Regex("(?i)(something went wrong|server error|error \\[?\\d{3}|an error occurred|couldn[’']?t load|can[’']?t load|failed to load|no (internet )?connection|you[’']?re offline|try again later|connection problem|not available right now)")
+
+    /** An error message the app shows on screen ("Something went wrong", "server error [400]"), or null. */
+    fun appError(screen: String): String? = screen.lineSequence().filter { it.startsWith("[") }
+        .mapNotNull { l -> Regex("\"([^\"]{3,120})\"").find(l)?.groupValues?.get(1)?.takeIf { APP_ERROR.containsMatchIn(it) } }.firstOrNull()
+
     // ---------- Plain web searches ----------
     private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
 

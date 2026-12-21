@@ -762,6 +762,7 @@ object Agent {
         val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
         var lastScreen = startScreen
         var signInSeen = 0
+        var appErrors = 0
         // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
         var dataAnswered = false
         var sameScreen = 0
@@ -1026,6 +1027,17 @@ object Agent {
             }
             // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
             val repeating = Smarts.goingInCircles(recentActions)
+            // The app itself shows an error and retrying changes nothing (found on the test phone: YouTube's
+            // "server error, RETRY" tapped for 4 minutes): say so instead of retrying forever.
+            Smarts.appError(screen)?.let { err ->
+                if (sameScreen >= 1 || repeating) {
+                    appErrors++
+                    ActivityLog.log("warn", "The app shows an error: $err")
+                    screen += if (appErrors >= 2) "\n\nThe app keeps showing an error (\"$err\") and retrying doesn't help. Stop now and tell the user " +
+                        "the app has a problem right now (quote the error), and that they can try again later."
+                    else "\n\nThe app shows an error (\"$err\"). Try one different way at most (e.g. go back and try again once); if it stays, tell the user."
+                }
+            }
             if (!complex && (step >= 5 || sameScreen >= 1 || repeating)) {
                 complex = true
                 checking = checkOn(svc)
@@ -1240,6 +1252,7 @@ object Agent {
             Its finish message IS how it tells the user, so don't wait for anything to be "said" or "spoken".
             If the user wanted information and the screen shows it (or showed it in the steps), done = true.
             If the user wanted a setting on/off and it is in that state now (even if it already was), done = true.
+            Sliders snap to steps: a value within 3 of what was asked (29% for 30%) counts as done.
             done = false only when something the user asked for clearly hasn't happened yet.""" else ""}
             ${if (doneWhen.isNotBlank()) "The task counts as done when: $doneWhen" else ""}
             ${if (planned.isEmpty()) "" else "The assistant's plan:\n" + planned.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n")}

@@ -623,6 +623,12 @@ class Training1Test {
         assertTrue("apps_by_size" in ToolPick.names("What apps are installed that I could delete to save space?"))
     }
 
+    @Test fun appErrors() {
+        assertEquals("There was a problem with the server [400]. Something went wrong",
+            Smarts.appError("Current app: YouTube\n[3] Text \"There was a problem with the server [400]. Something went wrong\"\n[4] Button \"RETRY\" {tap}"))
+        assertNull(Smarts.appError("Current app: Settings\n[3] Text \"Display\" {tap}"))
+    }
+
     @Test fun slidersAlwaysOffered() {
         assertTrue("set_slider" in ToolPick.names("make the screen brighter"))
         assertTrue("web_search" in ToolPick.names("open chrome and search for cats"))
