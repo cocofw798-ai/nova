@@ -40,11 +40,14 @@ jobs:
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
             adb shell settings put secure accessibility_enabled 1
             sleep 5
+            adb shell dumpsys accessibility | grep -iE "nova|bound|enabled|installed" | head -30
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -r com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             mkdir -p phone && adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
-            adb logcat -d -s AndroidRuntime:E TestRunner:* > phone/logcat.txt || true
+            adb logcat -d > phone/logcat_full.txt || true
+            grep -iE "nova|accessib|AndroidRuntime|FATAL" phone/logcat_full.txt | tail -400 > phone/logcat.txt || true
+            rm -f phone/logcat_full.txt
             cp instrument.txt phone/
       - name: Publish results to the phone-results branch
         if: always()

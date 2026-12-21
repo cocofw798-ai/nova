@@ -34,12 +34,18 @@ class PhoneTest {
     private fun svc(): AgentService = runBlocking {
         repeat(60) {
             AgentService.instance?.let { return@runBlocking it }
-            if (it == 5 || it == 30) {
+            if (it == 2 || it == 20 || it == 40) {
+                // Switch it off and on again, so Android binds it into this (test) process.
+                shell("settings put secure enabled_accessibility_services null")
+                shell("settings put secure accessibility_enabled 0")
+                Thread.sleep(800)
                 shell("settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService")
                 shell("settings put secure accessibility_enabled 1")
             }
             delay(500)
         }
+        val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }
+        File(dir, "dumpsys_accessibility.txt").writeText(shell("dumpsys accessibility"))
         fail("Nova's phone control never connected")
         throw IllegalStateException()
     }
