@@ -1052,6 +1052,7 @@ private fun SettingsSheet(
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
+            PrefSwitch("Ask to explore", "When you plug in the phone she asks if she may look around in your apps for a few minutes.", "explore_ask") {}
             LocationAllow()
             FocusAllow()
             PhotosAllow()

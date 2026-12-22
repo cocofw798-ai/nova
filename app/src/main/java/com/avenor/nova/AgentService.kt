@@ -41,6 +41,8 @@ class AgentService : AccessibilityService() {
         Focus.init(this)
         Nudges.schedule(this)
         Dreams.schedule(this)
+        Explore.loud(this)
+        runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED)) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
@@ -51,6 +53,9 @@ class AgentService : AccessibilityService() {
         }
     }
 
+    private val power = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Explore.plugged(this@AgentService) } }
+    }
     private val unlocked = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) } }
     }
@@ -614,6 +619,26 @@ class AgentService : AccessibilityService() {
         return hit.first.takeIf { click(hit.second).startsWith("Done") }
     }
 
+    /**
+     * Buttons on this screen that lead to a page, for looking around: the bars at the top and bottom and well-known names
+     * ("Library", "Settings"), or every row when [rows]. Never what's in between (posts, people, chats: [chats]).
+     */
+    fun places(rows: Boolean, chats: Boolean): List<String> {
+        readScreen()
+        val h = realSize().second; val r = Rect()
+        val out = ArrayList<Pair<Int, String>>()
+        for (i in nodes.indices) {
+            val n = nodes[i]
+            if (!n.isVisibleToUser || !n.isEnabled || n.isEditable || n.isCheckable || !(n.isClickable || n.parent?.isClickable == true)) continue
+            val name = label(i).substringBefore('\n').replace(Regex("\\s*[,:(].*$"), "").trim()
+            if (!Explore.allowed(name)) continue
+            n.getBoundsInScreen(r)
+            val bottom = r.centerY() > h * 0.86f; val top = r.centerY() < h * 0.11f && !chats
+            if (bottom || top || rows || Explore.page(name)) out.add((if (bottom) 0 else if (Explore.page(name)) 1 else 2) to name)
+        }
+        return out.sortedBy { it.first }.map { it.second }.distinctBy { it.lowercase() }
+    }
+
     /** What stands at the top of the screen: whose chat this is. */
     fun topText(): String = readScreen().lines().filter { l -> (Regex("@\\d+,(\\d+)$").find(l)?.groupValues?.get(1)?.toIntOrNull() ?: return@filter false) < resources.displayMetrics.heightPixels * 0.15f }.joinToString("\n")
 
@@ -826,7 +851,8 @@ class AgentService : AccessibilityService() {
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
         WorkOverlay.passThrough(this, true)
-        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.passThrough(this, false) }
+        WorkOverlay.ownTouch = android.os.SystemClock.uptimeMillis() + ms
+        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.ownTouch = android.os.SystemClock.uptimeMillis(); WorkOverlay.passThrough(this, false) }
     }
 
     private suspend fun dispatch(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {

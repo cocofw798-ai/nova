@@ -64,6 +64,7 @@ object Agent {
         ActivityLog.init(ctx)
         Diary.init(ctx)
         Router.init(ctx)
+        Growth.init(ctx)
         // One-time clean-up: skills learned with the old, broken scroll (it could swipe sideways) are wrong.
         val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
         if (!p.getBoolean("fix_scroll_recipes", false)) {
@@ -278,7 +279,7 @@ object Agent {
         val style = Memory.style(ctx)
         val must = Diary.mustRules()
         return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
-            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" +
+            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") +
             "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx, task) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
@@ -552,6 +553,27 @@ object Agent {
             }
             return
         }
+        if (Growth.ASK.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Growth.tell(it) } ?: "Give me a second to wake up."); return }
+        AgentService.instance?.let { svc ->
+            val apps = svc.launchableApps().values
+            Explore.rule(svc, said, apps)?.let { messages.add(ChatMsg(true, said)); persist(); reply(it); return }
+            // "Explore for 10 minutes": you put the phone down and lend it to her.
+            val w = Explore.parse(said, apps) ?: return@let
+            messages.add(ChatMsg(true, said)); persist()
+            val gen = ++runGen
+            taskNow.value = said; taskStarted.longValue = System.currentTimeMillis(); taskLogStart.value = ActivityLog.entries.size
+            planSteps.value = emptyList(); planAt.intValue = 0
+            running.value = true; mood.value = Mood.Acting
+            ActivityLog.log("task", said)
+            WakeService.pause()
+            job = scope.launch {
+                try { val r = Explore.run(svc, w); ActivityLog.log("done", r); if (gen == runGen) reply(r); background { runCatching { Growth.check(svc) } } }
+                catch (e: CancellationException) { ActivityLog.log("done", "Stopped by the user."); if (gen == runGen) reply("Stopped.") }
+                catch (e: Exception) { ActivityLog.log("error", e.toString()); reply("⚠ I got lost exploring: ${e.message}") }
+                finally { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; svc.hideOverlay(); WakeService.resumeWhenQuiet() } }
+            }
+            return
+        }
         // "Take a nap": she dreams now instead of tonight. "What did you dream?": the last one.
         if (Dreams.TELL.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Dreams.lastTold(it) } ?: "I'm still waking up."); return }
         if (Dreams.ASK.matches(said)) {
@@ -778,6 +800,7 @@ object Agent {
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
                 Diary.write(if (msg != null) "Message to ${msg.who}" else prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
+                background { runCatching { Growth.check(ctx) } } // did she earn a new look?
                 if (asked && !failed && gen == runGen) spotHabit(ctx, prompt)
                 // A failed task teaches her something even when nobody corrects her.
                 val steps = lastSteps

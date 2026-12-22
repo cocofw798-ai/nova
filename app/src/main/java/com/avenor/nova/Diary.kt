@@ -80,6 +80,8 @@ object Diary {
     }
 
     private fun addPoints(n: Int) { xp.intValue = (xp.intValue + n).coerceAtLeast(0) }
+    /** Points for learning something by herself. */
+    fun learned(n: Int) { addPoints(n); nudgeMood(0.05f); saveSelf() }
     private fun nudgeMood(by: Float) { moodScore.floatValue = (moodScore.floatValue * 0.8f + by).coerceIn(-1f, 1f) }
 
     /** Rules she broke more than once become hard rules at the top of her instructions. */

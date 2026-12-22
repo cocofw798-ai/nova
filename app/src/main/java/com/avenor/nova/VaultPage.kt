@@ -483,6 +483,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
                 color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp))
         }
         if (p.type == Vault.Type.Nova) Text("This is me. Around me is every app I've used for you, and what I learned in each one.", color = Nova.Text, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 6.dp))
+        if (p.type == Vault.Type.Nova) GrowCard()
 
         if (p.ways.isNotEmpty()) {
             Head("HOW TO REACH " + if (p.type == Vault.Type.You) "YOU" else "THEM")

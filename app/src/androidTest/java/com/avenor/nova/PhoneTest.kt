@@ -184,11 +184,11 @@ class PhoneTest {
     private fun call(name: String, vararg args: Pair<String, Any>) =
         Call(name + System.nanoTime(), name, JSONObject().apply { args.forEach { (k, v) -> put(k, v) } })
 
-    private fun runTask(task: String, script: Script): String = runBlocking {
+    private fun runTask(task: String, script: Script, maxMs: Int = 60_000): String = runBlocking {
         Agent.testBrain = { script }
         val before = Agent.messages.size
         InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.run(task, AiConfig("test", Groq.AUTO, "", "")) }
-        repeat(120) { if (!Agent.running.value && Agent.messages.size > before + 1) return@repeat; delay(500) }
+        repeat(maxMs / 500) { if (!Agent.running.value && Agent.messages.size > before + 1) return@repeat; delay(500) }
         delay(500)
         Agent.testBrain = null
         Agent.messages.last().text
@@ -615,6 +615,48 @@ class PhoneTest {
             say("Goney's Instagram is gone.x")
             assertTrue(asked("text Goney that hello you", "yes").second.contains("doesn't know @gone.x"))
         } finally { Messenger.testPkg = null; Messenger.need = null; Agent.testBrain = null; Vault.reset(ctx); home(s) }
+    }
+
+    /** You lend her the phone: she looks around, presses nothing that does something, and stops when you touch the screen. */
+    @Test fun y_explores() {
+        val s = svc(); val none = Script(emptyList())
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_explore.txt"); log.writeText("")
+        ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit()
+        Explore.lockAfter = false
+        val audio = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager; val loud = audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+        fun map() = Vault.all(ctx).filter { it.type == Vault.Type.Spot }.map { "${Vault.root(ctx, it).name}/${Vault.get(ctx, it.parent)?.name}/${it.name}${if (it.way) "" else "?"}" }
+        try {
+            Vault.reset(ctx); home(s)
+            shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ez twin false"); Thread.sleep(1200); home(s)
+            val t0 = System.currentTimeMillis()
+            val r = runTask("explore Instagram for 1 minute", none, 100_000)
+            log.appendText("Instagram: ${System.currentTimeMillis() - t0} ms: $r\n${map()}\n")
+            assertEquals(setOf("Instagram/Instagram/Messages", "Instagram/Instagram/Explore"), map().toSet())
+            shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat"); Thread.sleep(1200)
+            assertFalse(s.readScreen(), s.readScreen().contains("PRESSED"))
+            home(s)
+            assertEquals("⚡ Instagram → Messages", runTask("open my messages on Instagram", none))
+            // Real apps of this phone, two minutes.
+            home(s)
+            val wifi = shell("settings get global wifi_on"); val dark = shell("cmd uimode night")
+            Explore.onlyPkgs = s.launchableApps().filter { it.value in setOf("Settings", "Clock", "Calendar", "Files", "Photos") }.keys
+            val r2 = runTask("explore for 2 minutes", none, 200_000)
+            log.appendText("Apps: $r2\n${map().joinToString("\n")}\n")
+            assertTrue(r2, r2.contains("new places")); assertTrue(map().toString(), map().count { !it.startsWith("Instagram") } >= 5)
+            assertEquals(wifi, shell("settings get global wifi_on")); assertEquals(dark, shell("cmd uimode night"))
+            assertEquals(loud, audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
+            // You touch the screen: she stops at once.
+            ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit()
+            home(s)
+            val ui = InstrumentationRegistry.getInstrumentation(); val t1 = System.currentTimeMillis()
+            ui.runOnMainSync { Agent.run("explore for 5 minutes", AiConfig("test", Groq.AUTO, "", "")) }
+            Thread.sleep(7000)
+            var taps = 0
+            while (Agent.running.value && taps < 4) { shell("input tap 540 1500"); taps++; Thread.sleep(5000) }
+            val stopped = Agent.messages.last().text
+            log.appendText("Touch: $taps taps, ${System.currentTimeMillis() - t1} ms: $stopped\n")
+            assertTrue(stopped, stopped.startsWith("You're back"))
+        } finally { Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
     /** The vault itself, on the phone: opened by voice, with real app icons. */

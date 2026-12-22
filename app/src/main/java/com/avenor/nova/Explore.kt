@@ -1,0 +1,215 @@
+package com.avenor.nova
+
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.os.Build
+import android.os.SystemClock
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+
+/**
+ * You put the phone down and lend it to her for a while: she opens apps, looks which pages they have, and puts them on
+ * her map. She only looks. She never types, never opens a chat, never presses anything that does something, and leaves
+ * bank, payment, password and health apps alone. Touch the screen and she stops at once.
+ */
+object Explore {
+    data class Want(val minutes: Int, val app: String)
+    private val START = Regex("(?i)^(?:hey )?(?:nova,? )?(?:you (?:can|may) |please |go |feel free to )*(?:explore|exploring|use my phone|look around)\\b(.*)$")
+    private val FILL = Regex("(?i)\\b(my|the|phone|apps?|some|all|in|on|around|a bit|a while|now|please|for|about|yourself|if you want|by|freely|while i'?m (?:gone|away|busy))\\b")
+
+    /** "Explore for 10 minutes", "explore YouTube". Null when it's about something else ("explore the history of Rome"). */
+    fun parse(said: String, apps: Collection<String>): Want? {
+        val rest = START.find(said.trim().trimEnd('.', '!'))?.groupValues?.get(1) ?: return null
+        val time = Regex("(?i)\\b(?:(\\d{1,3})\\s*(?:m|min|mins|minutes?)|(half an hour)|(an hour|1 hour|one hour))\\b").find(rest)
+        val min = when { time == null -> 10; time.groupValues[2].isNotEmpty() -> 30; time.groupValues[3].isNotEmpty() -> 60; else -> time.groupValues[1].toInt() }
+        val name = (if (time == null) rest else rest.replace(time.value, " ")).replace(FILL, " ").replace(Regex("[^\\p{L}\\p{N}+ ]"), " ").trim().replace(Regex("\\s+"), " ")
+        if (name.isEmpty()) return Want(min.coerceIn(1, 60), "")
+        return apps.firstOrNull { it.equals(name, true) }?.let { Want(min.coerceIn(1, 60), it) }
+    }
+
+    /** "Never explore Snapchat" / "you can explore Snapchat again". */
+    private val NEVER = Regex("(?i)^(?:hey )?(?:nova,? )?(?:never|don'?t|do not|stay out of|leave) (?:explore |open |go into )?(.+?)(?: alone)?(?: (?:when|while) (?:you(?:'re)? )?explor\\w+)?[.! ]*$")
+    fun rule(c: Context, said: String, apps: Collection<String>): String? {
+        if (!Regex("(?i)\\bexplor").containsMatchIn(said)) return null
+        val name = NEVER.find(said)?.groupValues?.get(1)?.trim() ?: return null
+        val app = apps.firstOrNull { it.equals(name, true) } ?: return null
+        prefs(c).edit().putStringSet("never", never(c) + app).apply()
+        return "Okay, I'll never explore $app. (I can still open it when you ask me to.)"
+    }
+    private fun never(c: Context): Set<String> = prefs(c).getStringSet("never", emptySet()).orEmpty()
+    private fun prefs(c: Context) = c.getSharedPreferences("nova_explore", Context.MODE_PRIVATE)
+
+    /** Apps she never looks around in: money, passwords, health, dating, and what starts calling or filming. */
+    private val OFF = Regex("(?i)(bank|bunq|revolut|\\bn26\\b|\\bing\\b|rabo|abn ?amro|\\bsns\\b|\\basn\\b|knab|triodos|paypal|\\bpay\\b|payment|tikkie|klarna|\\bwise\\b|wallet|crypto|coinbase|binance|bitvavo|broker|degiro|trading|etoro|invest|insur|verzeker|belasting|\\btax\\b|" +
+        "password|bitwarden|lastpass|dashlane|keepass|\\bpass\\b|authenticat|authy|digid|\\bitsme\\b|secure folder|knox|health|gezond|zorg|medic|doctor|clinic|pharma|apotheek|period|\\bflo\\b|\\bclue\\b|therap|dating|tinder|bumble|hinge|grindr|badoo|" +
+        "^phone$|dialer|^telefoon$|camera|emergency|recorder|play store|galaxy store|app ?store|installer|vending|casino|poker|\\bbet)")
+    fun off(label: String, pkg: String) = OFF.containsMatchIn(label) || Regex("(?i)(bank|wallet|paypal|walletnfc|authenticator|password|health|dialer|camera|vending|packageinstaller|knox|securefolder)").containsMatchIn(pkg)
+
+    /** Buttons that aren't pages, on top of what [Ways.acts] already keeps her away from. */
+    private val NOT = Regex("(?i)\\b(story|stories|live|camera|mic(rophone)?|voice|scan|qr|edit|translate|cast|switch account|accounts?|premium|upgrade|trial|shop|shopping|store|cart|sponsored|learn more|open in|visit|ads?|emergency|sos|developer|help|feedback|friend request|requests?|video call|dial ?pad|keypad|enter|sign|unlock|vpn)\\b")
+    /** Words that nearly always lead to a page. */
+    private val PAGE = Regex("(?i)^(home|settings?|profile|you|me|library|search|explore|discover|browse|notifications?|activity|downloads?|history|subscriptions?|following|for you|reels|shorts|videos?|music|podcasts?|playlists?|albums?|artists?|songs|favou?rites?|saved|bookmarks|watch later|trending|popular|categories|calendar|alarms?|clock|world clock|timer|stopwatch|bedtime|photos|pictures|gallery|collections|library|files|images|documents|audio|recent|today|week|month|weather|news|maps?|routes?|lists?|notes?|tasks?|reminders?|messages?|chats?|updates|communities|groups?|marketplace|menu|tabs|general|display|battery|storage|sound( and vibration)?|sounds? & vibration|privacy|security|about( phone)?|language|themes?|appearance|data usage|statistics|stats)$")
+    fun page(label: String) = PAGE.matches(label.trim())
+    fun allowed(label: String) = Ways.keep(label) && !Ways.acts(label) && !NOT.containsMatchIn(label)
+    /** Something on this screen she has no business with. */
+    private val PRIVATE = Regex("(?i)\\b(account balance|iban|card number|cvv|pin code|saldo|rekeningnummer|one-time code|verification code|passcode)\\b")
+
+    /** Set by [WorkOverlay] when somebody touches the screen while she's at it. */
+    @Volatile var touched = false
+    /** Tests: don't lock the phone afterwards. */
+    @Volatile internal var lockAfter = true
+    @Volatile internal var onlyPkgs: Set<String>? = null
+
+    class Found(val app: String, val places: List<String>)
+
+    fun todo(c: Context, svc: AgentService): List<Pair<String, String>> {
+        val now = System.currentTimeMillis(); val no = never(c); val seen = prefs(c)
+        val used = Vault.all(c).filter { it.type == Vault.Type.App }.associate { it.name.lowercase() to it.sent + 1 }
+        return svc.launchableApps().entries.map { it.key to it.value }
+            .filter { (pkg, label) -> pkg != c.packageName && !off(label, pkg) && label !in no && onlyPkgs?.contains(pkg) != false && now - seen.getLong("at_$pkg", 0L) > 14 * 86_400_000L }
+            // What you use her for comes first.
+            .sortedByDescending { used[it.second.lowercase()] ?: 0 }
+    }
+
+    /** Looks around for [w].minutes. What she says afterwards. */
+    suspend fun run(svc: AgentService, w: Want): String {
+        val km = svc.getSystemService(KeyguardManager::class.java)
+        if (km.isKeyguardLocked) return "Your phone is locked. Unlock it, tell me to explore, and put it down 💜"
+        val bat = Stats.battery(svc)
+        if (bat.percent in 1..15 && !bat.charging) return "Your battery is at ${bat.percent}%. Plug me in first, then I'll explore."
+        val all = svc.launchableApps()
+        val apps = if (w.app.isEmpty()) todo(svc, svc) else all.entries.filter { it.value == w.app }.map { it.key to it.value }
+        apps.singleOrNull()?.takeIf { w.app.isNotEmpty() && (off(it.second, it.first) || it.second in never(svc)) }?.let { return "I stay out of ${it.second}: money, passwords and health are none of my business." }
+        if (apps.isEmpty()) return "I've looked at all your apps in the last two weeks. Name one if you want me to look again."
+        val end = SystemClock.elapsedRealtime() + w.minutes * 60_000L
+        val found = ArrayList<Found>(); var seen = 0; var over = false
+        touched = false
+        quiet(svc)
+        Agent.setStatus(svc, "exploring")
+        WorkOverlay.lend(svc, true)
+        try {
+            for ((pkg, label) in apps) {
+                if (SystemClock.elapsedRealtime() > end - 8_000 || touched) break
+                if (km.isKeyguardLocked) { over = true; break }
+                val left = minOf(end, SystemClock.elapsedRealtime() + (if (w.app.isEmpty()) 75_000L else w.minutes * 60_000L))
+                val l = runCatching { app(svc, pkg, label, left) }.getOrElse { e -> if (e is CancellationException) throw e; ActivityLog.log("warn", "Exploring $label: ${e.message}"); emptyList() }
+                prefs(svc).edit().putLong("at_$pkg", System.currentTimeMillis()).apply()
+                seen++
+                if (l.isNotEmpty()) { found.add(Found(label, l)); ActivityLog.log("ai", "Explored $label: ${l.joinToString(", ")}") }
+            }
+        } finally {
+            WorkOverlay.lend(svc, false)
+            loud(svc)
+        }
+        val n = found.sumOf { it.places.size }
+        // Learning counts: that's how she grows up. (Not endlessly: at most 25 points a time.)
+        if (n > 0) Agent.onMain { Diary.learned(minOf(25, n)) }
+        val told = (if (touched) "You're back, so I stopped 💜 " else "") + if (n == 0) "I looked into $seen ${if (seen == 1) "app" else "apps"} and found nothing new this time."
+            else "I explored $seen ${if (seen == 1) "app" else "apps"} and found $n new ${if (n == 1) "place" else "places"} ✨\n" + found.take(8).joinToString("\n") { "• **${it.app}**: ${it.places.take(6).joinToString(", ")}${if (it.places.size > 6) "…" else ""}" }
+        if (!touched) {
+            svc.press("home")
+            // You lent her an unlocked phone: she doesn't leave it lying around open.
+            if (lockAfter && !over && w.app.isEmpty() && Build.VERSION.SDK_INT >= 28) { delay(600); svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }
+        }
+        return told
+    }
+
+    /** One app. The new places she found in it. */
+    private suspend fun app(svc: AgentService, pkg: String, label: String, end: Long): List<String> {
+        fun stop() = touched || SystemClock.elapsedRealtime() > end
+        fun here() = svc.currentPackage() == pkg
+        fun mine(s: String) = here() && !Smarts.signInWall(s) && !PRIVATE.containsMatchIn(s)
+        Agent.setStatus(svc, "exploring $label")
+        if (!svc.openApp(label).startsWith("Opened")) return emptyList()
+        svc.lastOpenedPkg = null
+        val home = svc.settledScreen(pkg)
+        if (!mine(home)) { svc.press("home"); return emptyList() }
+        val before = Vault.all(svc).filter { it.type == Vault.Type.Spot }.map { it.id }.toSet()
+        val walk = Ways.Walk(); walk.open(label, home)
+        val rows = pkg.contains("settings") // there every row is a page
+        val chats = Ways.chatApp(label)
+        val spots = svc.places(rows, chats).take(if (rows) 14 else 9)
+        /** Back where the buttons are. */
+        suspend fun home(): Boolean {
+            for (t in 0..3) {
+                if (stop()) return false
+                if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; svc.press("back") } else { svc.openApp(label); svc.lastOpenedPkg = null }
+                svc.settledScreen(if (here()) null else pkg)
+            }
+            return false
+        }
+        for (s in spots) {
+            if (stop()) break
+            val a = svc.readScreen()
+            if (svc.tapPlace(Regex(Regex.escape(s))) == null) continue
+            val b = svc.settledScreen(null, before = a)
+            if (stop()) break
+            if (!mine(b)) { if (here()) svc.press("back"); if (!home()) break; continue }
+            if (Ways.moved(a, b)) {
+                walk.tap(s, true, b)
+                // One level deeper, only for buttons that are surely pages, and never inside your messages.
+                if (!Ways.inboxName(s) && !chats) for (d in svc.places(rows, false).filter { it !in spots && (rows || page(it)) }.take(if (rows) 4 else 2)) {
+                    if (stop()) break
+                    val x = svc.readScreen()
+                    if (svc.tapPlace(Regex(Regex.escape(d))) == null) continue
+                    val y = svc.settledScreen(null, before = x)
+                    if (stop()) break
+                    if (mine(y) && Ways.moved(x, y)) { walk.tap(d, true, y); walk.back() }
+                    if (Ways.moved(x, svc.readScreen())) { svc.press("back"); svc.settledScreen() }
+                    if (Ways.moved(b, svc.readScreen())) break // lost: back to the start
+                }
+            }
+            if (!home()) break
+        }
+        walk.keepIn(svc)
+        if (!touched) svc.press("home")
+        return Vault.all(svc).filter { it.type == Vault.Type.Spot && it.id !in before }.map { it.name }
+    }
+
+    // ---------- Quiet, and awake ----------
+
+    private fun audio(c: Context) = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    /** Videos start by themselves in some apps: sound off while she looks around, and back afterwards. */
+    private fun quiet(c: Context) = runCatching { if (!prefs(c).contains("volume")) prefs(c).edit().putInt("volume", audio(c).getStreamVolume(AudioManager.STREAM_MUSIC)).commit(); audio(c).setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0) }
+    /** Also called when she starts up, in case the phone stopped her halfway. */
+    fun loud(c: Context) = runCatching { val v = prefs(c).getInt("volume", -1); if (v >= 0) { audio(c).setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); prefs(c).edit().remove("volume").apply() } }
+
+    // ---------- Asking when you plug in ----------
+
+    const val ACTION = "com.avenor.nova.EXPLORE"
+    fun on(c: Context) = c.getSharedPreferences("nova", Context.MODE_PRIVATE).getBoolean("explore_ask", true)
+    internal fun mayAsk(now: Long, last: Long, busy: Boolean, left: Int) = !busy && left > 0 && now - last > 8 * 3_600_000L
+
+    fun plugged(svc: AgentService) {
+        if (!on(svc) || Focus.isOn(svc)) return
+        val p = prefs(svc); val left = todo(svc, svc).size
+        if (!mayAsk(System.currentTimeMillis(), p.getLong("asked", 0L), Agent.running.value, left)) return
+        p.edit().putLong("asked", System.currentTimeMillis()).apply()
+        val nm = svc.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel("nova_explore") == null) nm.createNotificationChannel(android.app.NotificationChannel("nova_explore", "Nova wants to explore", NotificationManager.IMPORTANCE_DEFAULT))
+        fun go(min: Int): Notification.Action {
+            val pi = PendingIntent.getBroadcast(svc, 5000 + min, Intent(svc, ExploreReceiver::class.java).setAction(ACTION).putExtra("min", min), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // From the lock screen, Android asks you to unlock first.
+            return Notification.Action.Builder(null, "$min minutes", pi).apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true) }.build()
+        }
+        val text = "Lend me your phone for a bit? I'll look around in your apps so I know the way. I only look, and I lock the phone when I'm done. Touch the screen and I stop."
+        runCatching { nm.notify(5000, Notification.Builder(svc, "nova_explore").setSmallIcon(R.drawable.ic_tile).setContentTitle("Not using your phone?").setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).addAction(go(5)).addAction(go(10)).addAction(go(20)).setAutoCancel(true).setTimeoutAfter(30 * 60_000L).build()) }
+    }
+}
+
+/** "10 minutes", tapped on the notification. */
+class ExploreReceiver : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action != Explore.ACTION) return
+        c.getSystemService(NotificationManager::class.java).cancel(5000)
+        Agent.init(c)
+        if (!Agent.running.value) Agent.run("explore for ${i.getIntExtra("min", 10)} minutes", Agent.configFrom(c))
+    }
+}

@@ -112,6 +112,8 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+        <!-- "10 minutes" on "May I explore?" -->
+        <receiver android:name=".ExploreReceiver" android:exported="false" />
         <!-- Home screen widget -->
         <receiver
             android:name=".NovaWidget"

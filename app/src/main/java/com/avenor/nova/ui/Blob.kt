@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.avenor.nova.Agent
+import com.avenor.nova.Growth
 import com.avenor.nova.Mood
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -58,7 +59,7 @@ fun currentFace(): Face {
  * Everything is a pure function of [face] and time, the same maths as the design mock-up.
  */
 @Composable
-fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true) {
+fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true, look: Growth.Look = Growth.look.value, shadow: Boolean = false) {
     val time = rememberTime(when (face) { Face.Think -> 1.3f; Face.Sleep -> 0.5f; else -> 1f })
     Canvas(modifier) {
         val t = time.value
@@ -67,21 +68,37 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
         if (glow) {
             val c = Offset(size.width / 2, size.height / 2)
             drawCircle(
-                Brush.radialGradient(listOf(Blob.tint(face, t).copy(alpha = 0.35f), Color.Transparent), c, s / 2), s / 2, c,
+                Brush.radialGradient(listOf((if (face == Face.Stuck) Pal.Blue else Forms.at(look.colour, t * 0.04f)).copy(alpha = 0.35f), Color.Transparent), c, s / 2), s / 2, c,
             )
+            // The second glow she chose, breathing against her own.
+            if (look.glow.isNotEmpty()) drawCircle(Brush.radialGradient(0f to Color.Transparent, 0.55f to Forms.at(look.glow, t * 0.05f).copy(alpha = 0.42f + 0.12f * sin(t * 1.6f)), 1f to Color.Transparent, center = c, radius = s / 2), s / 2, c)
+        }
+        // Later on she has a body.
+        if (look.stage >= 3) {
+            val g = Forms.figure(look, face, t)
+            val cell = s / Forms.N; val w = cell * 0.9f
+            val dy = cell * if (face == Face.Happy) -abs(sin(t * 4)) * 2f else if (look.body == "ghosty" && look.stage == 3) sin(t * 1.8f) * 0.8f else sin(t * 2f) * 0.35f
+            for (y in 0 until Forms.N) for (x in 0 until Forms.N) g[y * Forms.N + x]?.let { drawRoundRect(if (shadow) Color(0xFF2C1B3A) else it, Offset(ox + x * cell, oy + y * cell + dy), Size(w, w), CornerRadius(w * 0.25f)) }
+            return@Canvas
         }
         val cell = s / cells
         val B = Blob.blobs(face, t)
-        val look = Blob.look(face, t)
+        val eyes = Blob.look(face, t)
         val by = B[1]
         val blink = (t % 4.2f) < 0.14f
         for (j in 0 until cells) for (i in 0 until cells) {
             val x = ((i + 0.5f) / cells * 2 - 1) * 0.78f
             val y = ((j + 0.5f) / cells * 2 - 1) * 0.78f
             val f = Blob.field(B, x, y)
+            val big = 1.56f / cells
+            if (look.stage > 0) {
+                val over = Forms.front(look, x, y - by, t, big) ?: if (f < 1f) Forms.behind(look, x, y - by, t) else null
+                if (over != null) { val w = cell * 0.88f; drawRoundRect(if (shadow) Color(0xFF2C1B3A) else over, Offset(ox + i * cell, oy + j * cell), Size(w, w), CornerRadius(w * 0.28f)); continue }
+            }
             val th = 1 + 0.12f * sin(x * 7 + t * 3) * cos(y * 6 - t * 2.2f)
             if (f < th * 0.55f) continue
-            var col = Pal.at(t * 0.04f + x * 0.25f + y * 0.18f + if (face == Face.Stuck) 0.45f else 0f)
+            var col = if (face == Face.Stuck) Pal.at(t * 0.04f + x * 0.25f + y * 0.18f + 0.45f) else Forms.at(look.colour, t * 0.04f + x * 0.25f + y * 0.18f)
+            if (look.glow.isNotEmpty() && f < th * 1.25f) col = Forms.at(look.glow, t * 0.05f + x * 0.2f)
             var k: Float; var sz: Float; var a = 1f
             if (f < th) { // mist around her
                 if ((i * 7 + j * 13 + floor(t * 6).toInt()) % 5 != 0) continue
@@ -93,13 +110,13 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
                 val gx = x + 0.25f; val gy = y - by + 0.25f
                 if (gx * gx + gy * gy < 0.008f) { col = Color(0xFFFFF0FA); k = 1.1f } // shine
                 // eyes
-                val ex = abs(x - look.first) - 0.14f
-                val ey = y - (by - 0.04f + look.second)
+                val ex = abs(x - eyes.first) - 0.14f
+                val ey = y - (by - 0.04f + eyes.second)
                 val eye = if (face == Face.Happy) {
                     abs(abs(ex) - (-ey) * 0.9f) < 0.04f && abs(ex) < 0.08f && ey <= 0.02f && ey > -0.09f
                 } else {
                     // Closed eyes are exactly one row of pixels: any thinner and they'd vanish between two rows.
-                    val row = floor(((by - 0.04f + look.second) / 0.78f + 1) / 2 * cells).toInt()
+                    val row = floor(((by - 0.04f + eyes.second) / 0.78f + 1) / 2 * cells).toInt()
                     if (blink || face == Face.Sleep) j == row && abs(ex) < (if (face == Face.Sleep) 0.08f else 0.045f)
                     else abs(ex) < 0.045f && abs(ey) < (if (face == Face.Stuck) 0.035f else 0.075f)
                 }
@@ -107,7 +124,7 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
             }
             val c = Color(min(1f, col.red * k), min(1f, col.green * k), min(1f, col.blue * k), a)
             val w = cell * sz; val o = (cell - w) / 2
-            drawRoundRect(c, Offset(ox + i * cell + o, oy + j * cell + o), Size(w, w), CornerRadius(w * 0.28f))
+            drawRoundRect(if (shadow) Color(0xFF2C1B3A).copy(alpha = a) else c, Offset(ox + i * cell + o, oy + j * cell + o), Size(w, w), CornerRadius(w * 0.28f))
         }
     }
 }

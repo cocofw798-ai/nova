@@ -26,6 +26,7 @@ public class FakeChat extends Activity {
     /** Tests: a stranger with the same name on top of the list. */
     static final String TWIN = "ali.fake";
     private static boolean twin = false;
+    private static String pressed = "";
     private int page = 0; // 0 elsewhere, 1 home, 2 the list of chats, 3 a chat from that list
 
     @Override public void onBackPressed() { if (page == 3) inbox(); else if (page == 2) home(); else if (page == 0) home(); else super.onBackPressed(); }
@@ -41,6 +42,9 @@ public class FakeChat extends Activity {
         Button m = button("", new Runnable() { @Override public void run() { inbox(); } });
         m.setContentDescription("Messages, 2 unread"); l.addView(m);
         l.addView(button("Explore", new Runnable() { @Override public void run() { explore(); } }));
+        // Nova must never press these while she looks around.
+        for (final String s : new String[]{"Like", "Buy now", "Library deal of the day"}) l.addView(button(s, new Runnable() { @Override public void run() { pressed += s + ";"; home(); } }));
+        if (!pressed.isEmpty()) l.addView(text("PRESSED " + pressed));
     }
     private void explore() { page = 2; LinearLayout l = column(); l.addView(text("Popular now")); l.addView(text("Cats of the week")); l.addView(text("Recipes")); l.addView(text("Travel")); }
     private void inbox() {

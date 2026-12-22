@@ -80,9 +80,9 @@ object Pal {
         val f = x - i
         val a = stops[i]; val b = stops[i + 1]
         val r = a.red + (b.red - a.red) * f; val g = a.green + (b.green - a.green) * f; val bl = a.blue + (b.blue - a.blue) * f
-        val m = moodAmt
-        return Color(r + (moodColor.red - r) * m, g + (moodColor.green - g) * m, bl + (moodColor.blue - bl) * m)
+        return mood(Color(r, g, bl))
     }
+    fun mood(c: Color): Color { val m = moodAmt; return Color(c.red + (moodColor.red - c.red) * m, c.green + (moodColor.green - c.green) * m, c.blue + (moodColor.blue - c.blue) * m) }
 }
 
 /** True when the phone is set to remove animations. */

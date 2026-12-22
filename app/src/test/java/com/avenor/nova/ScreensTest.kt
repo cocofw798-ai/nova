@@ -1,6 +1,14 @@
 package com.avenor.nova
 
 import android.content.Context
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -194,6 +202,44 @@ class ScreensTest {
         Vault.open.value = Vault.children(c, Vault.appPage(c, "Instagram").id).first { it.name == "Messages" }.id
         rule.activityRule.scenario.recreate(); shot("21_vault_messages")
         Vault.open.value = null; Vault.reset(c)
+    }
+
+    /** Her growing up: her own page, and everything she can choose from. */
+    @Test fun d6_growth() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fillVault(c)
+        Growth.reset(c)
+        Diary.xp.intValue = 1130
+        Growth.init(c); Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna")
+        Growth.picks.add(Growth.Pick(1, 10, 1, "a second glow in ocean blue and a tiny antenna with a light on top", "It blinks when I think, so now you can see it."))
+        MainActivity.startTab = Tab.Vault; Vault.open.value = Vault.NOVA
+        rule.activityRule.scenario.recreate(); shot("22_growth")
+        fun sheet(name: String, looks: List<Pair<String, Growth.Look>>, faces: Boolean = false) {
+            rule.activityRule.scenario.onActivity { a ->
+                a.setContent {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF1B0F24)).padding(top = 40.dp)) {
+                        looks.chunked(3).forEach { row ->
+                            androidx.compose.foundation.layout.Row { row.forEachIndexed { i, (n, l) ->
+                                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1f), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                                    com.avenor.nova.ui.NovaBlob(if (faces) com.avenor.nova.ui.Face.entries[(looks.indexOf(row[i])) % 6] else com.avenor.nova.ui.Face.Rest, androidx.compose.ui.Modifier.size(130.dp), look = l)
+                                    androidx.compose.material3.Text(n, color = androidx.compose.ui.graphics.Color.White, fontSize = 13.sp)
+                                    androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(14.dp))
+                                }
+                            } }
+                        }
+                    }
+                }
+            }
+            shot(name)
+        }
+        val b = Growth.Look(1)
+        sheet("23_forms", listOf("Now" to Growth.Look(), "Antenna" to b.copy(glow = "ocean", charm = "antenna"), "Leaf" to b.copy(glow = "mint", charm = "leaf"),
+            "Blush, gold" to b.copy(stage = 2, colour = "gold", charm = "blush", extra = "crown"), "Cat ears, cherry" to b.copy(stage = 2, colour = "cherry", extra = "ears", charm = "sparkles"), "Wings, ocean" to b.copy(stage = 2, colour = "ocean", extra = "wings"),
+            "Kitty" to Growth.Look(3, body = "kitty", glow = "cherry"), "Fairy" to Growth.Look(3, colour = "mint", body = "fairy"), "Ghosty" to Growth.Look(3, colour = "moon", body = "ghosty", glow = "galaxy"),
+            "Star, hoodie" to Growth.Look(4, hair = "ocean", outfit = "hoodie", glow = "cherry"), "Star, dress" to Growth.Look(4, hair = "nova", outfit = "dress"), "Star, space" to Growth.Look(4, hair = "cherry", outfit = "space")))
+        val g = Growth.Look(4, hair = "ocean", outfit = "hoodie"); val k = Growth.Look(3, body = "kitty"); val s = Growth.Look(2, colour = "sunset", extra = "scarf", charm = "sparkles", glow = "mint")
+        sheet("24_faces", com.avenor.nova.ui.Face.entries.flatMap { listOf(it.name to s) } + com.avenor.nova.ui.Face.entries.map { it.name to k } + com.avenor.nova.ui.Face.entries.map { it.name to g }, faces = true)
+        Vault.open.value = null; Vault.reset(c); Growth.reset(c)
     }
 
     @Test fun e_focus() {

@@ -1137,3 +1137,66 @@ class VaultTest {
         for (i in l.indices) for (j in i + 1 until l.size) assertTrue("${l[i]} ${l[j]}", (l[i] - l[j]).getDistance() > 44f)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class GrowthTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    @Before fun fresh() {
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("ways_from_skills", true).commit()
+        Memory.clear(ctx); Vault.reset(ctx); Growth.reset(ctx); Procedures.all(ctx).toList().forEach { Procedures.delete(ctx, it) }
+        Diary.init(ctx); Diary.xp.intValue = 0
+    }
+    private fun learn(places: Int, skills: Int) {
+        for (a in 0..places / 20) { val p = Vault.appPage(ctx, "App$a"); repeat(minOf(20, places - a * 20)) { Vault.spot(ctx, p.id, "Page ${'a' + it}", way = true) } }
+        repeat(skills) { Procedures.add(ctx, "do the special job number ${"abcdefghijklmnopqrstuvwxyz"[it % 26].toString().repeat(5 + it / 26)}", listOf("open App$it")) }
+    }
+    private fun check() { Growth.check(ctx); org.robolectric.shadows.ShadowLooper.idleMainLooper() }
+
+    @Test fun growsOnlyWhenSheEarnedIt() {
+        var asked = ""
+        Growth.testAnswer = { q -> asked = q; """{"glow":"ocean","charm":"antenna","why":"It blinks when I think."}""" }
+        try {
+            // A high level alone isn't enough: she has to learn too.
+            Diary.xp.intValue = 5000; check(); assertEquals(0, Growth.look.value.stage); assertEquals("", asked)
+            learn(40, 5); assertEquals(Growth.Now(51, 40, 5), Growth.now(ctx))
+            check()
+            assertEquals(Growth.Look(1, glow = "ocean", charm = "antenna"), Growth.look.value)
+            assertTrue(asked.contains("antenna") && !asked.contains("ponytail") && !asked.contains("kitty") && !asked.contains("wings"))
+            // Something she isn't allowed yet: she gets one of her own options, never that.
+            learn(120, 12)
+            Growth.testAnswer = { """{"colour":"invisible","extra":"girl","body":"kitty","why":"hi"}""" }; check()
+            val l = Growth.look.value; assertEquals(2, l.stage); assertEquals("", l.body); assertTrue(l.extra in setOf("ears", "wings", "scarf", "crown")); assertNotEquals("nova", l.colour)
+            assertTrue(Growth.picks.size == 2 && Growth.picks[0].why == "It blinks when I think.")
+        } finally { Growth.testAnswer = null }
+    }
+
+    @Test fun offlineSheWaitsAndKeepsHerLook() {
+        Diary.xp.intValue = 950; learn(40, 5)
+        Growth.testAnswer = { null }
+        try { check(); assertEquals(0, Growth.look.value.stage) } finally { Growth.testAnswer = null }
+        // Losing points never takes a look away.
+        Growth.look.value = Growth.Look(2, colour = "mint"); Diary.xp.intValue = 0; check(); assertEquals("mint", Growth.look.value.colour)
+        assertTrue(Growth.tell(ctx).contains("level 50")); assertTrue(Growth.ASK.matches("How do you grow up?")); assertFalse(Growth.ASK.matches("how do you grow tomatoes"))
+        assertTrue(Growth.wish(Growth.Look(1, glow = "mint"), 15).values.single().isNotEmpty()); assertTrue(Growth.wish(Growth.Look(0), 45).isEmpty())
+        for (i in 1..4) assertTrue(Growth.STAGES[i].let { it.level > Growth.STAGES[i - 1].level && it.places > Growth.STAGES[i - 1].places && it.skills <= 40 })
+    }
+
+    @Test fun everyLookDraws() {
+        for (stage in 3..4) for ((part, o) in Growth.menu(stage, Growth.Look())) for (v in o.keys) for (f in com.avenor.nova.ui.Face.entries) for (t in listOf(0f, 1.3f, 9.9f))
+            assertTrue("$part $v $f", com.avenor.nova.ui.Forms.figure(Growth.with(Growth.Look(stage), part, v), f, t).count { it != null } > 250)
+    }
+
+    @Test fun lendingHerThePhone() {
+        val apps = listOf("Instagram", "YouTube", "Clock")
+        assertEquals(Explore.Want(10, ""), Explore.parse("explore for 10 minutes", apps)); assertEquals(Explore.Want(20, ""), Explore.parse("Hey Nova, you can use my phone for 20 min", apps))
+        assertEquals(Explore.Want(30, ""), Explore.parse("you can explore my apps for half an hour", apps)); assertEquals(Explore.Want(10, "YouTube"), Explore.parse("explore youtube", apps))
+        assertEquals(Explore.Want(5, "Instagram"), Explore.parse("Explore Instagram for 5 minutes", apps)); assertEquals(Explore.Want(60, ""), Explore.parse("go explore for 500 minutes", apps)?.copy())
+        for (t in listOf("explore the history of Rome", "open instagram and go to explore", "look around for a cheap laptop", "what can you explore?")) assertNull(t, Explore.parse(t, apps))
+        assertNotNull(Explore.rule(ctx, "never explore Instagram", apps)); assertNull(Explore.rule(ctx, "never open Instagram", apps)); assertNull(Explore.rule(ctx, "explore instagram", apps))
+        for (a in listOf("ING Bankieren", "bunq", "PayPal", "Tikkie", "Samsung Wallet", "1Password", "Samsung Health", "Google Authenticator", "Tinder", "Phone", "Camera", "DigiD", "Revolut")) assertTrue(a, Explore.off(a, "x.y"))
+        for (a in listOf("Instagram", "YouTube", "Spotify", "Clock", "Settings", "Gallery", "Maps", "Snapchat", "Calendar", "Booking.com")) assertFalse(a, Explore.off(a, "x.y"))
+        for (b in listOf("Library", "Settings", "Reels", "Notifications", "Stopwatch", "Profile")) assertTrue(b, Explore.allowed(b))
+        for (b in listOf("Send", "Like", "Follow", "Buy now", "Delete", "Your story", "Go live", "Add account", "Sign out", "Reset", "Emergency SOS", "Call", "New post", "Accept", "Pay", "Subscribe", "Checkout", "Turn on")) assertFalse(b, Explore.allowed(b))
+        assertTrue(Explore.mayAsk(100_000_000L, 0, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 99_000_000L, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 0, true, 5))
+    }
+}

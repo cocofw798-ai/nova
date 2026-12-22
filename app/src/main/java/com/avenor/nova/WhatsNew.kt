@@ -4,19 +4,15 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    internal const val KEY = "whats_new_2_5"
+    internal const val KEY = "whats_new_2_6"
 
     private val TEXT = """
-        Nova 2.5 ✦ My **vault** grows by itself now. It's two little worlds that are linked:
+        Nova 2.6 ✦ I can **explore** and I'm going to **grow up**.
 
-        💗 **Your world**: your people, places and notes. Tell me "my girlfriend is called Aliza and her Instagram is aliza.x" and I'll never ask again.
-        💎 **My world**: my apps, and what's **inside** them. The first time I do something in an app, it becomes a new node: Instagram → Messages → Aliza. Next time I just walk there.
-        💬 **"Text my girlfriend that I'll be late"**: I walk the nodes, check it's really them and send your words. Before the first message to a new name I show it to you once.
-        🧭 **"Open my messages on Instagram"**: a place I've been before, no AI needed.
-        📝 **"Note: …"** saves something, "what did I say about …" finds it.
-        🔒 Lock a page and nothing on it goes to my AIs. Passwords, codes and card numbers I never keep.
-
-        Tap **Vault** in the menu (or ✧), then tap an app to open it up 💜
+        🧭 **"Explore for 10 minutes"**: put your phone down and lend it to me. I look around in your apps so I know the way next time. I only look: no typing, no chats, no likes, nothing bought or sent. Bank, payment, password and health apps I leave alone. Touch the screen and I stop.
+        🔌 When you plug in, I'll ask if I may. ("Never explore Snapchat" works too.)
+        🌱 **Growing up**: with a high enough level, enough places and enough skills I reach a new stage, and then **I** choose what I look like. It takes a lot of work. Ask me "how do you grow?" or tap me in the Vault.
+        💎 My vault grows by itself: Instagram → Messages → Aliza. Next time I just walk there.
     """.trimIndent()
 
     fun check(c: Context) {

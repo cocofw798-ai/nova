@@ -12,7 +12,7 @@ object Ways {
     /** Buttons that DO something: shown on the map, never pressed by just walking. */
     private val ACTS = Regex("(?i)\\b(like|save|mute|archive|pin|add|create|new|start|record|play|pause|next|skip|turn|enable|disable|join|leave|restore|empty|react|hide|move|rename|install|update|connect|pair|forget|ring|dial)\\b")
     /** Not places: ways out of a pop-up. */
-    private val OUT = Regex("(?i)^(ok(ay)?|yes|no|cancel|close|done|back|navigate up|got it|not now|later|dismiss|more|more options|continue|retry|try again|clear.*|view|button|image|imageview|imagebutton|box|text|list|field|toggle|switch)$")
+    private val OUT = Regex("(?i)^(ok(ay)?|yes|no|cancel|close|done|back|navigate up|got it|not now|later|dismiss|more|more options|continue|retry|try again|clear.*|view|button|image|imageview|imagebutton|box|text|list|field|toggle|switch|tab|\\w*(layout|view|viewgroup|item))$")
     private val INBOX = Regex("(?i)^(messages?|chats?|inbox|direct( messages?)?|dms?|messenger|conversations?|berichten)$")
     /** Apps that open on their list of chats. */
     private val CHAT_APPS = Regex("(?i)^(whatsapp|messages|telegram|messenger|signal|google messages|samsung messages)$")
@@ -22,6 +22,7 @@ object Ways {
     fun keep(label: String): Boolean = label.length in 2..24 && label.count { it.isLetter() } >= 2 && label.count { it.isDigit() } <= 2 && label.trim().split(' ').size <= 3 &&
         '@' !in label && '#' !in label && '\n' !in label && !OUT.matches(label.trim()) && !Vault.secret(label)
     internal fun inboxName(s: String) = INBOX.matches(s.trim())
+    fun chatApp(name: String) = CHAT_APPS.matches(name)
     fun isInbox(p: Vault.Page) = (p.type == Vault.Type.Spot && !p.chat && INBOX.matches(p.name)) || (p.type == Vault.Type.App && CHAT_APPS.matches(p.name))
 
     // ---------- Noticing where she goes ----------
@@ -122,6 +123,9 @@ object Ways {
             Agent.setStatus(svc, "going to ${p.name}")
             var before = svc.readScreen()
             var ok = svc.tapPlace(label) != null
+            // Further down the page ("Display" in Settings).
+            var down = 0
+            while (ok == false && down < 4 && svc.composer() == null) { if (!svc.scroll(null, "down").startsWith("Swiped down.")) break; down++; before = svc.readScreen(); ok = svc.tapPlace(label) != null }
             // The app came back somewhere deeper than its first page: step back and look again.
             var backs = 0
             while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.readScreen(); ok = svc.tapPlace(label) != null }
