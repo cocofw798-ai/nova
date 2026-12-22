@@ -630,6 +630,7 @@ class PhoneTest {
             shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ez twin false"); Thread.sleep(1200); home(s)
             val t0 = System.currentTimeMillis()
             val r = runTask("explore Instagram for 1 minute", none, 100_000)
+            log.appendText(ActivityLog.entries.takeLast(30).joinToString("\n") { "[${it.kind}] ${it.text}" } + "\n")
             log.appendText("Instagram: ${System.currentTimeMillis() - t0} ms: $r\n${map()}\n")
             assertEquals(setOf("Instagram/Instagram/Messages", "Instagram/Instagram/Explore"), map().toSet())
             shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat"); Thread.sleep(1200)

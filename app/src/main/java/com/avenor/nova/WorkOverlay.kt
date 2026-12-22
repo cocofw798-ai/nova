@@ -107,17 +107,24 @@ object WorkOverlay {
         }.onFailure { hide(svc) }
     }
 
-    /** Her own touches, so she doesn't mistake them for yours. */
-    @Volatile internal var ownTouch = 0L
+    /** Her own touches (from, until), so she doesn't mistake them for yours. By when they happened: on a busy phone they arrive late. */
+    private val ownTouches = ArrayDeque<LongRange>()
+    fun ownTouch(from: Long, until: Long) = synchronized(ownTouches) { ownTouches.addLast(from..until); while (ownTouches.size > 12) ownTouches.removeFirst() }
+    internal fun isOwn(at: Long) = synchronized(ownTouches) { ownTouches.any { at in it } }
     /** While she explores by herself: the screen stays on, and your touch anywhere means "stop". */
     fun lend(svc: AgentService, on: Boolean) {
         val v = island ?: return
         val lp = islandLp ?: return
         val f = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         lp.flags = if (on) lp.flags or f else lp.flags and f.inv()
+        val since = SystemClock.uptimeMillis()
         @Suppress("ClickableViewAccessibility")
         v.setOnTouchListener(if (!on) null else android.view.View.OnTouchListener { _, e ->
-            if (e.action == android.view.MotionEvent.ACTION_OUTSIDE && SystemClock.uptimeMillis() - ownTouch > 900) Explore.touched = true
+            if (e.action == android.view.MotionEvent.ACTION_OUTSIDE && !Explore.touched) {
+                val own = isOwn(e.eventTime) || e.eventTime < since
+                ActivityLog.log("ai", "Touch while exploring: ${if (own) "mine" else "yours"} (${SystemClock.uptimeMillis() - e.eventTime} ms ago, source ${e.source}, flags ${e.flags})")
+                if (!own) Explore.touched = true
+            }
             false
         })
         runCatching { svc.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }

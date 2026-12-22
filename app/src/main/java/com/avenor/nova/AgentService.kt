@@ -851,8 +851,9 @@ class AgentService : AccessibilityService() {
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
         WorkOverlay.passThrough(this, true)
-        WorkOverlay.ownTouch = android.os.SystemClock.uptimeMillis() + ms
-        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.ownTouch = android.os.SystemClock.uptimeMillis(); WorkOverlay.passThrough(this, false) }
+        val from = android.os.SystemClock.uptimeMillis()
+        WorkOverlay.ownTouch(from, from + ms + 3000)
+        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.passThrough(this, false) }
     }
 
     private suspend fun dispatch(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
