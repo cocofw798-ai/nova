@@ -135,12 +135,19 @@ object Explore {
         val rows = pkg.contains("settings") // there every row is a page
         val chats = Ways.chatApp(label)
         val spots = svc.places(rows, chats).take(if (rows) 14 else 9)
+        /** The screen after a tap. Apps take a moment to show a page, so when nothing seems to have happened she looks again. */
+        suspend fun after(what: String, was: String): String {
+            var s = svc.settledScreen(null, before = was)
+            var t = 0
+            while (!Ways.moved(was, s) && t++ < 4 && !stop()) { delay(300); s = svc.settledScreen(null, 900) }
+            ActivityLog.log("act", "looked at \"$what\" in $label → ${if (Ways.moved(was, s)) "a page" else "nothing new"}")
+            return s
+        }
         /** Back where the buttons are. */
         suspend fun home(): Boolean {
             for (t in 0..3) {
                 if (stop()) return false
-                if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; svc.press("back") } else { svc.openApp(label); svc.lastOpenedPkg = null }
-                svc.settledScreen(if (here()) null else pkg)
+                if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
             }
             return false
         }
@@ -148,7 +155,7 @@ object Explore {
             if (stop()) break
             val a = svc.readScreen()
             if (svc.tapPlace(Regex(Regex.escape(s))) == null) continue
-            val b = svc.settledScreen(null, before = a)
+            val b = after(s, a)
             if (stop()) break
             if (!mine(b)) { if (here()) svc.press("back"); if (!home()) break; continue }
             if (Ways.moved(a, b)) {
@@ -158,10 +165,10 @@ object Explore {
                     if (stop()) break
                     val x = svc.readScreen()
                     if (svc.tapPlace(Regex(Regex.escape(d))) == null) continue
-                    val y = svc.settledScreen(null, before = x)
+                    val y = after(d, x)
                     if (stop()) break
                     if (mine(y) && Ways.moved(x, y)) { walk.tap(d, true, y); walk.back() }
-                    if (Ways.moved(x, svc.readScreen())) { svc.press("back"); svc.settledScreen() }
+                    if (Ways.moved(x, y)) { svc.press("back"); svc.settledScreen(null, before = y) }
                     if (Ways.moved(b, svc.readScreen())) break // lost: back to the start
                 }
             }
