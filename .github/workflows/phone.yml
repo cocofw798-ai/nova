@@ -8,19 +8,24 @@ on:
       only:
         description: "One test only, for a quick check (e.g. y_explores). Empty = all."
         default: ""
-      gpu:
-        description: "How the test phone draws (swiftshader_indirect or swangle_indirect)"
-        default: "swangle_indirect"
 
 permissions:
   contents: write
 
 jobs:
   phone:
+    # Two test phones side by side. Her room freezes the older graphics emulation now and then (the whole test phone, not
+    # just Nova), so it's tested on the newer one; that one is slow at opening apps, so the rest stays on the older.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: main, gpu: swiftshader_indirect, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
+          - { part: room, gpu: swangle_indirect, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      ONLY: ${{ inputs.only && format('#{0}', inputs.only) || '' }}
+      ARGS: ${{ inputs.only && format('-e class com.avenor.nova.PhoneTest#{0}', inputs.only) || matrix.args }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -43,7 +48,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
@@ -53,7 +58,7 @@ jobs:
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             (adb logcat -v time > live.txt 2>&1 &)
             (while sleep 3; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ') $(free -m | sed -n 2p)"; done > host.txt 2>&1 &)
-            adb shell am instrument -w -r -e class "com.avenor.nova.PhoneTest$ONLY" com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
+            adb shell am instrument -w -r $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             tail -4 host.txt; ls -la live.txt; pgrep -a qemu | cut -c1-80 || echo "EMULATOR IS GONE"
             timeout 5 adb get-state || (echo "== last phone log"; grep -iE "nova|EGL_emu|FATAL|watchdog" live.txt | tail -30 | cut -c1-200; tail -8 live.txt | cut -c1-200; echo "== kernel"; sudo dmesg | tail -15)
@@ -67,9 +72,9 @@ jobs:
         run: |
           mkdir -p out && cp -r phone/* out/ 2>/dev/null || true
           cd out
-          git init -q && git checkout -q -b phone-results
+          git init -q && git checkout -q -b phone-results${{ matrix.part == 'room' && '-room' || '' }}
           git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
           git add -A && git commit -qm "Phone test results" || exit 0
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results${{ matrix.part == 'room' && '-room' || '' }}
       - name: Fail if a phone test failed
         run: grep -q "^OK (" phone/instrument.txt
