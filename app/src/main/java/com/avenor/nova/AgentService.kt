@@ -151,7 +151,13 @@ class AgentService : AccessibilityService() {
     }
 
     /** Android's "Font size added to Quick Settings" bubble covers the page she just changed: close it. True if it was there. */
-    private fun closeTip(): Boolean = readScreen().let { it.lines().size < 8 && it.contains("added to Quick Settings", true) }.also { if (it) press("back") }
+    private fun closeTip(): Boolean {
+        val there = readScreen().let { it.lines().size < 8 && it.contains("added to Quick Settings", true) }
+        // Once per bubble: a second "back" while it's still fading would close the page under it.
+        if (there && System.currentTimeMillis() - tipClosedAt > 5000) { tipClosedAt = System.currentTimeMillis(); press("back") }
+        return there
+    }
+    private var tipClosedAt = 0L
 
     /** Where the slider called [name] is now, in %. */
     fun sliderAt(name: String): Int? {
