@@ -346,6 +346,8 @@ class AgentService : AccessibilityService() {
         var c: AccessibilityNodeInfo? = n
         while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
         val r = Rect().also { n.getBoundsInScreen(it) }
+        // Android itself tells other windows "touched outside" when a button is pressed this way: that's her, not you.
+        android.os.SystemClock.uptimeMillis().let { WorkOverlay.ownTouch(it, it + 800) }
         if (c != null && c.performAction(action)) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
         return if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60))
             "Done (tapped its position)." else "Couldn't tap it."
@@ -853,7 +855,7 @@ class AgentService : AccessibilityService() {
         WorkOverlay.passThrough(this, true)
         val from = android.os.SystemClock.uptimeMillis()
         WorkOverlay.ownTouch(from, from + ms + 3000)
-        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.passThrough(this, false) }
+        try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 400); WorkOverlay.passThrough(this, false) }
     }
 
     private suspend fun dispatch(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
