@@ -36,6 +36,13 @@ object Ways {
         if (b.isEmpty()) return false
         return a.intersect(b).size < 0.55f * a.union(b).size
     }
+    /**
+     * Nothing happened yet? A button that was just tapped lights up as "focused": that isn't a new page. (Measured on the
+     * test phone: she took it for one, stopped waiting for a slow page, and said she had arrived.) In a text box it does count.
+     */
+    fun same(a: String, b: String): Boolean = a == b || calm(a) == calm(b)
+    private val FOCUS = Regex("(?:(?<=\\{)focused,|,focused| \\{focused\\})(?=[^{}]* @\\d+,\\d+$|[^{}]*\\} @\\d+,\\d+$)")
+    private fun calm(s: String) = s.lines().map { l -> if ("focused" in l && !Regex("[{,]input[,}]").containsMatchIn(l)) l.replace(FOCUS, "") else l }
     private fun shows(screen: String, label: String) = label.trim().lowercase() in labels(screen)
     /** The top strip of a screen as she reads it: the title, or whose chat it is. */
     internal fun top(screen: String): String {
@@ -130,7 +137,9 @@ object Ways {
             var backs = 0
             while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.read(); ok = svc.tapPlace(label) != null }
             if (!ok) { Vault.unsure(svc, p.id); return i }
-            svc.settledScreen(null, 4000, before) // this button surely leads somewhere: a slow page gets the time it needs
+            val now = svc.settledScreen(null, 4000, before) // this button surely leads somewhere: a slow page gets the time it needs
+            // Still the same page: she isn't there, so she doesn't say so. (A tab that was already open is fine.)
+            if (same(now, before) && before.lines().none { l -> "selected" in l.substringAfterLast('{') && Regex("[\"(]([^\"()]+)[\")]").findAll(l).any { label.find(it.groupValues[1].trim())?.range?.first == 0 } }) return i
         }
         return path.size
     }

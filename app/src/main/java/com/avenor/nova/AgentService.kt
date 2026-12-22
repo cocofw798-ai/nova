@@ -219,7 +219,7 @@ class AgentService : AccessibilityService() {
             // Still exactly the screen from before the action: it may not have reacted yet, so give it a moment.
             // (Found on the test phone: she read the old page, thought nothing happened and went looking elsewhere.)
             // (A slow page took longer than the 1.1 seconds she used to give it, and she lost her way.)
-            val notYet = before != null && now == before && System.currentTimeMillis() - start < maxMs - 200
+            val notYet = before != null && Ways.same(now, before) && System.currentTimeMillis() - start < maxMs - 200
             if (pkgOk && now == last && !notYet && !now.startsWith("(") && !now.contains("(no readable elements)")) stableCount++ else stableCount = 0
             // The app she opened isn't in front yet and nothing else is either: a slow phone is still starting it.
             // (Found on the test phone: after 4 seconds she read the old screen and thought it hadn't opened.)

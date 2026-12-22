@@ -1232,6 +1232,15 @@ class RoomTest {
     private fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper()
 
     private val gifts = Room.GIFTS
+    /** The button she just tapped lights up: that's still the same page. */
+    @Test fun aLitButtonIsNoNewPage() {
+        fun s(flags: String, kind: String = "Button") = "Current app: Instagram\n[0] Text \"focused\" @10,20\n[3] $kind \"Ali\"$flags @540,490\nScreen size: 1080x2400"
+        for ((a, b) in listOf("{tap}" to "{tap,focused}", "{tap,focused,disabled}" to "{tap,disabled}", "{focused,disabled}" to "{disabled}", "{tap,hold,focused,at 5%}" to "{tap,hold,at 5%}")) { assertTrue(a, Ways.same(s(" $a"), s(" $b"))); assertTrue(b, Ways.same(s(" $b"), s(" $a"))) }
+        assertTrue(Ways.same(s(""), s(" {focused}")))
+        for ((a, b) in listOf("{tap}" to "{tap,selected}", "{tap,checked}" to "{tap,unchecked}", "{tap,input}" to "{tap,input,focused}")) assertFalse(a, Ways.same(s(" $a"), s(" $b")))
+        assertFalse(Ways.same(s(" {tap}"), s(" {tap}").replace("Ali", "Bob"))); assertFalse(Ways.same(s(" {tap}"), s(" {tap}").replace("\"focused\"", "\"\"")))
+    }
+
     /** Her first wish: it's in her room after the update, once, and she shows it to you. */
     @Test fun herWindowLightsArrive() {
         fun wish(what: String, looks: String, state: String) { Room.reset(ctx); Room.stage.intValue = 2; Room.wishes.add(Room.Wish(7, what, looks, "So the night feels soft.", state)) }
