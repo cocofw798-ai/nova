@@ -277,6 +277,15 @@ object Smarts {
         return facts.isNotEmpty() && facts.any { shown.contains(it) }
     }
 
+    /** She lists things by name ("Alarm, Timer and Stopwatch") and every one of them is on the screen. */
+    fun namesShown(answer: String, screen: String, task: String): Boolean {
+        val shown = Regex("\"([^\"]*)\"|\\(([^)]*)\\)").findAll(screen).joinToString(" | ") { it.groupValues[1] + it.groupValues[2] }.lowercase()
+        val asked = task.lowercase()
+        // Names: words with a capital that don't start a sentence and weren't in the question.
+        val names = Regex("(?<=[\\p{L}\\p{N},:;(\"'“”—–-]\\s?)(?<![.!?]\\s)\\b\\p{Lu}\\p{L}{2,}").findAll(answer).map { it.value.lowercase() }.filter { it !in asked }.distinct().toList()
+        return names.size >= 2 && names.all { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(shown) }
+    }
+
     /** Her "Step 3:" bookkeeping isn't for the user. */
     fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
         .removePrefix("⚡").trim() // ⚡ means "no AI needed": her AI copying it from the chat would be a fib

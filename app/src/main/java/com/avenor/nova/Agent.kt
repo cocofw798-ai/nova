@@ -603,7 +603,7 @@ object Agent {
             "You already worked on this task before the user said \"$said\". Your steps last time (action → result):\n" +
                 lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
                 "\nDon't start over blindly: look at the screen and continue from where you are. If a step failed last time, do it differently.\n\n"
-        else if (wantsUndo && undo == null && lastSteps.isNotEmpty())
+        else if (wantsUndo && undo == null && lastSteps.any(Undo::changes))
             "The user wants you to UNDO your last task (\"$lastTask\"). What you did then (action → result):\n" + lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
                 "\nPut back only what you changed there. If something can't be undone (a sent message), say so.\n\n"
         else ""
@@ -891,7 +891,6 @@ object Agent {
     }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
-        Undo.clear()
         val first = buildString {
             append("Task: ").append(prompt).append("\n\n")
             append(resume)
@@ -919,6 +918,7 @@ object Agent {
         Procedures.replayable(svc, prompt)?.let { r ->
             val done = clock.time("memory") { replay(svc, r) }
             replayed = done
+            if (done.any(Undo::changes)) Undo.clear()
             lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
             // (Not when the user wants to hear something: then she has to look and answer.)
@@ -1112,19 +1112,19 @@ object Agent {
             // Ending by just answering gets the same checks as finish (it used to skip them).
             if (turn.calls.isEmpty() && finishRejects < 2) {
                 val said = turn.text.replace(PROMISE, "").trim()
-                if (!didSomething && Smarts.needsScreen(prompt)) {
+                if (!didSomething && (Smarts.needsScreen(prompt) || Undo.ASK.matches(prompt))) {
                     finishRejects++
                     ActivityLog.log("warn", "Tried to answer without opening anything")
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !(Smarts.onlyAsks(prompt) && Smarts.quotesScreen(said, lastScreen)) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !(Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(said, lastScreen) || Smarts.namesShown(said, lastScreen, prompt))) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
                     !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
                         analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
                     }
-                    if (c != null && !c.done) {
+                    if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
                         finishRejects++
                         ActivityLog.log("warn", "Not done yet: ${c.text}")
                         brain.nudge("Not finished yet. Check: ${c.text}\nKeep going until it's really done, then answer.")
@@ -1217,11 +1217,13 @@ object Agent {
                     ActivityLog.log("act", "${call.name} $shown → ${result.take(200)}")
                     progress.add("${call.name}(${call.args}) → ${result.take(150)}")
                     lastSteps = progress.toList()
+                    // She changed something herself: "undo" is now about this, not about what she did by hand before.
+                    if (Undo.changes(call.name) && !FAILED.containsMatchIn(result) && !result.startsWith("Skipped")) Undo.clear()
                 }
             }
 
             // Asked to open apps / do it on screen, but never touched the screen: no "done" from memory or notifications.
-            if (finishMsg != null && !didSomething && finishRejects < 2 && Smarts.needsScreen(prompt)) {
+            if (finishMsg != null && !didSomething && finishRejects < 2 && (Smarts.needsScreen(prompt) || Undo.ASK.matches(prompt))) {
                 finishRejects++
                 ActivityLog.log("warn", "Tried to finish without opening anything")
                 val i = results.indexOfFirst { it.first.name == "finish" }
@@ -1238,14 +1240,14 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> (Smarts.onlyAsks(prompt) && Smarts.quotesScreen(m, lastScreen)) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
                     analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
                 }
-                if (c != null && !c.done) {
+                if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
                     finishRejects++
                     ActivityLog.log("warn", "Not done yet: ${c.text}")
                     val i = results.indexOfFirst { it.first.name == "finish" }

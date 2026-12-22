@@ -16,6 +16,11 @@ object Undo {
     fun remember(back: List<Pair<String, Smarts.Hand>>, stays: List<String>) { last = Last(back.asReversed(), stays.distinct(), System.currentTimeMillis()) }
     /** Something else happened since (one of her AIs did a job): the old list no longer fits. */
     fun clear() { last = null }
+    private val LOOKS = setOf("open", "open_app", "open_settings", "scroll", "press", "web_search", "note", "confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait",
+        "recent_notifications", "phone_info", "look_at_photo", "focus_status", "list_show", "list_place_reminders")
+    /** Did this step ("click({...}) → …" or "from memory: open Clock") maybe change something, or did she only look? */
+    fun changes(step: String) = step.removePrefix("from memory: ").takeWhile { it.isLetter() || it == '_' } !in LOOKS
+
     /** The last change, if there's something to put back and it's less than a day ago. */
     fun peek(): Last? = last?.takeIf { it.back.isNotEmpty() && System.currentTimeMillis() - it.time < 86_400_000L }
 

@@ -484,6 +484,11 @@ class PhoneTest {
         val to = go("set the screen timeout to 10 minutes"); assertTrue(to, to.contains("10 minutes"))
         assertEquals("600000", timeout())
         go("put it back"); assertEquals(t0, timeout())
+        // Only looking at something in between (an AI task that changes nothing) doesn't lose the last change.
+        go("turn on dark mode"); assertNotEquals(n0, night())
+        home(s)
+        runTask("Look at the clock app for me", Script(listOf(Turn(listOf(call("open_app", "name" to "Clock")), ""), Turn(listOf(call("finish", "message" to "Clock is open.")), ""))))
+        go("undo"); assertEquals(n0, night())
         home(s)
     }
 

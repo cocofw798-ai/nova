@@ -893,6 +893,20 @@ val wed = Habits.find(listOf(0, 7, 14).map { ev("Set an alarm for 7:00", 22, 0, 
         listOf("ok open youtube", "yes turn on wifi", "do it at 7", "please call Sam", "no, make it 20%", "youtube").forEach { assertFalse(it, Habits.YES.matches(it) || Habits.NO.matches(it)) }
     }
 
+    @Test fun lookingIsNotChanging() {
+        listOf("open_app({\"name\":\"Clock\"}) → Opened Clock.", "from memory: open settings page \"display\"", "scroll({}) → Scrolled down.").forEach { assertFalse(it, Undo.changes(it)) }
+        listOf("click({\"id\":3}) → Done.", "from memory: switch \"Dark theme\" on", "volume({}) → Volume set to 3%.", "set_slider").forEach { assertTrue(it, Undo.changes(it)) }
+    }
+
+    @Test fun namesReadOffTheScreenAreProof() {
+        val screen = "Current app: Clock\n[1] Tab \"Alarm\"\n[2] Tab \"Clock\"\n[3] Tab \"Timer\"\n[4] Tab \"Stopwatch\"\n[5] Tab \"Bedtime\""
+        val task = "Open the clock app and tell me which tabs it has"
+        assertTrue(Smarts.namesShown("Clock's open — it has 5 tabs: Alarm, Clock, Timer, Stopwatch, and Bedtime 🕒", screen, task))
+        assertFalse("one that isn't there", Smarts.namesShown("It has: Alarm, Timer and Sunrise", screen, task))
+        assertFalse(Smarts.namesShown("I opened the app. Done for you!", screen, task))
+        assertFalse(Smarts.namesShown("The Clock app is open", screen, task))
+    }
+
     @Test fun undoWords() {
         listOf("undo", "Undo that", "put it back", "change it back please", "nova, undo the last thing", "set it back to normal").forEach { assertTrue(it, Undo.ASK.matches(it)) }
         listOf("undo the send in gmail", "go back", "put the brightness back up", "call me back").forEach { assertFalse(it, Undo.ASK.matches(it)) }
