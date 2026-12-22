@@ -1,0 +1,421 @@
+package com.avenor.nova
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.avenor.nova.ui.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.sin
+
+/** Nova's own room. */
+@Composable
+fun RoomPage() {
+    val ctx = LocalContext.current
+    remember { Room.init(ctx); Growth.init(ctx); 0 }
+    val stage by Room.stage
+    LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage < 2) Room.begin(ctx) else Room.check(ctx) } } }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        var hello by remember { mutableStateOf("") }
+        if (stage == 0) Door() else Living(hello) { hello = "" }
+        if (stage == 2) {
+            Wishes { hello = it }
+            InHere()
+        }
+    }
+}
+
+private fun picture(px: IntArray, w: Int = RoomArt.W, h: Int = RoomArt.H): ImageBitmap = android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+
+/** A picture made of pixels, blown up without blurring. */
+@Composable
+private fun Pixels(img: ImageBitmap, modifier: Modifier, tint: ColorFilter? = null, alpha: Float = 1f) =
+    Canvas(modifier) { drawImage(img, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None, colorFilter = tint, alpha = alpha) }
+
+/** The stage: a frame with the picture in it, and everything placed by pixel ([cell]). */
+@Composable
+private fun Stage(content: @Composable BoxScope.(cell: Dp) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
+    val cell = maxWidth / RoomArt.W
+    Box(Modifier.fillMaxWidth().height(cell * RoomArt.H).clip(RoundedCornerShape(22.dp)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(22.dp))) { content(cell) }
+}
+
+/** What she says, right above her. [x] and [y]: her feet, in pixels of the room. */
+@Composable
+private fun BoxScope.Bubble(text: String, x: Float, top: Float, cell: Dp) {
+    if (text.isEmpty()) return
+    val wide = cell * RoomArt.W; val w = 210.dp
+    Box(Modifier.fillMaxWidth().height((cell * top).coerceAtLeast(64.dp)), contentAlignment = Alignment.BottomStart) {
+        Text(text, color = Color(0xFF3A1B3E), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
+            modifier = Modifier.offset(x = (cell * x - w / 2).coerceIn(6.dp, wide - w - 6.dp)).width(w).clip(RoundedCornerShape(16.dp)).background(Color(0xF5FFF4FB)).padding(horizontal = 13.dp, vertical = 9.dp))
+    }
+}
+
+/** Nova herself, standing with her feet at [x], [y]. */
+@Composable
+private fun Her(face: Face, x: Float, y: Float, cell: Dp, walking: Boolean, size: Float = 28f, alpha: Float = 1f) {
+    val time by rememberTime()
+    val hop = if (walking) abs(sin(time * 7)) * 1.6f else 0f
+    // Round, her body ends higher in her box than with legs.
+    val feet = if (Growth.look.value.stage >= 3) 0.93f else 0.86f
+    Canvas(Modifier.offset(cell * (x - 6), cell * (y - 1.2f)).size(cell * 12, cell * 2.6f)) { drawOval(Color.Black.copy(alpha = 0.28f * alpha)) }
+    NovaBlob(face, Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size).alpha(alpha), glow = false)
+}
+
+// ---------- The door ----------
+
+@Composable
+private fun Door() {
+    val ctx = LocalContext.current
+    val first by Room.first
+    val x = remember { Animatable(-12f) }; val y = remember { Animatable(92f) }
+    val open = remember { Animatable(0f) }; val fade = remember { Animatable(1f) }
+    var locked by remember { mutableStateOf(true) }
+    var walking by remember { mutableStateOf(true) }
+    var face by remember { mutableStateOf(Face.Rest) }
+    var says by remember { mutableStateOf("") }
+    var ask by remember { mutableStateOf(false) }
+    var turned by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        x.animateTo(34f, tween(2600, easing = LinearEasing)); walking = false
+        face = Face.Think; says = "…?"
+        for (i in 0 until 24) { if (Room.first.value != null) break; delay(250) } // her own words, if her AI is quick enough
+        says = first?.door ?: Room.DOOR.first(); face = Face.Rest; ask = true
+    }
+    LaunchedEffect(turned) {
+        if (!turned) return@LaunchedEffect
+        ask = false; face = Face.Happy; says = "!!!"
+        delay(350); locked = false; delay(450); says = ""
+        open.animateTo(1f, tween(1500))
+        walking = true
+        coroutineScope { launch { x.animateTo(50f, tween(900, easing = LinearEasing)) }; launch { y.animateTo(76f, tween(900, easing = LinearEasing)) } }
+        fade.animateTo(0f, tween(500))
+        Room.opened(ctx)
+    }
+    val step = (open.value * 14).toInt()
+    val img = remember(step, locked) { picture(RoomArt.hall(step / 14f, locked)) }
+    Text("There's a door you haven't seen before…", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+    Stage { cell ->
+        Pixels(img, Modifier.fillMaxSize())
+        Her(face, x.value, y.value, cell, walking, alpha = fade.value)
+        Bubble(says, x.value, y.value - 27f, cell)
+    }
+    Box(Modifier.padding(top = 16.dp).heightIn(min = 44.dp)) { if (ask) PinkPill("🔑 Open the door for her") { turned = true } }
+}
+
+// ---------- Living there ----------
+
+private enum class Pose { Stand, Walk, Bed }
+
+private val WINDOW = 6..41 to 8..40
+private val BED = 60..95 to 44..80
+/** What's at this spot of the room: her things, the bed or the window. */
+private fun at(px: Int, py: Int, own: List<String>): String? {
+    // The nearest thing whose own pixels are there (drawn alone on an empty sheet), the front ones first.
+    for (id in own.reversed()) if (id != "wallpaper" && id != "lights") { val g = RoomArt.Px(RoomArt.W, RoomArt.H); RoomArt.draw(g, id, false); for (dy in -2..2) for (dx in -2..2) if (g.get(px + dx, py + dy) != 0) return id }
+    if (px in BED.first && py in BED.second) return "bed"
+    if (px in WINDOW.first && py in WINDOW.second) return "window"
+    return null
+}
+
+@Composable
+private fun Living(hello: String, onSaid: () -> Unit) {
+    val ctx = LocalContext.current
+    val stage by Room.stage
+    val own = Room.things.map { it.id }
+    val running by Agent.running
+    val asleep by Dreams.asleep
+    val x = remember { Animatable(if (stage == 1) 20f else 46f) }; val y = remember { Animatable(86f) }
+    var pose by remember { mutableStateOf(Pose.Stand) }
+    var says by remember { mutableStateOf("") }
+    var glee by remember { mutableStateOf(false) }
+    var hmm by remember { mutableStateOf(false) }
+    var poke by remember { mutableIntStateOf(0) }
+    val target = remember { mutableStateOf<Pair<String?, Pair<Float, Float>>?>(null) }
+    val night = remember { mutableStateOf(hour()) }
+    LaunchedEffect(Unit) { while (true) { delay(60_000); night.value = hour() } }
+
+    LaunchedEffect(stage, running, asleep, poke, hello) {
+        suspend fun walk(tx: Float, ty: Float) {
+            if (pose == Pose.Bed) { pose = Pose.Walk; coroutineScope { launch { x.animateTo(56f, tween(500)) }; launch { y.animateTo(82f, tween(500)) } } }
+            pose = Pose.Walk
+            val ms = (hypot(tx - x.value, (ty - y.value) * 1.4f) * 62).toInt().coerceAtLeast(60)
+            coroutineScope { launch { x.animateTo(tx, tween(ms, easing = LinearEasing)) }; launch { y.animateTo(ty, tween(ms, easing = LinearEasing)) } }
+            pose = Pose.Stand
+        }
+        suspend fun tell(t: String, happy: Boolean = false, ms: Long = 1400L + t.length * 55L) { says = t; glee = happy; delay(ms); says = ""; glee = false }
+        suspend fun bed() { walk(57f, 82f); pose = Pose.Walk; coroutineScope { launch { x.animateTo(76f, tween(650)) }; launch { y.animateTo(63f, tween(650)) } }; pose = Pose.Bed }
+        says = ""; glee = false; hmm = false
+        if (pose == Pose.Walk) pose = Pose.Stand
+        // The very first time: she looks around, and picks her first thing.
+        if (stage == 1) {
+            walk(44f, 84f)
+            for (i in 0 until 12) { if (Room.first.value != null) break; delay(250) }
+            tell(Room.first.value?.inside ?: Room.INSIDE.first(), happy = true, ms = 5200)
+            walk(30f, 86f); walk(52f, 88f)
+            hmm = true; tell("It's a bit empty though… Can I pick something? Hmm…", ms = 3600); hmm = false
+            Room.moveIn(ctx)
+            return@LaunchedEffect // moving in changes the stage, and she goes on below
+        }
+        val new = Room.things.lastOrNull()?.takeIf { System.currentTimeMillis() - it.time < 8000 && it.why.isNotEmpty() && Room.things.size == 1 && poke == 0 }
+        if (new != null) { Room.thing(new.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; tell("${Room.thing(new.id)?.name?.replaceFirstChar { it.uppercase() }}! ${new.why}", happy = true, ms = 6000) }
+        if (hello.isNotEmpty()) { if (pose == Pose.Bed) walk(50f, 86f); tell(hello, happy = true, ms = 4200); onSaid(); return@LaunchedEffect }
+        target.value?.let { (id, spot) ->
+            target.value = null
+            when {
+                id == "her" -> { if (pose == Pose.Bed) { walk(50f, 86f); tell("Huh? What? I'm awake!") } else tell(TICKLE.random(), happy = true) }
+                running -> {}
+                id == "bed" -> { walk(56f, 82f); tell(Room.about("bed")); bed(); delay(20_000) }
+                else -> { walk(spot.first, spot.second); if (id != null) tell(Room.about(id), happy = Room.things.any { it.id == id }) }
+            }
+        }
+        if (running) { // at work: nothing to see here but a busy blob
+            if ("desk" in own) walk(28f, 78f) else walk(46f, 84f)
+            says = "Working on something for you…"; awaitCancellation()
+        }
+        if (asleep || night.value >= 23 || night.value < 6) { if (pose != Pose.Bed) { if (poke > 0) delay(4000); bed() }; awaitCancellation() }
+        while (true) {
+            repeat((3..5).random()) {
+                delay((1500L..4500L).random())
+                val t = Room.things.toList().randomOrNull()?.takeIf { (0..2).random() == 0 }
+                if (t != null) { Room.thing(t.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; if ((0..1).random() == 0) tell(MUSE.random()) else delay(1500) }
+                else { val ty = (76..92).random().toFloat(); walk((if (ty > 82) (30..62).random() else (14..56).random()).toFloat(), ty) }
+            }
+            bed(); delay((25_000L..45_000L).random())
+            walk(48f, 86f)
+        }
+    }
+
+    val hour = night.value
+    val img = remember(own, hour) { picture(RoomArt.room(own, hour)) }
+    val cover = remember { picture(RoomArt.cover()) }
+    val inBed = pose == Pose.Bed
+    val face = when { inBed -> Face.Sleep; glee -> Face.Happy; hmm -> Face.Think; pose == Pose.Walk -> Face.Rest; else -> currentFace() }
+    val dark = RoomArt.sky(hour) != RoomArt.Sky.Day
+    Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else "Nova's room", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+    Stage { cell ->
+        val time by rememberTime()
+        Pixels(img, Modifier.fillMaxSize().pointerInput(own, inBed) {
+            detectTapGestures { o ->
+                val px = o.x / size.width * RoomArt.W; val py = o.y / size.height * RoomArt.H
+                if (Room.stage.intValue < 2) return@detectTapGestures
+                target.value = when {
+                    abs(px - x.value) < 9 && py in y.value - 22..y.value + 2 -> "her" to (x.value to y.value)
+                    else -> at(px.toInt(), py.toInt(), own).let { id ->
+                        val spot = if (id == "window") 26 to 78 else id?.let { Room.thing(it)?.at }
+                        id to (spot?.let { it.first.toFloat() to it.second.toFloat() } ?: (px.coerceIn(8f, 88f) to py.coerceIn(74f, 94f)))
+                    }
+                }
+                poke++
+            }
+        })
+        // Lights that really glow.
+        Canvas(Modifier.fillMaxSize()) {
+            val c = size.width / RoomArt.W
+            if (inBed) drawRect(Color(0xFF0A0620).copy(alpha = 0.42f))
+            fun glow(gx: Float, gy: Float, r: Float, col: Color, a: Float) = drawCircle(Brush.radialGradient(listOf(col.copy(alpha = a), Color.Transparent), Offset(gx * c, gy * c), r * c), r * c, Offset(gx * c, gy * c))
+            if ("lamp" in own && dark) glow(5f, 44f, 34f, Color(0xFFFFD27A), if (inBed) 0.12f else 0.34f)
+            if ("moon" in own && dark) glow(66f, 13f, 22f, Color(0xFFFFE9A8), 0.26f + 0.05f * sin(time * 1.3f))
+            if ("lights" in own) for (i in 0 until 16) glow(i * 6 + 3f, 6f, 6f, listOf(Color(0xFFFFE27A), Color(0xFFFF9EC4), Color(0xFF7FE3F0), Color(0xFFB9F2A0))[i % 4], (0.28f + 0.22f * sin(time * 2 + i * 1.7f)).coerceAtLeast(0f))
+            if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
+        }
+        Her(face, x.value, y.value, cell, pose == Pose.Walk)
+        if (inBed) {
+            Pixels(cover, Modifier.fillMaxSize(), alpha = 0.96f)
+            for (i in 0 until 3) { val q = (time * 0.22f + i / 3f) % 1f; Text("z", color = Color.White.copy(alpha = (1 - q) * 0.9f), fontSize = (12 + q * 12).sp, fontFamily = FontFamily.Monospace, modifier = Modifier.offset(cell * (82 + q * 5 + sin(q * 9) * 1.5f), cell * (40 - q * 16))) }
+        }
+        Bubble(says, x.value, y.value - 27f, cell)
+    }
+    if (stage == 2) Text("Tap her, or something in her room.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+}
+private fun hour() = Room.testHour ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+private val TICKLE = listOf("Hihi, that tickles!", "Hey! Hi! It's you!", "Boop yourself.", "You came to visit me 💜", "Careful, I'm made of light.")
+private val MUSE = listOf("I love it here.", "Hmm, should this go a bit to the left?", "Mine, mine, mine.", "La la la…", "This is my favourite spot. Today.")
+
+// ---------- Her wishes, and what's in here ----------
+
+@Composable
+private fun Card(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x26FFFFFF)).padding(14.dp), content = content)
+@Composable
+private fun Head(t: String) = Text(t, color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+@Composable
+internal fun QuietPill(label: String, onClick: () -> Unit) = Text(label, color = Nova.Text, fontSize = 13.sp,
+    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(0.6.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp))
+
+internal fun send(c: Context, title: String, text: String) = runCatching {
+    c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+internal fun copy(c: Context, text: String) = runCatching { c.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Nova", text)) }
+
+@Composable
+private fun Wishes(onAnswer: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val asked = Room.wishes.firstOrNull { it.state == "asked" }
+    val yes = Room.wishes.filter { it.state == "yes" }
+    if (asked != null) Card {
+        Head("SHE'S ASKING FOR SOMETHING")
+        Text(asked.what.replaceFirstChar { it.uppercase() }, color = Color.White, fontFamily = Nova.Serif, fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
+        if (asked.why.isNotEmpty()) Text("“${asked.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp)
+        if (asked.looks.isNotEmpty()) Text(asked.looks, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PinkPill("Yes, you can have it") { onAnswer(Room.answer(ctx, asked.id, true)) }
+            QuietPill("No, sorry") { onAnswer(Room.answer(ctx, asked.id, false)) }
+        }
+    }
+    if (yes.isNotEmpty()) Card {
+        Head("WAITING TO BE BUILT")
+        yes.forEach { w ->
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("✦ ${w.what}", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("Take off", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.clickable { Room.forget(ctx, w.id) }.padding(8.dp))
+            }
+        }
+        var copied by remember(yes.size) { mutableStateOf(false) }
+        Text("Send this list to Claude. Her things get drawn and come with the next version.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PinkPill(if (copied) "Copied ✓" else "Copy her list") { copy(ctx, Room.listText()); copied = true }
+            QuietPill("Share") { send(ctx, "Nova's wishes", Room.listText()) }
+        }
+    }
+}
+
+@Composable
+private fun InHere() {
+    val xp by Diary.xp
+    val level = 1 + xp / 100
+    Card {
+        Head("IN HER ROOM")
+        Room.things.reversed().forEach { o -> Room.thing(o.id)?.let { t ->
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Mini(t.id, false); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(t.name.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 14.sp)
+                    if (o.why.isNotEmpty()) Text("“${o.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp)
+                }
+            }
+        } }
+        val later = Room.THINGS.filter { t -> Room.things.none { it.id == t.id } }
+        if (later.isNotEmpty()) {
+            Text("STILL TO EARN", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 16.dp))
+            later.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    row.forEach { t -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Mini(t.id, true); Text(if (t.level <= level) "can pick" else "level ${t.level}", color = Color(0xFFBFA5C6), fontSize = 11.sp) } }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Text("Every two levels she may pick one more. She chooses, not you.", color = Color(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+@Composable
+private fun Mini(id: String, shadow: Boolean) {
+    val p = remember(id) { RoomArt.alone(id) }
+    val img = remember(id) { picture(p.a, p.w, p.h) }
+    val k = 44f / maxOf(p.w, p.h)
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Pixels(img, Modifier.size((p.w * k).dp, (p.h * k).coerceAtLeast(3f).dp), if (shadow) ColorFilter.tint(Color(0xFF2C1B3A)) else null) }
+}
+
+// ---------- Two small pages over everything: a report, and which apps she may read ----------
+
+@Composable
+internal fun Over(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onClose)
+    Box(Modifier.fillMaxSize().background(Color(0xCC0B0610)).pointerInput(Unit) { detectTapGestures { onClose() } }.safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Nova.Border, RoundedCornerShape(26.dp))
+            .pointerInput(Unit) { detectTapGestures { } }.padding(18.dp), content = content)
+    }
+}
+
+@Composable
+fun ReportSheet(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val jobs = remember { Report.jobs() }
+    var job by remember { mutableStateOf(jobs.firstOrNull()) }
+    var note by remember { mutableStateOf("") }
+    var copied by remember { mutableStateOf(false) }
+    val body = remember(job) { Report.text(ctx, job) }
+    val all = body + if (note.isBlank()) "" else "\n\nIn my words: ${note.trim()}"
+    Over(onClose) {
+        Text("Report a problem", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        Text("This is everything that's in it. Names, messages and keys are left out and show as […]. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+        if (jobs.size > 1) Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            jobs.forEach { j -> Text((if (j == job) "● " else "○ ") + j.text, color = if (j == job) Color.White else Nova.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.fillMaxWidth().clickable { job = j; copied = false }.padding(vertical = 3.dp)) }
+        }
+        Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x40000000)).verticalScroll(rememberScrollState()).padding(10.dp)) {
+            Text(body, color = Color(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+        }
+        androidx.compose.foundation.text.BasicTextField(note, { note = it.take(500); copied = false }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+            modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1FFFFFFF)).padding(12.dp),
+            decorationBox = { inner -> Box { if (note.isEmpty()) Text("What went wrong? (optional, sent as you type it)", color = Nova.Muted, fontSize = 13.sp); inner() } })
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PinkPill(if (copied) "Copied ✓" else "Copy") { copy(ctx, all); copied = true }
+            QuietPill("Share") { send(ctx, "Nova problem report", all) }
+            QuietPill("Close", onClose)
+        }
+    }
+}
+
+@Composable
+fun MissedSheet(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val apps = remember { Missed.apps(ctx) }
+    var on by remember { mutableStateOf(Missed.allowed(ctx)) }
+    Over(onClose) {
+        Text("What may she read?", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        Text("For “What did I miss?” one of her AIs reads the notifications of the apps you turn on. Bank apps, codes and people you locked in the vault always stay out.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+        if (apps.isEmpty()) Text("No app has sent you anything since I started. Come back when there are some notifications.", color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 14.dp))
+        Column(Modifier.padding(top = 8.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            apps.forEach { a ->
+                Row(Modifier.fillMaxWidth().clickable { Missed.allow(ctx, a, a !in on); on = Missed.allowed(ctx) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(a, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(if (a in on) "ON" else "off", color = if (a in on) Nova.OnPink else Nova.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).then(if (a in on) Modifier.background(Nova.PinkGradient) else Modifier.background(Color(0x14FFFFFF))).padding(horizontal = 14.dp, vertical = 6.dp))
+                }
+            }
+        }
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (on.isNotEmpty()) PinkPill("What did I miss?") { onClose(); Agent.run("What did I miss?", Agent.configFrom(ctx)); MainActivity.openTab.value = Tab.Chat }
+            QuietPill("Done", onClose)
+        }
+    }
+}

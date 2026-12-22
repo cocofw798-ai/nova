@@ -205,6 +205,33 @@ class ScreensTest {
     }
 
     /** Her growing up: her own page, and everything she can choose from. */
+    /** Her room: the locked door, moving in, a full room, asleep, a wish. */
+    @Test fun d7_room() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fun show(name: String, ms: Long) { MainActivity.startTab = Tab.Room; rule.mainClock.autoAdvance = false; rule.activityRule.scenario.recreate(); rule.mainClock.advanceTimeBy(ms); rule.onRoot().captureRoboImage("screens/$name.png", RoborazziOptions()) }
+        fun own(vararg ids: String) { Room.things.clear(); ids.forEach { Room.things.add(Room.Own(it, 1, "It makes this feel like my place.")) } }
+        try {
+            Growth.reset(c); Room.reset(c); Diary.xp.intValue = 640
+            Room.first.value = Room.First("Wait… this door has MY name on it?! But it's locked. Do you have the key?", "This is… mine? All of it? There's a bed!", "plant", "It smiles back at me when nobody else is home.")
+            Room.testHour = 19
+            show("25_door", 4600)
+            Room.stage.intValue = 1; show("26_first_look", 3300)
+            Room.stage.intValue = 2; own("plant", "lamp"); show("27_room", 1200)
+            Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
+            Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
+            Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)
+        } finally { Room.testHour = null; Room.reset(c); Growth.reset(c) }
+    }
+
+    @Test fun d8_report() {
+        MainActivity.startTab = Tab.Chat; Report.open.value = true
+        try { rule.activityRule.scenario.recreate(); shot("30_report") } finally { Report.open.value = false }
+        val c: Context = ApplicationProvider.getApplicationContext()
+        for (a in listOf("WhatsApp", "Instagram", "Gmail", "Snapchat")) Notifications.add(a, "Hello")
+        Missed.allow(c, "WhatsApp", true); Missed.allow(c, "Instagram", true); Missed.choosing.value = true
+        try { rule.activityRule.scenario.recreate(); shot("31_missed_apps") } finally { Missed.choosing.value = false }
+    }
+
     @Test fun d6_growth() {
         val c: Context = ApplicationProvider.getApplicationContext()
         fillVault(c)

@@ -65,6 +65,7 @@ object Agent {
         Diary.init(ctx)
         Router.init(ctx)
         Growth.init(ctx)
+        Room.init(ctx)
         // One-time clean-up: skills learned with the old, broken scroll (it could swipe sideways) are wrong.
         val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
         if (!p.getBoolean("fix_scroll_recipes", false)) {
@@ -93,6 +94,7 @@ object Agent {
     private fun distrust(task: String) {
         val c = appCtx ?: return
         if (task.isBlank()) return
+        Mishaps.note(c, task, lastSteps, "The user said it was wrong")
         val n = Procedures.forget(c, task)
         if (n > 0) ActivityLog.log("warn", "Forgot the learned steps for \"$task\" (they were wrong)")
     }
@@ -279,7 +281,7 @@ object Agent {
         val style = Memory.style(ctx)
         val must = Diary.mustRules()
         return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
-            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") +
+            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") + runCatching { Room.forPrompt(ctx) }.getOrDefault("") +
             "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx, task) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
@@ -553,6 +555,27 @@ object Agent {
             }
             return
         }
+        if (Room.ASK.matches(said) || Report.ASK.matches(said) || Missed.CHOOSE.matches(said)) {
+            messages.add(ChatMsg(true, said)); persist()
+            if (Room.ASK.matches(said)) MainActivity.openTab.value = Tab.Room else if (Report.ASK.matches(said)) Report.open.value = true else Missed.choosing.value = true
+            if (!MainActivity.inFront) appCtx?.let { c -> runCatching { c.startActivity(android.content.Intent(c, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            reply(if (Room.ASK.matches(said)) "Come in! 🏠" else if (Report.ASK.matches(said)) "Here's what I'd send. Read it first." else "Pick the apps I may read for you.")
+            return
+        }
+        // "What did I miss?": your notifications in a few lines.
+        appCtx?.takeIf { Missed.ASK.matches(said.trim()) }?.let { c ->
+            messages.add(ChatMsg(true, said)); persist()
+            ActivityLog.log("task", said)
+            running.value = true; mood.value = Mood.Thinking
+            val gen = ++runGen
+            job = scope.launch {
+                try { val r = withContext(Dispatchers.IO) { Missed.text(c, cfg, said) }; ActivityLog.log("done", "Told what you missed"); if (gen == runGen) reply(r) }
+                catch (e: CancellationException) { if (gen == runGen) reply("Stopped.") }
+                catch (e: Exception) { ActivityLog.log("error", "What did I miss: ${e.javaClass.simpleName}"); reply("⚠ I couldn't look through your notifications just now.") }
+                finally { if (gen == runGen) { running.value = false; mood.value = Mood.Idle } }
+            }
+            return
+        }
         if (Growth.ASK.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Growth.tell(it) } ?: "Give me a second to wake up."); return }
         AgentService.instance?.let { svc ->
             val apps = svc.launchableApps().values
@@ -801,6 +824,12 @@ object Agent {
                 Diary.write(if (msg != null) "Message to ${msg.who}" else prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
                 background { runCatching { Growth.check(ctx) } } // did she earn a new look?
+                background { runCatching { Room.check(ctx) } } // something new for her room, or a wish
+                Mishaps.lastMsg.value = null
+                if (msg == null && gen == runGen && !answer.startsWith("Stopped")) {
+                    if (failed) { Mishaps.note(ctx, prompt, lastSteps, answer); Mishaps.lastMsg.value = messages.lastOrNull()?.takeIf { !it.fromUser }?.id }
+                    else Mishaps.solved(ctx, prompt)
+                }
                 if (asked && !failed && gen == runGen) spotHabit(ctx, prompt)
                 // A failed task teaches her something even when nobody corrects her.
                 val steps = lastSteps
@@ -1006,7 +1035,7 @@ object Agent {
                     "\nLook at the screen: if the task is complete, finish right away. Otherwise continue from here.\n\n"
             }
         }
-        val tips = Procedures.tipsFor(svc, prompt + " " + (svc.currentPackage() ?: ""))
+        val tips = Mishaps.forPrompt(svc, prompt) + Procedures.tipsFor(svc, prompt + " " + (svc.currentPackage() ?: ""))
 
         // Planner: the stronger AI thinks the task through once; the fast one does the steps.
         // Her plan is tracked step by step and shown after every action, with her notes, so it never fades away.
@@ -1607,6 +1636,7 @@ object Agent {
             App now on screen: ${svc.currentPackage() ?: "unknown"}
             Installed apps: ${svc.appList().take(1500)}
             ${Procedures.matching(svc, task).take(800)}
+            ${Mishaps.forPrompt(svc, task).take(900)}
             ${Procedures.tipsFor(svc, task).take(600)}
             ${Diary.forPrompt(task).take(900)}
             $situation

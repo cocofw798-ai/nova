@@ -40,7 +40,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Mission control"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Diary"), Vault("Vault") }
+enum class Tab(val title: String) { Overview("Mission control"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Diary"), Vault("Vault"), Room("My room") }
 
 // ---------- Building blocks ----------
 
@@ -373,17 +373,18 @@ fun ActivityPage() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text("Activity", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
-            "Every step Nova took. If something goes wrong, tap Copy log and send it to your developer.",
+            "Every step Nova took. If something goes wrong, tap Report a problem: names and messages are left out of it.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+            PinkPill("Report a problem") { Report.open.value = true }
             Box(
-                Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient).clickable {
+                Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50)).clickable {
                     val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("Nova log", ActivityLog.asText()))
                     copied = true
                 }.padding(horizontal = 16.dp, vertical = 9.dp),
-            ) { Text(if (copied) "Copied ✓" else "Copy log", color = Nova.OnPink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (copied) "Copied ✓" else "Copy full log", color = Nova.Text, fontSize = 13.sp) }
             Box(
                 Modifier.clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
                     .clickable { ActivityLog.clear(); copied = false }.padding(horizontal = 16.dp, vertical = 9.dp),
@@ -458,6 +459,7 @@ fun NovaDrawer(
             MenuItem("Mission control", null, current == Tab.Overview) { onTab(Tab.Overview) }
             MenuItem("Chat", Agent.messages.size.takeIf { it > 0 }, current == Tab.Chat) { onTab(Tab.Chat) }
             MenuItem("Vault", facts.takeIf { it > 0 }, current == Tab.Vault) { onTab(Tab.Vault) }
+            MenuItem("My room", com.avenor.nova.Room.wishes.count { it.state == "asked" }.takeIf { it > 0 }, current == Tab.Room) { onTab(Tab.Room) }
             MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
             MenuItem("Routines", null, current == Tab.Routines) { onTab(Tab.Routines) }
             MenuItem("Lists", null, current == Tab.Lists) { onTab(Tab.Lists) }
@@ -486,7 +488,7 @@ fun NovaDrawer(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "❖" to Tab.Vault, "✉" to Tab.Inbox, "↻" to Tab.Routines, "☑" to Tab.Lists, "≡" to Tab.Activity, "✎" to Tab.Diary).forEach { (icon, tab) ->
+            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "❖" to Tab.Vault, "⌂" to Tab.Room, "✉" to Tab.Inbox, "↻" to Tab.Routines, "☑" to Tab.Lists, "≡" to Tab.Activity, "✎" to Tab.Diary).forEach { (icon, tab) ->
                 Box(
                     Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (tab == current) Nova.PinkGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))

@@ -258,15 +258,15 @@ object Learner {
 
 /** Recent notifications (seen by the accessibility service), with the ability to reply. */
 object Notifications {
-    data class Item(val time: Long, val app: String, val title: String, val text: String, val canReply: Boolean)
-    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?)
+    data class Item(val time: Long, val app: String, val title: String, val text: String, val canReply: Boolean, val ongoing: Boolean = false)
+    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?, val ongoing: Boolean)
     private val list = ArrayDeque<N>()
     /** Bumped on every change so screens refresh. */
     val version = mutableIntStateOf(0)
 
     @Synchronized
     fun items(): List<Item> = list.reversed().map {
-        Item(it.time, it.app, it.title, it.text, it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true)
+        Item(it.time, it.app, it.title, it.text, it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true, it.ongoing)
     }
 
     @Synchronized
@@ -274,8 +274,10 @@ object Notifications {
         if (text.isBlank()) return
         val title = n?.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
             ?: n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-        list.addLast(N(System.currentTimeMillis(), app, title, text.take(400), n))
-        while (list.size > 40) list.removeFirst()
+        list.addLast(N(System.currentTimeMillis(), app, title, text.take(400), n, (n?.flags ?: 0) and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0))
+        while (list.size > 150) list.removeFirst()
+        // Older ones keep their words, not the whole notification with its pictures.
+        if (list.size > 40) list[list.size - 41].let { if (it.n != null) list[list.size - 41] = it.copy(n = null) }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }
 
@@ -283,7 +285,8 @@ object Notifications {
     fun summary(): String {
         if (list.isEmpty()) return "No notifications seen since Nova was switched on."
         val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-        return list.reversed().take(20).joinToString("\n") {
+        // Bank apps and login codes are nobody's business, not even her AI's.
+        return list.reversed().filter { !Missed.secret(it.app, it.text) }.take(20).joinToString("\n") {
             val canReply = it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true
             "${fmt.format(Date(it.time))} ${it.app}: ${it.text}" + if (canReply) "  (can reply)" else ""
         }

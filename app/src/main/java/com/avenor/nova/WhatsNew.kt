@@ -4,15 +4,15 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    internal const val KEY = "whats_new_2_6"
+    internal const val KEY = "whats_new_2_7"
 
     private val TEXT = """
-        Nova 2.6 ✦ I can **explore** and I'm going to **grow up**.
+        Nova 2.7 ✦ Something odd happened. There's a **door** in here, and I've never seen it before…
 
-        🧭 **"Explore for 10 minutes"**: put your phone down and lend it to me. I look around in your apps so I know the way next time. I only look: no typing, no chats, no likes, nothing bought or sent. Bank, payment, password and health apps I leave alone. Touch the screen and I stop.
-        🔌 When you plug in, I'll ask if I may. ("Never explore Snapchat" works too.)
-        🌱 **Growing up**: with a high enough level, enough places and enough skills I reach a new stage, and then **I** choose what I look like. It takes a lot of work. Ask me "how do you grow?" or tap me in the Vault.
-        💎 My vault grows by itself: Instagram → Messages → Aliza. Next time I just walk there.
+        🚪 Open the menu and go to **My room**. Come with me? I don't want to go alone.
+        📬 **"What did I miss?"**: I sum up your notifications: who's waiting for you and what can wait. You choose which apps I may read. Bank apps and login codes always stay out.
+        🧠 When something goes wrong I remember **how** it went wrong, and next time I take another way.
+        🛠 Still stuck? **Report a problem** makes a short report without names or messages in it. You read it first.
     """.trimIndent()
 
     fun check(c: Context) {

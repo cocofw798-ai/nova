@@ -679,6 +679,28 @@ class PhoneTest {
         } finally { Explore.lockAfter = true; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
+    /** Her door on the phone: you open it with a real tap, she goes in, chooses something, and it's still there later. */
+    @Test fun z_room() {
+        val s = svc(); val none = Script(emptyList())
+        fun wait(secs: Int, what: () -> Boolean): Boolean { repeat(secs * 2) { if (what()) return true; Thread.sleep(500) }; return what() }
+        try {
+            Room.reset(ctx); home(s); MainActivity.startSheet = "none"
+            Room.testAnswer = { """{"door":"Is that MY name?","inside":"All mine!","pick":"rug","why":"So soft."}""" }
+            assertEquals("Come in! 🏠", runTask("show me your room", none))
+            assertTrue(s.readScreen(), wait(25) { s.readScreen().contains("Open the door") })
+            look(s, "z1_door")
+            runBlocking { s.findAndClick("Open the door for her") }
+            Thread.sleep(1700); look(s, "z2_opening")
+            assertTrue(wait(20) { Room.stage.intValue >= 1 }); Thread.sleep(2500); look(s, "z3_inside")
+            assertTrue(wait(60) { Room.stage.intValue == 2 }); Thread.sleep(3500); look(s, "z4_first_thing")
+            assertEquals(listOf("rug"), Room.things.map { it.id })
+            // "What did I miss?" on a real phone, without any app chosen: counts only.
+            home(s); shell("cmd notification post -S bigtext -t Sam tag1 'are you coming at eight'"); Thread.sleep(2500)
+            val m = runTask("what did I miss?", none); assertFalse(m, m.contains("coming at eight"))
+            File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "z_missed.txt").writeText(m + "\n" + Report.text(ctx, Report.jobs().firstOrNull()))
+        } finally { Room.testAnswer = null; Missed.choosing.value = false; Room.reset(ctx); home(s) }
+    }
+
     /** The vault itself, on the phone: opened by voice, with real app icons. */
     @Test fun x_vaultPage() {
         val s = svc()

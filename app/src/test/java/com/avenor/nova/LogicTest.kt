@@ -3,6 +3,7 @@ package com.avenor.nova
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import org.junit.Assert.*
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -1212,5 +1213,119 @@ class GrowthTest {
         for (b in listOf("Library", "Settings", "Reels", "Notifications", "Stopwatch", "Profile")) assertTrue(b, Explore.allowed(b))
         for (b in listOf("Send", "Like", "Follow", "Buy now", "Delete", "Your story", "Go live", "Add account", "Sign out", "Reset", "Emergency SOS", "Call", "New post", "Accept", "Pay", "Subscribe", "Checkout", "Turn on", "Trash", "Free up space", "Clean up", "Optimise now", "Factory reset", "Phone ringtone", "Profile picture")) assertFalse(b, Explore.allowed(b))
         assertTrue(Explore.mayAsk(100_000_000L, 0, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 99_000_000L, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 0, true, 5))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RoomTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    @Before fun fresh() {
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().clear().commit()
+        ctx.getSharedPreferences("nova_missed", Context.MODE_PRIVATE).edit().clear().commit()
+        Growth.reset(ctx); Room.reset(ctx); Vault.reset(ctx); Mishaps.reset(ctx); Diary.init(ctx); Diary.xp.intValue = 0; ActivityLog.entries.clear()
+    }
+    @After fun clean() { Room.testAnswer = null; Missed.testAnswer = null; Room.GIFTS = emptyList(); Diary.xp.intValue = 0 }
+    private fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+    @Test fun roomFromDoorToWish() {
+        for (t in listOf("open your room", "Show me your room", "nova, show me nova's room")) assertTrue(t, Room.ASK.matches(t))
+        for (t in listOf("open my rooms app", "book a room", "show me your roommate")) assertFalse(t, Room.ASK.matches(t))
+        val asked = ArrayList<String>()
+        Room.testAnswer = { q -> asked.add(q); """{"door":"Is that MY name?","inside":"It's all mine!","pick":"plant","why":"It smiles back at me."}""" }
+        // Nothing happens before you opened the door.
+        Room.check(ctx); idle(); assertTrue(asked.isEmpty())
+        Room.begin(ctx); idle()
+        assertEquals(Room.First("Is that MY name?", "It's all mine!", "plant", "It smiles back at me."), Room.first.value)
+        assertTrue(asked.single().contains("plant") && !asked.single().contains("aquarium"))
+        Room.opened(ctx); assertEquals(1, Room.stage.intValue); Room.moveIn(ctx)
+        assertEquals(2, Room.stage.intValue); assertEquals(listOf("plant"), Room.things.map { it.id }); assertEquals("It smiles back at me.", Room.about("plant"))
+        // Two levels later she picks one more; not before, and never something she hasn't earned.
+        val t0 = System.currentTimeMillis()
+        Room.testAnswer = { q -> asked.add(q); """{"pick":"aquarium","why":"Fish!"}""" }
+        asked.clear(); Room.check(ctx, t0); idle(); assertTrue(asked.isEmpty())
+        Diary.xp.intValue = 250; Room.check(ctx, t0); idle()
+        assertEquals(2, Room.things.size); assertTrue(Room.things.none { it.id == "aquarium" })
+        // No answer from her AI: she decides later instead of getting something at random.
+        Room.testAnswer = { null }; Diary.xp.intValue = 460; Room.check(ctx, t0); idle(); assertEquals(2, Room.things.size)
+        // A wish: once a day at most, and only one open question.
+        Diary.xp.intValue = 260
+        Room.testAnswer = { q -> asked.add(q); """{"want":true,"what":"a tiny disco ball","looks":"silver, with pink dots","why":"For dancing after work."}""" }
+        asked.clear(); Room.check(ctx, t0 + 3_600_000); assertTrue(asked.isEmpty())
+        Room.check(ctx, t0 + Room.DAY + 60_000); idle()
+        assertTrue(asked.single(), asked.single().contains("small") && asked.single().contains("not a person"))
+        val w = Room.wishes.single(); assertEquals("asked", w.state); assertTrue(Agent.messages.last().text.contains("a tiny disco ball"))
+        asked.clear(); Room.check(ctx, t0 + 3 * Room.DAY); assertTrue(asked.isEmpty())
+        assertTrue(Room.answer(ctx, w.id, true).isNotEmpty()); assertEquals("", Room.answer(ctx, w.id, false))
+        assertTrue(Room.listText(), Room.listText().contains("1. a tiny disco ball") && Room.listText().contains("silver, with pink dots"))
+        // The next version has it: it's in her room by itself.
+        Room.GIFTS = listOf(Room.Gift(Room.Thing("disco", "a tiny disco ball", 1, 40 to 80), Regex("(?i)disco")))
+        Room.check(ctx, t0 + 3 * Room.DAY); idle()
+        assertEquals("here", Room.wishes.single().state); assertTrue(Room.things.any { it.id == "disco" && it.why == "For dancing after work." })
+        // Not wanting anything is fine too.
+        Room.testAnswer = { """{"want":false}""" }; Room.check(ctx, t0 + 6 * Room.DAY); idle(); assertEquals(1, Room.wishes.size)
+    }
+
+    @Test fun everyThingCanBeDrawn() {
+        val R = com.avenor.nova.ui.RoomArt
+        val empty = R.room(emptyList(), 12)
+        for (t in Room.THINGS) {
+            assertTrue(t.id, R.room(listOf(t.id), 12).indices.count { R.room(listOf(t.id), 12)[it] != empty[it] } > 20)
+            val a = R.alone(t.id); assertTrue(t.id, a.w > 4 && a.h > 4)
+            assertTrue(t.id, t.at.first in 8..88 && t.at.second in 74..94)
+        }
+    }
+
+    @Test fun mistakesAreRemembered() {
+        assertEquals("", Mishaps.forPrompt(ctx, "Turn on the blue light filter"))
+        Mishaps.note(ctx, "Turn on the blue light filter", listOf("find_and_click Display → Done", "find_and_click Colours → not found"), "I couldn't find it")
+        val p = Mishaps.forPrompt(ctx, "please turn on blue light filter")
+        assertTrue(p, p.contains("find_and_click Colours") && p.contains("another way") && !p.contains("times now"))
+        assertEquals("", Mishaps.forPrompt(ctx, "Turn on dark mode"))
+        Mishaps.note(ctx, "Turn on the blue light filter", emptyList(), "Ran out of steps"); assertTrue(Mishaps.forPrompt(ctx, "Turn on the blue light filter").contains("2 times now"))
+        Mishaps.solved(ctx, "turn on blue light filter"); assertEquals("", Mishaps.forPrompt(ctx, "Turn on the blue light filter"))
+        Mishaps.note(ctx, "my password is hunter22", emptyList(), "x"); assertEquals(0, Mishaps.count(ctx))
+    }
+
+    @Test fun reportLeavesPrivateThingsOut() {
+        for (t in listOf("report a problem", "Report problem", "nova, send a report", "I want to report a bug")) assertTrue(t, Report.ASK.matches(t))
+        assertFalse(Report.ASK.matches("report the traffic to Sam"))
+        Vault.teach(ctx, "My girlfriend is called Joy and her Instagram is joy.x")
+        fun log(vararg l: Pair<String, String>): String { ActivityLog.entries.clear(); l.forEachIndexed { i, (k, t) -> ActivityLog.entries.add(ActivityLog.Entry(1000L + i * 2000, k, t)) }; return Report.text(ctx, Report.jobs().firstOrNull()) }
+        // A settings job stays readable: that's what the report is for.
+        val a = log("task" to "Turn on dark mode", "ai" to "Groq drives with 12 tools", "act" to "find_and_click {\"text\":\"Display\"} → Tapped \"Display\"", "warn" to "Stuck: nothing changed on the screen", "error" to "Timed out")
+        for (w in listOf("Turn on dark mode", "find_and_click", "Display", "Stuck: nothing changed on the screen", "+2s", "Timed out")) assertTrue("$w\n$a", a.contains(w))
+        // Names, usernames, numbers, links, keys, and messages made of plain words don't.
+        val b = log("task" to "Tell Joy on Instagram come home tonight", "act" to "type_text {\"text\":\"come home tonight\"} → Typed \"come home tonight\"", "act" to "find_and_click {\"text\":\"joy.x\"} → Done", "act" to "recent_notifications {} → 12:00 WhatsApp: see you tomorrow",
+            "ai" to "Groq: I will tell Joy come home tonight, her number is +31 6 1234 5678, coco@mail.com, https://x.com/joy", "warn" to "error 401 bad key gsk_abcDEF123456789", "done" to "Sent \"come home tonight\" to Joy", "error" to "No send button")
+        for (w in listOf("Joy", "joy", "come", "home", "tonight", "tomorrow", "1234", "5678", "coco", "x.com", "gsk", "abcDEF")) assertFalse("$w\n$b", b.contains(w))
+        for (w in listOf("Instagram", "type_text", "find_and_click", "No send button", "[…]")) assertTrue("$w\n$b", b.contains(w))
+        // What she read out for you isn't in it either.
+        val c = log("task" to "What's the best pizza place", "ai" to "Gemini: Looking at Roberto Pizzeria", "done" to "Go to Roberto Pizzeria, open until ten tonight")
+        for (w in listOf("Roberto", "Pizzeria", "tonight")) assertFalse(c, c.contains(w))
+    }
+
+    @Test fun missedReadsOnlyWhatYouAllow() {
+        for (t in listOf("What did I miss?", "did I miss anything", "catch me up", "Nova, what have I missed today?", "summarise my notifications", "what did I miss on WhatsApp?")) assertTrue(t, Missed.ASK.matches(t))
+        for (t in listOf("what did I miss in the last episode of Dark and why", "did I miss the bus")) assertFalse(t, Missed.ASK.matches(t))
+        assertTrue(Missed.CHOOSE.matches("choose apps"))
+        for ((a, t) in listOf("ING Bankieren" to "You paid 12 euro", "Messages" to "Your code is 482913", "Messages" to "123-456 is your Instagram code", "WhatsApp" to "my password is hunter22", "Gmail" to "Your verification code: 99120", "PayPal" to "hi")) assertTrue("$a $t", Missed.secret(a, t))
+        for ((a, t) in listOf("WhatsApp" to "see you at 1930?", "Instagram" to "Sam liked your photo", "Gmail" to "The code for the project is ready")) assertFalse("$a $t", Missed.secret(a, t))
+        val cfg = AiConfig("test", Groq.AUTO, "", ""); val now = System.currentTimeMillis() + 1000
+        Missed.testAnswer = { fail("Nothing may be read yet"); null }
+        Notifications.add("ZapChat", "Sam: are you coming at eight?"); Notifications.add("ING Bankieren", "You paid 12 euro"); Notifications.add("Shoppy", "50% off everything")
+        val first = Missed.text(ctx, cfg, "what did I miss?", now); idle()
+        assertTrue(first, first.contains("ZapChat 1") && !first.contains("Sam") && !first.contains("ING") && Missed.choosing.value); Missed.choosing.value = false
+        assertTrue(Missed.apps(ctx).containsAll(listOf("ZapChat", "Shoppy"))); assertFalse(Missed.apps(ctx).contains("ING Bankieren"))
+        Missed.allow(ctx, "ZapChat", true)
+        var q = ""
+        Missed.testAnswer = { q = it; """{"now":[{"who":"Sam","app":"ZapChat","what":"wants to know if you come at eight"}],"later":[],"rest":""}""" }
+        val r = Missed.text(ctx, cfg, "what did I miss?", now)
+        assertTrue(q, q.contains("are you coming") && !q.contains("paid") && !q.contains("50%"))
+        assertTrue(r, r.contains("**Sam** (ZapChat): wants to know") && r.contains("Shoppy 1") && r.contains("private"))
+        // Already told: only what came after that. And her AI down: still honest counts.
+        assertTrue(Missed.text(ctx, cfg, "what did I miss?", now + 60_000).startsWith("Nothing at all"))
+        Missed.testAnswer = { null }; assertTrue(Missed.text(ctx, cfg, "what did I miss on ZapChat?", now + 60_000).contains("ZapChat 1"))
+        assertFalse(Notifications.summary().contains("paid 12")); assertTrue(Notifications.summary().contains("are you coming"))
     }
 }

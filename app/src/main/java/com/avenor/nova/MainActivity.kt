@@ -339,6 +339,7 @@ private fun NovaApp(activity: MainActivity) {
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()
                         Tab.Diary -> DiaryPage()
+                        Tab.Room -> RoomPage()
                         Tab.Vault -> VaultPage(onMemories = { showMemory = true })
                         Tab.Lists -> ListsPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
@@ -376,6 +377,8 @@ private fun NovaApp(activity: MainActivity) {
         }
 
         if (showMemory) MemorySheet(onClose = { showMemory = false })
+        if (Report.open.value) ReportSheet { Report.open.value = false }
+        if (Missed.choosing.value) MissedSheet { Missed.choosing.value = false }
 
         if (showSettings) {
             SettingsSheet(
@@ -775,6 +778,8 @@ private fun Bubble(m: ChatMsg) {
                         }
                     }
                 }
+                // It went wrong: one tap makes a report without anything private in it.
+                if (Mishaps.lastMsg.value == m.id && n >= full.length) Row(Modifier.padding(top = 8.dp)) { QuietPill("Report a problem") { Report.open.value = true } }
                 // A habit she could take over: one tap for yes or no.
                 if (Habits.offerMsg.value == m.id && Habits.offer.value != null && n >= full.length) {
                     val c = LocalContext.current
@@ -1053,6 +1058,7 @@ private fun SettingsSheet(
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
             PrefSwitch("Ask to explore", "When you plug in the phone she asks if she may look around in your apps for a few minutes.", "explore_ask") {}
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps for “What did I miss?”") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
             LocationAllow()
             FocusAllow()
             PhotosAllow()
