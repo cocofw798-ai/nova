@@ -98,6 +98,8 @@ private fun Her(face: Face, x: Float, y: Float, cell: Dp, walking: Boolean, size
     // Round, her body ends higher in her box than with legs.
     val feet = if (Growth.look.value.stage >= 3) 0.93f else 0.86f
     Canvas(Modifier.offset(cell * (x - 6), cell * (y - 1.2f)).size(cell * 12, cell * 2.6f)) { drawOval(Color.Black.copy(alpha = 0.28f * alpha)) }
+    // She's made of light: without this the rug and the plant would shine through her.
+    if (Growth.look.value.stage < 3) Canvas(Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size)) { drawCircle(Color(0xFF241033).copy(alpha = 0.9f * alpha), this.size.width * 0.32f) }
     NovaBlob(face, Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size).alpha(alpha), glow = false)
 }
 
@@ -116,7 +118,7 @@ private fun Door() {
     var ask by remember { mutableStateOf(false) }
     var turned by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        x.animateTo(34f, tween(2600, easing = LinearEasing)); walking = false
+        x.animateTo(17f, tween(2000, easing = LinearEasing)); walking = false
         face = Face.Think; says = "…?"
         for (i in 0 until 24) { if (Room.first.value != null) break; delay(250) } // her own words, if her AI is quick enough
         says = first?.door ?: Room.DOOR.first(); face = Face.Rest; ask = true
@@ -127,7 +129,7 @@ private fun Door() {
         delay(350); locked = false; delay(450); says = ""
         open.animateTo(1f, tween(1500))
         walking = true
-        coroutineScope { launch { x.animateTo(50f, tween(900, easing = LinearEasing)) }; launch { y.animateTo(76f, tween(900, easing = LinearEasing)) } }
+        coroutineScope { launch { x.animateTo(52f, tween(1300, easing = LinearEasing)) }; launch { y.animateTo(77f, tween(1300, easing = LinearEasing)) } }
         fade.animateTo(0f, tween(500))
         Room.opened(ctx)
     }
@@ -137,7 +139,10 @@ private fun Door() {
     Stage { cell ->
         Pixels(img, Modifier.fillMaxSize())
         Her(face, x.value, y.value, cell, walking, alpha = fade.value)
-        Bubble(says, x.value, y.value - 27f, cell)
+        // Next to her on the floor, so the lock and her name stay in sight.
+        if (says.isNotEmpty()) Box(Modifier.offset(x = cell * 31, y = cell * 78).size(cell * 62, cell * 25), contentAlignment = Alignment.CenterStart) {
+            Text(says, color = Color(0xFF3A1B3E), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF5FFF4FB)).padding(horizontal = 13.dp, vertical = 9.dp))
+        }
     }
     Box(Modifier.padding(top = 16.dp).heightIn(min = 44.dp)) { if (ask) PinkPill("🔑 Open the door for her") { turned = true } }
 }
@@ -183,7 +188,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             pose = Pose.Stand
         }
         suspend fun tell(t: String, happy: Boolean = false, ms: Long = 1400L + t.length * 55L) { says = t; glee = happy; delay(ms); says = ""; glee = false }
-        suspend fun bed() { walk(57f, 82f); pose = Pose.Walk; coroutineScope { launch { x.animateTo(76f, tween(650)) }; launch { y.animateTo(63f, tween(650)) } }; pose = Pose.Bed }
+        suspend fun bed() { walk(57f, 82f); pose = Pose.Walk; coroutineScope { launch { x.animateTo(76f, tween(650)) }; launch { y.animateTo(58f, tween(650)) } }; pose = Pose.Bed }
         says = ""; glee = false; hmm = false
         if (pose == Pose.Walk) pose = Pose.Stand
         // The very first time: she looks around, and picks her first thing.
