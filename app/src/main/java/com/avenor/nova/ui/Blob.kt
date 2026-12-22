@@ -98,8 +98,10 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
                 val eye = if (face == Face.Happy) {
                     abs(abs(ex) - (-ey) * 0.9f) < 0.04f && abs(ex) < 0.08f && ey <= 0.02f && ey > -0.09f
                 } else {
-                    val h = if (blink || face == Face.Sleep) 0.022f else if (face == Face.Stuck) 0.035f else 0.075f
-                    abs(ex) < (if (face == Face.Sleep) 0.07f else 0.045f) && abs(ey) < h
+                    // Closed eyes are exactly one row of pixels: any thinner and they'd vanish between two rows.
+                    val row = 1.56f / cells
+                    if (blink || face == Face.Sleep) ey > -row / 2 && ey <= row / 2 && abs(ex) < (if (face == Face.Sleep) 0.08f else 0.045f)
+                    else abs(ex) < 0.045f && abs(ey) < (if (face == Face.Stuck) 0.035f else 0.075f)
                 }
                 if (eye) { col = Color(0xFF160C22); k = 1f; sz = 0.9f }
             }

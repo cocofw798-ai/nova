@@ -152,6 +152,9 @@ class PhoneTest {
         look(s, "e2_before_scrolls")
         repeat(3) { s.scroll(null, "down").also { r -> File(File(ctx.getExternalFilesDir(null), "emu"), "e2_scroll_$it.txt").writeText(r + "\n" + s.readScreen()) } }
         look(s, "e2_after_scrolls")
+        // The page closed under her? Keep the phone's own log, to see who closed it.
+        if (!s.readScreen().contains("battery")) File(File(ctx.getExternalFilesDir(null), "emu"), "e2_log.txt")
+            .writeText(shell("logcat -d -t 3000").lines().filter { Regex("settings.intelligence|ActivityTaskManager|ActivityManager|WindowManager|FATAL|AndroidRuntime|BackPress|KEYCODE").containsMatchIn(it) }.takeLast(120).joinToString("\n"))
         val field = Regex("Field \"([^\"]*)\"").find(s.readScreen())?.groupValues?.get(1).orEmpty()
         assertEquals("the keyboard got typed on", "battery", field.trim())
         home(s)

@@ -167,7 +167,7 @@ object Dreams {
     /** Without an AI: still a dream, from today's jobs. */
     internal fun ownDream(tasks: List<String>): String {
         fun t(s: String) = s.trim().trimEnd('.', '!', '?').replaceFirstChar { it.lowercase() }.take(50)
-        val l = tasks.filter { it.length > 4 }.distinct()
+        val l = tasks.filter { it.length > 4 && !Undo.ASK.matches(it) && !it.trim().endsWith("?") }.distinct()
         return when {
             l.isEmpty() -> "I dreamed I was floating through a quiet phone. Every app was asleep, and so was I."
             l.size == 1 -> "I dreamed someone asked me to ${t(l[0])}, over and over, and every time I was a little faster."
