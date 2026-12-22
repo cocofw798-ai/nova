@@ -54,7 +54,8 @@ object QuickCommands {
             val min = g[2].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
             if ((g[4] != "tomorrow" && !rightDay(h, min, g[4])) || AND.containsMatchIn(g[6])) return null
             return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply {
-                if (g[4] == "tomorrow") put("day", "tomorrow") if (g[6].isNotBlank()) put("label", g[6].trim()) }
+                if (g[4] == "tomorrow") put("day", "tomorrow")
+                if (g[6].isNotBlank()) put("label", g[6].trim()) }
         }
         TIMER.find(t)?.let { m ->
             val g = m.groupValues
