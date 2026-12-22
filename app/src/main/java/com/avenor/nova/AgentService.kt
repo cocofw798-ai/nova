@@ -602,7 +602,7 @@ class AgentService : AccessibilityService() {
     }
 
     /** What stands at the top of the screen: whose chat this is. */
-    fun topText(): String = readScreen().lines().filter { l -> (Regex("@\\d+,(\\d+)$").find(l)?.groupValues?.get(1)?.toIntOrNull() ?: return@filter false) < resources.displayMetrics.heightPixels * 0.2f }.joinToString("\n")
+    fun topText(): String = readScreen().lines().filter { l -> (Regex("@\\d+,(\\d+)$").find(l)?.groupValues?.get(1)?.toIntOrNull() ?: return@filter false) < resources.displayMetrics.heightPixels * 0.15f }.joinToString("\n")
 
     /** What's in the message box on screen ("" when it's empty), or null when there is none. */
     fun composer(): String? {

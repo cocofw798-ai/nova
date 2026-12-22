@@ -172,7 +172,9 @@ object Messenger {
      * bar) proves nothing: on the test phone that once let a message go to the wrong chat.
      */
     internal fun rightChat(profile: String, top: String, user: String, name: String): Boolean {
-        if (Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top) || Vault.says(top, name.substringBefore(' '))) return true
+        if (Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top) ||
+            // Her name, but not the start of somebody else's username ("aliza.xy").
+            Vault.says(top.replace(Regex("[\\p{L}\\p{N}]*[._\\d][\\p{L}\\p{N}._]*"), " "), name.substringBefore(' '))) return true
         fun texts(s: String) = s.lines().flatMap { l -> val at = l.substringAfterLast(" @", ""); Regex("\"([^\"]{2,60})\"").findAll(l).map { it.groupValues[1].trim() to at }.toList() }
         val shown = texts(profile).filter { (t, _) -> t.count(Char::isLetter) >= 2 && !COMMON.matches(t) }
         val same = shown.toSet()

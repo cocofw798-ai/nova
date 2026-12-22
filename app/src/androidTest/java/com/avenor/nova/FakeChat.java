@@ -17,7 +17,7 @@ public class FakeChat extends Activity {
     private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(30, 90, 30, 30);
+        l.setPadding(30, 10, 30, 30);
         setContentView(l);
         return l;
     }
