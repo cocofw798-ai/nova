@@ -52,7 +52,7 @@ object Explore {
     fun off(label: String, pkg: String) = OFF.containsMatchIn(label) || Regex("(?i)(bank|wallet|paypal|walletnfc|authenticator|password|health|dialer|camera|vending|packageinstaller|knox|securefolder)").containsMatchIn(pkg)
 
     /** Buttons that aren't pages, on top of what [Ways.acts] already keeps her away from. */
-    private val NOT = Regex("(?i)\\b(story|stories|live|camera|mic(rophone)?|voice|scan|qr|edit|translate|cast|switch account|accounts?|premium|upgrade|trial|shop|shopping|store|cart|sponsored|learn more|open in|visit|ads?|emergency|sos|developer|help|feedback|friend request|requests?|video call|dial ?pad|keypad|enter|sign|unlock|vpn)\\b")
+    private val NOT = Regex("(?i)\\b(story|stories|live|camera|mic(rophone)?|voice|scan|qr|edit|translate|cast|switch account|accounts?|premium|upgrade|trial|shop|shopping|store|cart|sponsored|learn more|open in|visit|ads?|emergency|sos|developer|help|feedback|friend request|requests?|video call|dial ?pad|keypad|enter|sign|unlock|vpn|ringtone|profile picture|search settings|google|samsung account|reset|erase|restart|power off|log ?out)\\b")
     /** Words that nearly always lead to a page. */
     private val PAGE = Regex("(?i)^(home|settings?|profile|you|me|library|search|explore|discover|browse|notifications?|activity|downloads?|history|subscriptions?|following|for you|reels|shorts|videos?|music|podcasts?|playlists?|albums?|artists?|songs|favou?rites?|saved|bookmarks|watch later|trending|popular|categories|calendar|alarms?|clock|world clock|timer|stopwatch|bedtime|photos|pictures|gallery|collections|library|files|images|documents|audio|recent|today|week|month|weather|news|maps?|routes?|lists?|notes?|tasks?|reminders?|messages?|chats?|updates|communities|groups?|marketplace|menu|tabs|general|display|battery|storage|sound( and vibration)?|sounds? & vibration|privacy|security|about( phone)?|language|themes?|appearance|data usage|statistics|stats)$")
     fun page(label: String) = PAGE.matches(label.trim())
@@ -134,7 +134,7 @@ object Explore {
         val walk = Ways.Walk(); walk.open(label, home)
         val rows = pkg.contains("settings") // there every row is a page
         val chats = Ways.chatApp(label)
-        val spots = svc.places(rows, chats).take(if (rows) 14 else 9)
+        var spots = svc.places(rows, chats).take(if (rows) 14 else 9)
         /** The screen after a tap. Apps take a moment to show a page, so when nothing seems to have happened she looks again. */
         suspend fun after(what: String, was: String): String {
             var s = svc.settledScreen(null, before = was)
@@ -145,14 +145,27 @@ object Explore {
         }
         /** Back where the buttons are. */
         suspend fun home(): Boolean {
-            for (t in 0..3) {
+            for (t in 0..5) {
                 if (stop()) return false
-                if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
+                // A page can open in another window (Android's own sound picker): out of there with back, and only then open the app again.
+                if (!here() && t < 2) { val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) }
+                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
             }
             return false
         }
+        val tried = HashSet<String>()
+        // Settings is one long list: a few screens of it.
+        for (screen in 0..(if (rows) 3 else 0)) {
+        if (screen > 0) {
+            if (stop() || !svc.scroll(null, "down").startsWith("Swiped down.")) break
+            spots = svc.places(rows, chats).filter { it !in tried }
+            if (spots.isEmpty()) continue
+            walk.open(label, svc.readScreen())
+        }
+        val start = svc.readScreen()
         for (s in spots) {
             if (stop()) break
+            tried.add(s)
             val a = svc.readScreen()
             if (svc.tapPlace(Regex(Regex.escape(s))) == null) continue
             val b = after(s, a)
@@ -168,12 +181,13 @@ object Explore {
                     val y = after(d, x)
                     if (stop()) break
                     if (mine(y) && Ways.moved(x, y)) { walk.tap(d, true, y); walk.back() }
-                    if (Ways.moved(x, y)) { svc.press("back"); svc.settledScreen(null, before = y) }
+                    if (Ways.moved(x, y) || !here()) { svc.press("back"); svc.settledScreen(null, before = y) }
                     if (Ways.moved(b, svc.readScreen())) break // lost: back to the start
                 }
             }
             if (!home()) break
-            walk.open(label, home) // back at the start: the next button belongs to the app, not to the page she came from
+            walk.open(label, start) // back at the start: the next button belongs to the app, not to the page she came from
+        }
         }
         walk.keepIn(svc)
         if (!touched) svc.press("home")

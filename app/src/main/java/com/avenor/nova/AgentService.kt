@@ -347,8 +347,11 @@ class AgentService : AccessibilityService() {
         while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
         val r = Rect().also { n.getBoundsInScreen(it) }
         // Android itself tells other windows "touched outside" when a button is pressed this way: that's her, not you.
-        android.os.SystemClock.uptimeMillis().let { WorkOverlay.ownTouch(it, it + 800) }
-        if (c != null && c.performAction(action)) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
+        val from = android.os.SystemClock.uptimeMillis()
+        WorkOverlay.ownTouch(from, from + 5000)
+        val pressed = c != null && c.performAction(action)
+        WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 800)
+        if (pressed) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
         return if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60))
             "Done (tapped its position)." else "Couldn't tap it."
     }
