@@ -30,7 +30,9 @@ class AgentService : AccessibilityService() {
     }
 
     /** Elements from the last screen read, indexed by the [id] the AI sees. */
-    private val nodes = ArrayList<AccessibilityNodeInfo>()
+    /** What's on the last screen read. Swapped in one go, so an id never points into a half-read screen. */
+    @Volatile private var nodes = ArrayList<AccessibilityNodeInfo>()
+    private var reading = ArrayList<AccessibilityNodeInfo>()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -141,15 +143,17 @@ class AgentService : AccessibilityService() {
         }
     }
 
+    @Synchronized
     fun readScreen(): String {
-        nodes.clear()
-        val root = screenRoot() ?: return "(The screen can't be read right now. Try waiting or pressing back.)"
+        reading = ArrayList()
+        val root = screenRoot() ?: run { nodes = reading; return "(The screen can't be read right now. Try waiting or pressing back.)" }
         val sb = StringBuilder()
         val pkg = root.packageName?.toString()
         sb.append("Current app: ").append(appLabel(pkg)).append('\n')
         if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
         seen.clear()
-        walk(root, sb)
+        walk(root, sb, null)
+        nodes = reading
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
         val (sw, sh) = realSize()
@@ -172,8 +176,10 @@ class AgentService : AccessibilityService() {
         else -> c.ifEmpty { "Box" }
     }
 
-    private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder) {
+    /** [named]: the name already given to the row this is in, so the row's own title isn't listed a second time. */
+    private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder, named: String?) {
         if (!n.isVisibleToUser) return
+        var rowName = named
         val text = n.text?.toString()?.trim()?.replace('\n', ' ')
         val desc = n.contentDescription?.toString()?.trim()?.replace('\n', ' ')
         val hint = n.hintText?.toString()?.trim()
@@ -189,16 +195,18 @@ class AgentService : AccessibilityService() {
         // Plain text that repeats a label already listed at the same spot adds nothing.
         val duplicate = !interactive && key in seen
 
-        if (useful && onScreen && !duplicate && nodes.size < 300) {
+        if (useful && onScreen && !duplicate && reading.size < 300 && !interactive && range == null && desc.isNullOrEmpty() && named != null && text == named) {
+            reading.add(n) // still findable by name, just not worth a second line for the AI to read
+        } else if (useful && onScreen && !duplicate && reading.size < 300) {
             seen.add(key)
-            val id = nodes.size
-            nodes.add(n)
+            val id = reading.size
+            reading.add(n)
             sb.append('[').append(id).append("] ")
             sb.append(if (range != null) "Slider" else shortType(n.className))
             if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(90)).append('"')
             if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
             // A bare switch or icon button says nothing on its own: name it after the row it sits in.
-            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { sb.append(" for \"").append(it.take(60)).append('"') }
+            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { rowName = it.takeIf { l -> l.length <= 60 }; sb.append(" for \"").append(it.take(60)).append('"') }
             if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
             val flags = buildList {
                 if (n.isClickable) add("tap")
@@ -214,7 +222,7 @@ class AgentService : AccessibilityService() {
             if (flags.isNotEmpty()) sb.append(" {").append(flags.joinToString(",")).append('}')
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
         }
-        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb) }
+        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb, rowName) }
     }
 
     /**
@@ -309,6 +317,28 @@ class AgentService : AccessibilityService() {
         return r ?: "I couldn't find that switch."
     }
 
+    /** The state of the switch called [text] on this screen, or null if it isn't a switch (or isn't there). */
+    fun switchCalled(text: String): Boolean? {
+        readScreen()
+        val i = nodes.indexOfFirst { n -> (n.text ?: n.contentDescription)?.toString()?.trim().equals(text.trim(), true) }
+        if (i < 0) return null
+        switchState(i)?.let { return it }
+        var p = nodes[i].parent
+        var up = 0
+        while (p != null && !p.isClickable && !p.isScrollable && up < 3) { p = p.parent; up++ }
+        val row = p?.takeIf { it.isClickable && !it.isScrollable } ?: return null
+        fun find(x: AccessibilityNodeInfo, d: Int): AccessibilityNodeInfo? {
+            if (x.isCheckable) return x
+            if (d >= 3) return null
+            for (k in 0 until x.childCount) x.getChild(k)?.let { c -> find(c, d + 1)?.let { return it } }
+            return null
+        }
+        return find(row, 0)?.isChecked
+    }
+
+    /** Sets a switch on this screen to on or off (never a blind tap), and checks it. */
+    suspend fun setSwitch(text: String, want: Boolean): String = flipOnScreen(listOf(text.trim().lowercase()), want) ?: "Nothing called \"$text\" on screen."
+
     /** Finds a switch by name on the current screen and sets it. Null if it isn't on screen. */
     private suspend fun flipOnScreen(names: List<String>, want: Boolean): String? {
         val word = if (want) "on" else "off"
@@ -374,10 +404,19 @@ class AgentService : AccessibilityService() {
      */
     private val SLIDER_ROW = Regex("(?i)^\\s*(brightness( level)?|font size( and style)?|text size|display size)\\s*$")
 
+    /** The words in a slider's name that tell it apart ("Display brightness level" → brightness). */
+    private fun sliderWords(name: String) = name.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 2 && it !in setOf("the", "display", "screen", "level", "slider", "size", "volume") }
+
     suspend fun setSlider(id: Int?, percent: Int, name: String = ""): String {
         val pct = percent.coerceIn(0, 100)
+        val words = sliderWords(name)
+        fun sliderName(x: AccessibilityNodeInfo) = (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty()
+        val sliders = nodes.filter { it.rangeInfo?.let { r -> r.max > r.min } == true && it.isVisibleToUser }
         var n = (id?.let { node(it) }?.takeIf { it.rangeInfo != null })
-            ?: nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
+            ?: sliders.firstOrNull { x -> words.any { sliderName(x).contains(it, true) } }
+            ?: sliders.singleOrNull()
+        // A page full of sliders (sounds): never turn a random one.
+        if (n == null && sliders.size > 1) return "There are ${sliders.size} sliders here: ${sliders.joinToString { "\"${sliderName(it)}\"" }}. Say which one, with its id."
         // The slider is often behind a row ("Brightness level" on Android's Display page, found on the test phone:
         // she tried the slider on that page 3 times). Open that row and use the slider it shows.
         if (n == null) {
@@ -390,7 +429,7 @@ class AgentService : AccessibilityService() {
             val rows = nodes.filter { r -> r.isVisibleToUser && SLIDER_ROW.containsMatchIn(r.text ?: r.contentDescription ?: "") }
                 .mapNotNull { r -> tappable(r)?.let { (r.text ?: r.contentDescription).toString().trim() to it } }.distinctBy { it.second }
             // Only the row that was meant: by name, or the only one there is. Never guess between brightness and text size.
-            val row = rows.firstOrNull { name.isNotBlank() && it.first.contains(name.trim().substringBefore(' '), true) }
+            val row = rows.firstOrNull { r -> words.any { r.first.contains(it, true) } }
                 ?: rows.singleOrNull()?.takeIf { name.isBlank() }
             if (row != null && row.second.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                 for (t in 0 until 5) {
@@ -442,7 +481,8 @@ class AgentService : AccessibilityService() {
     fun label(id: Int): String {
         val n = node(id) ?: return "#$id"
         val t = n.text?.toString()?.trim().orEmpty().ifEmpty { n.contentDescription?.toString()?.trim().orEmpty() }
-        return t.take(40).ifEmpty { n.className?.toString()?.substringAfterLast('.') ?: "#$id" }
+        // A row without its own text is called after what's in it ("Display"), or she can't remember what she tapped.
+        return t.ifEmpty { rowLabel(n).orEmpty() }.take(40).ifEmpty { n.className?.toString()?.substringAfterLast('.') ?: "#$id" }
     }
 
     /** Finds an element by its text or description (scrolling down if needed) and taps it. */

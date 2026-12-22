@@ -149,9 +149,12 @@ object Providers {
             }
             val code = try { conn.responseCode } catch (e: java.io.IOException) { throw ProviderDown("no answer (${e.javaClass.simpleName})") }
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+            // Read to the end and not disconnected: the next request reuses this connection (no new handshake every step).
             return code to text
-        } finally {
-            conn.disconnect()
+        } catch (e: java.io.IOException) {
+            conn.disconnect(); throw ProviderDown("no answer (${e.javaClass.simpleName})")
+        } catch (e: ProviderDown) {
+            conn.disconnect(); throw e
         }
     }
 
@@ -209,6 +212,27 @@ object Providers {
                     Thread.sleep(1500)
                 }
                 append("$m: ${times.joinToString(", ")}\n")
+            }
+            // A plan-sized question, with and without thinking first; and a step without thinking.
+            append("\n### A plan, thinking vs. not\n")
+            val planAsk = "You plan tasks for an assistant that controls an Android phone. Task: \"Turn on dark mode and set the brightness to 30%\". Installed apps: Settings, Clock, Chrome, Maps, YouTube.\n" +
+                "$screen\nReply as JSON: {\"steps\": [\"...\"], \"done_when\": \"...\"}. Reply with the JSON only."
+            for (m in def.preferred) for (think in listOf(true, false)) {
+                fun ask(withTools: Boolean): String {
+                    val body = JSONObject().put("model", m).put("max_tokens", 1024).put("temperature", 0.2)
+                    if (!think) body.put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
+                    if (withTools) body.put("tools", tools).put("tool_choice", "auto")
+                    body.put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", sys))
+                        .put(JSONObject().put("role", "user").put("content", if (withTools) "Task: open setting number 42.\n$screen" else planAsk)))
+                    val t0 = System.currentTimeMillis()
+                    val (c, t) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, body.toString()) }.getOrElse { -1 to (it.message ?: "") }
+                    val ms = System.currentTimeMillis() - t0
+                    Thread.sleep(1500)
+                    if (c !in 200..299) return "error $c ${errorText(t).take(80)}"
+                    val right = if (withTools) t.contains("\"click\"") && t.contains("42") else runCatching { Smarts.content(JSONObject(t).getJSONArray("choices").getJSONObject(0).getJSONObject("message")) }.getOrDefault("").contains("\"steps\"")
+                    return "${ms}ms${if (right) " ✓" else " ✗"} (${runCatching { JSONObject(t).getJSONObject("usage").optInt("completion_tokens") }.getOrDefault(0)} tokens)"
+                }
+                append("$m ${if (think) "thinking" else "no thinking"}: plan ${ask(false)} · step ${ask(true)}\n")
             }
         }
     }
@@ -272,13 +296,32 @@ object Providers {
 
     /** A single question without tools (plans, checks, check-up). Blocking. */
     fun complete(ctx: Context?, def: ProviderDef, key: String, prompt: String): String {
-        val body = JSONObject().put("model", model(ctx, def, key))
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-            .put("temperature", 0.3).put("max_tokens", 1024)
-        val (code, text) = http("POST", "${def.baseUrl}/chat/completions", key, body.toString())
-        if (code !in 200..299) fail(def, code, text)
-        return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
+        var tries = 0
+        while (true) {
+            tries++
+            val model = model(ctx, def, key)
+            val body = JSONObject().put("model", model)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+                .put("temperature", 0.3).put("max_tokens", 1024)
+            // Short answers (a plan, a check) without a long think first: that's what made her planner miss its time limit.
+            val quiet = def.id == "nvidia" && model !in noQuiet
+            if (quiet) body.put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
+            if (model.contains("gpt-oss")) body.put("reasoning_effort", "low")
+            val (code, text) = http("POST", "${def.baseUrl}/chat/completions", key, body.toString())
+            if (code in 200..299) {
+                val out = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
+                // Some models put the thinking in the answer itself.
+                return out.substringAfterLast("</think>").trim()
+            }
+            if (code == 400 && quiet && tries < 4) { noQuiet.add(model); continue } // this model doesn't know that switch
+            if (code == 429 && tries < 4) { modelOut(def, model, 15 * 60_000); continue }
+            if ((code == 404 || code == 410) && tries < 4) { modelOut(def, model, 24 * 3_600_000); continue }
+            if (code in 500..504 && tries < 3) { modelOut(def, model, 10 * 60_000); continue }
+            fail(def, code, text)
+        }
     }
+    /** Models that refuse the "don't think first" switch. */
+    private val noQuiet: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 }
 
 /**

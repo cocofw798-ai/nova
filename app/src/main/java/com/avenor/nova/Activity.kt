@@ -118,8 +118,14 @@ object Procedures {
     }
 
     /** A learned recipe for (almost) exactly this task, safe to replay without the AI. */
-    fun replayable(c: Context, task: String): Recipe? =
-        all(c).map { it to jaccard(it.task, task) }.filter { it.second >= 0.8 }.maxByOrNull { it.second }?.first
+    fun replayable(c: Context, task: String): Recipe? = taskKey(task).let { k -> if (k.isEmpty()) null else all(c).lastOrNull { taskKey(it.task) == k } }
+
+    private val FILLER = setOf("the", "a", "an", "my", "please", "pls", "hey", "hi", "nova", "can", "could", "you", "for", "me", "now", "app")
+    /**
+     * What a task really says, without the small talk. Every other word counts, numbers and on/off too:
+     * "brightness to 30%" and "to 70%" used to look like the same task, so she could repeat the wrong one.
+     */
+    internal fun taskKey(task: String) = task.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() && it !in FILLER }
 
     // ---------- App tips: small lessons about how apps work ----------
 
@@ -189,7 +195,7 @@ object Procedures {
         if (steps.isEmpty()) return
         synchronized(this) {
             val l = load(c)
-            val old = l.firstOrNull { similarity(it.task, task) >= 0.9 }
+            val old = l.firstOrNull { taskKey(it.task) == taskKey(task) }
             if (old != null) l.remove(old)
             l.add(Recipe(task.take(200), steps.take(20), System.currentTimeMillis(), if (old != null && old.steps == steps.take(20)) old.uses + 1 else 0))
             while (l.size > 40) l.removeAt(0)
@@ -202,7 +208,7 @@ object Procedures {
         if (steps.isEmpty()) return
         synchronized(this) {
             val l = load(c)
-            l.removeAll { similarity(it.task, task) >= 0.9 }
+            l.removeAll { taskKey(it.task) == taskKey(task) }
             l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 2))
             while (l.size > 40) l.removeAt(0)
         }

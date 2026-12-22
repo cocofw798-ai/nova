@@ -688,3 +688,46 @@ class SpeedRoundTest {
             .forEach { assertFalse(it, Smarts.ONE_SHOT_OK.containsMatchIn(it)) }
     }
 }
+
+/** Memory that never repeats the wrong job, and jobs she does by hand. */
+@RunWith(RobolectricTestRunner::class)
+class RecheckTest {
+    private val ctx: android.content.Context get() = androidx.test.core.app.ApplicationProvider.getApplicationContext()
+
+    @Test fun rememberedTasksMustReallyMatch() {
+        Procedures.addTaught(ctx, "set the brightness to 30% in settings", listOf("open settings page \"display\""))
+        assertNotNull(Procedures.replayable(ctx, "Set brightness to 30% in the settings, please"))
+        assertNull("other number", Procedures.replayable(ctx, "set the brightness to 70% in settings"))
+        Procedures.addTaught(ctx, "turn on dark mode in the settings app", listOf("open settings page \"display\""))
+        assertNull("off isn't on", Procedures.replayable(ctx, "turn off dark mode in the settings app"))
+        Procedures.addTaught(ctx, "text sam good morning my friend", listOf("open Messages"))
+        assertNull("other person", Procedures.replayable(ctx, "text tom good morning my friend"))
+        // Learning one doesn't wipe the other.
+        Procedures.add(ctx, "set the brightness to 70% in settings", listOf("open Settings"))
+        assertNotNull(Procedures.replayable(ctx, "set the brightness to 30% in settings"))
+    }
+
+    @Test fun questionsAlwaysGetAnAnswer() {
+        listOf("Open the Clock app and tell me what alarms are set", "how much storage is left?", "check my battery", "open instagram and see if sam texted")
+            .forEach { assertTrue(it, Smarts.wantsAnswer(it)) }
+        listOf("open tiktok and scroll", "can you open youtube", "turn on dark mode").forEach { assertFalse(it, Smarts.wantsAnswer(it)) }
+    }
+
+    @Test fun riskyButtonsAreNeverTappedFromMemory() {
+        listOf("Send", "Post", "Place order", "Buy now", "Delete", "Share").forEach { assertTrue(it, Smarts.RISKY_TAP.containsMatchIn(it)) }
+        listOf("Display", "Messages", "Search", "Settings", "Sam").forEach { assertFalse(it, Smarts.RISKY_TAP.containsMatchIn(it)) }
+    }
+
+    @Test fun jobsByHand() {
+        val a = Smarts.handJobs("Turn on dark mode and set the brightness to 30%")!!
+        assertEquals(Smarts.Hand.Switch(listOf("dark theme", "dark mode"), true), a[0]); assertEquals(Smarts.Hand.Brightness(30), a[1])
+        assertEquals(2, Smarts.handJobs("turn off dark mode, then battery saver")!!.count { it is Smarts.Hand.Switch && !it.on })
+        assertEquals(listOf(Smarts.Hand.Brightness(100)), Smarts.handJobs("Set my brightness to max"))
+        val v = Smarts.handJobs("turn on bluetooth and set the volume to 40% and set a timer for 5 minutes")!!
+        assertEquals(3, v.size)
+        assertEquals(Smarts.Hand.Contact("Exam Test", "0612345678"), Smarts.handJobs("add a contact called Exam Test with number 0612345678")!![0])
+        // Anything that needs thinking stays with her AIs, whole.
+        listOf("turn on dark mode and open youtube", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
+            "make it brighter", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }
+    }
+}

@@ -40,6 +40,7 @@ object Groq {
             if (model.startsWith("openai/gpt-oss")) body.put("reasoning_effort", "low")
 
             val conn = URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection
+            var keep = false
             try {
                 conn.requestMethod = "POST"
                 conn.connectTimeout = 10_000
@@ -66,6 +67,7 @@ object Groq {
                     val msg = JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
                     msg.remove("reasoning")
                     msg.remove("executed_tools")
+                    keep = true
                     return msg
                 }
 
@@ -97,34 +99,45 @@ object Groq {
                     else -> throw Exception("Groq: $errMsg")
                 }
             } finally {
-                conn.disconnect()
+                if (!keep) conn.disconnect() // a good answer keeps the connection open for the next step
             }
         }
     }
 
     /** A single plain request (no tools), optionally asking for JSON. Blocking. */
     fun complete(apiKey: String, modelSetting: String, prompt: String, json: Boolean = false): String {
-        val body = JSONObject()
-            .put("model", currentModel(modelSetting))
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-            .put("temperature", 0.3)
-            .put("max_completion_tokens", 1024)
-        if (json) body.put("response_format", JSONObject().put("type", "json_object"))
-        val conn = URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection
-        try {
-            conn.requestMethod = "POST"
-            conn.connectTimeout = 10_000
-            conn.readTimeout = 40_000
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.setRequestProperty("Authorization", "Bearer $apiKey")
-            conn.outputStream.use { it.write(body.toString().toByteArray()) }
-            val code = conn.responseCode
-            val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            if (code !in 200..299) throw ProviderDown("Groq error $code")
-            return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
-        } finally {
-            conn.disconnect()
+        var attempt = 0
+        while (true) {
+            attempt++
+            val model = currentModel(modelSetting)
+            val body = JSONObject()
+                .put("model", model)
+                .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+                .put("temperature", 0.3)
+                .put("max_completion_tokens", 1024)
+            // Without this it could think away its whole answer (found on the test phone: plans that never came).
+            if (model.startsWith("openai/gpt-oss")) body.put("reasoning_effort", "low")
+            if (json) body.put("response_format", JSONObject().put("type", "json_object"))
+            val conn = URL("https://api.groq.com/openai/v1/chat/completions").openConnection() as HttpURLConnection
+            var keep = false
+            try {
+                conn.requestMethod = "POST"
+                conn.connectTimeout = 10_000
+                conn.readTimeout = 40_000
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setRequestProperty("Authorization", "Bearer $apiKey")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                val code = conn.responseCode
+                val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                // One model used up: Groq's other one has its own limit.
+                if (code == 429 && (modelSetting.isBlank() || modelSetting == AUTO) && attempt < AUTO_MODELS.size) { autoIndex = (autoIndex + 1) % AUTO_MODELS.size; continue }
+                if (code !in 200..299) throw ProviderDown(if (code == 429) "Groq free limit reached for now." else "Groq error $code")
+                keep = true
+                return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message").let { Smarts.content(it) }
+            } finally {
+                if (!keep) conn.disconnect()
+            }
         }
     }
 

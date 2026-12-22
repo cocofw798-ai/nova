@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.selects.select
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -220,7 +221,7 @@ object Agent {
                 askOne(cfg, p, ask, cfg.geminiModel, null, null).also { Router.record(p, true, System.currentTimeMillis() - t0) }
             } catch (e: ProviderDown) {
                 markDown(p, e.message); Router.record(p, false, System.currentTimeMillis() - t0, e.message); null
-            } catch (e: Exception) { null }
+            } catch (e: Exception) { Router.record(p, false, System.currentTimeMillis() - t0, e.message); null }
             if (answer != null && runCatching { ok(answer) }.getOrDefault(false)) result.complete(answer)
             if (left.decrementAndGet() == 0) result.complete(null)
         }
@@ -586,7 +587,8 @@ object Agent {
         // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
-        val plainSwitch = switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
+        val hand = Smarts.handJobs(prompt)
+        val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
         if (!online(svc)) {
@@ -620,6 +622,18 @@ object Agent {
                     reply("⚡ $r")
                     return@launch
                 }
+                var handNote = ""
+                if (hand != null) {
+                    val (said2, left) = doByHand(svc, hand)
+                    if (left.isEmpty()) {
+                        ActivityLog.log("done", "Done by hand: $said2")
+                        ActivityLog.log("result", "⚡ no AI needed")
+                        reply("⚡ $said2")
+                        return@launch
+                    }
+                    ActivityLog.log("warn", "By hand: $said2; the rest goes to her AIs")
+                    if (left.size < hand.size) handNote = "Part of this task is already done, just now: $said2\nOnly do what's left. Don't redo or undo what's done.\n\n"
+                }
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
                     val r = svc.quickSwitch(switchNames!!, switchWant!!)
@@ -627,7 +641,7 @@ object Agent {
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
                 }
-                loop(svc, prompt, history, cfg, resume + explain)
+                loop(svc, prompt, history, cfg, resume + explain + handNote)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
                 // stop() already said it; a stopped task finishing late mustn't answer in the middle of the next one.
@@ -637,7 +651,8 @@ object Agent {
                 reply("⚠ ${e.message ?: "Something went wrong."}")
             } finally {
                 // Quietly learn from this conversation in the background.
-                val answer = messages.lastOrNull()?.takeIf { !it.fromUser }?.text.orEmpty()
+                // (Stopped, and a new task already running: the last message belongs to that one.)
+                val answer = if (gen != runGen) "Stopped." else messages.lastOrNull()?.takeIf { !it.fromUser }?.text.orEmpty()
                 val ctx = svc.applicationContext
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
@@ -664,6 +679,49 @@ object Agent {
                 }
             }
         }
+    }
+
+    /**
+     * Does [jobs] one after the other without any AI, each one checked on screen.
+     * Returns what she did in words, and the jobs that didn't work (the AIs take those).
+     */
+    private suspend fun doByHand(svc: AgentService, jobs: List<Smarts.Hand>): Pair<String, List<Smarts.Hand>> {
+        val said = ArrayList<String>()
+        for ((i, j) in jobs.withIndex()) {
+            val r: String? = when (j) {
+                is Smarts.Hand.Switch -> {
+                    setStatus(svc, "flipping the switch")
+                    svc.quickSwitch(j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" was already ") }
+                }
+                is Smarts.Hand.Brightness -> {
+                    setStatus(svc, "setting the brightness")
+                    Skills.run(svc, "open_settings", JSONObject().put("page", "display"))
+                    delay(500)
+                    svc.settledScreen()
+                    val out = svc.setSlider(null, j.percent, "brightness")
+                    val at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
+                    if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
+                }
+                is Smarts.Hand.Skill -> Skills.run(svc, j.name, j.args).takeIf { Smarts.ONE_SHOT_OK.containsMatchIn(it) }
+                is Smarts.Hand.Contact -> {
+                    setStatus(svc, "adding ${j.name}")
+                    Skills.run(svc, "new_contact", JSONObject().put("name", j.name).put("phone", j.phone))
+                    delay(900)
+                    // Only when the form really shows the name, and only done when the form is gone.
+                    if (!svc.settledScreen(maxMs = 5000).contains(j.name.substringBefore(' '), true)) null
+                    else {
+                        svc.findAndClick("Save", searchList = false)
+                        delay(700)
+                        val after = svc.settledScreen()
+                        if (Regex("\"Save\"|\\(Save\\)").containsMatchIn(after)) null else "Added ${j.name} (${j.phone}) to your contacts."
+                    }
+                }
+            }
+            ActivityLog.log("act", "by hand: $j → ${r ?: "didn't work"}")
+            if (r == null) return said.joinToString(" ").ifEmpty { "nothing yet" } to jobs.drop(i)
+            said.add(r)
+        }
+        return said.joinToString(" ") to emptyList()
     }
 
     /** Only the tools this task can use (see [ToolPick]): smaller, faster requests that stay under the free limits. */
@@ -721,7 +779,8 @@ object Agent {
             replayed = done
             lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
-            if (done.size == r.steps.size && r.uses >= 2) {
+            // (Not when the user wants to hear something: then she has to look and answer.)
+            if (done.size == r.steps.size && r.uses >= 2 && !Smarts.wantsAnswer(prompt)) {
                 Procedures.used(svc, r)
                 ActivityLog.log("done", "Muscle memory: did all ${done.size} learned steps, no AI needed")
                 ActivityLog.log("result", clock.report() + aisUsed())
@@ -769,8 +828,8 @@ object Agent {
         val system = systemPrompt(svc)
         val tools = toolsFor(prompt + " " + history.takeLast(2).joinToString(" ") { it.text.take(200) })
         var brain = makeBrain(driver, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
-        fun handover(progress: List<String>) = first.replace("\n\nScreen:\n", "\n\n$tips${track.render().let { if (it.isEmpty()) "" else it + "\n\n" }}Screen:\n") +
-            svc.readScreen() + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
+        fun handover(progress: List<String>, screen: String = svc.readScreen()) = first.replace("\n\nScreen:\n", "\n\n$tips${track.render().let { if (it.isEmpty()) "" else it + "\n\n" }}Screen:\n") +
+            screen + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
         val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
@@ -793,14 +852,50 @@ object Agent {
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
 
+        // Kept however she ends the task. It used to be only with the finish tool, and NVIDIA mostly ends by just
+        // answering, so she hardly ever learned anything.
+        fun learn(answer: String) {
+            val worked = recipe.isNotEmpty() && !answer.trimEnd().endsWith("?") && finishRejects < 2 &&
+                !Regex("(?i)couldn[’']?t|can[’']?t|cannot|unable|sorry|not able|failed|didn[’']?t|sign in").containsMatchIn(answer)
+            // (If the AI added nothing to what memory did, the skill was already counted.)
+            if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+        }
+
         var step = 0
         while (step < MAX_STEPS) {
             step++
             setStatus(svc, "thinking…")
             val t0 = System.currentTimeMillis()
             val turn = try {
-                clock.time("thinking") { withContext(Dispatchers.IO) { brain.next() } }
-                    .also { Router.record(driver, true, System.currentTimeMillis() - t0) }
+                clock.time("thinking") {
+                    val b = brain
+                    val main = CoroutineScope(Dispatchers.IO).async { runCatching { b.next() } }
+                    // Much slower than usual? Ask the next best AI as well and go with whoever answers first.
+                    // One slow answer used to hold up the whole task (up to 40s, found on the test phone).
+                    val patience = (Router.health(driver).ms * 2).toLong().coerceIn(5_000, 9_000)
+                    var r = withTimeoutOrNull(patience) { main.await() }
+                    val alt = if (r == null && testBrain == null) Router.rank(drivers - driver, ::isUp) { downUntil[it] ?: 0L }.firstOrNull(::isUp) else null
+                    if (alt != null) {
+                        val b2 = makeBrain(alt, cfg, system, handover(progress, lastScreen), canSwitch(), tools)
+                        val t2 = System.currentTimeMillis()
+                        val second = CoroutineScope(Dispatchers.IO).async { runCatching { b2.next() } }
+                        val (first2, won2) = select<Pair<Result<Turn>, Boolean>> { main.onAwait { it to false }; second.onAwait { it to true } }
+                        val other = if (first2.isSuccess) null else if (won2) main.await() to false else second.await() to true
+                        val (res, isSecond) = if (other != null && other.first.isSuccess) other else first2 to won2
+                        if (isSecond && res.isSuccess) {
+                            ActivityLog.log("info", "${b.name} was slow, so ${b2.name} took over")
+                            val broke = if (main.isCompleted) main.await().exceptionOrNull() else null
+                            if (broke != null) markDown(driver, broke.message)
+                            Router.record(driver, broke == null, System.currentTimeMillis() - t0, broke?.message) // just slow isn't broken
+                            driver = alt; brain = b2
+                            Router.record(alt, true, System.currentTimeMillis() - t2)
+                            return@time res.getOrThrow()
+                        }
+                        second.takeIf { it.isCompleted }?.await()?.exceptionOrNull()?.let { e -> markDown(alt, e.message); Router.record(alt, false, System.currentTimeMillis() - t2, e.message) }
+                        r = if (isSecond) main.await() else res
+                    }
+                    (r ?: main.await()).getOrThrow().also { Router.record(driver, true, System.currentTimeMillis() - t0) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -878,6 +973,8 @@ object Agent {
             if (turn.calls.isEmpty()) {
                 ActivityLog.log("done", turn.text.ifEmpty { "Done." })
                 ActivityLog.log("result", clock.report() + aisUsed())
+                learn(turn.text)
+                pendingPlan?.cancel()
                 reply(Smarts.forUser(turn.text.replace(PROMISE, "")).ifEmpty { "Done." })
                 return
             }
@@ -928,14 +1025,18 @@ object Agent {
                         if (call.name == "open_app" && !FAILED.containsMatchIn(r)) {
                             Procedures.tipsFor(svc, call.args.optString("name"), general = false).takeIf { it.isNotEmpty() }?.let { r += "\n$it" }
                         }
-                        if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(stepName)
+                        if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(
+                            if (call.name == "set_slider" && r.contains(" is now at ")) "set slider \"${r.substringBefore(" is now at ")}\" to ${call.args.optInt("percent")}" else stepName)
                         if (switchWas != null && r.startsWith("Done")) {
                             // Check it really changed (found on the test phone: a tap on a sliding panel missed, and she said "it's on").
                             var now: Boolean? = null
                             for (t in 0 until 4) { delay(350); now = svc.switchStateNow(call.args.optInt("id", -1)); if (now != switchWas) break }
                             if (now == switchWas) {
+                                if (recipe.isNotEmpty() && recipe.last() == stepName) recipe.removeAt(recipe.size - 1)
                                 r = "Tapped, but \"$switchLabel\" is still ${if (switchWas) "on" else "off"}: the tap didn't change it. Look at the screen and try again."
                             } else {
+                                // Remembered as "set it to on", never as "tap it": tapping again would turn it back off.
+                                if (recipe.isNotEmpty() && recipe.last() == stepName) recipe[recipe.size - 1] = "switch \"$switchLabel\" ${if (switchWas) "off" else "on"}"
                                 flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
                                 r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
                             }
@@ -1006,9 +1107,7 @@ object Agent {
                 ActivityLog.log("done", it)
                 ActivityLog.log("result", clock.report() + aisUsed())
                 // A task that took real steps and worked: keep the recipe for next time.
-                val worked = recipe.isNotEmpty() && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
-                // (If the AI added nothing to what memory did, the skill was already counted.)
-                if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+                learn(it)
                 pendingPlan?.cancel()
                 reply(it)
                 return
@@ -1516,7 +1615,16 @@ object Agent {
         val done = ArrayList<String>()
         for (s in r.steps) {
             setStatus(svc, "from memory: $s")
+            val quoted = s.substringAfter('"', "").substringBeforeLast('"')
             val res = when {
+                s.startsWith("open settings page ") -> Skills.run(svc, "open_settings", JSONObject().put("page", s.substringAfter('"').substringBefore('"'))
+                    .put("app", s.substringAfter(" for \"", "").substringBeforeLast('"')))
+                s.startsWith("search ") && s.contains(" for \"") -> Skills.run(svc, "search_in_app", JSONObject().put("app", s.removePrefix("search ").substringBefore(" for \"")).put("query", s.substringAfter(" for \"").substringBeforeLast('"')))
+                s.startsWith("switch \"") -> svc.setSwitch(quoted, s.endsWith(" on")).let { r -> if (r.startsWith("Turned") || r.contains("already")) r else null }
+                s.startsWith("set slider \"") -> svc.setSlider(null, s.substringAfterLast(' ').toIntOrNull() ?: return done, quoted).let { r -> if (r.contains(" is now at ")) r else null }
+                // Older skills remember a switch as a plain tap (could turn it back off), and Send, Buy or Delete
+                // still get her full attention: she asks first where she should.
+                s.startsWith("tap \"") && (Smarts.RISKY_TAP.containsMatchIn(quoted) || svc.switchCalled(quoted) != null) -> null
                 s.startsWith("open ") -> svc.openApp(s.removePrefix("open "))
                 // Only what's on screen (one short wait if it's still loading): a full scroll search for a button that
                 // isn't there cost 27s on the test phone. If it's missing, the AI takes over from here.
@@ -1530,8 +1638,9 @@ object Agent {
             } ?: break
             if (FAILED.containsMatchIn(res)) break
             done.add(s)
-            val opened = svc.lastOpenedPkg
+            val opened = svc.lastOpenedPkg ?: Skills.lastShortcutPkg
             svc.lastOpenedPkg = null
+            Skills.lastShortcutPkg = null
             svc.settledScreen(opened)
         }
         return done
@@ -1610,6 +1719,8 @@ object Agent {
             "scroll" -> "scroll ${a.optString("direction")}"
             "press" -> "press ${a.optString("key")}"
             "tap", "swipe" -> c.name
+            "open_settings" -> "open settings page \"${a.optString("page")}\"" + (a.optString("app").takeIf { it.isNotBlank() }?.let { " for \"$it\"" } ?: "")
+            "search_in_app" -> "search ${a.optString("app")} for \"${a.optString("query")}\""
             in INFO_TOOLS -> null
             else -> c.name  // a skill
         }

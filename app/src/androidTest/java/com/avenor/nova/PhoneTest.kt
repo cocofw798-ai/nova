@@ -321,4 +321,42 @@ class PhoneTest {
         }
         home(s)
     }
+
+    /** Two settings in one sentence, done by hand: no AI turn at all, and checked on screen. */
+    @Test fun m_twoSettingsByHand() {
+        val s = svc()
+        home(s)
+        for ((task, pct) in listOf("Turn on dark mode and set the brightness to 30%" to 30, "Turn off dark mode and set the brightness to 70%" to 70)) {
+            val script = Script(emptyList())
+            val answer = runTask(task, script)
+            look(s, "m_$pct")
+            assertTrue(answer, answer.startsWith("⚡"))
+            assertTrue("an AI was asked: ${script.seen}", script.seen.isEmpty())
+            val at = Regex("at (\\d+)%").find(answer)?.groupValues?.get(1)?.toInt()
+            assertNotNull(answer, at)
+            assertTrue(answer, Math.abs(at!! - pct) <= 5)
+            home(s)
+        }
+    }
+
+    /** A remembered switch is set, not tapped: doing the task twice never turns it back off. */
+    @Test fun n_memoryNeverFlipsASwitchBack() {
+        val s = svc()
+        home(s)
+        val task = "make my display look dark tonight"
+        Procedures.addTaught(ctx, task, listOf("open settings page \"display\"", "switch \"Dark theme\" on"))
+        repeat(2) {
+            assertEquals("Done ✓", runTask(task, Script(emptyList())))
+            assertEquals(true, s.switchCalled("Dark theme"))
+            home(s)
+        }
+        // An old skill that only says "tap" leaves the switch to her AI.
+        Procedures.addTaught(ctx, task, listOf("open settings page \"display\"", "tap \"Dark theme\""))
+        runTask(task, Script(listOf(Turn(listOf(call("finish", "message" to "AI took over.")), ""))))
+            .let { assertEquals("AI took over.", it) }
+        assertEquals(true, s.switchCalled("Dark theme"))
+        Procedures.forget(ctx, task)
+        runBlocking { s.quickSwitch(listOf("dark theme"), false) }
+        home(s)
+    }
 }

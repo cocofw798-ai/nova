@@ -22,6 +22,71 @@ object Smarts {
     fun appError(screen: String): String? = screen.lineSequence().filter { it.startsWith("[") }
         .mapNotNull { l -> Regex("\"([^\"]{3,120})\"").find(l)?.groupValues?.get(1)?.takeIf { APP_ERROR.containsMatchIn(it) } }.firstOrNull()
 
+    /** The user wants to hear something back, anywhere in the task ("open the clock and tell me what alarms are set"). */
+    fun wantsAnswer(task: String) = isQuestion(task.trim().replace(Regex("(?i)^(can|could|would|will) you (please )?"), "")) ||
+        Regex("(?i)\\b(tell me|let me know|what|which|who|whose|when|where|why|how|whether|if there|check|read|look at|look up|summari[sz]e|find out|see if|show me|compare|count|list)\\b").containsMatchIn(task)
+
+    /** Buttons that send, spend, post or delete: never pressed from memory alone, so she still asks first. */
+    val RISKY_TAP = Regex("(?i)\\b(send|sent|post|publish|share|tweet|buy|pay|order|checkout|purchase|subscribe|donate|transfer|book|delete|remove|erase|clear|uninstall|reset|format|confirm|accept|agree|allow|call|sign (in|out|up)|log ?(in|out)|block|report|unfollow|follow|submit)\\b")
+
+    // ---------- Settings she can do by hand, one or several in one sentence ----------
+
+    /** One job that needs no AI. */
+    sealed class Hand {
+        data class Switch(val names: List<String>, val on: Boolean) : Hand()
+        data class Brightness(val percent: Int) : Hand()
+        data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
+        data class Contact(val name: String, val phone: String) : Hand()
+    }
+
+    private val SWITCH_WORDS = "(?:the |my )?(dark (?:mode|theme)|airplane mode|aeroplane mode|flight mode|bluetooth|wi-?fi|flashlight|torch|do not disturb|dnd|location|gps|hotspot|auto[- ]?rotate|battery saver|power saving(?: mode)?|mobile data)"
+    private val SW1 = Regex("^(?:turn|switch|put|set) (on|off) $SWITCH_WORDS$")
+    private val SW2 = Regex("^(?:turn |switch |put |set )?$SWITCH_WORDS (?:to )?(on|off)$")
+    private val SW3 = Regex("^(enable|disable) $SWITCH_WORDS$")
+    private val SW4 = Regex("^$SWITCH_WORDS$")
+    private val BRIGHT = Regex("^(?:(?:set|turn|put|lower|raise|reduce|increase|change|make) )?(?:the |my )?(?:screen )?brightness (?:up |down )?(?:to |at )?(?:(\\d{1,3}) ?(?:%|percent)?|(full|max|maximum|half))$")
+    private val VOLUME = Regex("^(?:(?:set|turn|put|lower|raise|change) )?(?:the |my )?(?:media )?volume (?:up |down )?(?:to |at )(\\d{1,3}) ?(?:%|percent)?$")
+    private val CONTACT = Regex("(?i)^(?:please )?(?:add|create|save|make)(?: a| the)?(?: new)? contact (?:called |named |for )?([\\p{L}][\\p{L}'. -]{0,40}?),? (?:with|and)?(?: the| their| phone| mobile)*(?: ?number)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
+
+    /**
+     * The whole task as jobs she can do by hand, or null when any part needs thinking.
+     * "Turn on dark mode and set the brightness to 30%" took 38s with her AIs, mostly waiting for them.
+     */
+    fun handJobs(task: String): List<Hand>? {
+        CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
+        val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
+            .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
+        val parts = t.split(Regex("\\s*(?:,\\s*(?:and then |and |then )?|\\band then\\b|\\band also\\b|\\band\\b|\\bthen\\b)\\s*")).filter { it.isNotBlank() }
+        if (parts.isEmpty() || parts.size > 5) return null
+        val out = ArrayList<Hand>()
+        var last: Boolean? = null // "turn on dark mode and battery saver": the second one is "on" too
+        for (p in parts) {
+            val sw = SW1.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "on") }
+                ?: SW2.find(p)?.let { it.groupValues[1] to (it.groupValues[2] == "on") }
+                ?: SW3.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "enable") }
+                ?: SW4.find(p)?.let { m -> last?.let { m.groupValues[1] to it } }
+            if (sw != null) {
+                val names = switchNames(sw.first.replace("wifi", "wi-fi").replace(Regex("auto[- ]?rotate"), "auto rotate")) ?: return null
+                val cutsOff = (names.contains("airplane") && sw.second) || (!sw.second && (names.contains("wifi") || names.contains("mobile data")))
+                if (cutsOff && parts.size > 1) return null // going offline halfway a list: the AI plans that (and asks)
+                last = sw.second
+                out.add(if (names.contains("flashlight")) Hand.Skill("flashlight", org.json.JSONObject().put("on", sw.second)) else Hand.Switch(names, sw.second))
+                continue
+            }
+            last = null
+            BRIGHT.find(p)?.let { m ->
+                val pct = m.groupValues[1].toIntOrNull() ?: if (m.groupValues[2] == "half") 50 else 100
+                if (pct > 100) return null
+                out.add(Hand.Brightness(pct))
+            } ?: VOLUME.find(p)?.let { m ->
+                val pct = m.groupValues[1].toInt()
+                if (pct > 100) return null
+                out.add(Hand.Skill("volume", org.json.JSONObject().put("percent", pct)))
+            } ?: QuickCommands.timeJob(p)?.let { (n, a) -> out.add(Hand.Skill(n, a)) } ?: return null
+        }
+        return out
+    }
+
     /** Shortcuts that finish a one-job task by themselves: their answer goes straight to the user. */
     val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
         "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place")
