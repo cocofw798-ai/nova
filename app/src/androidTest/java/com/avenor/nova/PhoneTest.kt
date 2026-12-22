@@ -639,12 +639,13 @@ class PhoneTest {
             assertEquals("⚡ Instagram → Messages", runTask("open my messages on Instagram", none))
             // Real apps of this phone, two minutes.
             home(s)
-            val wifi = shell("settings get global wifi_on"); val dark = shell("cmd uimode night")
+            fun state() = shell("settings get global wifi_on") + shell("settings get global bluetooth_on") + shell("cmd uimode night") + shell("settings get global airplane_mode_on") + shell("settings get secure location_mode") + shell("settings get global low_power") + shell("settings get system screen_off_timeout") + shell("settings get system font_scale") + shell("settings get global zen_mode")
+            val was = state()
             Explore.onlyPkgs = s.launchableApps().filter { it.value in setOf("Settings", "Clock", "Calendar", "Files", "Photos") }.keys
             val r2 = runTask("explore for 2 minutes", none, 200_000)
             log.appendText("Apps: $r2\n${map().joinToString("\n")}\n")
             assertTrue(r2, r2.contains("new places")); assertTrue(map().toString(), map().count { !it.startsWith("Instagram") } >= 5)
-            assertEquals(wifi, shell("settings get global wifi_on")); assertEquals(dark, shell("cmd uimode night"))
+            assertEquals(was, state()) // nothing changed: Wi-Fi, Bluetooth, dark theme, airplane mode, location…
             assertEquals(loud, audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
             // You touch the screen: she stops at once.
             ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit()

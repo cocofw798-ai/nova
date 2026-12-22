@@ -621,6 +621,8 @@ class AgentService : AccessibilityService() {
         return hit.first.takeIf { click(hit.second).startsWith("Done") }
     }
 
+    private fun hasSwitch(n: AccessibilityNodeInfo, deep: Int): Boolean = n.isCheckable || deep < 5 && (0 until n.childCount).any { i -> n.getChild(i)?.let { hasSwitch(it, deep + 1) } == true }
+
     /**
      * Buttons on this screen that lead to a page, for looking around: the bars at the top and bottom and well-known names
      * ("Library", "Settings"), or every row when [rows]. Never what's in between (posts, people, chats: [chats]).
@@ -634,6 +636,8 @@ class AgentService : AccessibilityService() {
             if (!n.isVisibleToUser || !n.isEnabled || n.isEditable || n.isCheckable || !(n.isClickable || n.parent?.isClickable == true)) continue
             val name = label(i).substringBefore('\n').replace(Regex("\\s*[,:(].*$"), "").trim()
             if (!Explore.allowed(name)) continue
+            // A row with a switch in it ("Airplane mode"): tapping it would change something.
+            if (hasSwitch(if (n.isClickable) n else n.parent ?: n, 0)) continue
             n.getBoundsInScreen(r)
             val bottom = r.centerY() > h * 0.86f; val top = r.centerY() < h * 0.11f && !chats
             if (bottom || top || rows || Explore.page(name)) out.add((if (bottom) 0 else if (Explore.page(name)) 1 else 2) to name)
