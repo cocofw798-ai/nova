@@ -26,6 +26,9 @@ object Smarts {
     val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
         "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place")
 
+    /** What those shortcuts say when it clearly worked. Anything else goes back to the AI. */
+    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Flashlight o|Sound mode:|Copied\\.)")
+
     private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
     /** The task asks for more than one job ("set a timer and tell me the weather"). */

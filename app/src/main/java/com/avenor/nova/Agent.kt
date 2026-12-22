@@ -408,6 +408,7 @@ object Agent {
             .put(fn("set_slider", "Set a slider (brightness, volume, font size…) on the screen to a percentage in one step. Sliders show as Slider … {at N%}.", mapOf(
                 "id" to prop("INTEGER", "The slider's id (optional if there's only one)"),
                 "percent" to prop("INTEGER", "0-100"),
+                "name" to prop("STRING", "Which slider, e.g. brightness. On a page with a row like \"Brightness level\" this opens the row for you"),
             ), listOf("percent")))
             .put(fn("press", "Press a system key.", mapOf(
                 "key" to prop("STRING", "back, home, recents, notifications, quick_settings or enter")
@@ -993,7 +994,10 @@ object Agent {
             // own answer is the answer. Found on the test phone: asking her AI to say so took 40-70s more.
             if (finishMsg == null && !usedUi && turn.calls.size == 1 && turn.calls[0].name in Smarts.ONE_SHOT && !Smarts.multiStep(prompt)) {
                 val r = results.firstOrNull()?.second.orEmpty()
-                if (r.isNotBlank() && !FAILED.containsMatchIn(r) && !r.startsWith("Not ") && !r.contains("?")) {
+                // Only clear successes; and an alarm for a certain day gets a second look (was it the right day?).
+                val dayNamed = turn.calls[0].name == "set_alarm" && Regex("(?i)\\b(today|tonight|tomorrow)\\b").containsMatchIn(prompt) && !turn.calls[0].args.has("day") ||
+                    turn.calls[0].name == "set_alarm" && QuickCommands.OTHER_DAY.containsMatchIn(prompt.lowercase()) && !turn.calls[0].args.has("repeat")
+                if (Smarts.ONE_SHOT_OK.containsMatchIn(r) && !dayNamed) {
                     ActivityLog.log("info", "One shortcut did the whole task: answering without another AI turn")
                     finishMsg = r
                 }
@@ -1317,7 +1321,10 @@ object Agent {
         // screenshot check took up to 24s a task.
         val textLines = screen.lines().count { it.startsWith("[") && it.contains('"') }
         val needEyes = textLines < 5 && cfg.geminiKey.isNotBlank() && isUp("gemini")
-        val raw = (if (!needEyes) race(cfg, ask, 8_000) { r -> r.contains("\"done\"") || r.contains("\"see\"") } else null) ?: withTimeoutOrNull(12_000) {
+        // Halfway a task the check is only a hint: 4 seconds at most, then on with the job. The final check gets its full time.
+        val quick = if (!needEyes) race(cfg, ask, if (finishing) 8_000 else 4_000) { r -> r.contains("\"done\"") || r.contains("\"see\"") } else null
+        if (quick == null && !needEyes && !finishing) { ActivityLog.log("info", "Check skipped: too slow"); return null }
+        val raw = quick ?: withTimeoutOrNull(12_000) {
             try {
                 if (cfg.geminiKey.isNotBlank() && isUp("gemini")) {
                     WorkOverlay.setHidden(true)
@@ -1498,7 +1505,7 @@ object Agent {
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))
-        "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100))
+        "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100), a.optString("name"))
         "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."

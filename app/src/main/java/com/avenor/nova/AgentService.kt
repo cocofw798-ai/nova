@@ -374,21 +374,30 @@ class AgentService : AccessibilityService() {
      */
     private val SLIDER_ROW = Regex("(?i)^\\s*(brightness( level)?|font size( and style)?|text size|display size)\\s*$")
 
-    suspend fun setSlider(id: Int?, percent: Int): String {
+    suspend fun setSlider(id: Int?, percent: Int, name: String = ""): String {
         val pct = percent.coerceIn(0, 100)
         var n = (id?.let { node(it) }?.takeIf { it.rangeInfo != null })
             ?: nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
         // The slider is often behind a row ("Brightness level" on Android's Display page, found on the test phone:
         // she tried the slider on that page 3 times). Open that row and use the slider it shows.
         if (n == null) {
-            val row = nodes.firstOrNull { r -> r.isVisibleToUser && SLIDER_ROW.containsMatchIn("${r.text ?: ""} ${r.contentDescription ?: ""}") }
-            if (row != null) {
-                var c: AccessibilityNodeInfo? = row
-                while (c != null && !c.isClickable) c = c.parent
-                if (c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
-                    kotlinx.coroutines.delay(800)
+            // The nearest thing to tap around a label, never past the list it's in ("Brightness" is also a heading there).
+            fun tappable(x: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+                var c: AccessibilityNodeInfo? = x
+                repeat(4) { val y = c ?: return null; if (y.isScrollable) return null; if (y.isClickable) return y; c = y.parent }
+                return null
+            }
+            val rows = nodes.filter { r -> r.isVisibleToUser && SLIDER_ROW.containsMatchIn(r.text ?: r.contentDescription ?: "") }
+                .mapNotNull { r -> tappable(r)?.let { (r.text ?: r.contentDescription).toString().trim() to it } }.distinctBy { it.second }
+            // Only the row that was meant: by name, or the only one there is. Never guess between brightness and text size.
+            val row = rows.firstOrNull { name.isNotBlank() && it.first.contains(name.trim().substringBefore(' '), true) }
+                ?: rows.singleOrNull()?.takeIf { name.isBlank() }
+            if (row != null && row.second.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                for (t in 0 until 5) {
+                    kotlinx.coroutines.delay(400)
                     readScreen()
                     n = nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
+                    if (n != null) break
                 }
             }
         }

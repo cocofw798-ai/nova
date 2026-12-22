@@ -52,8 +52,10 @@ object Skills {
         fn("email", "Open an email draft.", mapOf(
             "to" to prop("STRING", "Address"), "subject" to prop("STRING", "Subject"), "body" to prop("STRING", "Body"),
         ), listOf("to")),
-        fn("set_alarm", "Set an alarm.", mapOf(
+        fn("set_alarm", "Set an alarm. It rings once at the next time the clock shows that time, or every week on the days in repeat.", mapOf(
             "hour" to prop("INTEGER", "0-23"), "minute" to prop("INTEGER", "0-59"), "label" to prop("STRING", "Optional label"),
+            "day" to prop("STRING", "today or tomorrow, if the user said so (for a later date use add_calendar_event)"),
+            "repeat" to prop("STRING", "Only if the user wants it every week: daily, weekdays, weekends, or days like \"monday,friday\""),
         ), listOf("hour", "minute")),
         fn("set_timer", "Start a countdown timer.", mapOf(
             "seconds" to prop("INTEGER", "Length in seconds"), "label" to prop("STRING", "Optional label"),
@@ -181,13 +183,24 @@ object Skills {
                 start(ctx, i); "Email draft opened."
             }
             "set_alarm" -> {
-                start(ctx, Intent(AlarmClock.ACTION_SET_ALARM)
-                    .putExtra(AlarmClock.EXTRA_HOUR, a.optInt("hour"))
-                    .putExtra(AlarmClock.EXTRA_MINUTES, a.optInt("minute"))
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "Nova"))
-                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
-                "Alarm set for %02d:%02d".format(a.optInt("hour"), a.optInt("minute")) +
-                    (a.optString("label").takeIf { it.isNotBlank() }?.let { " (\"$it\")." } ?: ".")
+                val h = a.optInt("hour"); val m = a.optInt("minute")
+                val label = a.optString("label")
+                val at = "%02d:%02d".format(h, m)
+                val repeat = AlarmDays.repeat(a.optString("repeat"))
+                val rings = AlarmDays.next(h, m)
+                val day = a.optString("day").trim().lowercase()
+                // The clock app only knows "the next 07:30": never say done for the wrong day
+                // (found on the test phone: "7:30 tomorrow" was set for today).
+                if (repeat.isEmpty() && day.isNotEmpty() && day != rings)
+                    return "Not set: the clock app can only ring at the next $at, and that's $rings, not $day. Use add_calendar_event for that day, or tell the user."
+                val i = Intent(AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(AlarmClock.EXTRA_HOUR, h)
+                    .putExtra(AlarmClock.EXTRA_MINUTES, m)
+                    .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Nova" })
+                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                if (repeat.isNotEmpty()) i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(repeat))
+                start(ctx, i)
+                "Alarm set for $at " + (if (repeat.isEmpty()) rings else "every week (${a.optString("repeat")})") + (if (label.isNotBlank()) " (\"$label\")." else ".")
             }
             "set_timer" -> {
                 start(ctx, Intent(AlarmClock.ACTION_SET_TIMER)

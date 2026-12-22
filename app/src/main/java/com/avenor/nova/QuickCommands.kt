@@ -18,6 +18,8 @@ object QuickCommands {
             .removeSuffix(" please").removeSuffix(" pls").trim()
 
     private const val LABEL = "(?: (?:called|named|labell?ed|for|to) (.{1,40}))?"
+    val OTHER_DAY = Regex("\\b(every|each|daily|weekdays?|weekends?|weekly|next|(mon|tues|wednes|thurs|fri|satur|sun)days?|day after|january|february|march|april|june|july|august|september|october|november|december|\\d+(st|nd|rd|th))\\b")
+    private val AND = Regex("\\b(and|then|another)\\b|,")
     private val ALARM = Regex("^(?:set (?:an |a |the |my )?alarm|alarm|wake me(?: up)?)(?: (?:for|at))? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm|a\\.m|p\\.m)?(?: (tomorrow|today|tonight))?(?: (?:in the )?(morning|evening|afternoon|night))?$LABEL$")
     private val TIMER = Regex("^(?:set |start )?(?:a |the |an )?(?:timer (?:for )?(\\d+) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|(\\d+) ?(s|sec|second|m|min|minute|h|hour)s? timer)$LABEL$")
     private val REMIND = Regex("^(?:remind me|set (?:a |an )?reminder) (?:to |about )?(.{2,40}?) (?:at|for) (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?(?: (tomorrow|today|tonight))?$")
@@ -27,18 +29,30 @@ object QuickCommands {
      * the skill and its arguments, done right away with no AI. Found on the test phone: a named timer took 44-70s
      * through the AI though the timer itself was set in the first second.
      */
-    fun timeJob(t: String): Pair<String, JSONObject>? {
+    fun timeJob(t: String, now: java.util.Calendar = java.util.Calendar.getInstance()): Pair<String, JSONObject>? {
+        // Other days, repeats, or a second job in the same sentence: the AI reads those.
+        if (OTHER_DAY.containsMatchIn(t) || Smarts.multiStep(t)) return null
         fun hour(h0: Int, ampm: String, part: String): Int? {
             var h = h0
+            if (h > 12 && ampm.isNotEmpty()) return null
+            if (ampm.isEmpty() && part in setOf("night", "tonight")) {
+                if (h == 12) return 0
+                if (h < 6) return null // "2 at night": could be either, so ask the AI
+            }
+            if (h == 12 && part == "morning") return 0
             val pm = ampm.startsWith("p") || (ampm.isEmpty() && part in setOf("evening", "afternoon", "night", "tonight") && h < 12)
             if (pm && h < 12) h += 12
             if (ampm.startsWith("a") && h == 12) h = 0
             return h.takeIf { it in 0..23 }
         }
+        // The clock app rings at the next time it's 7:30. If that isn't the day the user said, it's not a quick job.
+        fun rightDay(h: Int, min: Int, day: String) = day.isEmpty() || AlarmDays.next(h, min, now) == (if (day == "tomorrow") "tomorrow" else "today") ||
+            (day == "tonight" && h < 6)
         ALARM.find(t)?.let { m ->
             val g = m.groupValues
             val h = hour(g[1].toInt(), g[3], g[5].ifEmpty { g[4] }) ?: return null
             val min = g[2].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
+            if (!rightDay(h, min, g[4]) || AND.containsMatchIn(g[6])) return null
             return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply { if (g[6].isNotBlank()) put("label", g[6].trim()) }
         }
         TIMER.find(t)?.let { m ->
@@ -46,13 +60,16 @@ object QuickCommands {
             val n = g[1].ifEmpty { g[3] }.toIntOrNull() ?: return null
             val unit = g[2].ifEmpty { g[4] }
             val secs = when (unit.first()) { 'h' -> n * 3600; 'm' -> n * 60; else -> n }
-            if (secs !in 1..86_400) return null
+            if (secs !in 1..86_400 || AND.containsMatchIn(g[5])) return null
             return "set_timer" to JSONObject().put("seconds", secs).apply { if (g[5].isNotBlank()) put("label", g[5].trim()) }
         }
         REMIND.find(t)?.let { m ->
             val g = m.groupValues
             val h = hour(g[2].toInt(), g[4], g[5]) ?: return null
             val min = g[3].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
+            // "at 5" without am/pm could be either: a wrong guess means a missed reminder.
+            if (g[4].isEmpty() && g[2].toInt() in 1..12 && g[5] != "tonight") return null
+            if (!rightDay(h, min, g[5])) return null
             return "set_alarm" to JSONObject().put("hour", h).put("minute", min).put("label", g[1].trim().replaceFirstChar { it.uppercase() })
         }
         return null
@@ -139,4 +156,25 @@ object QuickCommands {
     }
 
     private fun skill(svc: AgentService, name: String, args: JSONObject) = Skills.run(svc, name, args)
+}
+
+/** Which day an alarm really rings: the clock app only takes a time, or weekly repeats. */
+object AlarmDays {
+    /** "today" or "tomorrow": when it's next [h]:[m]. */
+    fun next(h: Int, m: Int, now: java.util.Calendar = java.util.Calendar.getInstance()): String {
+        val nowMin = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
+        return if (h * 60 + m > nowMin) "today" else "tomorrow"
+    }
+
+    /** "weekdays", "monday,friday" → Calendar day numbers (empty = once). */
+    fun repeat(text: String): List<Int> {
+        val t = text.lowercase()
+        if (t.isBlank()) return emptyList()
+        if (Regex("daily|every ?day").containsMatchIn(t)) return (1..7).toList()
+        val out = sortedSetOf<Int>()
+        if ("weekday" in t) out.addAll(2..6)
+        if ("weekend" in t) out.addAll(listOf(1, 7))
+        listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat").forEachIndexed { i, d -> if (Regex("\\b$d").containsMatchIn(t)) out.add(i + 1) }
+        return out.toList()
+    }
 }

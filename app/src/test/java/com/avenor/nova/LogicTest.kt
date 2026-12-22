@@ -645,7 +645,8 @@ class SpeedRoundTest {
         assertEquals("set_timer", t.first); assertEquals(300, t.second.getInt("seconds")); assertEquals("pasta", t.second.getString("label"))
         assertEquals(600, QuickCommands.timeJob("10 minute timer")!!.second.getInt("seconds"))
         assertEquals(120, QuickCommands.timeJob("set a timer for 2 minutes")!!.second.getInt("seconds"))
-        val a = QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning")!!
+        fun at(h: Int, m: Int) = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m) }
+        val a = QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning", at(22, 0))!!
         assertEquals("set_alarm", a.first); assertEquals(7, a.second.getInt("hour")); assertEquals(30, a.second.getInt("minute"))
         assertEquals(19, QuickCommands.timeJob("set an alarm for 7 in the evening")!!.second.getInt("hour"))
         assertEquals(18, QuickCommands.timeJob("wake me up at 6pm")!!.second.getInt("hour"))
@@ -653,6 +654,14 @@ class SpeedRoundTest {
         assertEquals(18, r.second.getInt("hour")); assertEquals("Call mum", r.second.getString("label"))
         val r2 = QuickCommands.timeJob("set a reminder to call mum at 6pm")!!
         assertEquals("Call mum", r2.second.getString("label"))
+        // Found on the test phone: at 6am "7:30 tomorrow" rang today. The AI handles what the clock app can't.
+        assertNull(QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning", at(6, 0)))
+        assertNull(QuickCommands.timeJob("remind me to call mum at 6pm today", at(20, 0)))
+        assertNull(QuickCommands.timeJob("remind me to call mum on friday at 6pm"))
+        assertNull(QuickCommands.timeJob("remind me to take my pills every day at 6pm"))
+        assertNull(QuickCommands.timeJob("remind me to call mum at 5")) // am or pm?
+        assertNull(QuickCommands.timeJob("set a timer for 5 minutes to boil eggs and then open youtube"))
+        assertEquals(0, QuickCommands.timeJob("set an alarm for 12 tonight", at(20, 0))!!.second.getInt("hour"))
         assertNull(QuickCommands.timeJob("set an alarm for 25:00"))
         assertNull(QuickCommands.timeJob("set a timer"))
     }
@@ -662,5 +671,20 @@ class SpeedRoundTest {
         assertFalse(Smarts.multiStep("Set a timer for 5 minutes called pasta"))
         assertTrue(Smarts.multiStep("set a timer and tell me the weather"))
         assertTrue(Smarts.multiStep("Turn on dark mode and set the brightness to 30%"))
+    }
+
+    @Test fun alarmDays() {
+        val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 12); set(java.util.Calendar.MINUTE, 0) }
+        assertEquals("today", AlarmDays.next(18, 0, c)); assertEquals("tomorrow", AlarmDays.next(7, 30, c)); assertEquals("tomorrow", AlarmDays.next(12, 0, c))
+        assertEquals(listOf(2, 3, 4, 5, 6), AlarmDays.repeat("weekdays"))
+        assertEquals(listOf(2, 6), AlarmDays.repeat("monday,friday"))
+        assertEquals(emptyList<Int>(), AlarmDays.repeat(""))
+    }
+
+    @Test fun onlyClearSuccessesEndATask() {
+        listOf("Alarm set for 07:30 today.", "Timer started: 5 min.", "Added milk to your shopping list (1 item on it now).", "Volume set to 30%.")
+            .forEach { assertTrue(it, Smarts.ONE_SHOT_OK.containsMatchIn(it)) }
+        listOf("Not set: the clock app can only ring…", "Time must look like 08:00.", "That didn't work: x", "Which list?", "")
+            .forEach { assertFalse(it, Smarts.ONE_SHOT_OK.containsMatchIn(it)) }
     }
 }
