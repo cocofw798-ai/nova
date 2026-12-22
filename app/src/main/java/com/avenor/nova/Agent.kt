@@ -602,14 +602,15 @@ object Agent {
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
             return
         }
-        if (cfg.drivers.isEmpty()) {
-            reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
-            return
-        }
         // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
         val hand = Smarts.handParts(prompt)
+        // What she does by hand needs no AI, so no key either.
+        if (cfg.drivers.isEmpty() && hand == null) {
+            reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
+            return
+        }
         val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
@@ -654,9 +655,9 @@ object Agent {
                         reply("⚡ $said2")
                         return@launch
                     }
-                    if (!online(svc)) {
-                        ActivityLog.log("done", "Offline: $said2")
-                        reply((if (left.size < hand.size) "⚡ $said2 " else "") + "I couldn't do this without internet: ${left.joinToString(", ") { it.first }}.")
+                    if (!online(svc) || cfg.drivers.isEmpty()) {
+                        ActivityLog.log("done", "No AI to take over: $said2")
+                        reply((if (left.size < hand.size) "⚡ $said2 " else "") + "I couldn't do this without ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}: ${left.joinToString(", ") { it.first }}.")
                         return@launch
                     }
                     ActivityLog.log("warn", "By hand: $said2; the rest goes to her AIs")
