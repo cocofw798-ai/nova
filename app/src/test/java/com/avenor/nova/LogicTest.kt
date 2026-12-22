@@ -636,3 +636,31 @@ class Training1Test {
         assertTrue("web_search" in ToolPick.names("open chrome and search for cats"))
     }
 }
+
+/** Speed round: named timers, alarms and reminders with no AI; one-shot answers. */
+@RunWith(RobolectricTestRunner::class)
+class SpeedRoundTest {
+    @Test fun timeJobs() {
+        val t = QuickCommands.timeJob("set a timer for 5 minutes called pasta")!!
+        assertEquals("set_timer", t.first); assertEquals(300, t.second.getInt("seconds")); assertEquals("pasta", t.second.getString("label"))
+        assertEquals(600, QuickCommands.timeJob("10 minute timer")!!.second.getInt("seconds"))
+        assertEquals(120, QuickCommands.timeJob("set a timer for 2 minutes")!!.second.getInt("seconds"))
+        val a = QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning")!!
+        assertEquals("set_alarm", a.first); assertEquals(7, a.second.getInt("hour")); assertEquals(30, a.second.getInt("minute"))
+        assertEquals(19, QuickCommands.timeJob("set an alarm for 7 in the evening")!!.second.getInt("hour"))
+        assertEquals(18, QuickCommands.timeJob("wake me up at 6pm")!!.second.getInt("hour"))
+        val r = QuickCommands.timeJob("remind me to call mum at 6pm")!!
+        assertEquals(18, r.second.getInt("hour")); assertEquals("Call mum", r.second.getString("label"))
+        val r2 = QuickCommands.timeJob("set a reminder to call mum at 6pm")!!
+        assertEquals("Call mum", r2.second.getString("label"))
+        assertNull(QuickCommands.timeJob("set an alarm for 25:00"))
+        assertNull(QuickCommands.timeJob("set a timer"))
+    }
+
+    @Test fun oneJobOrMore() {
+        assertFalse(Smarts.multiStep("Add milk, eggs and bread to my shopping list"))
+        assertFalse(Smarts.multiStep("Set a timer for 5 minutes called pasta"))
+        assertTrue(Smarts.multiStep("set a timer and tell me the weather"))
+        assertTrue(Smarts.multiStep("Turn on dark mode and set the brightness to 30%"))
+    }
+}

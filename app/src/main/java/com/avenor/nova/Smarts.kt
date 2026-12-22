@@ -22,6 +22,15 @@ object Smarts {
     fun appError(screen: String): String? = screen.lineSequence().filter { it.startsWith("[") }
         .mapNotNull { l -> Regex("\"([^\"]{3,120})\"").find(l)?.groupValues?.get(1)?.takeIf { APP_ERROR.containsMatchIn(it) } }.firstOrNull()
 
+    /** Shortcuts that finish a one-job task by themselves: their answer goes straight to the user. */
+    val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
+        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place")
+
+    private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
+
+    /** The task asks for more than one job ("set a timer and tell me the weather"). */
+    fun multiStep(task: String) = MULTI_STEP.containsMatchIn(task)
+
     // ---------- Plain web searches ----------
     private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
 

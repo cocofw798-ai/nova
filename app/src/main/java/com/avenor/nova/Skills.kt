@@ -186,14 +186,17 @@ object Skills {
                     .putExtra(AlarmClock.EXTRA_MINUTES, a.optInt("minute"))
                     .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "Nova"))
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
-                "Alarm set for %02d:%02d.".format(a.optInt("hour"), a.optInt("minute"))
+                "Alarm set for %02d:%02d".format(a.optInt("hour"), a.optInt("minute")) +
+                    (a.optString("label").takeIf { it.isNotBlank() }?.let { " (\"$it\")." } ?: ".")
             }
             "set_timer" -> {
                 start(ctx, Intent(AlarmClock.ACTION_SET_TIMER)
                     .putExtra(AlarmClock.EXTRA_LENGTH, a.optInt("seconds"))
                     .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "Nova"))
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true))
-                "Timer started."
+                val sec = a.optInt("seconds")
+                val len = when { sec % 3600 == 0 -> "${sec / 3600} h"; sec % 60 == 0 -> "${sec / 60} min"; sec > 60 -> "${sec / 60} min ${sec % 60} s"; else -> "$sec s" }
+                "Timer started: $len" + (a.optString("label").takeIf { it.isNotBlank() }?.let { ", \"$it\"." } ?: ".")
             }
             "add_calendar_event" -> {
                 val start = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse(a.optString("start"))?.time

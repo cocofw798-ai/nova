@@ -765,6 +765,7 @@ object Agent {
         var lastScreen = startScreen
         var signInSeen = 0
         var appErrors = 0
+        var skipCheck = false
         var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
         // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
         var dataAnswered = false
@@ -977,6 +978,15 @@ object Agent {
                     finishMsg = null
                 }
             }
+            // A one-job task done by a shortcut ("set a timer called pasta", "add milk to my list"): the shortcut's
+            // own answer is the answer. Found on the test phone: asking her AI to say so took 40-70s more.
+            if (finishMsg == null && !usedUi && turn.calls.size == 1 && turn.calls[0].name in Smarts.ONE_SHOT && !Smarts.multiStep(prompt)) {
+                val r = results.firstOrNull()?.second.orEmpty()
+                if (r.isNotBlank() && !FAILED.containsMatchIn(r) && !r.startsWith("Not ") && !r.contains("?")) {
+                    ActivityLog.log("info", "One shortcut did the whole task: answering without another AI turn")
+                    finishMsg = r
+                }
+            }
             finishMsg?.let {
                 ActivityLog.log("done", it)
                 ActivityLog.log("result", clock.report() + aisUsed())
@@ -1017,12 +1027,19 @@ object Agent {
                     WorkOverlay.setHidden(true)
                     delay(60)
                     shot = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }
+                } else if (acted.any { it.name in CHECK_TOOLS } && skipCheck) {
+                    // The last check said she's on track and this step changed the screen: trust it this once
+                    // (every other check). Checks were up to a third of a task's time on the test phone.
+                    skipCheck = false
+                } else if (acted.any { it.name in CHECK_TOOLS } && results.all { it.second.contains("You switched") || it.first.name !in CHECK_TOOLS }) {
+                    // A switch she flipped and saw change: nothing more to check.
                 } else if (acted.any { it.name in CHECK_TOOLS }) {
                     setStatus(svc, "checking the screen")
                     val last = acted.joinToString(", ") { stepText(svc, it) ?: "${it.name}${it.args}" }
                     clock.time("checking") { analyze(svc, cfg, prompt, progress, last, screen, finishing = false, doneWhen = track.doneWhen, plan = track) }?.let { c ->
                         ActivityLog.log("result", "Check: ${c.text}")
                         if (c.step > 0) track.onStep(c.step)
+                        skipCheck = c.onTrack && sameScreen == 0
                         screen += "\n\nCheck (your eyes on the new screen): ${c.text}" +
                             if (!c.onTrack) "\n⚠ That last step didn't help the task. Go back or look further, don't tap at random." else ""
                     }

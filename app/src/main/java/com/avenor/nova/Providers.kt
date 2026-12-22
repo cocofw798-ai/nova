@@ -181,6 +181,36 @@ object Providers {
             val (c2, t2) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, withTool.toString()) }.getOrElse { -1 to (it.message ?: "") }
             append("$m tools → $c2 ${if (c2 in 200..299) (if (t2.contains("tool_calls")) "ok, called the tool" else "ok but no tool call") else errorText(t2).take(200)}\n")
         }
+        // Speed with a real-sized request (a long screen and 30 tools, like one of her steps), for her preferred models.
+        if (def.preferred.isNotEmpty()) {
+            append("\n### Speed with a real-sized step\n")
+            val tools = JSONArray()
+            for (i in 0 until 30) tools.put(JSONObject().put("type", "function").put("function", JSONObject().put("name", "tool_$i")
+                .put("description", "Does job number $i on the phone when the user asks for it; use only when it fits.")
+                .put("parameters", JSONObject().put("type", "object").put("properties", JSONObject().put("text", JSONObject().put("type", "string"))))))
+            tools.put(JSONObject().put("type", "function").put("function", JSONObject().put("name", "click").put("description", "Tap an element by id")
+                .put("parameters", JSONObject().put("type", "object").put("properties", JSONObject().put("id", JSONObject().put("type", "integer"))).put("required", JSONArray().put("id")))))
+            val screen = buildString {
+                append("Current app: Settings\n")
+                for (i in 0 until 60) append("[$i] Box \"Setting number $i with a longer description of what it does\" {tap} @540,${100 + i * 30}\n")
+            }
+            val sys = "You control an Android phone for the user. Look at the screen and call one tool. Be quick. ".repeat(25)
+            for (m in def.preferred) {
+                val times = ArrayList<String>()
+                repeat(2) {
+                    val body = JSONObject().put("model", m).put("max_tokens", 300).put("temperature", 0.2).put("tools", tools).put("tool_choice", "auto")
+                        .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", sys))
+                            .put(JSONObject().put("role", "user").put("content", "Task: open setting number 42.\n$screen")))
+                    val t0 = System.currentTimeMillis()
+                    val (c, t) = runCatching { http("POST", "${def.baseUrl}/chat/completions", key, body.toString()) }.getOrElse { -1 to (it.message ?: "") }
+                    val ms = System.currentTimeMillis() - t0
+                    val right = t.contains("\"click\"") && t.contains("42")
+                    times.add(if (c in 200..299) "${ms}ms${if (right) " ✓" else " ✗"}" else "error $c")
+                    Thread.sleep(1500)
+                }
+                append("$m: ${times.joinToString(", ")}\n")
+            }
+        }
     }
 
     /** Every problem becomes [ProviderDown], so Nova simply moves on to the next AI. */

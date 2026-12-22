@@ -17,6 +17,47 @@ object QuickCommands {
             .let { fillers.replace(it, "") }
             .removeSuffix(" please").removeSuffix(" pls").trim()
 
+    private const val LABEL = "(?: (?:called|named|labell?ed|for|to) (.{1,40}))?"
+    private val ALARM = Regex("^(?:set (?:an |a |the |my )?alarm|alarm|wake me(?: up)?)(?: (?:for|at))? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm|a\\.m|p\\.m)?(?: (tomorrow|today|tonight))?(?: (?:in the )?(morning|evening|afternoon|night))?$LABEL$")
+    private val TIMER = Regex("^(?:set |start )?(?:a |the |an )?(?:timer (?:for )?(\\d+) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|(\\d+) ?(s|sec|second|m|min|minute|h|hour)s? timer)$LABEL$")
+    private val REMIND = Regex("^(?:remind me|set (?:a |an )?reminder) (?:to |about )?(.{2,40}?) (?:at|for) (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?(?: (tomorrow|today|tonight))?$")
+
+    /**
+     * "set an alarm for 7:30 tomorrow morning", "set a timer for 5 minutes called pasta", "remind me to call mum at 6pm":
+     * the skill and its arguments, done right away with no AI. Found on the test phone: a named timer took 44-70s
+     * through the AI though the timer itself was set in the first second.
+     */
+    fun timeJob(t: String): Pair<String, JSONObject>? {
+        fun hour(h0: Int, ampm: String, part: String): Int? {
+            var h = h0
+            val pm = ampm.startsWith("p") || (ampm.isEmpty() && part in setOf("evening", "afternoon", "night", "tonight") && h < 12)
+            if (pm && h < 12) h += 12
+            if (ampm.startsWith("a") && h == 12) h = 0
+            return h.takeIf { it in 0..23 }
+        }
+        ALARM.find(t)?.let { m ->
+            val g = m.groupValues
+            val h = hour(g[1].toInt(), g[3], g[5].ifEmpty { g[4] }) ?: return null
+            val min = g[2].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
+            return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply { if (g[6].isNotBlank()) put("label", g[6].trim()) }
+        }
+        TIMER.find(t)?.let { m ->
+            val g = m.groupValues
+            val n = g[1].ifEmpty { g[3] }.toIntOrNull() ?: return null
+            val unit = g[2].ifEmpty { g[4] }
+            val secs = when (unit.first()) { 'h' -> n * 3600; 'm' -> n * 60; else -> n }
+            if (secs !in 1..86_400) return null
+            return "set_timer" to JSONObject().put("seconds", secs).apply { if (g[5].isNotBlank()) put("label", g[5].trim()) }
+        }
+        REMIND.find(t)?.let { m ->
+            val g = m.groupValues
+            val h = hour(g[2].toInt(), g[4], g[5]) ?: return null
+            val min = g[3].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
+            return "set_alarm" to JSONObject().put("hour", h).put("minute", min).put("label", g[1].trim().replaceFirstChar { it.uppercase() })
+        }
+        return null
+    }
+
     fun tryHandle(svc: AgentService, input: String): String? {
         val t = clean(input)
 
@@ -28,24 +69,8 @@ object QuickCommands {
             return skill(svc, "flashlight", JSONObject().put("on", it.groupValues[4] == "on"))
         }
 
-        // Alarm: "set an alarm for 7:30", "alarm at 7 am", "wake me up at 6.45 pm"
-        Regex("^(set (an |a |the )?alarm|alarm|wake me( up)?) (for |at )?(\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?$").find(t)?.let {
-            var h = it.groupValues[5].toInt()
-            val m = it.groupValues[6].ifEmpty { "0" }.toInt()
-            when (it.groupValues[7]) {
-                "pm" -> if (h < 12) h += 12
-                "am" -> if (h == 12) h = 0
-            }
-            if (h > 23 || m > 59) return null
-            return skill(svc, "set_alarm", JSONObject().put("hour", h).put("minute", m))
-        }
-
-        // Timer: "timer 5 minutes", "set a timer for 30 sec"
-        Regex("^(set |start )?(a |the )?timer (for )?(\\d+) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hours?)$").find(t)?.let {
-            val n = it.groupValues[4].toInt()
-            val secs = when (it.groupValues[5].first()) { 'h' -> n * 3600; 'm' -> n * 60; else -> n }
-            return skill(svc, "set_timer", JSONObject().put("seconds", secs))
-        }
+        // Alarms, timers and reminders, with an optional name ("called pasta", "to call mum")
+        timeJob(t)?.let { (name, args) -> return skill(svc, name, args) }
 
         // Volume: "volume 50", "set volume to 30%", "mute"
         Regex("^(set |turn )?(the )?volume (to |at )?(\\d{1,3}) ?%?$").find(t)?.let {
