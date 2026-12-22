@@ -26,6 +26,8 @@ public class FakeChat extends Activity {
     /** Tests: a stranger with the same name on top of the list. */
     static final String TWIN = "ali.fake";
     private static boolean twin = false;
+    /** Tests: an app that keeps hanging this many milliseconds. */
+    private static int stall = 0;
     private static String pressed = "";
     private int page = 0; // 0 elsewhere, 1 home, 2 the list of chats, 3 a chat from that list
 
@@ -56,6 +58,7 @@ public class FakeChat extends Activity {
     }
 
     private void show(Intent i) {
+        if (i.hasExtra("stall")) { stall = i.getIntExtra("stall", 0); if (stall > 0) getWindow().getDecorView().post(new Runnable() { @Override public void run() { if (stall == 0) return; try { Thread.sleep(stall); } catch (InterruptedException e) { } getWindow().getDecorView().postDelayed(this, 250); } }); }
         if (i.hasExtra("twin")) twin = i.getBooleanExtra("twin", false);
         if (i.getData() == null) { home(); return; }
         page = 0;

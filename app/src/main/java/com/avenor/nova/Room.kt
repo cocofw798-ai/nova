@@ -30,8 +30,13 @@ object Room {
         Thing("moon", "a moon that hangs from the ceiling", 8, 60 to 84), Thing("beanbag", "a big blue beanbag", 10, 27 to 90), Thing("shelf", "a shelf with books and a globe", 13, 56 to 82),
         Thing("wallpaper", "wallpaper full of stars", 17, 50 to 80), Thing("desk", "my own desk with a computer", 20, 28 to 78), Thing("aquarium", "an aquarium with two fish", 25, 64 to 92),
     )
-    /** Her wishes that were built. (Empty until she has wished for something.) */
-    @Volatile internal var GIFTS: List<Gift> = emptyList()
+    /** Her wishes that were built. */
+    @Volatile internal var GIFTS: List<Gift> = listOf(
+        Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 26 to 78), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light")),
+    )
+    /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
+    val fresh = mutableStateOf("")
+    fun shown(c: Context) { if (fresh.value.isNotEmpty()) { fresh.value = ""; save(c) } }
     private fun every() = THINGS + GIFTS.map { it.thing }
     fun thing(id: String) = every().firstOrNull { it.id == id }
 
@@ -53,18 +58,18 @@ object Room {
         loaded = true
         runCatching {
             val o = JSONObject(file(c).readText())
-            stage.intValue = o.optInt("stage"); nextPick = o.optInt("next"); lastAsk = o.optLong("ask")
+            stage.intValue = o.optInt("stage"); nextPick = o.optInt("next"); lastAsk = o.optLong("ask"); fresh.value = o.optString("fresh")
             o.optJSONArray("things")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { things.add(Own(it.getString("id"), it.optLong("t"), it.optString("y"))) } }
             o.optJSONArray("wishes")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { wishes.add(Wish(it.getLong("id"), it.getString("w"), it.optString("l"), it.optString("y"), it.optString("s", "asked"))) } }
         }
     }
     private fun save(c: Context) = runCatching {
-        val o = JSONObject().put("stage", stage.intValue).put("next", nextPick).put("ask", lastAsk)
+        val o = JSONObject().put("stage", stage.intValue).put("next", nextPick).put("ask", lastAsk).put("fresh", fresh.value)
             .put("things", JSONArray().apply { things.toList().forEach { put(JSONObject().put("id", it.id).put("t", it.time).put("y", it.why)) } })
             .put("wishes", JSONArray().apply { wishes.toList().forEach { put(JSONObject().put("id", it.id).put("w", it.what).put("l", it.looks).put("y", it.why).put("s", it.state)) } })
         val tmp = File(c.filesDir, "nova_room.tmp"); tmp.writeText(o.toString()); tmp.renameTo(file(c))
     }
-    internal fun reset(c: Context) { file(c).delete(); stage.intValue = 0; things.clear(); wishes.clear(); first.value = null; nextPick = 0; lastAsk = 0; loaded = true; busy = false }
+    internal fun reset(c: Context) { file(c).delete(); stage.intValue = 0; things.clear(); wishes.clear(); first.value = null; fresh.value = ""; nextPick = 0; lastAsk = 0; loaded = true; busy = false }
 
     val ASK = Regex("(?i)^(?:hey )?(?:nova,? )?(?:open|show(?: me)?|go to|let me see|can i see) (?:your|nova'?s) room[.!? ]*$")
 
@@ -142,10 +147,10 @@ object Room {
         synchronized(this) { if (busy) return; busy = true }
         try {
             // What was built for her since the last version.
-            for (g in GIFTS) if (things.none { it.id == g.thing.id }) wishes.firstOrNull { it.state == "yes" && g.wish.containsMatchIn(it.what) }?.let { w ->
+            for (g in GIFTS) if (things.none { it.id == g.thing.id }) wishes.firstOrNull { (it.state == "yes" || it.state == "asked") && g.wish.containsMatchIn("${it.what} ${it.looks}") }?.let { w ->
                 Agent.onMain {
                     wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
-                    things.add(Own(g.thing.id, now, w.why)); save(c)
+                    things.add(Own(g.thing.id, now, w.why)); fresh.value = g.thing.id; save(c)
                     Agent.say("🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
                 }
                 return
@@ -163,7 +168,7 @@ object Room {
                 val t = m.firstOrNull { it.id == line(j, "pick").lowercase() } ?: m.random()
                 val why = line(j, "why").ifEmpty { WHY.random() }
                 Agent.onMain {
-                    things.add(Own(t.id, now, why)); nextPick = Diary.level + 2; save(c)
+                    things.add(Own(t.id, now, why)); fresh.value = t.id; nextPick = Diary.level + 2; save(c)
                     Agent.say("🏠 I put something new in my room: **${t.name}**. $why Come and look?")
                 }
                 return

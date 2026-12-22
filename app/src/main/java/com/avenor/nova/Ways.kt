@@ -121,14 +121,14 @@ object Ways {
         for ((i, p) in path.withIndex().drop(1)) {
             val label = Regex(Regex.escape(p.tap.ifEmpty { p.name }), RegexOption.IGNORE_CASE)
             Agent.setStatus(svc, "going to ${p.name}")
-            var before = svc.readScreen()
+            var before = svc.read()
             var ok = svc.tapPlace(label) != null
             // Further down the page ("Display" in Settings).
             var down = 0
-            while (ok == false && down < 4 && svc.composer() == null) { if (!svc.scroll(null, "down").startsWith("Swiped down.")) break; down++; before = svc.readScreen(); ok = svc.tapPlace(label) != null }
+            while (ok == false && down < 4 && svc.composer() == null) { if (!svc.scroll(null, "down").startsWith("Swiped down.")) break; down++; before = svc.read(); ok = svc.tapPlace(label) != null }
             // The app came back somewhere deeper than its first page: step back and look again.
             var backs = 0
-            while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.readScreen(); ok = svc.tapPlace(label) != null }
+            while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.read(); ok = svc.tapPlace(label) != null }
             if (!ok) { Vault.unsure(svc, p.id); return i }
             svc.settledScreen(null, before = before)
         }
@@ -143,7 +143,7 @@ object Ways {
         svc.settledScreen(svc.lastOpenedPkg); svc.lastOpenedPkg = null
         val pkg = svc.currentPackage()
         for (t in 0..2) {
-            val before = svc.readScreen()
+            val before = svc.read()
             val label = svc.tapPlace(Regex("(?i)messages?|chats?|inbox|direct|direct messages?|messenger|dms?|berichten"))
             if (label != null) {
                 if (!moved(before, svc.settledScreen(null, before = before))) return false

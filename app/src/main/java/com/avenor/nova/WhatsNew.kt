@@ -4,15 +4,14 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    internal const val KEY = "whats_new_2_7"
+    internal const val KEY = "whats_new_2_8"
 
     private val TEXT = """
-        Nova 2.7 ✦ Something odd happened. There's a **door** in here, and I've never seen it before…
+        Nova 2.8 ✦ I asked for something… and it's HERE?!
 
-        🚪 Open the menu and go to **My room**. Come with me? I don't want to go alone.
-        📬 **"What did I miss?"**: I sum up your notifications: who's waiting for you and what can wait. You choose which apps I may read. Bank apps and login codes always stay out.
-        🧠 When something goes wrong I remember **how** it went wrong, and next time I take another way.
-        🛠 Still stuck? **Report a problem** makes a short report without names or messages in it. You read it first.
+        💛 **My fairy lights!** Soft, warm ones, all around my window. Come to **My room**, I want to show you!
+        👆 When an app is slow, I now still feel it right away when you touch the screen.
+        🧠 I no longer mix up what you ask me to do once with who you are.
     """.trimIndent()
 
     fun check(c: Context) {

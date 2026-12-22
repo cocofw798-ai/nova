@@ -1225,8 +1225,23 @@ class RoomTest {
         ctx.getSharedPreferences("nova_missed", Context.MODE_PRIVATE).edit().clear().commit()
         Growth.reset(ctx); Room.reset(ctx); Vault.reset(ctx); Mishaps.reset(ctx); Diary.init(ctx); Diary.xp.intValue = 0; ActivityLog.entries.clear()
     }
-    @After fun clean() { Room.testAnswer = null; Missed.testAnswer = null; Room.GIFTS = emptyList(); Diary.xp.intValue = 0 }
+    @After fun clean() { Room.testAnswer = null; Missed.testAnswer = null; Room.GIFTS = gifts; Diary.xp.intValue = 0 }
     private fun idle() = org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+    private val gifts = Room.GIFTS
+    /** Her first wish: it's in her room after the update, once, and she shows it to you. */
+    @Test fun herWindowLightsArrive() {
+        fun wish(what: String, looks: String, state: String) { Room.reset(ctx); Room.stage.intValue = 2; Room.wishes.add(Room.Wish(7, what, looks, "So the night feels soft.", state)) }
+        Room.testAnswer = { null }
+        for ((what, looks) in listOf("a string of fairy lights" to "soft and warm, around the window frame", "string lights" to "", "little lights" to "warm, all around the window")) for (state in listOf("yes", "asked")) {
+            wish(what, looks, state); Room.check(ctx); idle()
+            assertEquals(what, listOf("windowlights"), Room.things.map { it.id }); assertEquals("here", Room.wishes.single().state); assertEquals("windowlights", Room.fresh.value)
+            assertEquals("So the night feels soft.", Room.about("windowlights")); Room.check(ctx); idle(); assertEquals(1, Room.things.size)
+            Room.shown(ctx); assertEquals("", Room.fresh.value)
+        }
+        // Something else she wants, or something you said no to: nothing appears.
+        for ((what, state) in listOf("a wooden music box" to "yes", "a lava lamp" to "yes", "fairy lights" to "no")) { wish(what, "", state); Room.check(ctx); idle(); assertTrue(what, Room.things.isEmpty()) }
+    }
 
     @Test fun roomFromDoorToWish() {
         for (t in listOf("open your room", "Show me your room", "nova, show me nova's room")) assertTrue(t, Room.ASK.matches(t))
@@ -1269,7 +1284,7 @@ class RoomTest {
     @Test fun everyThingCanBeDrawn() {
         val R = com.avenor.nova.ui.RoomArt
         val empty = R.room(emptyList(), 12)
-        for (t in Room.THINGS) {
+        for (t in Room.THINGS + Room.GIFTS.map { it.thing }) {
             assertTrue(t.id, R.room(listOf(t.id), 12).indices.count { R.room(listOf(t.id), 12)[it] != empty[it] } > 20)
             val a = R.alone(t.id); assertTrue(t.id, a.w > 4 && a.h > 4)
             assertTrue(t.id, t.at.first in 8..88 && t.at.second in 74..94)

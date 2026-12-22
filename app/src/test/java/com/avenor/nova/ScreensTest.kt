@@ -223,6 +223,8 @@ class ScreensTest {
             rule.mainClock.advanceTimeBy(3000); org.junit.Assert.assertEquals(1, Room.stage.intValue)
             Room.stage.intValue = 1; show("26_first_look", 3300)
             Room.stage.intValue = 2; own("plant", "lamp"); show("27_room", 1200)
+            own("plant", "windowlights"); Room.fresh.value = "windowlights"; Room.testHour = 19; show("27b_her_lights", 2600); Room.fresh.value = ""
+            Room.testHour = 23; show("27c_her_lights_night", 6500)
             Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
             Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)

@@ -885,7 +885,7 @@ object Agent {
                 is Smarts.Hand.ScreenTimeout -> {
                     setStatus(svc, "setting the screen timeout")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
-                    val list = svc.readScreen()
+                    val list = svc.read()
                     if (svc.findAndClick("Screen timeout").startsWith("Done")) {
                         svc.settledScreen(before = list)
                         svc.setSwitchNamed(listOf(j.option), true)?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
@@ -1041,7 +1041,7 @@ object Agent {
         // Her plan is tracked step by step and shown after every action, with her notes, so it never fades away.
         val track = PlanTrack.empty()
         track.listener = { st, at -> onMain { planSteps.value = st; planAt.intValue = at } }
-        val startScreen = svc.readScreen()
+        val startScreen = svc.read()
         // The plan is made alongside her first steps: she waits a few seconds for it, then starts without it and
         // follows it from the moment it arrives. Found on the test phone: planning often spent its whole 10s and
         // gave up, with her standing still the whole time.
@@ -1201,7 +1201,7 @@ object Agent {
                 ActivityLog.log("warn", "Said done, but \"$opt\" isn't selected")
                 if (unchosen++ < 2) {
                     val msg = "Not done: \"$opt\" is on the screen but NOT selected (it says unchecked). Tap it now, then check that it says checked."
-                    if (turn.calls.isEmpty()) brain.nudge(msg) else brain.addResults(turn.calls.map { it to msg }, svc.readScreen())
+                    if (turn.calls.isEmpty()) brain.nudge(msg) else brain.addResults(turn.calls.map { it to msg }, svc.read())
                     continue
                 }
                 ActivityLog.log("done", "Not finished: \"$opt\" still isn't selected")
@@ -1276,7 +1276,7 @@ object Agent {
                         if (path == null) "Unknown place. Open the app and find it yourself."
                         else {
                             val n = Ways.go(svc, path)
-                            if (n == path.size) { walk.walked(path, svc.readScreen()); "Done. You're at ${path.joinToString(" > ") { it.name }}." }
+                            if (n == path.size) { walk.walked(path, svc.read()); "Done. You're at ${path.joinToString(" > ") { it.name }}." }
                             else "Couldn't get further than ${path.take(maxOf(1, n)).joinToString(" > ") { it.name }}: look at the screen and go on from there yourself."
                         }
                     }
@@ -1545,7 +1545,7 @@ object Agent {
         if (svc != null) {
             val shot = if (android.os.Build.VERSION.SDK_INT >= 30) runCatching { svc.screenshotJpeg() }.getOrNull() else null
             lines += if (shot != null) "✓ I can see the screen (screenshots)" else "✗ Screenshots don't work, so I only read text on screen"
-            val screen = svc.readScreen()
+            val screen = svc.read()
             val n = screen.lines().count { it.startsWith("[") }
             lines += if (n > 0) "✓ I can read the screen ($n things on it now)" else "✗ I can't read the screen right now"
         }

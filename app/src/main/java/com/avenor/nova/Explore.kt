@@ -150,8 +150,8 @@ object Explore {
             for (t in 0..5) {
                 if (stop()) return false
                 // A page can open in another window (Android's own sound picker): out of there with back, and only then open the app again.
-                if (!here() && t < 2) { val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) }
-                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.readScreen(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
+                if (!here() && t < 2) { val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) }
+                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
             }
             return false
         }
@@ -162,13 +162,13 @@ object Explore {
             if (stop() || !svc.scroll(null, "down").startsWith("Swiped down.")) break
             spots = svc.places(rows, chats).filter { it !in tried }
             if (spots.isEmpty()) continue
-            walk.open(label, svc.readScreen())
+            walk.open(label, svc.read())
         }
-        val start = svc.readScreen()
+        val start = svc.read()
         for (s in spots) {
             if (stop()) break
             tried.add(s)
-            val a = svc.readScreen()
+            val a = svc.read()
             if (svc.tapPlace(Regex(Regex.escape(s))) == null) continue
             val b = after(s, a)
             if (stop()) break
@@ -179,13 +179,13 @@ object Explore {
                 if (!Ways.inboxName(s) && !chats) for (d in svc.places(rows, false).filter { it !in spots && it.lowercase() !in yours && (rows || page(it) && it !in tried) }.take(if (rows) 4 else 2)) {
                     if (stop()) break
                     tried.add(d) // the tab the app opened on shows up beside every other tab: once is enough
-                    val x = svc.readScreen()
+                    val x = svc.read()
                     if (svc.tapPlace(Regex(Regex.escape(d))) == null) continue
                     val y = after(d, x)
                     if (stop()) break
                     if (mine(y) && Ways.moved(x, y)) { walk.tap(d, true, y); walk.back() }
                     if (Ways.moved(x, y) || !here()) { svc.press("back"); svc.settledScreen(null, before = y) }
-                    if (Ways.moved(b, svc.readScreen())) break // lost: back to the start
+                    if (Ways.moved(b, svc.read())) break // lost: back to the start
                 }
             }
             if (!home()) break

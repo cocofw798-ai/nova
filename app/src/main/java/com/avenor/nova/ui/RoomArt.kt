@@ -65,11 +65,11 @@ object RoomArt {
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "poster", "shelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "beanbag", "aquarium")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "shelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "beanbag", "aquarium")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
-            "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "moon" -> moon(g)
+            "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
             "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g)
         }
     }
@@ -148,6 +148,19 @@ object RoomArt {
     private fun lights(g: Px) {
         val c = listOf(0xFFFFE27A, 0xFFFF9EC4, 0xFF7FE3F0, 0xFFB9F2A0)
         for (x in 0 until W) { val y = 2 + (3.0 * abs(sin(x * PI / 24))).toInt(); g.p(x, y, 0xFF3A2348); if (x % 6 == 3) { val k = c[x / 6 % 4]; g.p(x, y + 1, k); g.p(x, y + 2, k); g.p(x - 1, y + 2, mul(k, .8)); g.p(x + 1, y + 2, mul(k, .8)); g.p(x, y + 3, 0xFFFFFFFF) } }
+    }
+    /** The string around her window: over the rail in little bows, down both sides, and under the sill. */
+    private val STRING: List<Pair<Int, Int>> = buildList {
+        for (x in 5..42) add(x to 10 + (2.6 * abs(sin((x - 5) * PI / 12.4))).toInt())
+        for (y in 11..41) add(43 + (if (y / 5 % 2 == 0) 0 else 1) to y)
+        for (x in 42 downTo 5) add(x to 42 + (1.8 * abs(sin((x - 5) * PI / 12.4))).toInt())
+        for (y in 41 downTo 11) add(4 - (if (y / 5 % 2 == 0) 0 else 1) to y)
+    }
+    val WARM = listOf(0xFFFFD58A, 0xFFFFC070, 0xFFFFE6B0)
+    val WINDOW_LIGHTS: List<Pair<Int, Int>> = STRING.filterIndexed { i, _ -> i % 5 == 2 }.map { (x, y) -> x to y + 1 }
+    private fun windowLights(g: Px) {
+        for ((x, y) in STRING) g.p(x, y, 0xFF6A4A3A)
+        WINDOW_LIGHTS.forEachIndexed { i, (x, y) -> val c = WARM[i % 3]; g.p(x, y - 1, 0xFF8A6A4A); g.rect(x, y, 2, 2, c); g.p(x, y, 0xFFFFF9E6) }
     }
     private fun moon(g: Px) {
         g.rect(66, 0, 1, 8, 0xFFCDB6E8)

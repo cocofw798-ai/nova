@@ -141,7 +141,7 @@ class AgentService : AccessibilityService() {
     suspend fun waitFor(maxMs: Long, ready: (String) -> Boolean): String? {
         val end = System.currentTimeMillis() + maxMs
         while (true) {
-            val now = readScreen()
+            val now = read()
             if (ready(now)) return now
             if (System.currentTimeMillis() > end) return null
             kotlinx.coroutines.delay(200)
@@ -153,12 +153,12 @@ class AgentService : AccessibilityService() {
      * if the old one is still there, home first and once more.
      */
     suspend fun arrive(open: () -> String): String {
-        val before = readScreen()
+        val before = read()
         val r = open()
         fun fresh(s: String) = s != before && !s.startsWith("(") && !s.contains("(no readable elements)")
         if (waitFor(2500, ::fresh) == null) {
             press("home"); kotlinx.coroutines.delay(500)
-            val home = readScreen()
+            val home = read()
             open()
             waitFor(2500) { it != home && !it.startsWith("(") && !it.contains("(no readable elements)") }
         }
@@ -209,23 +209,31 @@ class AgentService : AccessibilityService() {
         val start = System.currentTimeMillis()
         var last = ""
         var stableCount = 0
-        val startPkg = if (expectPkg != null) currentPackage() else null
+        suspend fun front() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { currentPackage() }
+        val startPkg = if (expectPkg != null) front() else null
         kotlinx.coroutines.delay(120)
         while (true) {
-            val now = readScreen()
-            val pkgOk = expectPkg == null || currentPackage() == expectPkg
+            val now = read()
+            val pkg = if (expectPkg != null) front() else null
+            val pkgOk = expectPkg == null || pkg == expectPkg
             // Still exactly the screen from before the action: it may not have reacted yet, so give it a moment.
             // (Found on the test phone: she read the old page, thought nothing happened and went looking elsewhere.)
             val notYet = before != null && now == before && System.currentTimeMillis() - start < 1100
             if (pkgOk && now == last && !notYet && !now.startsWith("(") && !now.contains("(no readable elements)")) stableCount++ else stableCount = 0
             // The app she opened isn't in front yet and nothing else is either: a slow phone is still starting it.
             // (Found on the test phone: after 4 seconds she read the old screen and thought it hadn't opened.)
-            val starting = expectPkg != null && startPkg != expectPkg && currentPackage() == startPkg
+            val starting = expectPkg != null && startPkg != expectPkg && pkg == startPkg
             if (stableCount >= 1 || System.currentTimeMillis() - start > if (starting) maxOf(maxMs, 8000L) else maxMs) return now
             last = now
             kotlinx.coroutines.delay(180)
         }
     }
+
+    /**
+     * Reads the screen away from the main thread. An app that is slow to answer used to hold up all of Nova with it:
+     * she couldn't feel a touch until it was done. (Found on the test phone: 5 seconds deaf while exploring.)
+     */
+    suspend fun read(): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { readScreen() }
 
     @Synchronized
     fun readScreen(): String {
@@ -604,7 +612,7 @@ class AgentService : AccessibilityService() {
     /** Finds an element by its text or description (scrolling down if needed) and taps it. */
     /** Taps the button that is called exactly this ("Send", never "Send a photo"). The lowest one, if there are more. */
     suspend fun tapExactly(vararg names: String): Boolean {
-        readScreen()
+        read()
         fun named(n: AccessibilityNodeInfo) = listOf(n.text, n.contentDescription).any { it?.toString()?.trim()?.lowercase() in names }
         val i = nodes.indices.filter { nodes[it].isVisibleToUser && nodes[it].isEnabled && !nodes[it].isEditable && named(nodes[it]) }
             .maxByOrNull { k -> Rect().also { nodes[k].getBoundsInScreen(it) }.bottom } ?: return false
@@ -616,12 +624,15 @@ class AgentService : AccessibilityService() {
      * Never a text box, never a guess. What it was called, or null.
      */
     suspend fun tapPlace(want: Regex): String? {
+        val hit = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { findPlace(want) } ?: return null
+        return hit.first.takeIf { click(hit.second).startsWith("Done") }
+    }
+    private fun findPlace(want: Regex): Pair<String, Int>? {
         readScreen()
         val l = nodes.indices.filter { nodes[it].isVisibleToUser && nodes[it].isEnabled && !nodes[it].isEditable }
             .flatMap { i -> listOfNotNull(nodes[i].text, nodes[i].contentDescription).map { it.toString().trim() to i } + (label(i).trim() to i) }
         val more = Regex("(?s)(${want.pattern})\\s*[,.:;(\\n·•\\d].*", RegexOption.IGNORE_CASE)
-        val hit = l.firstOrNull { want.matches(it.first) }?.let { it.first to it.second } ?: l.firstNotNullOfOrNull { (t, i) -> more.matchEntire(t)?.let { it.groupValues[1] to i } } ?: return null
-        return hit.first.takeIf { click(hit.second).startsWith("Done") }
+        return l.firstOrNull { want.matches(it.first) } ?: l.firstNotNullOfOrNull { (t, i) -> more.matchEntire(t)?.let { it.groupValues[1] to i } }
     }
 
     private fun hasSwitch(n: AccessibilityNodeInfo, deep: Int): Boolean = n.isCheckable || deep < 5 && (0 until n.childCount).any { i -> n.getChild(i)?.let { hasSwitch(it, deep + 1) } == true }
@@ -630,7 +641,8 @@ class AgentService : AccessibilityService() {
      * Buttons on this screen that lead to a page, for looking around: the bars at the top and bottom and well-known names
      * ("Library", "Settings"), or every row when [rows]. Never what's in between (posts, people, chats: [chats]).
      */
-    fun places(rows: Boolean, chats: Boolean): List<String> {
+    suspend fun places(rows: Boolean, chats: Boolean): List<String> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { findPlaces(rows, chats) }
+    private fun findPlaces(rows: Boolean, chats: Boolean): List<String> {
         readScreen()
         val h = realSize().second; val r = Rect()
         val out = ArrayList<Pair<Int, String>>()
@@ -663,8 +675,8 @@ class AgentService : AccessibilityService() {
         if (want.isEmpty()) return "Say what to tap."
         fun lbl(n: AccessibilityNodeInfo) =
             (n.text?.toString() ?: "").trim().lowercase() to (n.contentDescription?.toString() ?: "").trim().lowercase()
-        fun find(): Int {
-            readScreen()
+        suspend fun find(): Int {
+            read()
             val exact = nodes.indexOfFirst { val (t, d) = lbl(it); t == want || d == want }
             return if (exact >= 0) exact else nodes.indexOfFirst { val (t, d) = lbl(it); t.contains(want) || d.contains(want) }
         }
@@ -797,7 +809,7 @@ class AgentService : AccessibilityService() {
         val dir = direction.lowercase().trim().let { if (it in setOf("up", "left", "right")) it else "down" }
         // Look up the list she meant BEFORE re-reading the screen (re-reading renumbers everything).
         val picked = id?.let { node(it) }
-        val before = readScreen()
+        val before = read()
         val n = picked ?: mainScrollable()
         if (n != null) {
             // Only use the app's own scroll when it says which way it goes. A plain "next" on a sideways
@@ -820,7 +832,7 @@ class AgentService : AccessibilityService() {
             }
             if (ok) {
                 kotlinx.coroutines.delay(600)
-                if (readScreen() != before) return "Scrolled $dir."
+                if (read() != before) return "Scrolled $dir."
             }
         }
         // Real swipe. "down" = see what's below = finger moves up. Never on the keyboard:
@@ -838,7 +850,7 @@ class AgentService : AccessibilityService() {
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
-        return if (readScreen() != before) "Swiped $dir." else "Swiped $dir, but the screen looks the same."
+        return if (read() != before) "Swiped $dir." else "Swiped $dir, but the screen looks the same."
     }
 
     /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */

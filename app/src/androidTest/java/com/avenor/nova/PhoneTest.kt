@@ -660,6 +660,27 @@ class PhoneTest {
         } finally { Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
+    /** An app that hangs all the time: Nova waits for it in the background, so she still feels your touch at once. */
+    @Test fun y_feelsYouInASlowApp() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_slow.txt"); log.writeText("")
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        /** The longest time her main thread didn't answer while [what] ran. */
+        fun deaf(name: String, what: () -> Unit): Long {
+            val on = java.util.concurrent.atomic.AtomicBoolean(true); val worst = java.util.concurrent.atomic.AtomicLong()
+            val t = Thread { while (on.get()) { val a = android.os.SystemClock.uptimeMillis(); val l = java.util.concurrent.CountDownLatch(1); main.post { l.countDown() }; l.await(); worst.set(maxOf(worst.get(), android.os.SystemClock.uptimeMillis() - a)); Thread.sleep(40) } }
+            t.start(); val t0 = System.currentTimeMillis(); what(); on.set(false); t.join()
+            log.appendText("$name: ${System.currentTimeMillis() - t0} ms, main thread deaf for at most ${worst.get()} ms\n"); return worst.get()
+        }
+        fun onMain(f: suspend () -> Unit) = runBlocking { withContext(kotlinx.coroutines.Dispatchers.Main) { f() } }
+        try {
+            home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei stall 1800"); Thread.sleep(3000)
+            val old = deaf("The old way") { repeat(3) { InstrumentationRegistry.getInstrumentation().runOnMainSync { s.readScreen() }; Thread.sleep(300) } }
+            val new = listOf(deaf("Reading") { onMain { repeat(3) { s.read(); delay(300) } } }, deaf("Waiting for the screen") { onMain { s.settledScreen() } }, deaf("Places") { onMain { repeat(2) { s.places(false, true); delay(300) } } }).max()
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("slow", "\n" + log.readText()) })
+            assertTrue(log.readText(), old > 900 && new < 700)
+        } finally { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei stall 0"); Thread.sleep(2500); home(s) }
+    }
+
     private fun state() = shell("settings get global wifi_on") + shell("settings get global bluetooth_on") + shell("cmd uimode night") + shell("settings get global airplane_mode_on") + shell("settings get secure location_mode") + shell("settings get global low_power") + shell("settings get system screen_off_timeout") + shell("settings get system font_scale") + shell("settings get global zen_mode")
 
     /** Settings is where a wrong tap would change your phone: a minute of looking around, and everything is as it was. */
@@ -671,7 +692,7 @@ class PhoneTest {
         try {
             Vault.reset(ctx); home(s); val was = state()
             shell("am start -a android.settings.SETTINGS"); Thread.sleep(2500)
-            log.writeText("Rows: ${s.places(true, false)}\n${s.readScreen()}\n\n"); home(s)
+            log.writeText("Rows: ${runBlocking { s.places(true, false) }}\n${s.readScreen()}\n\n"); home(s)
             val r = runTask("explore Settings for 1 minute", Script(emptyList()), 100_000)
             log.appendText(ActivityLog.entries.takeLast(40).joinToString("\n") { "[${it.kind}] ${it.text}" } + "\n$r\n")
             assertEquals(was, state())

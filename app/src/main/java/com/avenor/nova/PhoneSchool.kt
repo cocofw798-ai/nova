@@ -63,7 +63,7 @@ object PhoneSchool {
             say("learning your phone ${i + 1}/${TOUR.size}")
             val t0 = System.currentTimeMillis()
             val said = svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", page)) }
-            var screen = svc.readScreen()
+            var screen = svc.read()
             val ms = System.currentTimeMillis() - t0
             // Only settings screens: if something else came up (a lock, a pop-up), don't read it.
             val isSettings = Regex("(?i)^Current app: .*(settings|devicecare|lool|dnd|battery|accessibility)").containsMatchIn(screen)
@@ -75,7 +75,7 @@ object PhoneSchool {
                 val moved = svc.scroll(null, "down")
                 if (!moved.startsWith("S") || moved.contains("looks the same")) break
                 kotlinx.coroutines.delay(350)
-                screen = svc.readScreen()
+                screen = svc.read()
                 if (!rows.addAll(rows(screen))) break
             }
             done += Page(page, rows.take(40), ms)

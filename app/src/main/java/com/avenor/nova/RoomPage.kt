@@ -175,11 +175,12 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     var glee by remember { mutableStateOf(false) }
     var hmm by remember { mutableStateOf(false) }
     var poke by remember { mutableIntStateOf(0) }
+    val fresh by Room.fresh
     val target = remember { mutableStateOf<Pair<String?, Pair<Float, Float>>?>(null) }
     val night = remember { mutableStateOf(hour()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); night.value = hour() } }
 
-    LaunchedEffect(stage, running, asleep, poke, hello) {
+    LaunchedEffect(stage, running, asleep, poke, hello, fresh) {
         suspend fun walk(tx: Float, ty: Float) {
             if (pose == Pose.Bed) { pose = Pose.Walk; coroutineScope { launch { x.animateTo(56f, tween(500)) }; launch { y.animateTo(82f, tween(500)) } } }
             pose = Pose.Walk
@@ -203,6 +204,14 @@ private fun Living(hello: String, onSaid: () -> Unit) {
         }
         val new = Room.things.lastOrNull()?.takeIf { System.currentTimeMillis() - it.time < 8000 && it.why.isNotEmpty() && Room.things.size == 1 && poke == 0 }
         if (new != null) { Room.thing(new.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; tell("${Room.thing(new.id)?.name?.replaceFirstChar { it.uppercase() }}! ${new.why}", happy = true, ms = 6000) }
+        // Something new since you were last here: she shows you first, whatever time it is.
+        if (fresh.isNotEmpty() && !running) {
+            val gift = Room.GIFTS.any { it.thing.id == fresh }; val own1 = Room.things.firstOrNull { it.id == fresh }
+            Room.thing(fresh)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }
+            tell(if (gift) "You really made it for me!! Look! Look!!" else "Look, this is new!", happy = true, ms = 4200)
+            own1?.why?.takeIf { it.isNotEmpty() }?.let { tell(it, happy = true) }
+            Room.shown(ctx); return@LaunchedEffect // and she goes on with her day below
+        }
         if (hello.isNotEmpty()) { if (pose == Pose.Bed) walk(50f, 86f); tell(hello, happy = true, ms = 4200); onSaid(); return@LaunchedEffect }
         target.value?.let { (id, spot) ->
             target.value = null
@@ -261,6 +270,12 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             if ("lamp" in own && dark) glow(5f, 44f, 34f, Color(0xFFFFD27A), if (inBed) 0.12f else 0.34f)
             if ("moon" in own && dark) glow(66f, 13f, 22f, Color(0xFFFFE9A8), 0.26f + 0.05f * sin(time * 1.3f))
             if ("lights" in own) for (i in 0 until 16) glow(i * 6 + 3f, 6f, 6f, listOf(Color(0xFFFFE27A), Color(0xFFFF9EC4), Color(0xFF7FE3F0), Color(0xFFB9F2A0))[i % 4], (0.28f + 0.22f * sin(time * 2 + i * 1.7f)).coerceAtLeast(0f))
+            // Her fairy lights: soft and warm, breathing slowly, brighter once it gets dark.
+            if ("windowlights" in own) {
+                val on = if (dark) 1f else 0.45f
+                glow(24f, 26f, 32f, Color(0xFFFFB866), 0.17f * on)
+                RoomArt.WINDOW_LIGHTS.forEachIndexed { i, (bx, by) -> glow(bx + .5f, by + .5f, 4.6f, RoomArt.WARM[i % 3].let { Color(it) }, (0.42f + 0.16f * sin(time * 0.9f + i * 0.8f)) * on) }
+            }
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
         }
         Her(face, x.value, y.value, cell, pose == Pose.Walk)

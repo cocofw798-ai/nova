@@ -191,6 +191,7 @@ object Learner {
             likes and dislikes, habits and routines, places (home city, work), and how they like Nova to behave.
             Rules:
             - Only durable facts. Skip one-off tasks ("opened YouTube") unless it shows a habit.
+              What they asked for just now (who to text, what to open or look up) is a task, not a fact about them.
             - Never store passwords, codes, card or bank numbers.
             - Write each fact as a short sentence about the user. Don't repeat facts already known.
             - If a known fact is now wrong, list its exact text in "remove".
