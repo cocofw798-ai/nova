@@ -720,6 +720,26 @@ class PhoneTest {
         } finally { Agent.testBrain = null; Mishaps.reset(ctx); home(s) }
     }
 
+    /** Her full room with everything moving: it may not eat more and more memory, and it stops when you leave. */
+    @Test fun z_roomStaysLight() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "z_memory.txt"); log.writeText("")
+        fun mem(what: String): Int { Runtime.getRuntime().gc(); Thread.sleep(300); val m = android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(m)
+            log.appendText("$what: total ${m.totalPss / 1024} MB, graphics ${m.getMemoryStat("summary.graphics").toInt() / 1024}, native ${m.getMemoryStat("summary.native-heap").toInt() / 1024}, java ${m.getMemoryStat("summary.java-heap").toInt() / 1024}\n"); return m.totalPss / 1024 }
+        fun cpu(what: String): Int { val a = android.os.Process.getElapsedCpuTime(); Thread.sleep(6000); val c = ((android.os.Process.getElapsedCpuTime() - a) / 60).toInt(); log.appendText("$what: busy $c% of one core\n"); return c }
+        val main = InstrumentationRegistry.getInstrumentation()
+        try {
+            shell("settings put global animator_duration_scale 1.0")
+            Room.reset(ctx); home(s); MainActivity.startSheet = "none"; mem("Before")
+            main.runOnMainSync { Room.stage.intValue = 2; Room.THINGS.forEach { Room.things.add(Room.Own(it.id, 1, "Mine.")) } }
+            runTask("open the vault", Script(emptyList())); Thread.sleep(4000); mem("Vault open"); cpu("Vault")
+            runTask("show me your room", Script(emptyList())); Thread.sleep(6000)
+            val a = mem("Room, 6 s"); cpu("Room"); look(s, "z5_full_room"); Thread.sleep(12_000); mem("Room, 25 s"); Thread.sleep(15_000); val b = mem("Room, 40 s")
+            home(s); Thread.sleep(3000); mem("Home"); val idle = cpu("After leaving")
+            main.sendStatus(0, android.os.Bundle().apply { putString("memory", "\n" + log.readText()) })
+            assertTrue(log.readText(), b - a < 40 && idle < 25)
+        } finally { shell("settings put global animator_duration_scale 0.0"); Room.reset(ctx); home(s) }
+    }
+
     /** The vault itself, on the phone: opened by voice, with real app icons. */
     @Test fun x_vaultPage() {
         val s = svc()
