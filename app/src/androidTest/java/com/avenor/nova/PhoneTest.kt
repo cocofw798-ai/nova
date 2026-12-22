@@ -590,6 +590,7 @@ class PhoneTest {
         runTask("My girlfriend is called Aliza and her Instagram is aliza.x", Script(emptyList()))
         for (a in listOf("Settings", "Clock", "Contacts")) { runBlocking { s.openApp(a); delay(1500) } }
         home(s)
+        MainActivity.startSheet = "none" // no keys on the test phone: don't open Settings over it
         assertEquals("Here it is ✦", runTask("open the vault", Script(emptyList())))
         Thread.sleep(3000)
         look(s, "x_vault")

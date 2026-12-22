@@ -1065,6 +1065,14 @@ class VaultTest {
         Vault.reset(ctx); need("name"); assertNotNull(Messenger.answer(ctx, "Aliza, her Instagram is aliza.x")); assertEquals("aliza.x", Vault.person(ctx, "my girlfriend")!!.ways["instagram"])
     }
 
+    @Test fun onlyTheRightChat() {
+        val profile = "[0] Text \"Instagram Lite\" @200,90\n[1] Text \"aliza.x\" @300,150\n[2] Text \"Ali ❀\" @200,400\n[3] Button \"Message\" {tap} @500,700"
+        fun ok(top: String) = Messenger.rightChat(profile, top, "aliza.x", "Aliza")
+        assertTrue(ok("[0] Text \"aliza.x\" @300,150")); assertTrue(ok("[0] Text \"Ali ❀\" @300,150")); assertTrue(ok("[0] Text \"Aliza Bee\" @300,150"))
+        assertFalse(ok("[0] Text \"Instagram Lite\" @200,90\n[1] Text \"Bob\" @300,150")); assertFalse(ok("[1] Text \"aliza.xy\" @300,150"))
+        assertFalse(ok("[1] Text \"Message\" @300,150")); assertFalse(ok(""))
+    }
+
     @Test fun everythingHasItsPlace() {
         for (i in 1..14) Vault.personNamed(ctx, "Person ${('A' + i)}x"); for (i in 1..20) Vault.appPage(ctx, "App $i")
         val pages = Vault.all(ctx); val m = VaultMap.place(pages, Vault.edges(ctx))

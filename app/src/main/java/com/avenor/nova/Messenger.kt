@@ -166,6 +166,20 @@ object Messenger {
     /** On every profile, so it says nothing about whose chat it is. */
     private val COMMON = Regex("(?i)(message|follow(ing|ers| back)?|posts?|reels|tagged|back|options|more|contact|email|call|audio call|video call|profile|similar accounts|search|home|new|see (all|translation)|instagram|subscribe|highlights|photos?|active.*|\\d.*)")
 
+    /**
+     * Is the chat with [top] at its top really this person's? It has to show the username, the name you know them by,
+     * or the name on the profile she came from. Text standing in the same spot on both screens (the app's own title
+     * bar) proves nothing: on the test phone that once let a message go to the wrong chat.
+     */
+    internal fun rightChat(profile: String, top: String, user: String, name: String): Boolean {
+        if (Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top) || Vault.says(top, name.substringBefore(' '))) return true
+        fun texts(s: String) = s.lines().flatMap { l -> val at = l.substringAfterLast(" @", ""); Regex("\"([^\"]{2,60})\"").findAll(l).map { it.groupValues[1].trim() to at }.toList() }
+        val shown = texts(profile).filter { (t, _) -> t.count(Char::isLetter) >= 2 && !COMMON.matches(t) }
+        val same = shown.toSet()
+        val names = shown.map { it.first }.toSet()
+        return texts(top).any { it !in same && it.first in names }
+    }
+
     /** Profile → is this really that username? → Message → is this really that chat? → type → send → is it there? */
     private suspend fun instagram(svc: AgentService, who: Vault.Page, user: String, text: String): Out {
         val pkg = testPkg ?: PKG["instagram"]!!
@@ -180,13 +194,10 @@ object Messenger {
             ?: return Out.Stuck("The Instagram profile of @$user (${who.name}) should be open; its Message button didn't show up. Their profile: https://www.instagram.com/$user/")
         if (Smarts.signInWall(profile)) return Out.Say("Instagram wants you to sign in first. You do that part, then ask me again.")
         if (gone.containsMatchIn(profile)) { Vault.removeWay(svc, who.id, "instagram"); need = Need(Msg(who.name, "instagram", text), "", "way", who.id, true); return Out.Say("Instagram doesn't know @$user. What's ${who.name}'s right username?") }
-        // The name shown on the profile is what the chat has on top.
-        val shown = Regex("\"([^\"]{2,40})\"").findAll(profile).map { it.groupValues[1] }.filter { x -> x.count { it.isLetter() } >= 2 && !COMMON.matches(x.trim()) }.toSet()
         Agent.setStatus(svc, "opening the chat")
         if (!svc.tapExactly("message")) return Out.Stuck("@$user's profile is open, but tapping Message didn't work")
         svc.waitFor(9000) { here() && svc.composer() != null && !Regex("\"Message\" \\{|\\(Message\\) \\{").containsMatchIn(it) } ?: return Out.Stuck("I tapped Message on @$user's profile, but no chat opened")
-        val head = svc.topText()
-        if (!name.containsMatchIn(head) && shown.none { head.contains("\"$it\"") || head.contains("($it)") } && !Vault.says(head, who.name.substringBefore(' ')))
+        if (!rightChat(profile, svc.topText(), user, who.name))
             return Out.Say("A chat opened, but I can't see that it's really ${who.name}'s, so I didn't type anything.")
         Agent.setStatus(svc, "typing")
         val typed = svc.type(null, text, false)

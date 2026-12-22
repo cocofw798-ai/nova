@@ -297,7 +297,7 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
             spots.keys.forEachIndexed { i, id ->
                 val p = byId[id] ?: return@forEachIndexed
                 if (p.type == Vault.Type.Nova) { labels[id]?.let { l -> val c = pos(id); drawText(l.name, topLeft = Offset(c.x - l.name.size.width / 2f, c.y + 40f * u)) }; return@forEachIndexed }
-                creature(p, pos(id), u, t, labels[id], icons[p.name.lowercase()], id in trail, found != null && id !in found, i, p.type == Vault.Type.You || id == center)
+                creature(p, pos(id), u, t, labels[id], icons[p.name.lowercase()], id in trail, found != null && id !in found, i, if (free) p.type == Vault.Type.You else id == center)
             }
         }
         // Nova herself lives in the middle of her world.
@@ -330,7 +330,7 @@ fun VaultPage(onMemories: () -> Unit) {
     val hits = remember(query, pages) { if (query.isBlank()) null else Vault.search(ctx, query) }
     val spots = remember(pages, edges) { VaultMap.place(pages, edges) }
     Box(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFB4DC), RoundedCornerShape(28.dp))) {
-        Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true, top = 54f, bottom = if (trail.size > 1 || pages.none { it.type == Vault.Type.Person }) 116f else 54f) { open = it }
+        Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true, top = 54f, bottom = if (trail.size > 1 || pages.none { it.type == Vault.Type.Person }) 134f else 54f) { open = it }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputBox(query, { query = it }, "Search the vault", Modifier.weight(1f))
