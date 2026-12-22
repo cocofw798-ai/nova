@@ -282,7 +282,7 @@ object Smarts {
         val shown = Regex("\"([^\"]*)\"|\\(([^)]*)\\)").findAll(screen).joinToString(" | ") { it.groupValues[1] + it.groupValues[2] }.lowercase()
         val asked = task.lowercase()
         // Names: words with a capital that don't start a sentence and weren't in the question.
-        val names = Regex("(?<=[\\p{L}\\p{N},:;(\"'“”—–-]\\s?)(?<![.!?]\\s)\\b\\p{Lu}\\p{L}{2,}").findAll(answer).map { it.value.lowercase() }.filter { it !in asked }.distinct().toList()
+        val names = Regex("(?<!\\A)(?<![.!?]\\s)(?<!\\p{L})\\p{Lu}\\p{L}{2,}").findAll(answer).map { it.value.lowercase() }.filter { it !in asked }.distinct().toList()
         return names.size >= 2 && names.all { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(shown) }
     }
 

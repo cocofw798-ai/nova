@@ -902,6 +902,8 @@ val wed = Habits.find(listOf(0, 7, 14).map { ev("Set an alarm for 7:00", 22, 0, 
         val screen = "Current app: Clock\n[1] Tab \"Alarm\"\n[2] Tab \"Clock\"\n[3] Tab \"Timer\"\n[4] Tab \"Stopwatch\"\n[5] Tab \"Bedtime\""
         val task = "Open the clock app and tell me which tabs it has"
         assertTrue(Smarts.namesShown("Clock's open — it has 5 tabs: Alarm, Clock, Timer, Stopwatch, and Bedtime 🕒", screen, task))
+        assertTrue(Smarts.namesShown("Clock app is open. It has 5 tabs:\n🕒 Alarm\n🕒 Clock (currently selected)\n⏱ Timer\n⏱ Stopwatch\n🛌 Bedtime", screen, task))
+        assertFalse("a list with one that isn't there", Smarts.namesShown("Tabs:\n- Alarm\n- Timer\n- Sunrise", screen, task))
         assertFalse("one that isn't there", Smarts.namesShown("It has: Alarm, Timer and Sunrise", screen, task))
         assertFalse(Smarts.namesShown("I opened the app. Done for you!", screen, task))
         assertFalse(Smarts.namesShown("The Clock app is open", screen, task))
