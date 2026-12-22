@@ -288,6 +288,9 @@ object Smarts {
 
     private val JUST_OPEN = Regex("(?i)^(?:hey )?(?:nova,? )?(?:please )?(?:open|go to|show me) (?:the |my )?(.+?)(?: (?:page|tab|screen))? (?:on|in) (?:the |my )?([^,]+?)(?: app)?[.! ]*$")
 
+    /** One step, as she remembers it: with the name of the button, not only its number (numbers mean nothing on the next screen). */
+    fun step(tool: String, args: Any, result: String) = "$tool($args) → ${result.take(150)}"
+
     /**
      * "Open Timer on Clock", and her last step was tapping "Timer": that's all there was to it. Found on the test
      * phone: her checker made up a next job ("set the duration") and she kept tapping for a minute.

@@ -11,6 +11,7 @@ object WhatsNew {
 
         💛 **My fairy lights!** Soft, warm ones, all around my window. Come to **My room**, I want to show you!
         👆 When an app is slow, I now still feel it right away when you touch the screen.
+        🎯 "Open Timer in Clock" means open it. I stop there now, instead of thinking up more to do.
         🧠 I no longer mix up what you ask me to do once with who you are.
     """.trimIndent()
 

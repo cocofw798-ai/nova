@@ -473,6 +473,9 @@ class TrialFindings2Test {
         assertEquals("I set it (as you asked).", Smarts.forUser("I set it (as you asked)."))
         val tap = listOf("open_app({\"name\":\"Clock\"}) → Opened Clock.", "click({\"id\":15,\"label\":\"Timer\"}) → Done.")
         assertTrue(Smarts.justOpened("Open Timer on Clock", tap)); assertTrue(Smarts.justOpened("open the timer tab in the clock app", tap))
+        // The steps exactly as she writes them down (the name used to be missing there, so the rule never fired).
+        fun taps(label: String) = listOf(Smarts.step("open_app", org.json.JSONObject().put("name", "Clock"), "Opened Clock."), Smarts.step("click", org.json.JSONObject().put("id", 7).put("label", label), "Done."))
+        assertTrue(Smarts.justOpened("Open Timer on Clock", taps("Timer"))); assertFalse(Smarts.justOpened("Open Timer on Clock", taps("Alarm")))
         assertFalse(Smarts.justOpened("Open Timer on Clock and set 5 minutes", tap)); assertFalse(Smarts.justOpened("Open Stopwatch on Clock", tap)); assertFalse(Smarts.justOpened("Open Timer on Clock", tap.take(1))); assertFalse(Smarts.justOpened("Start a timer in Clock", tap))
         assertEquals("Next steps are easy.", Smarts.forUser("Next steps are easy."))
     }

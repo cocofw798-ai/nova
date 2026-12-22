@@ -1333,7 +1333,7 @@ object Agent {
                     val shown = if (call.name == "click" || call.name == "long_click")
                         JSONObject(call.args.toString()).put("label", runCatching { svc.label(call.args.optInt("id", -1)) }.getOrDefault("")) else call.args
                     ActivityLog.log("act", "${call.name} $shown → ${result.take(200)}")
-                    progress.add("${call.name}(${call.args}) → ${result.take(150)}")
+                    progress.add(Smarts.step(call.name, shown, result))
                     lastSteps = progress.toList()
                     // She changed something herself: "undo" is now about this, not about what she did by hand before.
                     if (Undo.changes(call.name) && !FAILED.containsMatchIn(result) && !result.startsWith("Skipped")) Undo.clear()
