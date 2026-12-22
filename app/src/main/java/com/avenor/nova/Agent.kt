@@ -150,6 +150,8 @@ object Agent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private const val MAX_STEPS = 30
+    /** How long she waits for her plan before starting without it. */
+    private const val PLAN_WAIT = 4_000L
 
     /** Which free AI is out of quota / busy, and until when. Shared across tasks so the next one starts on the working AI. */
     private val downUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
@@ -739,11 +741,20 @@ object Agent {
         val track = PlanTrack.empty()
         track.listener = { st, at -> onMain { planSteps.value = st; planAt.intValue = at } }
         val startScreen = svc.readScreen()
+        // The plan is made alongside her first steps: she waits a few seconds for it, then starts without it and
+        // follows it from the moment it arrives. Found on the test phone: planning often spent its whole 10s and
+        // gave up, with her standing still the whole time.
+        var pendingPlan: kotlinx.coroutines.Deferred<Plan?>? = null
         if (already.isEmpty() && complex) {
             setStatus(svc, "planning")
-            clock.time("planning") { makePlan(svc, cfg, prompt, history, "Screen now:\n" + startScreen.take(1500)) }?.let {
-                track.replace(it.steps, it.doneWhen)
-                ActivityLog.log("ai", "Plan: " + it.steps.joinToString(" → ") + if (it.doneWhen.isNotBlank()) " (done when: ${it.doneWhen})" else "")
+            val d = CoroutineScope(Dispatchers.IO).async { makePlan(svc, cfg, prompt, history, "Screen now:\n" + startScreen.take(1500)) }
+            val p = clock.time("planning") { withTimeoutOrNull(PLAN_WAIT) { d.await() } }
+            if (p != null) {
+                track.replace(p.steps, p.doneWhen)
+                ActivityLog.log("ai", "Plan: " + p.steps.joinToString(" → ") + if (p.doneWhen.isNotBlank()) " (done when: ${p.doneWhen})" else "")
+            } else if (!d.isCompleted) {
+                ActivityLog.log("ai", "Starting without waiting for the plan")
+                pendingPlan = d
             }
         }
         val planText = track.render().let { if (it.isEmpty()) "" else it + "\n\n" }
@@ -994,6 +1005,7 @@ object Agent {
                 val worked = recipe.isNotEmpty() && !Regex("(?i)couldn'?t|can'?t|unable|sorry|not able|failed").containsMatchIn(it)
                 // (If the AI added nothing to what memory did, the skill was already counted.)
                 if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+                pendingPlan?.cancel()
                 reply(it)
                 return
             }
@@ -1014,6 +1026,9 @@ object Agent {
             if (acted.isNotEmpty()) {
                 sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
                 // Scrolling a feed again and again is fine while the screen keeps changing, so scrolls count with the screen they led to.
+                // A move that finally worked (a slider set after "no slider here") isn't going in circles.
+                results.filter { (c, r) -> Regex("is now at|You switched|is now (on|off)").containsMatchIn(r) && c in acted }
+                    .forEach { (c, _) -> val k = Smarts.actionKey(c.name, c.args); recentActions.removeAll { it == k } }
                 acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + if (it.name == "scroll" || it.name == "swipe") "#${screen.hashCode()}" else "") }
                 while (recentActions.size > 8) recentActions.removeAt(0)
             }
@@ -1101,11 +1116,21 @@ object Agent {
                 screen += "\n\nThis app keeps asking the user to sign in. You can't sign in for them (never type emails or passwords). " +
                     "Stop now: tell the user plainly they need to sign in to this app themselves first, and that you can do the task after that."
             }
+            // The plan she started without has arrived: from here she follows it.
+            pendingPlan?.takeIf { it.isCompleted }?.let { d ->
+                pendingPlan = null
+                runCatching { d.await() }.getOrNull()?.takeIf { track.steps.isEmpty() }?.let { p ->
+                    track.replace(p.steps, p.doneWhen)
+                    ActivityLog.log("ai", "Plan (arrived while working): " + p.steps.joinToString(" → "))
+                    screen += "\n\nYour planner's plan has arrived (below). Steps you've already done count: carry on from where you are."
+                }
+            }
             // Her plan and notes, every time: where she is and what's left.
             track.opened(Regex("^Current app: (.+?)(?: \\(|$)", RegexOption.MULTILINE).find(screen)?.groupValues?.get(1))
             track.render().takeIf { it.isNotEmpty() }?.let { screen += "\n\n$it" }
             brain.addResults(results, if (change.isEmpty()) screen else "$change\n$screen", shot)
         }
+        pendingPlan?.cancel()
         ActivityLog.log("warn", "Ran out of steps")
         reply("I used my $MAX_STEPS steps without finishing. Say \"keep going\" and I'll continue.")
     }

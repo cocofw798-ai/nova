@@ -372,11 +372,27 @@ class AgentService : AccessibilityService() {
      * Sets a slider (brightness, volume…) to [percent] in one step: no guessing swipe positions.
      * Falls back to tapping the right spot along the slider if the app ignores the direct way.
      */
+    private val SLIDER_ROW = Regex("(?i)^\\s*(brightness( level)?|font size( and style)?|text size|display size)\\s*$")
+
     suspend fun setSlider(id: Int?, percent: Int): String {
         val pct = percent.coerceIn(0, 100)
-        val n = (id?.let { node(it) }?.takeIf { it.rangeInfo != null })
+        var n = (id?.let { node(it) }?.takeIf { it.rangeInfo != null })
             ?: nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
-            ?: return "There's no slider on this screen. Open the page that has it first."
+        // The slider is often behind a row ("Brightness level" on Android's Display page, found on the test phone:
+        // she tried the slider on that page 3 times). Open that row and use the slider it shows.
+        if (n == null) {
+            val row = nodes.firstOrNull { r -> r.isVisibleToUser && SLIDER_ROW.containsMatchIn("${r.text ?: ""} ${r.contentDescription ?: ""}") }
+            if (row != null) {
+                var c: AccessibilityNodeInfo? = row
+                while (c != null && !c.isClickable) c = c.parent
+                if (c?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+                    kotlinx.coroutines.delay(800)
+                    readScreen()
+                    n = nodes.firstOrNull { it.rangeInfo != null && it.isVisibleToUser }
+                }
+            }
+        }
+        if (n == null) return "There's no slider on this screen. Open the page that has it first."
         val r = n.rangeInfo
         val target = r.min + (r.max - r.min) * pct / 100f
         val args = android.os.Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, target) }
