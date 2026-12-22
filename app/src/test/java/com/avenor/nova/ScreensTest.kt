@@ -170,7 +170,16 @@ class ScreensTest {
         Vault.addNote(c, "Sam wants the blue headphones for his birthday"); Vault.addNote(c, "Birthday dinner with Aliza on the 3rd")
         val a = Vault.person(c, "Aliza")!!
         Vault.trust(c, a.id, "instagram:aliza.x"); Vault.messaged(c, a.id, "instagram")
-        Vault.trail.value = listOf(Vault.YOU, a.id, Vault.appPage(c, "Instagram").id)
+        // Inside Instagram: what she walked before.
+        val ig = Vault.appPage(c, "Instagram")
+        val dm = Vault.spot(c, ig.id, "Messages", way = true)
+        Vault.messaged(c, a.id, "instagram", "Ali")
+        for (n in listOf("Bob", "Lisa", "Tom")) Vault.chat(c, dm.id, null, n, n, way = true)
+        val me = Vault.spot(c, ig.id, "Profile", way = true); Vault.spot(c, me.id, "Settings", way = true); Vault.spot(c, me.id, "Edit profile", way = false)
+        val re = Vault.spot(c, ig.id, "Reels", way = true); Vault.spot(c, re.id, "Like", way = false)
+        Vault.spot(c, ig.id, "Search", way = true); Vault.spot(c, ig.id, "New post", way = false)
+        val yt = Vault.appPage(c, "YouTube"); Vault.spot(c, yt.id, "Subscriptions", way = true); Vault.spot(c, yt.id, "Library", way = true)
+        Vault.trail.value = listOf(Vault.YOU, a.id) + (Ways.path(c, Vault.children(c, dm.id).first { a.id in it.links })!!.reversed().map { it.id })
     }
     @Test fun d5_vault() {
         val c: Context = ApplicationProvider.getApplicationContext()
@@ -182,6 +191,8 @@ class ScreensTest {
         Procedures.addTip(c, "Instagram", "The Message button is on the profile, under the bio.")
         Vault.open.value = Vault.appPage(c, "Instagram").id
         rule.activityRule.scenario.recreate(); shot("20_vault_app")
+        Vault.open.value = Vault.children(c, Vault.appPage(c, "Instagram").id).first { it.name == "Messages" }.id
+        rule.activityRule.scenario.recreate(); shot("21_vault_messages")
         Vault.open.value = null; Vault.reset(c)
     }
 

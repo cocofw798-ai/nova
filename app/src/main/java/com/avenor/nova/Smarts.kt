@@ -212,7 +212,7 @@ object Smarts {
      * Actions after which the element numbers she saw are no longer right (they re-read the screen or
      * move to another screen). A plain tap doesn't renumber, so "tap the field, then type" still works.
      */
-    val RENUMBERS = setOf("scroll", "find_and_click", "open_app", "press", "swipe", "search_in_app", "open_link")
+    val RENUMBERS = setOf("go_to", "scroll", "find_and_click", "open_app", "press", "swipe", "search_in_app", "open_link")
 
     /** Actions that point at an element by its number on the last screen read. */
     fun usesId(name: String, args: org.json.JSONObject) =

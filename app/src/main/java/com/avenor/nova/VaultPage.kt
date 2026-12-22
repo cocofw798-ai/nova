@@ -96,6 +96,22 @@ object VaultMap {
         }
         return out
     }
+    /** An app opened up: its screens around it, and what's in each of those further out. [kids]: per screen, what's inside. */
+    fun inside(id: String, kids: List<Pair<String, List<String>>>): Map<String, Offset> {
+        val out = LinkedHashMap<String, Offset>(); out[id] = Offset.Zero
+        var left = 13 // places on the outer ring that names still fit on
+        val l = kids.take(9).mapIndexed { i, (k, sub) -> val room = (left - (minOf(9, kids.size) - 1 - i)).coerceAtLeast(1); val s = sub.take(minOf(5, room)); left -= max(1, s.size); k to s }
+        val slots = l.sumOf { max(1, it.second.size) }; var at = 0
+        fun spot(slot: Float, r: Float): Offset { val a = (-90f + slot / slots * 360f) * PI.toFloat() / 180f; return Offset(cos(a) * r, sin(a) * r) }
+        for ((k, sub) in l) {
+            val n = max(1, sub.size)
+            out[k] = spot(at + (n - 1) / 2f, if (slots > 7) 104f else 92f)
+            sub.forEachIndexed { j, s -> out[s] = spot(if (n == 1) at.toFloat() else at + j.toFloat(), 172f) }
+            at += n
+        }
+        return out
+    }
+
     /** One page in the middle, what it's linked to around it. */
     fun around(id: String, linked: List<String>): Map<String, Offset> {
         val out = LinkedHashMap<String, Offset>(); out[id] = Offset.Zero
@@ -116,6 +132,9 @@ private val CROWNED = arrayOf("*..***..*", "**.***.**", "*********", ".#######."
 private val HOUSE = arrayOf("....#....", "...###...", "..#####..", ".#######.", "#########", ".##o#o##.", ".##o#o##.", ".###o###.", ".###o###.")
 private val PAGE = arrayOf(".######..", ".#######.", ".##oo###.", ".#######.", ".#ooooo#.", ".#######.", ".#oooo##.", ".#######.", ".#######.")
 private val TILE = arrayOf(".#######.", "#########", "#########", "#########", "#########", "#########", "#########", "#########", ".#######.")
+private val WINDOW = arrayOf("#########", "#o#o#####", "#########", "#ooooooo#", "#o#####o#", "#o#####o#", "#o#####o#", "#ooooooo#", "#########")
+private val BUBBLE = arrayOf(".#######.", "#########", "##o###o##", "##o###o##", "#########", "#########", ".#######.", "..##.....", ".##......")
+private val BOLT = arrayOf("....###..", "...###...", "..###....", ".#######.", "....###..", "...###...", "..###....", ".##......", ".#.......")
 private val HEART = arrayOf("#.#", "###", ".#.")
 private val LOCKED = arrayOf(".##.", "#..#", "####", "####")
 private val PARTNER = setOf("girlfriend", "boyfriend", "wife", "husband", "fiancé", "partner")
@@ -129,6 +148,7 @@ internal fun colorOf(p: Vault.Page): Color {
         Vault.Type.Note -> Color(0xFFFFEAF5)
         Vault.Type.App -> listOf(Color(0xFF50DCF0), Color(0xFF7FA0FF), Color(0xFF7FE8C8), Color(0xFFA48BFF))[(h * 3.99f).toInt()]
         Vault.Type.Nova -> Pal.Purple
+        Vault.Type.Spot -> if (p.chat) Color(0xFFFF9ACB) else if (Ways.acts(p.name)) Color(0xFFFFC46B) else listOf(Color(0xFF7FE8C8), Color(0xFF8FD0FF), Color(0xFFB9A6FF))[(h * 2.99f).toInt()]
     }
 }
 
@@ -222,7 +242,7 @@ private fun loadIcons(c: Context, names: List<String>): Map<String, ImageBitmap>
     }.toMap()
 }
 
-private fun DrawScope.creature(p: Vault.Page, c: Offset, u: Float, t: Float, label: Label?, icon: ImageBitmap?, hot: Boolean, dim: Boolean, seed: Int, big: Boolean, named: Boolean = true) {
+private fun DrawScope.creature(p: Vault.Page, c: Offset, u: Float, t: Float, label: Label?, icon: ImageBitmap?, hot: Boolean, dim: Boolean, seed: Int, big: Boolean, named: Boolean = true, inside: Int = 0) {
     val col = colorOf(p); val a = if (dim) 0.3f else 1f
     val px = (if (big) 5.2f else 3.7f) * u
     val glow = (if (big) 58f else 38f) * u * (1 + 0.05f * sin(t * 1.4f + seed))
@@ -234,9 +254,16 @@ private fun DrawScope.creature(p: Vault.Page, c: Offset, u: Float, t: Float, lab
         Vault.Type.Note -> sprite(PAGE, c, px, col, eye = Color(0xFFC75A97), alpha = a)
         Vault.Type.App -> if (icon != null) { val s = px * 9.4f; drawImage(icon, dstOffset = IntOffset((c.x - s / 2).toInt(), (c.y - s / 2).toInt()), dstSize = IntSize(s.toInt(), s.toInt()), alpha = a, filterQuality = FilterQuality.None) }
         else { sprite(TILE, c, px, col, alpha = a); label?.letter?.let { drawText(it, topLeft = Offset(c.x - it.size.width / 2f, c.y - it.size.height / 2f), alpha = a) } }
+        // Fainter: a place she has seen but not walked herself yet.
+        Vault.Type.Spot -> sprite(if (p.chat) BUBBLE else if (Ways.acts(p.name)) BOLT else WINDOW, c, px * 0.92f, col, eye = if (p.chat) Color(0xFF1B0D26) else Color(0xFF1D3A5C), blink = p.chat && blink, alpha = if (p.way || p.chat) a else a * 0.6f)
         else -> sprite(BODY, c, px, col, blink = blink, alpha = a)
     }
     if (p.rel in PARTNER) sprite(HEART, Offset(c.x + px * 5.2f, c.y - px * 5f + sin(t * 2.4f) * 2 * u), px * 0.8f, Color(0xFFFF9AD0), alpha = a)
+    // Little lights around an app: one for every place inside it that she knows.
+    for (i in 0 until min(inside, 10)) {
+        val r = px * 7.4f; val w = t * 0.5f + i * 2 * PI.toFloat() / min(inside, 10)
+        drawRect(Color(0xFFBFFFF0).copy(alpha = 0.85f * a), Offset(c.x + cos(w) * r - 1.6f * u, c.y + sin(w) * r * 0.86f - 1.6f * u), Size(3.2f * u, 3.2f * u))
+    }
     if (p.locked) sprite(LOCKED, Offset(c.x - px * 5.4f, c.y - px * 4f), px * 0.8f, Color(0xFFFFE08A), alpha = a)
     if (named) label?.let { l ->
         val y = c.y + (if (big) 31f else 21f) * u
@@ -256,6 +283,7 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
     val icons = rememberIcons(pages)
     val density = LocalDensity.current.density
     val byId = remember(pages) { pages.associateBy { it.id } }
+    val kids = remember(pages) { val up = pages.associate { it.id to it.parent }; HashMap<String, Int>().apply { pages.filter { it.type == Vault.Type.Spot }.forEach { p -> var x = p.id; var n = 0; while (!up[x].isNullOrEmpty() && n++ < 10) x = up[x]!!; merge(x, 1, Int::plus) } } }
     var box by remember { mutableStateOf(IntSize.Zero) }
     var zoom by remember { mutableFloatStateOf(0f) }
     var pan by remember { mutableStateOf(Offset.Zero) }
@@ -297,7 +325,7 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
             spots.keys.forEachIndexed { i, id ->
                 val p = byId[id] ?: return@forEachIndexed
                 if (p.type == Vault.Type.Nova) { labels[id]?.let { l -> val c = pos(id); drawText(l.name, topLeft = Offset(c.x - l.name.size.width / 2f, c.y + 40f * u)) }; return@forEachIndexed }
-                creature(p, pos(id), u, t, labels[id], icons[p.name.lowercase()], id in trail, found != null && id !in found, i, if (free) p.type == Vault.Type.You else id == center)
+                creature(p, pos(id), u, t, labels[id], icons[p.name.lowercase()], id in trail, found != null && id !in found, i, if (free) p.type == Vault.Type.You else id == center, inside = if (free) kids[id] ?: 0 else 0)
             }
         }
         // Nova herself lives in the middle of her world.
@@ -328,7 +356,7 @@ fun VaultPage(onMemories: () -> Unit) {
     if (page != null) { PageView(page, pages, edges, onMemories) { open = it }; return }
 
     val hits = remember(query, pages) { if (query.isBlank()) null else Vault.search(ctx, query) }
-    val spots = remember(pages, edges) { VaultMap.place(pages, edges) }
+    val spots = remember(pages, edges) { VaultMap.place(pages.filter { it.type != Vault.Type.Spot }, edges) }
     Box(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFB4DC), RoundedCornerShape(28.dp))) {
         Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true, top = 54f, bottom = if (trail.size > 1 || pages.none { it.type == Vault.Type.Person }) 134f else 54f) { open = it }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
@@ -338,10 +366,10 @@ fun VaultPage(onMemories: () -> Unit) {
             }
             if (list || hits != null) {
                 Column(Modifier.padding(top = 8.dp).fillMaxWidth().weight(1f, fill = false).clip(RoundedCornerShape(20.dp)).background(Color(0xF02B1638)).verticalScroll(rememberScrollState()).padding(10.dp)) {
-                    val shown = (hits ?: pages).filter { it.type != Vault.Type.Nova }
+                    val shown = (hits ?: pages.filter { it.type != Vault.Type.Spot }).filter { it.type != Vault.Type.Nova }
                     if (shown.isEmpty()) Text("Nothing about that in here yet.", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, modifier = Modifier.padding(8.dp))
                     shown.groupBy { it.type }.toSortedMap().forEach { (type, l) ->
-                        Text(when (type) { Vault.Type.You -> "YOU"; Vault.Type.Person -> "YOUR PEOPLE"; Vault.Type.Place -> "PLACES"; Vault.Type.Note -> "NOTES"; else -> "HER APPS" }, color = Color(0xFFD9A9CB), fontSize = 10.sp, fontFamily = MonoF, modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp))
+                        Text(when (type) { Vault.Type.You -> "YOU"; Vault.Type.Person -> "YOUR PEOPLE"; Vault.Type.Place -> "PLACES"; Vault.Type.Note -> "NOTES"; Vault.Type.Spot -> "INSIDE APPS"; else -> "HER APPS" }, color = Color(0xFFD9A9CB), fontSize = 10.sp, fontFamily = MonoF, modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp))
                         l.sortedBy { it.name.lowercase() }.forEach { p -> PageRow(p) { open = p.id } }
                     }
                 }
@@ -391,12 +419,12 @@ private fun Figure(p: Vault.Page, size: Int) {
 }
 
 @Composable
-private fun PageRow(p: Vault.Page, onClick: () -> Unit) {
+private fun PageRow(p: Vault.Page, inside: String = "", onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Figure(p, 38); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(p.name, color = Nova.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOf(p.rel, Vault.reach(p)).filter { it.isNotEmpty() }.joinToString(" · ")
+            val sub = listOf(p.rel, Vault.reach(p), inside, if (p.type == Vault.Type.Spot && !p.chat && !p.way) "seen, not walked yet" else "").filter { it.isNotEmpty() }.joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, color = colorOf(p), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("›", color = Color(0xFFD9A9CB), fontSize = 18.sp)
@@ -408,6 +436,7 @@ private fun PageRow(p: Vault.Page, onClick: () -> Unit) {
 private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.Edge>, onMemories: () -> Unit, go: (String?) -> Unit) {
     val ctx = LocalContext.current
     val mv by Memory.version; val pv by Procedures.version
+    val trail by Vault.trail
     val linked = remember(p, edges) { edges.mapNotNull { if (it.a == p.id) it.b else if (it.b == p.id) it.a else null }.distinct().mapNotNull { id -> pages.firstOrNull { it.id == id } } }
     val lines = remember(p, mv, pv) { Vault.lines(ctx, p) }
     val col = colorOf(p)
@@ -426,15 +455,30 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
             if (warm) Pill(if (p.locked) "🔒 Locked" else "🔓 Lock", if (p.locked) Color(0xFFFFE08A) else Color(0xFFE3C6E8)) { Vault.lock(ctx, p.id, !p.locked) }
         }
         // Its own little map.
-        val near = remember(p, linked) { (listOf(p) + linked).distinctBy { it.id } }
-        Constellation(near, edges, remember(near) { VaultMap.around(p.id, linked.map { it.id }) }, emptyList(), p.id, null, Modifier.fillMaxWidth().height(224.dp), false) { if (it != p.id) go(it) }
+        val inside = remember(p, pages) { pages.filter { it.type == Vault.Type.Spot && it.parent == p.id }.sortedByDescending { it.last } }
+        if (inside.isNotEmpty()) {
+            // Opened up: everything she knows inside it. (A screen also shows what it's part of.)
+            val up = remember(p, pages) { pages.firstOrNull { it.id == p.parent } }
+            val spots = remember(p, pages) { VaultMap.inside(p.id, listOfNotNull(up?.let { it.id to emptyList<String>() }) + inside.map { k -> k.id to pages.filter { it.type == Vault.Type.Spot && it.parent == k.id }.sortedByDescending { it.last }.map { it.id } }) }
+            val near = remember(spots) { pages.filter { it.id in spots } }
+            Constellation(near, edges, spots, trail, p.id, null, Modifier.fillMaxWidth().height(if (spots.values.any { it.getDistance() > 150f }) 392.dp else 290.dp), false) { if (it != p.id) go(it) }
+        } else {
+            val near = remember(p, linked) { (listOf(p) + linked).distinctBy { it.id } }
+            Constellation(near, edges, remember(near) { VaultMap.around(p.id, linked.map { it.id }) }, emptyList(), p.id, null, Modifier.fillMaxWidth().height(224.dp), false) { if (it != p.id) go(it) }
+        }
 
-        Text(if (warm) "// YOUR WORLD · ${p.type.title.uppercase()}" else "// HER WORLD · ${p.type.title.uppercase()}", color = col, fontSize = 10.sp, fontFamily = MonoF)
+        Text(if (warm) "// YOUR WORLD · ${p.type.title.uppercase()}" else "// HER WORLD · " + (if (p.type != Vault.Type.Spot) p.type.title else if (p.chat) "Chat" else if (Ways.acts(p.name)) "Button" else "Screen").uppercase(), color = col, fontSize = 10.sp, fontFamily = MonoF)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(p.name, fontFamily = Nova.Serif, fontSize = 38.sp, lineHeight = 42.sp, color = Color.White, modifier = Modifier.weight(1f, fill = false))
             if (p.rel.isNotEmpty() && !p.rel.equals(p.name, true)) { Spacer(Modifier.width(10.dp)); Text("your ${p.rel}", color = Color(0xFF2B0F22), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(col).padding(horizontal = 10.dp, vertical = 5.dp)) }
         }
         if (p.locked) Text("Locked: nothing on this page goes to her AIs.", color = Color(0xFFFFE08A), fontSize = 12.sp)
+        if (p.type == Vault.Type.Spot) {
+            val path = remember(p, pages) { generateSequence(p) { x -> pages.firstOrNull { it.id == x.parent } }.take(8).toList().reversed() }
+            Text(path.joinToString("  →  ") { it.name }, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(when { p.way && path.drop(1).all { it.way } -> "She knows the way: say “open ${if (p.chat) p.name + "'s chat" else p.name} on ${path.first().name}”."; Ways.acts(p.name) -> "A button that does something, so she never presses it just to look."; else -> "She has been here. Once she has walked it herself, she goes straight there." },
+                color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp))
+        }
         if (p.type == Vault.Type.Nova) Text("This is me. Around me is every app I've used for you, and what I learned in each one.", color = Nova.Text, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 6.dp))
 
         if (p.ways.isNotEmpty()) {
@@ -452,16 +496,18 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
                 }))
             }
         }
-        if (p.type != Vault.Type.App && p.type != Vault.Type.Nova) {
+        if (inside.isNotEmpty()) { Head("INSIDE"); inside.forEach { k -> PageRow(k, pages.filter { it.parent == k.id }.joinToString { it.name }) { go(k.id) } } }
+        if (p.type != Vault.Type.App && p.type != Vault.Type.Nova && p.type != Vault.Type.Spot) {
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputBox(draft, { draft = it; problem = null }, if (p.type == Vault.Type.Person) "Add: “instagram aliza.x” or a line" else "Add a line", Modifier.weight(1f))
                 PinkPill("Save") { if (draft.isNotBlank()) { problem = Vault.addTo(ctx, p.id, draft); if (problem == null) draft = "" } }
             }
             problem?.let { Text(it, color = Color(0xFFFFE08A), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
         }
-        if (linked.isNotEmpty()) {
+        val others = linked.filter { it.parent != p.id }
+        if (others.isNotEmpty()) {
             Head("LINKED TO")
-            Column { linked.forEach { l -> PageRow(l) { go(l.id) } } }
+            Column { others.forEach { l -> PageRow(l) { go(l.id) } } }
         }
         if (p.type == Vault.Type.You || p.type == Vault.Type.Nova) Box(Modifier.padding(top = 14.dp)) { Pill("All her memories, skills and tips", Color(0xFF9BE9F6), onMemories) }
         else Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {

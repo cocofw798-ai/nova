@@ -653,8 +653,10 @@ object Agent {
             return
         }
         if (wantsUndo && undo == null && resume.isEmpty()) { reply(Undo.nothing()); return }
+        // "Open my messages on Instagram": a place on her map, she walks there herself.
+        val way = if (wantsUndo) null else runCatching { Ways.asked(svc, prompt) }.getOrNull()
         // Simple commands run instantly on the phone, no AI needed.
-        QuickCommands.tryHandle(svc, prompt)?.let {
+        if (way == null) QuickCommands.tryHandle(svc, prompt)?.let {
             Stats.taskDone(svc)
             ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
@@ -668,14 +670,14 @@ object Agent {
         val hand = undo?.back ?: Smarts.handParts(prompt)
         val msg = if (hand != null || wantsUndo) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // What she does by hand needs no AI, so no key either.
-        if (cfg.drivers.isEmpty() && hand == null && msg == null) {
+        if (cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && hand == null && msg == null) {
+        if (!online(svc) && hand == null && msg == null && way == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -708,6 +710,15 @@ object Agent {
                 }
                 var handNote = ""
                 var rest = prompt
+                if (way != null && msg == null && hand == null) {
+                    val n = Ways.go(svc, way)
+                    Vault.trail.value = listOf(Vault.NOVA) + way.map { it.id }
+                    val to = way.joinToString(" → ") { it.name }
+                    if (n == way.size) { ActivityLog.log("done", "Walked $to"); ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $to"); return@launch }
+                    ActivityLog.log("warn", "Walked as far as ${way.take(maxOf(1, n)).joinToString(" → ") { it.name }}")
+                    if (cfg.drivers.isEmpty() || !online(svc)) { reply("I know the way ($to), but I couldn't find \"${way[minOf(n, way.lastIndex)].name}\" this time."); return@launch }
+                    handNote = "You tried the way you know ($to) and didn't find \"${way[minOf(n, way.lastIndex)].name}\". The app may have changed: look at the screen and find it.\n\n"
+                }
                 if (msg != null) when (val r = Messenger.send(svc, msg, prompt, goOn?.first?.words ?: true)) {
                     is Messenger.Out.Sent -> {
                         Undo.remember(emptyList(), listOf(Undo.MESSAGE))
@@ -900,7 +911,7 @@ object Agent {
 
     /** Only the tools this task can use (see [ToolPick]): smaller, faster requests that stay under the free limits. */
     internal fun toolsFor(task: String): JSONArray {
-        val want = ToolPick.names(task)
+        val want = ToolPick.names(task) + if (appCtx?.let { runCatching { Ways.known(it, task) }.getOrDefault(false) } == true) setOf("go_to") else emptySet()
         val out = JSONArray()
         for (i in 0 until TOOLS.length()) TOOLS.getJSONObject(i).let { if (it.getString("name") in want) out.put(it) }
         return out
@@ -934,6 +945,7 @@ object Agent {
                 append('\n')
             }
             append(Vault.forPrompt(svc, prompt))
+            append(Ways.forPrompt(svc, prompt))
             append(Procedures.matching(svc, prompt))
             append(PhoneSchool.hint(svc, prompt))
             append(Diary.forPrompt(prompt))
@@ -1009,6 +1021,7 @@ object Agent {
             screen + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
+        val walk = Ways.Walk() // where she goes in apps: new places become nodes in her vault
         val recipe = ArrayList<String>(replayed) // the steps memory already did belong to the recipe too
         var lastScreen = startScreen
         var lastScreenRaw = startScreen
@@ -1038,6 +1051,7 @@ object Agent {
                 !Regex("(?i)couldn[’']?t|can[’']?t|cannot|unable|sorry|not able|failed|didn[’']?t|sign in").containsMatchIn(answer)
             // (If the AI added nothing to what memory did, the skill was already counted.)
             if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+            if (worked) runCatching { walk.keepIn(svc) }.getOrDefault(0).let { n -> if (n > 0) ActivityLog.log("ai", "Vault: $n new ${if (n == 1) "place" else "places"} on my map") }
         }
 
         var step = 0
@@ -1176,6 +1190,7 @@ object Agent {
                 return
             }
 
+            val taps = HashMap<Call, String>()
             val results = ArrayList<Pair<Call, String>>()
             var finishMsg: String? = null
             var sayNow: String? = null
@@ -1204,6 +1219,15 @@ object Agent {
                     "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
                     "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
+                    "go_to" -> {
+                        val path = Ways.find(svc, call.args.optString("app"), call.args.optString("place"))
+                        if (path == null) "Unknown place. Open the app and find it yourself."
+                        else {
+                            val n = Ways.go(svc, path)
+                            if (n == path.size) { walk.walked(path, svc.readScreen()); "Done. You're at ${path.joinToString(" > ") { it.name }}." }
+                            else "Couldn't get further than ${path.take(maxOf(1, n)).joinToString(" > ") { it.name }}: look at the screen and go on from there yourself."
+                        }
+                    }
                     "send_message" -> sendMessage(svc, prompt, call.args).let { r ->
                         // A question for you, or "not sent because…": said at once. (Her AI once thought about it for 20 more seconds.)
                         if (turn.calls.size == 1 && r.startsWith(TELL_USER)) sayNow = r.removePrefix(TELL_USER)
@@ -1214,6 +1238,7 @@ object Agent {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
                         val stepName = stepText(svc, call)
+                        if (call.name == "click" || call.name == "find_and_click") taps[call] = stepName.orEmpty().substringAfter('"').substringBeforeLast('"')
                         val switchWas = if (call.name == "click") svc.switchState(call.args.optInt("id", -1)) else null
                         val switchLabel = if (switchWas != null) svc.label(call.args.optInt("id", -1)) else ""
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
@@ -1329,6 +1354,16 @@ object Agent {
             setStatus(svc, "looking")
             val expectsChange = turn.calls.any { it.name in UI_TOOLS && it.name != "set_slider" || it.name in setOf("search_in_app", "new_contact", "open_link") }
             var screen = clock.time("waiting for screen") { svc.settledScreen(opened, before = if (expectsChange) lastScreenRaw else null) }
+            // Her map: what she opened and tapped, and whether that led to another screen.
+            results.forEachIndexed { i, (call, r) ->
+                if (FAILED.containsMatchIn(r) || r.startsWith("Skipped") || r.startsWith("Not ")) return@forEachIndexed
+                when (call.name) {
+                    "open_app" -> walk.open(if (r.startsWith("Opened ")) r.lines().first().removePrefix("Opened ").trimEnd('.') else "", screen)
+                    "click", "find_and_click" -> walk.tap(taps[call].orEmpty(), if (i == results.lastIndex) Ways.moved(lastScreenRaw, screen) else null, screen)
+                    "press" -> if (call.args.optString("key") == "back") walk.back() else if (call.args.optString("key") != "enter") walk.lost()
+                    "tap", "swipe", "search_in_app", "open_settings", "open_link", "web_search" -> if (call.name != "swipe") walk.lost()
+                }
+            }
             lastScreenRaw = screen
             // What her actions changed, in one line: she notices "nothing happened" instead of guessing.
             val change = if (turn.calls.any { it.name in UI_TOOLS }) Smarts.diff(lastScreen, screen) else ""
@@ -1927,7 +1962,7 @@ object Agent {
     }
 
     /** Tools that tap and type on screen: watched for getting stuck. */
-    private val UI_TOOLS = setOf("click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app", "set_slider")
+    private val UI_TOOLS = setOf("go_to", "click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app", "set_slider")
 
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("note", "confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",

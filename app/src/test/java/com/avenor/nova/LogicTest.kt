@@ -989,6 +989,52 @@ class VaultTest {
         teach("my girlfriend is called Mia"); assertEquals("Mia", Vault.person(ctx, "my girlfriend")!!.name); assertEquals("", Vault.person(ctx, "Aliza")!!.rel)
     }
 
+    private fun scr(app: String, vararg l: String) = "Current app: $app\n" + l.mapIndexed { i, t -> "[$i] Button \"$t\" {tap} @500,${100 + i * 400}" }.joinToString("\n") + "\nScreen size: 1080x2340"
+    private fun map() = Vault.all(ctx).filter { it.type == Vault.Type.Spot }.map { "${Vault.root(ctx, it).name}/${Vault.get(ctx, it.parent)!!.name}/${it.name}${if (it.way) "" else "?"}" }
+
+    @Test fun appsGrowNodes() {
+        teach("my girlfriend is called Aliza and her Instagram is aliza.x")
+        val home = scr("ig", "For you", "Messages", "Reels", "Profile", "Like")
+        val inbox = scr("ig", "coco.b", "Requests", "Ali", "Bob"); val ali = scr("ig", "aliza.x", "hey you", "Ali", "Photo"); val bob = scr("ig", "Bob", "yo", "Camera")
+        assertTrue(Ways.moved(home, inbox)); assertFalse(Ways.moved(home, scr("ig", "For you", "Messages", "Reels", "Profile", "Liked")))
+        val w = Ways.Walk(); w.open("Instagram", home); w.tap("Like", false, home); w.tap("Messages", true, inbox); w.tap("Bob", true, bob)
+        assertTrue(w.keepIn(ctx) >= 3)
+        assertEquals(listOf("Instagram/Instagram/Like?", "Instagram/Instagram/Messages", "Instagram/Messages/Bob"), map())
+        // The same walk again adds nothing; somebody new adds one, under Messages, linked to her own page.
+        val v = Ways.Walk(); v.open("Instagram", home); v.tap("Messages", true, inbox); assertEquals(0, v.keepIn(ctx))
+        val x = Ways.Walk(); x.open("Instagram", home); x.tap("Messages", true, inbox); x.tap("aliza.x", true, ali); assertEquals(1, x.keepIn(ctx))
+        val chat = Vault.all(ctx).first { it.chat && it.name == "Aliza" }; assertTrue(Vault.person(ctx, "Aliza")!!.id in chat.links)
+        // Places she can walk to by herself; never a button that does something.
+        fun go(s: String) = Ways.asked(ctx, s)?.joinToString("/") { it.name }
+        assertEquals("Instagram/Messages", go("Hey Nova, open my messages on Instagram")); assertEquals("Instagram/Messages/Bob", go("open Instagram and go to Bob's chat"))
+        assertEquals("Instagram/Messages/Aliza", go("open my messages with Aliza on Instagram")); assertNull(go("open Instagram")); assertNull(go("open instagram and like"))
+        assertNull(go("open messages")); assertNull(go("text Bob on Instagram that I'm late")); assertNull(go("open Instagram messages and tell Bob hi"))
+        assertTrue(Ways.forPrompt(ctx, "do something on instagram").contains("Messages > (")); assertEquals("", Ways.forPrompt(ctx, "set an alarm"))
+        // A locked person's chat isn't told to her AIs. Deleting a person takes the chat along.
+        Vault.lock(ctx, Vault.person(ctx, "Aliza")!!.id, true); assertFalse(Ways.forPrompt(ctx, "do something on instagram").contains("Aliza"))
+        Vault.delete(ctx, Vault.person(ctx, "Aliza")!!.id); assertTrue(Vault.all(ctx).none { it.name == "Aliza" })
+        // What didn't work any more isn't walked again until she finds it back.
+        Vault.unsure(ctx, Vault.all(ctx).first { it.name == "Messages" }.id); assertNull(go("open my messages on instagram"))
+    }
+
+    @Test fun mapStaysClean() {
+        assertTrue(Ways.acts("Send")); assertTrue(Ways.acts("Like")); assertTrue(Ways.acts("Unfollow")); assertFalse(Ways.acts("Messages")); assertFalse(Ways.acts("Settings"))
+        for (t in listOf("OK", "Cancel", "€ 12,99 per month", "This is a whole sentence here", "12:45", "@somebody", "x")) assertFalse(t, Ways.keep(t))
+        val a = Vault.appPage(ctx, "Maps"); repeat(40) { Vault.spot(ctx, a.id, "Place ${'a' + it % 26}${'a' + it / 26}", way = true) }
+        assertEquals(24, Vault.children(ctx, a.id).size)
+        // From steps in words: only what you showed counts as walked.
+        Ways.fromSteps(ctx, listOf("open Clock", "tap \"Timer\"", "tap \"Sounds\"", "tap \"Save\""), shown = true)
+        assertTrue(map().filter { it.startsWith("Clock") }.toString(), map().containsAll(listOf("Clock/Clock/Timer", "Clock/Timer/Sounds?")))
+        // Her first message makes Messages and the chat; the real button takes the guess's place.
+        teach("my friend is called Sam and his Instagram is sam.x"); Vault.messaged(ctx, Vault.person(ctx, "Sam")!!.id, "instagram", "Sammy")
+        val ig = Vault.appPage(ctx, "Instagram"); assertEquals(listOf("Messages"), Vault.children(ctx, ig.id).map { it.name })
+        Vault.spot(ctx, ig.id, "Direct", way = true); assertEquals(listOf("Direct"), Vault.children(ctx, ig.id).map { it.name })
+        assertEquals("Instagram/Direct/Sam", Ways.asked(ctx, "open Sam's chat on instagram")?.joinToString("/") { it.name })
+        // Another chat with the same name: never walked again.
+        val sam = Vault.all(ctx).first { it.chat }; Vault.wrongChat(ctx, sam.id); Vault.messaged(ctx, Vault.person(ctx, "Sam")!!.id, "instagram", "Sammy")
+        assertFalse(Vault.get(ctx, sam.id)!!.way)
+    }
+
     @Test fun jobsAndChatAreNotFacts() {
         for (t in listOf("My girlfriend is Dutch", "my girlfriend is sick", "My girlfriend is mad at me", "This is my friend", "Call number 0612345678", "Open Instagram: search", "her Instagram is private",
             "she's active on Instagram", "What's Aliza's Instagram?", "my girlfriend is called Aliza and text her that I'm late", "Turn on dark mode", "open instagram", "Her Instagram is aliza.x"))

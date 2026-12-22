@@ -128,6 +128,7 @@ object Messenger {
         val value = who.ways[if (app == "whatsapp" || app == "sms") "phone" else app]!!
         val page = Vault.appPage(svc, Vault.appName(app))
         Vault.trail.value = listOf(Vault.YOU, who.id, page.id)
+        chatTitle = null
         val shown = if (app == "whatsapp" || app == "sms") value else "@$value"
         ActivityLog.log("ai", "Vault: " + listOfNotNull("you", who.rel.takeIf { it.isNotEmpty() }, who.name, shown, Vault.appName(app)).joinToString(" → "))
         // The first message to a new username or number gets one yes: a typo must never reach a stranger.
@@ -145,7 +146,7 @@ object Messenger {
             "telegram" -> prefilled(svc, who, app, Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=$value&text=" + Uri.encode(msg.text))).setPackage(PKG["telegram"]), msg.text)
             else -> Out.Stuck("Message ${who.name} on ${Vault.appName(app)}, username $value")
         }
-        if (out is Out.Sent) Vault.messaged(svc, who.id, app)
+        if (out is Out.Sent) Vault.messaged(svc, who.id, app, chatTitle)
         return out
     }
 
@@ -172,7 +173,7 @@ object Messenger {
      * bar) proves nothing: on the test phone that once let a message go to the wrong chat.
      */
     internal fun rightChat(profile: String, top: String, user: String, name: String): Boolean {
-        if (Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top) ||
+        if (userIn(top, user) ||
             // Her name, but not the start of somebody else's username ("aliza.xy").
             Vault.says(top.replace(Regex("[\\p{L}\\p{N}]*[._\\d][\\p{L}\\p{N}._]*"), " "), name.substringBefore(' '))) return true
         fun texts(s: String) = s.lines().flatMap { l -> val at = l.substringAfterLast(" @", ""); Regex("\"([^\"]{2,60})\"").findAll(l).map { it.groupValues[1].trim() to at }.toList() }
@@ -182,10 +183,30 @@ object Messenger {
         return texts(top).any { it !in same && it.first in names }
     }
 
+    /** What their chat is called in the app ("Ali ❀"), so she can find it in the list next time. */
+    private var chatTitle: String? = null
+
+    /** Somebody she texted before: app → Messages → their chat, the way you'd do it. True only with their username on top. */
+    private suspend fun throughMessages(svc: AgentService, who: Vault.Page, user: String): Boolean {
+        val app = Vault.appPage(svc, "Instagram")
+        val node = Vault.all(svc).firstOrNull { it.chat && who.id in it.links && Vault.root(svc, it).id == app.id } ?: return false
+        val up = Vault.get(svc, node.parent) ?: return false
+        if (node.way && !up.way && Ways.isInbox(up) && up.type == Vault.Type.Spot) Ways.findInbox(svc, app)
+        val path = Vault.get(svc, node.id)?.let { Ways.path(svc, it) } ?: return false
+        if (Ways.go(svc, path) != path.size) return false
+        // Names can be copied, usernames can't: without the username in sight she takes the sure way, over the profile.
+        val ok = svc.waitFor(3000) { svc.composer() != null && userIn(svc.topText(), user) } != null
+        if (!ok && svc.composer() != null) { ActivityLog.log("warn", "That chat has the same name, but it isn't @$user. Going over the profile."); Vault.wrongChat(svc, node.id) }
+        if (ok) { chatTitle = node.tap; Vault.trail.value = listOf(Vault.YOU, who.id) + path.reversed().map { it.id }; ActivityLog.log("ai", "Walked ${path.joinToString(" → ") { it.name }}") }
+        return ok
+    }
+    private fun userIn(top: String, user: String) = Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top)
+
     /** Profile → is this really that username? → Message → is this really that chat? → type → send → is it there? */
     private suspend fun instagram(svc: AgentService, who: Vault.Page, user: String, text: String): Out {
         val pkg = testPkg ?: PKG["instagram"]!!
         if (testPkg == null && !installed(svc, pkg)) return Out.Say("Instagram isn't on this phone, so I can't text ${who.name} there.")
+        if (throughMessages(svc, who, user)) return write(svc, who, text)
         Agent.setStatus(svc, "opening ${who.name}'s Instagram")
         if (!open(svc, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/$user/")).setPackage(pkg)) &&
             !open(svc, Intent(Intent.ACTION_VIEW, Uri.parse("instagram://user?username=$user")).setPackage(pkg))) return Out.Stuck("Instagram didn't open the profile of @$user")
@@ -201,6 +222,18 @@ object Messenger {
         svc.waitFor(9000) { here() && svc.composer() != null && !Regex("\"Message\" \\{|\\(Message\\) \\{").containsMatchIn(it) } ?: return Out.Stuck("I tapped Message on @$user's profile, but no chat opened")
         if (!rightChat(profile, svc.topText(), user, who.name))
             return Out.Say("A chat opened, but I can't see that it's really ${who.name}'s, so I didn't type anything.")
+        chatTitle = title(profile, svc.topText(), user)
+        return write(svc, who, text)
+    }
+
+    /** The name on top of the chat that's also on their profile (not the username, not the app's own title). */
+    internal fun title(profile: String, top: String, user: String): String? {
+        fun texts(s: String) = s.lines().flatMap { l -> val at = l.substringAfterLast(" @", ""); Regex("\"([^\"]{2,40})\"").findAll(l).map { it.groupValues[1].trim() to at }.toList() }
+        val shown = texts(profile).toSet(); val names = shown.map { it.first }.toSet()
+        return texts(top).firstOrNull { it !in shown && it.first in names && !it.first.equals(user, true) && !COMMON.matches(it.first) }?.first
+    }
+
+    private suspend fun write(svc: AgentService, who: Vault.Page, text: String): Out {
         Agent.setStatus(svc, "typing")
         val typed = svc.type(null, text, false)
         if (!typed.startsWith("Typed")) return Out.Stuck("${who.name}'s chat is open, but the text box didn't take the message: $typed")

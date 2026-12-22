@@ -601,6 +601,19 @@ class AgentService : AccessibilityService() {
         return click(i).startsWith("Done")
     }
 
+    /**
+     * Taps a place by its own name: exactly that, or that with something behind it ("Messages, 2 unread", "Aliza, active now").
+     * Never a text box, never a guess. What it was called, or null.
+     */
+    suspend fun tapPlace(want: Regex): String? {
+        readScreen()
+        val l = nodes.indices.filter { nodes[it].isVisibleToUser && nodes[it].isEnabled && !nodes[it].isEditable }
+            .flatMap { i -> listOfNotNull(nodes[i].text, nodes[i].contentDescription).map { it.toString().trim() to i } + (label(i).trim() to i) }
+        val more = Regex("(?s)(${want.pattern})\\s*[,.:;(\\n·•\\d].*", RegexOption.IGNORE_CASE)
+        val hit = l.firstOrNull { want.matches(it.first) }?.let { it.first to it.second } ?: l.firstNotNullOfOrNull { (t, i) -> more.matchEntire(t)?.let { it.groupValues[1] to i } } ?: return null
+        return hit.first.takeIf { click(hit.second).startsWith("Done") }
+    }
+
     /** What stands at the top of the screen: whose chat this is. */
     fun topText(): String = readScreen().lines().filter { l -> (Regex("@\\d+,(\\d+)$").find(l)?.groupValues?.get(1)?.toIntOrNull() ?: return@filter false) < resources.displayMetrics.heightPixels * 0.15f }.joinToString("\n")
 

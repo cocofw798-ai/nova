@@ -2,7 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Plays Instagram in the phone test (the test phone has no Instagram). -->
-        <activity android:name="com.avenor.nova.FakeChat" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.Light">
+        <activity android:name="com.avenor.nova.FakeChat" android:label="Instagram" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.Light">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

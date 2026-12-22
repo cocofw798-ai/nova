@@ -206,6 +206,7 @@ object Procedures {
     /** A skill the user taught by showing: trusted straight away (replays with no AI). */
     fun addTaught(c: Context, task: String, steps: List<String>) {
         if (steps.isEmpty()) return
+        Ways.fromSteps(c, steps, shown = true)
         synchronized(this) {
             val l = load(c)
             l.removeAll { taskKey(it.task) == taskKey(task) }

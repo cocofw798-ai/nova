@@ -85,6 +85,9 @@ object Skills {
             "fact" to prop("STRING", "The fact, written about the user, e.g. 'Mum is called Sarah, number +31…'"),
             "kind" to prop("STRING", "me, people, likes, habits, places or other"),
         ), listOf("fact")),
+        fn("go_to", "Go to a place inside an app you've been to before, in one step (it opens the app and taps the way there).", mapOf(
+            "app" to prop("STRING", "The app's name"), "place" to prop("STRING", "The place, exactly as listed, e.g. 'Messages'"),
+        ), listOf("app", "place")),
         fn("send_message", "Send someone a message in one step, in the app where the user knows them (Instagram, WhatsApp, SMS, Telegram). It looks the person up in your vault, opens the right chat, types, asks the user when needed, and sends. Always use this first for messaging a person.", mapOf(
             "to" to prop("STRING", "The person's name, or e.g. 'my girlfriend'"), "text" to prop("STRING", "The message itself, written as the user (first person)"),
             "app" to prop("STRING", "Only if the user named an app"),

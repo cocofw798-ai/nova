@@ -9,7 +9,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** A stand-in for Instagram: profile → Message → chat. (Java, because it runs without the app's Kotlin library.) */
+/** A stand-in for Instagram: home → Messages → chat, and profile → Message → chat. (Java, because it runs without the app's Kotlin library.) */
 public class FakeChat extends Activity {
     @Override protected void onCreate(Bundle b) { super.onCreate(b); show(getIntent()); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); show(i); }
@@ -23,7 +23,38 @@ public class FakeChat extends Activity {
     }
     private TextView text(String s) { TextView t = new TextView(this); t.setText(s); t.setTextSize(20); return t; }
 
+    /** Tests: a stranger with the same name on top of the list. */
+    static final String TWIN = "ali.fake";
+    private static boolean twin = false;
+    private int page = 0; // 0 elsewhere, 1 home, 2 the list of chats, 3 a chat from that list
+
+    @Override public void onBackPressed() { if (page == 3) inbox(); else if (page == 2) home(); else if (page == 0) home(); else super.onBackPressed(); }
+
+    private Button button(String s, final Runnable r) {
+        Button b = new Button(this); b.setText(s); b.setAllCaps(false);
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(r, 400); } });
+        return b;
+    }
+    private void home() {
+        page = 1; LinearLayout l = column();
+        l.addView(text("For you")); l.addView(text("A sunny day at the beach")); l.addView(text("Liked by many"));
+        Button m = button("", new Runnable() { @Override public void run() { inbox(); } });
+        m.setContentDescription("Messages, 2 unread"); l.addView(m);
+        l.addView(button("Explore", new Runnable() { @Override public void run() { explore(); } }));
+    }
+    private void explore() { page = 2; LinearLayout l = column(); l.addView(text("Popular now")); l.addView(text("Cats of the week")); l.addView(text("Recipes")); l.addView(text("Travel")); }
+    private void inbox() {
+        page = 2; LinearLayout l = column();
+        l.addView(text("coco.b")); l.addView(text("Requests"));
+        if (twin) l.addView(button("Ali \u2740", new Runnable() { @Override public void run() { chat("Ali \u2740", TWIN); } }));
+        l.addView(button("Ali \u2740", new Runnable() { @Override public void run() { chat("Ali \u2740", "aliza.x"); } }));
+        l.addView(button("Bob Other", new Runnable() { @Override public void run() { chat("Bob Other", "bob.o"); } }));
+    }
+
     private void show(Intent i) {
+        if (i.hasExtra("twin")) twin = i.getBooleanExtra("twin", false);
+        if (i.getData() == null) { home(); return; }
+        page = 0;
         final String user = i.getData() == null ? "" : i.getData().getLastPathSegment();
         LinearLayout l = column();
         if (user == null || user.startsWith("gone")) { l.addView(text("Sorry, this page isn't available.")); return; }
@@ -32,12 +63,14 @@ public class FakeChat extends Activity {
         l.addView(text(user.startsWith("swap") ? "Swap" : name));
         Button follow = new Button(this); follow.setText("Following"); l.addView(follow);
         Button m = new Button(this); m.setText("Message"); m.setAllCaps(false); l.addView(m);
-        m.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(new Runnable() { @Override public void run() { chat(name); } }, 700); } });
+        m.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(new Runnable() { @Override public void run() { chat(name, null); } }, 700); } });
     }
 
-    private void chat(String name) {
+    private void chat(String name, String user) {
+        page = user == null ? 0 : 3;
         final LinearLayout l = column();
         l.addView(text(name));
+        if (user != null) l.addView(text(user));
         final LinearLayout log = new LinearLayout(this); log.setOrientation(LinearLayout.VERTICAL); l.addView(log);
         Button photo = new Button(this); photo.setText("Send a photo"); l.addView(photo);
         final EditText box = new EditText(this); box.setHint("Message\u2026"); l.addView(box);

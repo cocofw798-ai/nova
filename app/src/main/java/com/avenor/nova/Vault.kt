@@ -17,7 +17,7 @@ import java.util.Locale
  * Everything here is worked out on the phone, without an AI.
  */
 object Vault {
-    enum class Type(val title: String, val hers: Boolean) { You("You", false), Person("Person", false), Place("Place", false), Note("Note", false), App("App", true), Nova("Nova", true) }
+    enum class Type(val title: String, val hers: Boolean) { You("You", false), Person("Person", false), Place("Place", false), Note("Note", false), App("App", true), Nova("Nova", true), /** A screen, button or chat inside an app. */ Spot("Inside", true) }
 
     data class Page(
         val id: String, val name: String, val type: Type,
@@ -27,6 +27,8 @@ object Vault {
         val notes: List<String> = emptyList(), val links: Set<String> = emptySet(),
         /** Locked: what's on this page never goes to an AI. */ val locked: Boolean = false,
         val via: String = "", val sent: Int = 0, val last: Long = 0, val made: Long = 0,
+        /** Inside an app: what it's in, the button's own name, whether she has walked it, and whether it's a chat (see [Ways]). */
+        val parent: String = "", val tap: String = "", val way: Boolean = false, val chat: Boolean = false,
     )
     data class Edge(val a: String, val b: String, val label: String)
 
@@ -58,7 +60,8 @@ object Vault {
                 fun list(k: String) = o.optJSONArray(k)?.let { x -> (0 until x.length()).map { x.getString(it) } }.orEmpty()
                 val p = Page(o.getString("id"), o.getString("n"), Type.valueOf(o.getString("t")), o.optString("r"),
                     o.optJSONObject("w")?.let { w -> w.keys().asSequence().associateWith { w.getString(it) } }.orEmpty(), list("tr").toSet(),
-                    list("no"), list("l").toSet(), o.optBoolean("lock"), o.optString("via"), o.optInt("s"), o.optLong("d"), o.optLong("m"))
+                    list("no"), list("l").toSet(), o.optBoolean("lock"), o.optString("via"), o.optInt("s"), o.optLong("d"), o.optLong("m"),
+                    o.optString("p"), o.optString("tap"), o.optBoolean("way"), o.optBoolean("chat"))
                 m[p.id] = p
             }
         }
@@ -71,6 +74,9 @@ object Vault {
             Procedures.allTips(c).keys.filter { it != "general" }.forEach { appPage(c, it.replaceFirstChar { ch -> ch.uppercase() }) }
             save(c)
         }
+        // What she learned in apps before this version: on the map once, as places she still has to walk.
+        val prefs = c.getSharedPreferences("nova", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("ways_from_skills", false)) { prefs.edit().putBoolean("ways_from_skills", true).apply(); runCatching { Procedures.all(c).forEach { Ways.fromSteps(c, it.steps) } } }
         return m
     }
 
@@ -79,7 +85,8 @@ object Vault {
         val a = JSONArray()
         load(c).values.forEach { p ->
             a.put(JSONObject().put("id", p.id).put("n", p.name).put("t", p.type.name).put("r", p.rel).put("w", JSONObject(p.ways)).put("tr", JSONArray(p.trusted.toList()))
-                .put("no", JSONArray(p.notes)).put("l", JSONArray(p.links.toList())).put("lock", p.locked).put("via", p.via).put("s", p.sent).put("d", p.last).put("m", p.made))
+                .put("no", JSONArray(p.notes)).put("l", JSONArray(p.links.toList())).put("lock", p.locked).put("via", p.via).put("s", p.sent).put("d", p.last).put("m", p.made)
+                .apply { if (p.type == Type.Spot) put("p", p.parent).put("tap", p.tap).put("way", p.way).put("chat", p.chat) })
         }
         runCatching {
             // Written next to it first: a phone that dies halfway never leaves half a vault.
@@ -100,6 +107,8 @@ object Vault {
     @Synchronized
     private fun drop(c: Context, id: String) {
         val m = load(c); m.remove(id)
+        // What's inside goes along, and so do somebody's chats.
+        m.values.filter { it.type == Type.Spot && (it.parent == id || (it.chat && id in it.links)) }.map { it.id }.forEach { drop(c, it) }
         m.values.toList().forEach { p -> if (id in p.links) m[p.id] = p.copy(links = p.links - id) }
         trail.value = trail.value.filter { it != id }
         save(c)
@@ -175,7 +184,7 @@ object Vault {
     }
     fun find(c: Context, name: String): Page? {
         val w = clean(name).trim(' ', '.', ',', '!', '?').replace(Regex("(?i)^(my|the)\\s+"), "")
-        return person(c, name) ?: all(c).filter { it.type != Type.You && it.name.equals(w, true) }.singleOrNull()
+        return person(c, name) ?: all(c).filter { it.type != Type.You && it.type != Type.Spot && it.name.equals(w, true) }.singleOrNull()
     }
 
     private var lastPerson: String? = null
@@ -211,7 +220,13 @@ object Vault {
     }
     fun trust(c: Context, id: String, key: String) { get(c, id)?.let { put(c, it.copy(trusted = it.trusted + key)) } }
     /** She reached this person here: next time she goes straight there. Only that, never what the message said. */
-    fun messaged(c: Context, id: String, app: String) { appPage(c, appName(app)); get(c, id)?.let { put(c, it.copy(via = app, sent = it.sent + 1, last = System.currentTimeMillis())) } }
+    fun messaged(c: Context, id: String, app: String, title: String? = null) {
+        val page = appPage(c, appName(app)); val p = get(c, id) ?: return
+        put(c, p.copy(via = app, sent = p.sent + 1, last = System.currentTimeMillis()))
+        // Under Messages, a chat of their own: the first time makes the node.
+        val inbox = if (Ways.isInbox(page)) page else children(c, page.id).filter { Ways.isInbox(it) }.maxByOrNull { it.way } ?: spot(c, page.id, "Messages", way = false)
+        chat(c, inbox.id, p, p.name, title, way = title != null)
+    }
     fun personNamed(c: Context, name: String, rel: String? = null) = meet(c, name, rel)
 
     // ---------- Told in plain words ----------
@@ -346,7 +361,35 @@ object Vault {
         if (p.ways["phone"] == null) word("phone")?.let { number(it) }?.let { way(c, p.id, "phone", it) }
     }
 
-    // ---------- Her own world: apps ----------
+    // ---------- Her own world: apps, and what's inside them ----------
+
+    fun children(c: Context, id: String): List<Page> = all(c).filter { it.type == Type.Spot && it.parent == id }
+    /** The app a place is in. */
+    fun root(c: Context, p: Page): Page { var x = p; var n = 0; while (x.type == Type.Spot && n++ < 10) x = get(c, x.parent) ?: return x; return x }
+    /** A place in an app: the one that's there, or a new node. Once she has walked it, she can walk it again. */
+    @Synchronized
+    fun spot(c: Context, parent: String, label: String, way: Boolean): Page {
+        val now = System.currentTimeMillis()
+        children(c, parent).firstOrNull { !it.chat && it.name.equals(label.trim(), true) }?.let { return put(c, it.copy(way = it.way || way, sent = it.sent + 1, last = now)) }
+        // "Messages" was only a guess until she found the real button: that one takes its place.
+        if (way && Ways.inboxName(label)) children(c, parent).firstOrNull { !it.way && Ways.isInbox(it) }?.let { return put(c, it.copy(name = label.trim(), tap = label.trim(), way = true, sent = it.sent + 1, last = now)) }
+        // A page stays readable: what she used longest ago makes room.
+        children(c, parent).takeIf { it.size >= 24 }?.filter { k -> children(c, k.id).isEmpty() }?.minWithOrNull(compareBy({ it.way }, { it.last }))?.let { drop(c, it.id) }
+        return put(c, Page(newId(), label.trim(), Type.Spot, parent = parent, tap = label.trim(), way = way, last = now, made = now))
+    }
+    /** Another chat has the same name: she never walks to this one, she goes over the profile. */
+    private const val NOT_THIS = "?"
+    fun wrongChat(c: Context, id: String) { get(c, id)?.let { put(c, it.copy(way = false, tap = NOT_THIS)) } }
+    /** Somebody's chat, under Messages. */
+    @Synchronized
+    fun chat(c: Context, inbox: String, who: Page?, name: String, title: String?, way: Boolean): Page {
+        val now = System.currentTimeMillis(); val links = setOfNotNull(who?.id)
+        children(c, inbox).firstOrNull { it.chat && (if (who != null) who.id in it.links else it.links.isEmpty()) && (who != null || it.name.equals(name, true)) || it.chat && it.links.isEmpty() && title != null && it.tap.equals(title, true) }
+            ?.let { return put(c, it.copy(name = name, links = it.links + links, tap = if (it.tap == NOT_THIS) it.tap else title ?: it.tap, way = it.tap != NOT_THIS && (it.way || way), last = now)) }
+        return put(c, Page(newId(), name, Type.Spot, parent = inbox, tap = title ?: name, way = way, chat = true, links = links, last = now, made = now))
+    }
+    /** A step that didn't work any more: she finds the way again before she trusts it. */
+    fun unsure(c: Context, id: String) { get(c, id)?.takeIf { it.way }?.let { put(c, it.copy(way = false)) } }
 
     @Synchronized
     fun appPage(c: Context, name: String): Page {
@@ -397,7 +440,7 @@ object Vault {
         val rels = Regex("(?i)\\bmy ($REL)\\b").findAll(t).mapNotNull { relation(it.groupValues[1]) }.toSet()
         return all(c).filter { p ->
             when (p.type) {
-                Type.You, Type.Nova -> false
+                Type.You, Type.Nova, Type.Spot -> false
                 Type.Person -> says(t, p.name) || (' ' in p.name && says(t, p.name.substringBefore(' ')) && people(c).count { it.name.substringBefore(' ').equals(p.name.substringBefore(' '), true) } == 1) || (p.rel.isNotEmpty() && p.rel in rels && person(c, p.rel)?.id == p.id)
                 Type.Note -> p.name.length > 5 && says(t, p.name)
                 else -> says(t, p.name)
@@ -439,7 +482,7 @@ object Vault {
             Type.You -> Memory.facts(c).filter { it.kind != "people" }.map { it.text to "memory" }
             Type.App -> Procedures.allTips(c).filter { it.key.equals(p.name, true) }.values.flatten().map { it to "tip" } +
                 Procedures.all(c).filter { r -> says(r.task, p.name) || r.steps.any { it.equals("open ${p.name}", true) } }.map { it.task to "skill" }
-            Type.Nova -> emptyList()
+            Type.Nova, Type.Spot -> emptyList()
             else -> Memory.facts(c).filter { f -> says(f.text, p.name) || (p.rel.isNotEmpty() && Regex("(?i)\\b${Regex.escape(p.rel)}\\b").containsMatchIn(f.text) && people(c).none { it.id != p.id && says(f.text, it.name) }) }.map { it.text to "memory" }
         }
     }
@@ -452,7 +495,7 @@ object Vault {
         fun add(a: String, b: String, label: String) { if (a != b) { val k = if (a < b) a to b else b to a; if (k !in out) out[k] = Edge(a, b, label) } }
         add(NOVA, YOU, "")
         l.forEach { p ->
-            when (p.type) { Type.Person -> add(YOU, p.id, p.rel); Type.Place -> {}; Type.App -> add(NOVA, p.id, ""); else -> {} }
+            when (p.type) { Type.Person -> add(YOU, p.id, p.rel); Type.Place -> {}; Type.App -> add(NOVA, p.id, ""); Type.Spot -> add(p.parent, p.id, ""); else -> {} }
             p.ways.forEach { (k, v) -> apps[appName(k).lowercase()]?.let { add(p.id, it.id, if (k == "phone") "" else "@$v") } }
             if (p.via.isNotEmpty()) apps[appName(p.via).lowercase()]?.let { add(p.id, it.id, "") }
             p.links.filter { it in byId }.forEach { add(p.id, it, "") }
@@ -499,7 +542,7 @@ object Vault {
         if (OPEN.matches(t)) { MainActivity.openTab.value = Tab.Vault; if (!MainActivity.inFront) runCatching { c.startActivity(android.content.Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "Vault").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; return "Here it is ✦" }
         SAID.find(t)?.let { m ->
             val q = m.groupValues[1]
-            val pages = (searchNotes(c, q) + mentioned(c, q)).distinctBy { it.id }.ifEmpty { search(c, q).filter { it.type != Type.You } }.take(3)
+            val pages = (searchNotes(c, q) + mentioned(c, q)).distinctBy { it.id }.ifEmpty { search(c, q).filter { it.type != Type.You && it.type != Type.Spot } }.take(3)
             trail.value = pages.map { it.id }
             return if (pages.isEmpty()) "There's nothing in the vault about that yet. Say \"note: …\" and I'll keep it." else pages.joinToString("\n") { p -> "✦ ${p.name}: " + lines(c, p).map { it.first }.ifEmpty { listOf(card(c, p)) }.joinToString(" · ").take(400) }
         }
@@ -510,7 +553,7 @@ object Vault {
             return if (k == "phone") "${if (p.type == Type.You) "Your" else "${p.name}'s"} number is $v." else "${if (p.type == Type.You) "You're" else "${p.name} is"} @$v on ${appName(k)}."
         }
         ADD_APP.matchEntire(t)?.let { m ->
-            val p = appPage(c, appName(appKey(m.groupValues[1])!!)); val l = linked(c, p).filter { it.type != Type.Nova }
+            val p = appPage(c, appName(appKey(m.groupValues[1])!!)); val l = linked(c, p).filter { it.type == Type.Person }
             trail.value = listOf(NOVA, p.id) + l.map { it.id }
             return "${p.name} has a page in my world now ✦" + if (l.isEmpty()) " Tell me who you talk to there, like \"my friend Sam's ${p.name} is …\"." else " Linked to ${l.joinToString { it.name }}."
         }
