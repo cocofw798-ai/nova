@@ -71,7 +71,7 @@ class PhoneTest {
 
     @Before fun setup() {
         Agent.offline = true
-        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).apply()
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).putBoolean(WhatsNew.KEY, true).apply()
     }
 
     @Test fun a_connects() {

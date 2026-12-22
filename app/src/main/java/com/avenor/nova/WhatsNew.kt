@@ -4,7 +4,7 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    private const val KEY = "whats_new_2_4"
+    internal const val KEY = "whats_new_2_4"
 
     private val TEXT = """
         Nova 2.4 ✦ I have a **vault** now, two little worlds that are linked:
