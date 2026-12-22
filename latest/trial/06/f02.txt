@@ -1,7 +1,3 @@
 Current app: Chrome (com.android.chrome)
-[0] List {scroll↔} @540,1232
-[1] Text "Welcome to Chrome" @540,1030
-[2] Button "Add account to device" {tap} @540,1967
-[3] Button "Use without an account" {tap} @540,2093
-[4] Text "By continuing, you agree to the Terms of Service. To help improve the app, Chrome sends us" @540,2231
+[0] Text "Welcome to Chrome" @540,1043
 Screen size: 1080x2400

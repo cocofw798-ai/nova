@@ -1,6 +1,6 @@
 ## open settings and turn off notifications for Chrome
 
-Answer (5s): ⚡ All Chrome notifications were already off.
+Answer (6s): ⚡ All Chrome notifications were already off.
 
 Screens seen: 2
 

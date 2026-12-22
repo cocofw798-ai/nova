@@ -1,7 +1,7 @@
 Current app: Clock (com.google.android.deskclock)
 [0] Text "Clock" @138,211
 [1] Image (More options) {tap,hold} @1027,211
-[2] Text "7:29 AM" @329,445
+[2] Text "9:03 AM" @329,445
 [3] Text "Tue, Dec 22" (Tuesday, December 22) @184,625
 [4] Button (Add city) {tap} @540,1959
 [5] Box (Alarm) {tap} @108,2232

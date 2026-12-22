@@ -67,25 +67,25 @@
  },
  {
   "day": "2026-12-22",
-  "version": "1.122",
+  "version": "1.125",
   "runs": [
    {
     "task": "turn on dark mode",
-    "secs": 9,
+    "secs": 8,
     "ok": true,
     "answer": "\u26a1 Turned Dark theme on."
    },
    {
     "task": "turn off dark mode",
-    "secs": 5,
+    "secs": 7,
     "ok": true,
     "answer": "\u26a1 Turned Dark theme off."
    },
    {
     "task": "open settings and tell me how much storage is used",
-    "secs": 10,
+    "secs": 14,
     "ok": true,
-    "answer": "You're using 3.0 GB out of 8.0 GB total storage (about 37%)."
+    "answer": "You're using **2.9 GB out of 8.0 GB** total storage (about 36% full)."
    },
    {
     "task": "set a timer for 2 minutes",
@@ -95,9 +95,9 @@
    },
    {
     "task": "check settings and tell me which android version this phone has",
-    "secs": 16,
+    "secs": 26,
     "ok": true,
-    "answer": "Your phone is running **Android 14**."
+    "answer": "This phone is running **Android 14**."
    },
    {
     "task": "open chrome and search for the weather in amsterdam",
@@ -107,25 +107,25 @@
    },
    {
     "task": "find the battery percentage setting and turn it on",
-    "secs": 16,
+    "secs": 21,
     "ok": true,
-    "answer": "Battery percentage is now on \u2014 it'll show in your status bar."
+    "answer": "Battery percentage is now on \u2014 you'll see it in your status bar."
    },
    {
     "task": "add a contact called Exam Test with number 0612345678",
-    "secs": 9,
+    "secs": 11,
     "ok": true,
     "answer": "\u26a1 Added Exam Test (0612345678) to your contacts."
    },
    {
     "task": "open the clock app and tell me what alarms are set",
-    "secs": 36,
+    "secs": 19,
     "ok": true,
-    "answer": "You've got two alarms saved, but neither is switched on:\n\n- **8:30 AM** \u2014 Monday to Friday (off)\n- **9:00 AM** \u2014 Saturday and Sunday (off)\n\nWant me to turn either one on?"
+    "answer": "Noted the alarms. Here's what's set in your Clock app:\n\n- **8:30 AM** \u2014 Mon\u2013Fri (weekdays) \u2014 currently off\n- **9:00 AM** \u2014 Sat\u2013Sun (weekends) \u2014 currently off\n\nBoth alarms are programmed but neither is enabled right now. Want me to turn one on?"
    },
    {
     "task": "open settings and turn off notifications for Chrome",
-    "secs": 5,
+    "secs": 6,
     "ok": true,
     "answer": "\u26a1 All Chrome notifications were already off."
    }

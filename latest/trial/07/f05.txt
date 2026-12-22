@@ -4,7 +4,7 @@ Current app: Settings (com.android.settings)
 [2] Button (Navigate up) {tap} @73,201
 [3] Text "100 %" @226,710
 [4] Slider for "100 %" {at 100%} @550,843
-[5] Text "Charged" @550,915
+[5] Text "Loading…" @550,915
 [6] Box for "Battery usage" {tap} @540,1086
 [8] Text "View usage since last full charge" @331,1121
 [9] Box for "Battery Saver" {tap} @540,1292

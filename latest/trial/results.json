@@ -1,21 +1,21 @@
 [
  {
   "task": "turn on dark mode",
-  "secs": 9,
+  "secs": 8,
   "timedOut": false,
   "answer": "⚡ Turned Dark theme on."
  },
  {
   "task": "turn off dark mode",
-  "secs": 5,
+  "secs": 7,
   "timedOut": false,
   "answer": "⚡ Turned Dark theme off."
  },
  {
   "task": "open settings and tell me how much storage is used",
-  "secs": 10,
+  "secs": 14,
   "timedOut": false,
-  "answer": "You're using 3.0 GB out of 8.0 GB total storage (about 37%)."
+  "answer": "You're using **2.9 GB out of 8.0 GB** total storage (about 36% full)."
  },
  {
   "task": "set a timer for 2 minutes",
@@ -25,9 +25,9 @@
  },
  {
   "task": "check settings and tell me which android version this phone has",
-  "secs": 16,
+  "secs": 26,
   "timedOut": false,
-  "answer": "Your phone is running **Android 14**."
+  "answer": "This phone is running **Android 14**."
  },
  {
   "task": "open chrome and search for the weather in amsterdam",
@@ -37,25 +37,25 @@
  },
  {
   "task": "find the battery percentage setting and turn it on",
-  "secs": 16,
+  "secs": 21,
   "timedOut": false,
-  "answer": "Battery percentage is now on — it'll show in your status bar."
+  "answer": "Battery percentage is now on — you'll see it in your status bar."
  },
  {
   "task": "add a contact called Exam Test with number 0612345678",
-  "secs": 9,
+  "secs": 11,
   "timedOut": false,
   "answer": "⚡ Added Exam Test (0612345678) to your contacts."
  },
  {
   "task": "open the clock app and tell me what alarms are set",
-  "secs": 36,
+  "secs": 19,
   "timedOut": false,
-  "answer": "You've got two alarms saved, but neither is switched on:\n\n- **8:30 AM** — Monday to Friday (off)\n- **9:00 AM** — Saturday and Sunday (off)\n\nWant me to turn either one on?"
+  "answer": "Noted the alarms. Here's what's set in your Clock app:\n\n- **8:30 AM** — Mon–Fri (weekdays) — currently off\n- **9:00 AM** — Sat–Sun (weekends) — currently off\n\nBoth alarms are programmed but neither is enabled right now. Want me to turn one on?"
  },
  {
   "task": "open settings and turn off notifications for Chrome",
-  "secs": 5,
+  "secs": 6,
   "timedOut": false,
   "answer": "⚡ All Chrome notifications were already off."
  }
