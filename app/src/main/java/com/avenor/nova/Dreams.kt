@@ -55,11 +55,12 @@ object Dreams {
         Agent.onMain { Agent.init(c); Agent.background { try { dream(c, Agent.configFrom(c)) } catch (e: Exception) { ActivityLog.log("warn", "Dream: ${e.message}") } finally { runCatching { lock.release() } } } }
     }
 
-    data class Result(val dream: String, val lessons: List<String>, val tidied: Int, val goal: Goals.Goal?) {
+    data class Result(val dream: String, val lessons: List<String>, val tidied: Int, val goal: Goals.Goal?, val linked: List<String> = emptyList()) {
         fun told(): String = buildString {
             append("💤 ").append(dream)
             if (lessons.isNotEmpty()) append("\n\n📖 I learned: ").append(lessons.joinToString(" · "))
             if (tidied > 0) append("\n🧹 I tidied $tidied double ${if (tidied == 1) "memory" else "memories"}.")
+            if (linked.isNotEmpty()) append("\n🔗 In the vault I connected ").append(linked.joinToString(", ")).append(".")
             goal?.let { append("\n🎯 My next goal: ").append(it.words()) }
         }
     }
@@ -76,6 +77,7 @@ object Dreams {
             var tidied = dropDoubles(c)
             var text = ""
             val lessons = ArrayList<String>()
+            val linked = ArrayList<String>()
             if (pages.isNotEmpty()) ask(c, cfg, pages, log)?.let { j ->
                 text = j.optString("dream").trim().take(500)
                 // Lessons only when something really went wrong, and only about apps that were really used.
@@ -85,6 +87,13 @@ object Dreams {
                         val app = a.getJSONObject(i).optString("app").trim().lowercase(); val tip = a.getJSONObject(i).optString("tip").trim()
                         if (app.length < 2 || tip.length !in 8..200 || app !in logText) continue
                         Procedures.addTip(c, app, tip); lessons.add("$app: $tip")
+                    }
+                }
+                // New links in the vault: only between pages that exist and aren't locked.
+                j.optJSONArray("links")?.let { a ->
+                    for (i in 0 until minOf(a.length(), 2)) {
+                        val x = Vault.find(c, a.getJSONObject(i).optString("a")); val y = Vault.find(c, a.getJSONObject(i).optString("b"))
+                        if (x != null && y != null && !x.locked && !y.locked && Vault.link(c, x.id, y.id)) linked.add("${x.name} and ${y.name}")
                     }
                 }
                 j.optJSONArray("merge")?.let { a ->
@@ -104,7 +113,7 @@ object Dreams {
             }
             if (text.isBlank()) text = ownDream(pages.map { it.task })
             val goal = Goals.next(c, Diary.entries.toList())
-            val r = Result(text, lessons, tidied, goal)
+            val r = Result(text, lessons, tidied, goal, linked)
             prefs(c).edit().putLong("last", System.currentTimeMillis()).putString("told", r.told()).apply()
             Agent.onMain { Diary.dreamed(text, (lessons + listOfNotNull(goal?.let { "goal: " + it.words() })).joinToString(" · ")) }
             ActivityLog.log("ai", "Dreamed: ${pages.size} pages read, ${lessons.size} lessons, $tidied memories tidied")
@@ -119,16 +128,19 @@ object Dreams {
     fun lastNight(c: Context) = System.currentTimeMillis() - prefs(c).getLong("last", 0L) < 12 * 3_600_000L
 
     private fun ask(c: Context, cfg: AiConfig, pages: List<Diary.Entry>, log: List<ActivityLog.Entry>): JSONObject? {
-        val facts = Memory.facts(c).takeLast(80)
+        val facts = Vault.open(c, Memory.facts(c)).takeLast(80)
+        val notes = Vault.all(c).filter { !it.locked && it.type != Vault.Type.You }.takeLast(40)
         val prompt = """
             You are Nova, a small glowing pixel creature who lives in the user's phone and does jobs on it. It's night and you're asleep.
             Go over your day and answer with JSON only:
-            {"dream":"...","lessons":[{"app":"...","tip":"..."}],"merge":[{"remove":["exact fact","exact fact"],"keep":"..."}]}
+            {"dream":"...","lessons":[{"app":"...","tip":"..."}],"merge":[{"remove":["exact fact","exact fact"],"keep":"..."}],"links":[{"a":"page name","b":"page name"}]}
             - "dream": 2 or 3 short sentences, first person, past tense: a gentle, funny, slightly surreal dream made of today's jobs.
               No names of people, no messages, numbers or other private details.
             - "lessons": only from jobs that FAILED or were rated bad, and only what the steps below really show. One concrete tip per
               app for next time, max 3. Use the app's plain name. Empty if nothing went wrong. Never guess.
             - "merge": facts that say the same thing twice, copied exactly, and one sentence that keeps every detail of both. Usually empty.
+
+            - "links": two pages of your vault that clearly belong together and aren't linked yet, by exact name. Max 2. Usually empty.
 
             Today's jobs:
             ${pages.joinToString("\n") { "- \"${it.task.take(100)}\" ${String.format(Locale.US, "%.0f", it.seconds)}s" + (if (it.points < 0) " FAILED or slow" else "") + (if (it.rating > 0) " rated good" else if (it.rating < 0) " rated BAD ${it.feedback}" else "") }}
@@ -138,6 +150,9 @@ object Dreams {
 
             Facts you know:
             ${facts.joinToString("\n") { "- ${it.text}" }}
+
+            Pages in your vault (name: linked to):
+            ${notes.joinToString("\n") { p -> "- ${p.name} (${p.type.title.lowercase()}): " + Vault.linked(c, p).filter { !it.locked }.joinToString { it.name } }}
         """.trimIndent()
         val raw = runCatching { Agent.askText(cfg, prompt) }.getOrNull() ?: return null
         return runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull()

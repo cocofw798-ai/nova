@@ -64,14 +64,15 @@ object Memory {
 
     fun add(ctx: Context, text: String, kind: String = "other") {
         val t = text.replace('\n', ' ').trim()
-        if (t.length < 3) return
+        if (t.length < 3 || Vault.secret(t)) return
         synchronized(this) {
             val list = load(ctx)
             if (list.any { it.text.equals(t, ignoreCase = true) }) return
             list.add(Fact(t, if (kind in kinds) kind else "other", System.currentTimeMillis()))
-            while (list.size > 250) list.removeAt(0)
+            while (list.size > 600) list.removeAt(0)
         }
         save(ctx)
+        Vault.learnFact(ctx, t, kind)
     }
 
     fun remove(ctx: Context, about: String): Int {
@@ -100,12 +101,22 @@ object Memory {
     fun clear(ctx: Context) {
         synchronized(this) { load(ctx).clear(); style = "" }
         save(ctx)
+        Vault.reset(ctx)
     }
 
-    /** Memory as text for the AI. */
-    fun asPrompt(ctx: Context): String {
-        val list = facts(ctx)
-        val sb = StringBuilder()
+    /** What matters for this [task]: with a big memory, who you are, what fits the job and the newest; not everything every time. */
+    internal fun relevant(list: List<Fact>, task: String): List<Fact> {
+        if (list.size <= 45 || task.isBlank()) return list
+        fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 3 }.map { it.trimEnd('s') }.toSet()
+        val w = words(task)
+        val fits = list.filter { words(it.text).intersect(w).isNotEmpty() }.takeLast(25)
+        return (list.filter { it.kind == "me" }.takeLast(15) + fits + list.takeLast(15)).toSet().let { keep -> list.filter { it in keep } }
+    }
+
+    /** Memory as text for the AI (nothing about pages you locked). */
+    fun asPrompt(ctx: Context, task: String = ""): String {
+        val list = relevant(Vault.open(ctx, facts(ctx)), task)
+        val sb = StringBuilder(Vault.peopleLine(ctx))
         if (list.isEmpty()) sb.append("(You don't know anything about the user yet. Learn as you go.)\n")
         kinds.forEach { k ->
             val group = list.filter { it.kind == k }
@@ -172,7 +183,7 @@ object Learner {
     }
 
     fun reflect(ctx: Context, cfg: AiConfig, exchange: String, steps: List<String> = emptyList()) {
-        val known = Memory.facts(ctx)
+        val known = Vault.open(ctx, Memory.facts(ctx))
         val prompt = """
             You are the memory of Nova, a personal AI that lives in the user's phone.
             Read the conversation and decide what is worth remembering long-term about the user:
@@ -192,7 +203,9 @@ object Learner {
               to scroll, not left", "always use Spotify for music", "when it asks for cookies tap reject"), keep it
               as a rule, close to their words. app = the app's plain name, or "general" if it's about everything.
               Max 3. Empty if the user didn't explain anything.
-            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}],"rules":[{"app":"...","rule":"..."}]}
+            - "people": someone in the user's life, when the USER told you who they are or how to reach them. Copy names,
+              usernames and numbers exactly from the user's words; leave a field empty if they didn't say it. Usually empty.
+            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}],"rules":[{"app":"...","rule":"..."}],"people":[{"name":"","relation":"","app":"","username":"","phone":""}]}
 
             Known facts:
             ${if (known.isEmpty()) "(none)" else known.joinToString("\n") { "- " + it.text }}
@@ -235,6 +248,8 @@ object Learner {
                     }
                 }
             }
+            val yours = exchange.lines().filter { it.startsWith("User: ") }.joinToString("\n")
+            j.optJSONArray("people")?.let { a -> for (i in 0 until minOf(a.length(), 3)) Vault.learnPerson(ctx, a.getJSONObject(i), yours) }
             val style = j.optString("style")
             if (style.isNotBlank()) Memory.setStyle(ctx, style)
         }

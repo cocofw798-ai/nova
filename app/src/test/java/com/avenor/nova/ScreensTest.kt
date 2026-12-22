@@ -162,6 +162,29 @@ class ScreensTest {
         Habits.offer.value = null; Habits.offerMsg.value = null; Agent.messages.clear()
     }
 
+    private fun fillVault(c: Context) {
+        Vault.reset(c)
+        for (t in listOf("My girlfriend is called Aliza and her Instagram is aliza.x", "my mum is called Sarah", "Mum's number is 0612345678", "Sam is my best friend", "Sam's snapchat is sam.the_man", "Tom is my brother", "Tom's Instagram is tom_99")) Vault.teach(c, t)
+        Memory.add(c, "Aliza lives in Utrecht", "places"); Memory.add(c, "Aliza loves tulips", "people")
+        for (a in listOf("YouTube", "Spotify", "Settings", "Clock", "WhatsApp")) Vault.usedApp(c, a)
+        Vault.addNote(c, "Sam wants the blue headphones for his birthday"); Vault.addNote(c, "Birthday dinner with Aliza on the 3rd")
+        val a = Vault.person(c, "Aliza")!!
+        Vault.trust(c, a.id, "instagram:aliza.x"); Vault.messaged(c, a.id, "instagram")
+        Vault.trail.value = listOf(Vault.YOU, a.id, Vault.appPage(c, "Instagram").id)
+    }
+    @Test fun d5_vault() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fillVault(c)
+        MainActivity.startTab = Tab.Vault
+        rule.activityRule.scenario.recreate(); shot("18_vault")
+        Vault.open.value = Vault.person(c, "Aliza")!!.id
+        rule.activityRule.scenario.recreate(); shot("19_vault_person")
+        Procedures.addTip(c, "Instagram", "The Message button is on the profile, under the bio.")
+        Vault.open.value = Vault.appPage(c, "Instagram").id
+        rule.activityRule.scenario.recreate(); shot("20_vault_app")
+        Vault.open.value = null; Vault.reset(c)
+    }
+
     @Test fun e_focus() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Focus.start(c, 42, "", "maths")

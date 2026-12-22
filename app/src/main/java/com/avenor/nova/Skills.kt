@@ -85,6 +85,10 @@ object Skills {
             "fact" to prop("STRING", "The fact, written about the user, e.g. 'Mum is called Sarah, number +31…'"),
             "kind" to prop("STRING", "me, people, likes, habits, places or other"),
         ), listOf("fact")),
+        fn("send_message", "Send someone a message in one step, in the app where the user knows them (Instagram, WhatsApp, SMS, Telegram). It looks the person up in your vault, opens the right chat, types, asks the user when needed, and sends. Always use this first for messaging a person.", mapOf(
+            "to" to prop("STRING", "The person's name, or e.g. 'my girlfriend'"), "text" to prop("STRING", "The message itself, written as the user (first person)"),
+            "app" to prop("STRING", "Only if the user named an app"),
+        ), listOf("to", "text")),
         fn("forget", "Delete saved facts containing some words.", mapOf("about" to prop("STRING", "Words to match")), listOf("about")),
         fn("recent_notifications", "Read the latest notifications and incoming messages (WhatsApp, SMS, Instagram…)."),
         fn("reply_to_message", "Reply to a recent message notification directly, without opening the app.", mapOf(
@@ -281,8 +285,11 @@ object Skills {
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, a.optString("text"))
                 start(ctx, Intent.createChooser(send, "Share")); "Share sheet opened."
             }
-            "remember" -> { Memory.add(ctx, a.optString("fact"), a.optString("kind", "other")); "Saved to memory." }
-            "forget" -> "Removed ${Memory.remove(ctx, a.optString("about"))} fact(s)."
+            "remember" -> if (Vault.secret(a.optString("fact"))) Vault.NO_SECRETS else { Memory.add(ctx, a.optString("fact"), a.optString("kind", "other")); "Saved to memory." }
+            "forget" -> {
+                val page = Vault.find(ctx, a.optString("about"))?.takeIf { it.type != Vault.Type.App }?.also { Vault.delete(ctx, it.id) }
+                "Removed ${Memory.remove(ctx, a.optString("about"))} fact(s)." + if (page != null) " ${page.name}'s page is out of the vault too." else ""
+            }
             "recent_notifications" -> Notifications.summary()
             "reply_to_message" -> Notifications.reply(ctx, a.optString("to"), a.optString("text"))
             else -> "Unknown skill."

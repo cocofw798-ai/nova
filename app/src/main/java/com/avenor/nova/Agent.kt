@@ -273,14 +273,14 @@ object Agent {
     private val NEW_CHAT = Regex("(?i)^(start )?(a )?(new|fresh|clear|reset)( the)? ?(chat|conversation|start)[.!]?$|^clear (the )?chat[.!]?$|^reset (the )?chat[.!]?$")
 
     /** Nova's personality, plus everything she knows and has learned about the user. */
-    private fun systemPrompt(ctx: android.content.Context): String {
+    private fun systemPrompt(ctx: android.content.Context, task: String = ""): String {
         val now = java.text.SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", java.util.Locale.US).format(java.util.Date())
         val style = Memory.style(ctx)
         val must = Diary.mustRules()
         return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
             PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" +
             "\n\nNow: " + now +
-            "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx) +
+            "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx, task) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
             (if (Samsung.isSamsung) "\n" + Samsung.GUIDE + "\n" else "") +
             "\n" + SYSTEM
@@ -316,6 +316,9 @@ object Agent {
           If they ask what you know about them, answer from your memory.
         - "This", "here", "what's on my screen", "summarize this", "reply to this": they mean the screen
           in front of them (listed under Screen). Read it and help; use look_at_screen for images.
+        - To message a person, use send_message first: it knows who "my girlfriend" is and where to reach them, and it sends.
+          Write the text as the user would say it to that person ("ask Sam if he's home" → "Are you home?").
+          If it says something is missing, ask the user for exactly that. Only go through the app yourself if it says so.
         - Messages: recent_notifications reads them; reply_to_message answers straight from the notification.
           When asked to read messages, read them out naturally (who said what).
         - For anything current (weather, news, scores, prices, opening hours, facts you're unsure of) use look_up.
@@ -504,6 +507,19 @@ object Agent {
             }
             Habits.offer.value = null; Habits.offerMsg.value = null
         }
+        // Her question about a message ("What's Aliza's Instagram?"): your answer is kept and the message goes on.
+        val goOn = if (quiet) null else appCtx?.let { Messenger.answer(it, said) }
+        if (goOn != null && goOn.second == null) { messages.add(ChatMsg(true, said)); persist(); reply("Okay, I won't send it."); return }
+        if (!quiet && goOn == null) appCtx?.takeIf { Messenger.parse(it, said) == null }?.let { c ->
+            // Told or asked about the vault: kept and answered on the phone, no AI.
+            val note = Vault.noteIn(said)
+            (if (Vault.secret(said)) Vault.NO_SECRETS else Vault.teach(c, said) ?: Vault.ask(c, said) ?: note?.let { Vault.addNote(c, it) })?.let { a ->
+                messages.add(ChatMsg(true, if (Vault.secret(said)) "••••••" else said)); persist()
+                ActivityLog.log("task", if (Vault.secret(said)) "(something secret, not kept)" else said); ActivityLog.log("done", "Vault: ${a.take(120)}")
+                reply(a)
+                return
+            }
+        }
         // "Good job" / "too slow" right after a task: that's her rating, not a new task.
         Diary.ratingOf(said)?.let { r ->
             messages.add(ChatMsg(true, said))
@@ -593,7 +609,7 @@ object Agent {
         Teach.lastTaught = null // only right after teaching
         // "Keep going" / "try again": carry on with the last task, knowing what was already done.
         val carryOn = tryTaught == null && routine == null && lastTask.isNotEmpty() && Smarts.CONTINUE.matches(said.trim())
-        val prompt = if (carryOn) lastTask else tryTaught ?: routine?.task ?: said
+        val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else tryTaught ?: routine?.task ?: said
         // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
         val wantsUndo = Undo.ASK.matches(said)
         val undo = if (wantsUndo) Undo.peek() else null
@@ -626,7 +642,8 @@ object Agent {
         lastSteps = if (explain.isNotEmpty()) prevSteps else emptyList()
         taskLogStart.value = ActivityLog.entries.size
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + said)
-        val history = messages.takeLast(10)
+        // (What was said about a page you locked stays out of what her AIs get to read.)
+        val history = messages.takeLast(10).filter { m -> appCtx?.let { Vault.hides(it, m.text) } != true }
         messages.add(ChatMsg(true, said))
         persist()
 
@@ -649,15 +666,16 @@ object Agent {
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
         val hand = undo?.back ?: Smarts.handParts(prompt)
+        val msg = if (hand != null || wantsUndo) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // What she does by hand needs no AI, so no key either.
-        if (cfg.drivers.isEmpty() && hand == null) {
+        if (cfg.drivers.isEmpty() && hand == null && msg == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && hand == null) {
+        if (!online(svc) && hand == null && msg == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -690,6 +708,20 @@ object Agent {
                 }
                 var handNote = ""
                 var rest = prompt
+                if (msg != null) when (val r = Messenger.send(svc, msg, prompt, goOn?.first?.words ?: true)) {
+                    is Messenger.Out.Sent -> {
+                        Undo.remember(emptyList(), listOf(Undo.MESSAGE))
+                        ActivityLog.log("done", r.said.substringBefore(": “")); ActivityLog.log("result", "⚡ no AI needed")
+                        reply("⚡ ${r.said}"); return@launch
+                    }
+                    is Messenger.Out.Say -> { ActivityLog.log("done", r.said); reply(r.said); return@launch }
+                    is Messenger.Out.Stuck -> {
+                        ActivityLog.log("warn", "By hand: ${r.why}")
+                        if (cfg.drivers.isEmpty() || !online(svc)) { reply("I couldn't finish that message to ${msg.who}: ${r.why}."); return@launch }
+                        rest = "Send ${msg.who} this message: \"${msg.text}\""
+                        handNote = "The user already said yes to sending it. You started by hand: ${r.why}. Go on from the screen, make sure it's the right person's chat, send it, and don't use send_message again.\n\n"
+                    }
+                }
                 if (hand != null) {
                     val (said2, left) = doByHand(svc, hand)
                     if (left.isEmpty()) {
@@ -733,7 +765,7 @@ object Agent {
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
-                Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
+                Diary.write(if (msg != null) "Message to ${msg.who}" else prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
                 if (asked && !failed && gen == runGen) spotHabit(ctx, prompt)
                 // A failed task teaches her something even when nobody corrects her.
@@ -741,7 +773,8 @@ object Agent {
                 if (failed && !answer.startsWith("Stopped") && !answer.trimEnd().endsWith("?") && steps.size >= 3) scope.launch(Dispatchers.IO) {
                     Learner.lesson(ctx, cfg, prompt, steps, "(Nobody said anything: the task FAILED. Nova's last words: \"${answer.take(200)}\")")
                 }
-                if (prompt.length > 12) scope.launch(Dispatchers.IO) {
+                // (A message she sent by hand stays between you, her and that person: no AI reads along.)
+                if (prompt.length > 12 && !(msg != null && lastSteps.isEmpty())) scope.launch(Dispatchers.IO) {
                     val recent = history.takeLast(4).joinToString("\n") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(300) }
                     Learner.reflect(ctx, cfg, "$recent\nUser: ${if (said == prompt) prompt else "$said (task: $prompt)"}\nNova: $answer", lastSteps)
                 }
@@ -899,6 +932,7 @@ object Agent {
                 history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
                 append('\n')
             }
+            append(Vault.forPrompt(svc, prompt))
             append(Procedures.matching(svc, prompt))
             append(PhoneSchool.hint(svc, prompt))
             append(Diary.forPrompt(prompt))
@@ -967,7 +1001,7 @@ object Agent {
         var driver = Router.rank(drivers, ::isUp) { downUntil[it] ?: 0L }.first()
         var swaps = 0
         fun canSwitch() = drivers.size > 1 && swaps < drivers.size * 3
-        val system = systemPrompt(svc)
+        val system = systemPrompt(svc, prompt)
         val tools = toolsFor(prompt + " " + history.takeLast(2).joinToString(" ") { it.text.take(200) })
         var brain = makeBrain(driver, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
         fun handover(progress: List<String>, screen: String = svc.readScreen()) = first.replace("\n\nScreen:\n", "\n\n$tips${track.render().let { if (it.isEmpty()) "" else it + "\n\n" }}Screen:\n") +
@@ -1168,6 +1202,7 @@ object Agent {
                     "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
                     "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
+                    "send_message" -> sendMessage(svc, prompt, call.args)
                     "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
@@ -1779,6 +1814,19 @@ object Agent {
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
 
+    /** Her AI worded or picked the message; the sending itself goes by hand through the vault. */
+    private suspend fun sendMessage(svc: AgentService, prompt: String, a: JSONObject): String {
+        val text = a.optString("text").trim()
+        if (text.isEmpty() || a.optString("to").isBlank()) return "Say who it's for and what the message is."
+        // Your own words need no second look; words she made up do (unless you switched that off).
+        fun core(s: String) = " " + s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ") + " "
+        return when (val r = Messenger.send(svc, Messenger.Msg(a.optString("to"), a.optString("app").let { Vault.appKey(it) }, text), prompt, words = core(prompt).contains(core(text)))) {
+            is Messenger.Out.Sent -> { Undo.remember(emptyList(), listOf(Undo.MESSAGE)); r.said }
+            is Messenger.Out.Say -> "Not sent. Finish now and tell the user exactly this: ${r.said}"
+            is Messenger.Out.Stuck -> "Not sent yet: ${r.why}. Go on from this screen yourself: check it's the right person's chat, type the message and tap Send."
+        }
+    }
+
     /** Replays learned steps that don't need the AI. Stops at the first one it can't do. */
     private suspend fun replay(svc: AgentService, r: Procedures.Recipe): List<String> {
         val done = ArrayList<String>()
@@ -1841,7 +1889,7 @@ object Agent {
         p.answer.complete(yes)
     }
 
-    private suspend fun confirm(svc: AgentService, question: String, kind: String): String {
+    internal suspend fun confirm(svc: AgentService, question: String, kind: String): String {
         val k = kind.trim().lowercase()
         if (k in ASK_KINDS && !asksAbout(svc, k)) {
             ActivityLog.log("result", "Allowed without asking ($k): $question")
@@ -1908,7 +1956,7 @@ object Agent {
         else -> "tapping"
     }
 
-    private fun setStatus(svc: AgentService, s: String) {
+    internal fun setStatus(svc: AgentService, s: String) {
         if (!running.value) return // a stopped task finishing late
         status.value = s
         mood.value = if (s == "thinking…" || s.startsWith("asking") || s.startsWith("switching")) Mood.Thinking else Mood.Acting

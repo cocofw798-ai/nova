@@ -526,4 +526,74 @@ class PhoneTest {
         File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "v_nap.txt").writeText("${System.currentTimeMillis() - t0} ms\n$said")
         home(s)
     }
+
+    /** "Text my girlfriend that I'll be late": told once, asked once, then straight through the vault, no AI. */
+    @Test fun w_vaultMessage() {
+        val s = svc()
+        val none = Script(emptyList())
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "w_vault.txt"); log.writeText("")
+        fun say(t: String): String { val t0 = System.currentTimeMillis(); return runTask(t, none).also { log.appendText("$t: ${System.currentTimeMillis() - t0} ms: $it\n") } }
+        /** Says it, answers her question on screen with [yes], and waits for the end. */
+        fun asked(t: String, yes: String): Pair<String, String> {
+            val ui = InstrumentationRegistry.getInstrumentation()
+            ui.runOnMainSync { Agent.run(t, AiConfig("test", Groq.AUTO, "", "")) }
+            var q = ""
+            for (i in 0 until 60) { Agent.pending.value?.let { q = it.question }; if (q.isNotEmpty() || !Agent.running.value) break; Thread.sleep(250) }
+            if (q.isNotEmpty()) ui.runOnMainSync { Agent.run(yes, AiConfig("test", Groq.AUTO, "", "")) }
+            for (i in 0 until 120) { if (!Agent.running.value) break; Thread.sleep(250) }
+            Thread.sleep(400)
+            return (q to Agent.messages.last().text).also { log.appendText("$t: asked '$q', said $yes: ${it.second}\n") }
+        }
+        Messenger.testPkg = "com.avenor.nova.test"
+        try {
+            Vault.reset(ctx)
+            home(s)
+            // She doesn't know her yet: asks, keeps the answer.
+            assertTrue(say("Text my girlfriend that I'll be late").contains("don't know your girlfriend"))
+            assertTrue(say("Aliza").contains("How do I reach Aliza"))
+            val (q, a) = asked("aliza.x", "no")
+            assertTrue(q, q.contains("@aliza.x") && q.contains("I'll be late")); assertTrue(a, a.contains("didn't send"))
+            // Yes: opened, checked, typed, sent.
+            val (_, sent) = asked("Text my girlfriend that I'll be late", "yes")
+            look(s, "w1_sent")
+            assertEquals("⚡ Sent to Aliza on Instagram: “I'll be late”", sent)
+            assertTrue(s.readScreen(), s.readScreen().contains("I'll be late")); assertEquals("", s.composer())
+            // From now on it goes by itself.
+            home(s)
+            val again = say("let Aliza know I'm on my way")
+            assertEquals("⚡ Sent to Aliza on Instagram: “I'm on my way”", again)
+            // Her AI words it: you get to see it first.
+            home(s)
+            val script = Script(listOf(Turn(listOf(call("send_message", "to" to "my girlfriend", "text" to "I love you so much")), ""), Turn(listOf(call("finish", "message" to "Sent.")), "")))
+            Agent.testBrain = { script }
+            val (q2, _) = asked("Tell my girlfriend that I love her a lot", "yes")
+            Agent.testBrain = null
+            assertTrue(q2, q2.contains("I love you so much")); assertTrue(s.readScreen().contains("I love you so much"))
+            // The wrong chat opens: nothing is typed.
+            home(s)
+            say("Swappy's Instagram is swap.x")
+            val (_, wrong) = asked("text Swappy that hi there friend", "yes")
+            look(s, "w2_wrong_chat")
+            assertTrue(wrong, wrong.contains("didn't type anything")); assertEquals("", s.composer())
+            // A username that doesn't exist: said, and asked again.
+            home(s)
+            say("Goney's Instagram is gone.x")
+            assertTrue(asked("text Goney that hello you", "yes").second.contains("doesn't know @gone.x"))
+        } finally { Messenger.testPkg = null; Messenger.need = null; Agent.testBrain = null; Vault.reset(ctx); home(s) }
+    }
+
+    /** The vault itself, on the phone: opened by voice, with real app icons. */
+    @Test fun x_vaultPage() {
+        val s = svc()
+        Vault.reset(ctx)
+        home(s)
+        runTask("My girlfriend is called Aliza and her Instagram is aliza.x", Script(emptyList()))
+        for (a in listOf("Settings", "Clock", "Contacts")) { runBlocking { s.openApp(a); delay(1500) } }
+        home(s)
+        assertEquals("Here it is ✦", runTask("open the vault", Script(emptyList())))
+        Thread.sleep(3000)
+        look(s, "x_vault")
+        assertEquals("com.avenor.nova", s.currentPackage())
+        Vault.reset(ctx); home(s)
+    }
 }

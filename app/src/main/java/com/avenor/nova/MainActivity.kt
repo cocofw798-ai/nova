@@ -295,7 +295,7 @@ private fun NovaApp(activity: MainActivity) {
             NovaDrawer(
                 current = tab,
                 onTab = { tab = it; uiScope.launch { drawer.close() } },
-                onMemory = { showMemory = true; uiScope.launch { drawer.close() } },
+                onMemory = { tab = Tab.Vault; uiScope.launch { drawer.close() } },
                 onSettings = { showSettings = true; uiScope.launch { drawer.close() } },
             )
         },
@@ -309,7 +309,7 @@ private fun NovaApp(activity: MainActivity) {
                 showClear = tab == Tab.Chat && Agent.messages.isNotEmpty(),
                 onMenu = { uiScope.launch { drawer.open() } },
                 onClear = { Agent.clearChat() },
-                onMemory = { showMemory = true },
+                onMemory = { tab = Tab.Vault },
                 onSettings = { showSettings = true },
             )
 
@@ -331,7 +331,7 @@ private fun NovaApp(activity: MainActivity) {
                             onAsk = { listen() },
                             onInbox = { tab = Tab.Inbox },
                             onReply = { who -> input = "Reply to $who: " },
-                            onMemory = { showMemory = true },
+                            onMemory = { tab = Tab.Vault },
                             onTab = { tab = it },
                             onSuggest = { input = it; tab = Tab.Chat },
                             onRun = { send(it, false) },
@@ -339,6 +339,7 @@ private fun NovaApp(activity: MainActivity) {
                         Tab.Inbox -> InboxPage(onReply = { who -> input = "Reply to $who: " })
                         Tab.Activity -> ActivityPage()
                         Tab.Diary -> DiaryPage()
+                        Tab.Vault -> VaultPage(onMemories = { showMemory = true })
                         Tab.Lists -> ListsPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Chat -> if (Agent.messages.isEmpty()) Hero(onSuggestion = { send(it, false) }) else Chat()
@@ -479,7 +480,7 @@ private fun AccessBanner(onTurnOn: () -> Unit) {
 }
 
 @Composable
-private fun PinkPill(label: String, onClick: () -> Unit) {
+internal fun PinkPill(label: String, onClick: () -> Unit) {
     Box(
         Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient).clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),

@@ -24,8 +24,10 @@ object Undo {
     /** The last change, if there's something to put back and it's less than a day ago. */
     fun peek(): Last? = last?.takeIf { it.back.isNotEmpty() && System.currentTimeMillis() - it.time < 86_400_000L }
 
-    fun nothing(): String = last?.stays?.takeIf { it.isNotEmpty() }?.let { "I can't put that one back by hand: ${it.joinToString(" and ")} I made is still there. Say \"delete it\" and I'll do that." }
+    fun nothing(): String = if (last?.stays == listOf(MESSAGE)) "I can't unsend a message. In most apps you can: hold it in the chat and choose unsend." else last?.stays?.takeIf { it.isNotEmpty() }?.let { "I can't put that one back by hand: ${it.joinToString(" and ")} I made is still there. Say \"delete it\" and I'll do that." }
         ?: "There's nothing of mine to undo right now."
+
+    const val MESSAGE = "the message"
 
     fun switch(names: List<String>, on: Boolean, result: String): Pair<String, Smarts.Hand>? =
         if (!result.startsWith("Turned")) null else "turn ${if (on) "off" else "on"} ${names.first()}" to Smarts.Hand.Switch(names, !on)

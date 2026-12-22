@@ -140,10 +140,10 @@ object Smarts {
 
     /** Shortcuts that finish a one-job task by themselves: their answer goes straight to the user. */
     val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
-        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place")
+        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place", "send_message")
 
     /** What those shortcuts say when it clearly worked. Anything else goes back to the AI. */
-    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Flashlight o|Sound mode:|Copied\\.)")
+    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Sent to |Flashlight o|Sound mode:|Copied\\.)")
 
     private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
@@ -340,8 +340,8 @@ object ToolPick {
         "look_at_screen", "look_up", "confirm", "finish", "note", "ask_gemini", "remember", "search_in_app", "open_link", "web_search", "media", "set_slider",
     )
     private val GROUPS: List<Pair<Regex, Set<String>>> = listOf(
-        Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|contacts|number|mum|mom|dad|tell)\\b") to
-            setOf("call_number", "draft_sms", "whatsapp_message", "email", "reply_to_message", "recent_notifications", "find_contact", "new_contact", "recent_calls", "call_now"),
+        Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|contacts|number|mum|mom|dad|tell|dm|ask|write|send|let|girlfriend|boyfriend|wife|husband|partner|friend|sister|brother|boss)\\b") to
+            setOf("send_message", "call_number", "draft_sms", "whatsapp_message", "email", "reply_to_message", "recent_notifications", "find_contact", "new_contact", "recent_calls", "call_now"),
         Regex("(?i)\\b(alarm|timer|wake|remind|reminder|calendar|event|meeting|appointment|schedule|day|today|tomorrow|week)\\b") to
             setOf("set_alarm", "set_timer", "add_calendar_event", "calendar_events", "create_routine", "place_reminder"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to

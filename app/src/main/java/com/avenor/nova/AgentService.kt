@@ -592,6 +592,25 @@ class AgentService : AccessibilityService() {
     }
 
     /** Finds an element by its text or description (scrolling down if needed) and taps it. */
+    /** Taps the button that is called exactly this ("Send", never "Send a photo"). The lowest one, if there are more. */
+    suspend fun tapExactly(vararg names: String): Boolean {
+        readScreen()
+        fun named(n: AccessibilityNodeInfo) = listOf(n.text, n.contentDescription).any { it?.toString()?.trim()?.lowercase() in names }
+        val i = nodes.indices.filter { nodes[it].isVisibleToUser && nodes[it].isEnabled && !nodes[it].isEditable && named(nodes[it]) }
+            .maxByOrNull { k -> Rect().also { nodes[k].getBoundsInScreen(it) }.bottom } ?: return false
+        return click(i).startsWith("Done")
+    }
+
+    /** What stands at the top of the screen: whose chat this is. */
+    fun topText(): String = readScreen().lines().filter { l -> (Regex("@\\d+,(\\d+)$").find(l)?.groupValues?.get(1)?.toIntOrNull() ?: return@filter false) < resources.displayMetrics.heightPixels * 0.2f }.joinToString("\n")
+
+    /** What's in the message box on screen ("" when it's empty), or null when there is none. */
+    fun composer(): String? {
+        val n = focusedInput()?.takeIf { it.isVisibleToUser && !it.isPassword } ?: return null
+        n.refresh()
+        return if (Build.VERSION.SDK_INT >= 26 && n.isShowingHintText) "" else n.text?.toString().orEmpty()
+    }
+
     suspend fun findAndClick(text: String, searchList: Boolean = true): String {
         val want = text.trim().lowercase()
         if (want.isEmpty()) return "Say what to tap."
@@ -864,7 +883,7 @@ class AgentService : AccessibilityService() {
         val launch = packageManager.getLaunchIntentForPackage(app.pkg) ?: return "Can't open ${app.label}."
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         lastOpenedPkg = app.pkg
-        return runCatching { startActivity(launch); "Opened ${app.label}." }
+        return runCatching { startActivity(launch); Agent.background { Vault.usedApp(this, app.label) }; "Opened ${app.label}." }
             .getOrElse { "Couldn't open ${app.label}: ${it.message}" }
     }
 

@@ -960,3 +960,113 @@ val wed = Habits.find(listOf(0, 7, 14).map { ev("Set an alarm for 7:00", 22, 0, 
         assertNull(Goals.current(ctx))
     }
 }
+
+/** The vault: who is who, how to reach them, and what never goes in. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class VaultTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    @Before fun fresh() { Memory.clear(ctx); Vault.reset(ctx); Messenger.need = null }
+    private fun teach(s: String) = Vault.teach(ctx, s)
+
+    @Test fun toldInPlainWords() {
+        assertNotNull(teach("Hey Nova, my girlfriend is called Aliza and her Instagram is aliza.x"))
+        val a = Vault.person(ctx, "my girlfriend")!!
+        assertEquals("Aliza", a.name); assertEquals("aliza.x", a.ways["instagram"])
+        assertNotNull(teach("her number is 06 1234 5678")); assertEquals("0612345678", Vault.person(ctx, "aliza")!!.ways["phone"])
+        assertNotNull(teach("Sam is my best friend")); assertNotNull(teach("Sam's snap is sam dot the underscore man"))
+        assertEquals("sam.the_man", Vault.person(ctx, "Sam")!!.ways["snapchat"])
+        assertNotNull(teach("my mum's name is Sarah")); assertNotNull(teach("My Instagram username is @coco.b"))
+        assertEquals("coco.b", Vault.get(ctx, Vault.YOU)!!.ways["instagram"])
+        assertEquals(3, Vault.people(ctx).size)
+        // The username first, the name later: one page, not two.
+        teach("my brother's insta is bro_99"); teach("my brother is called Tom")
+        assertEquals("bro_99", Vault.person(ctx, "Tom")!!.ways["instagram"]); assertEquals(4, Vault.people(ctx).size)
+        // Somebody new: "my girlfriend" is never the old one.
+        teach("my girlfriend is called Mia"); assertEquals("Mia", Vault.person(ctx, "my girlfriend")!!.name); assertEquals("", Vault.person(ctx, "Aliza")!!.rel)
+    }
+
+    @Test fun jobsAndChatAreNotFacts() {
+        for (t in listOf("My girlfriend is Dutch", "my girlfriend is sick", "My girlfriend is mad at me", "This is my friend", "Call number 0612345678", "Open Instagram: search", "her Instagram is private",
+            "she's active on Instagram", "What's Aliza's Instagram?", "my girlfriend is called Aliza and text her that I'm late", "Turn on dark mode", "open instagram", "Her Instagram is aliza.x"))
+            assertNull(t, teach(t))
+        assertEquals(0, Vault.people(ctx).size)
+    }
+
+    @Test fun neverKeepsSecrets() {
+        for (t in listOf("my password is hunter2", "My bank pin is 1234", "the login code: 993201", "my card is 4111 1111 1111 1111")) { assertTrue(t, Vault.secret(t)); Memory.add(ctx, t) }
+        assertEquals(0, Memory.facts(ctx).size)
+        for (t in listOf("the wifi password is wrong", "Mum's number is +31612345678", "pin the tab", "her Instagram is aliza.x")) assertFalse(t, Vault.secret(t))
+        assertEquals(Vault.NO_SECRETS, Vault.addNote(ctx, "netflix password: abc123"))
+    }
+
+    @Test fun oldMemoriesMoveIn() {
+        Memory.clear(ctx)
+        Memory.add(ctx, "Mum is called Sarah, number +31612345678", "people"); Memory.add(ctx, "User's girlfriend is called Aliza", "people"); Memory.add(ctx, "Aliza lives in Utrecht", "places")
+        assertEquals("+31612345678", Vault.person(ctx, "mum")!!.ways["phone"])
+        val a = Vault.person(ctx, "my girlfriend")!!; assertEquals("Aliza", a.name)
+        val u = Vault.all(ctx).single { it.type == Vault.Type.Place }
+        assertTrue(Vault.linked(ctx, a).any { it.id == u.id })
+        assertEquals(3, Memory.facts(ctx).size) // nothing is taken away
+        assertTrue(Vault.lines(ctx, a).any { it.first == "Aliza lives in Utrecht" })
+        // A changed username has to be confirmed again.
+        Vault.way(ctx, a.id, "instagram", "aliza.x"); Vault.trust(ctx, a.id, "instagram:aliza.x"); Vault.way(ctx, a.id, "instagram", "aliza.y")
+        assertEquals(emptySet<String>(), Vault.get(ctx, a.id)!!.trusted)
+        Vault.delete(ctx, a.id); assertNull(Vault.person(ctx, "Aliza")); assertEquals(1, Memory.facts(ctx).size)
+    }
+
+    @Test fun locksAndPrompt() {
+        teach("my girlfriend is called Aliza and her Instagram is aliza.x"); Memory.add(ctx, "Aliza loves tulips", "people"); Memory.add(ctx, "Likes jazz", "likes")
+        assertTrue(Vault.forPrompt(ctx, "text my girlfriend something sweet").contains("@aliza.x"))
+        assertEquals("", Vault.forPrompt(ctx, "turn on dark mode"))
+        assertTrue(Vault.ask(ctx, "lock Aliza")!!.contains("locked"))
+        val p = Vault.forPrompt(ctx, "text Aliza something sweet") + Memory.asPrompt(ctx)
+        assertFalse(p, p.contains("aliza.x") || p.contains("tulips") || p.contains("girlfriend")); assertTrue(p.contains("jazz"))
+        assertTrue(Vault.hides(ctx, "Aliza is @aliza.x")); assertFalse(Vault.hides(ctx, "dark mode on"))
+    }
+
+    @Test fun notesAndQuestions() {
+        teach("my friend is called Sam")
+        assertTrue(Vault.addNote(ctx, Vault.noteIn("Nova, note: Sam wants the blue headphones for his birthday")!!).contains("Linked to Sam"))
+        assertTrue(Vault.ask(ctx, "what did I say about headphones?")!!.contains("blue headphones"))
+        assertTrue(Vault.ask(ctx, "who is Sam?")!!.startsWith("Sam is your friend"))
+        assertNull(Vault.ask(ctx, "who is Napoleon?")); assertNull(Vault.ask(ctx, "lock my phone")); assertNull(Vault.noteIn("open notes"))
+        assertTrue(Vault.ask(ctx, "remember Instagram")!!.contains("Instagram has a page"))
+        // Survives a restart, word for word.
+        val before = Vault.all(ctx)
+        Vault::class.java.getDeclaredField("pages").apply { isAccessible = true }.set(Vault, null)
+        assertEquals(before, Vault.all(ctx))
+    }
+
+    @Test fun understandsMessages() {
+        teach("my girlfriend is called Aliza"); teach("Will is my friend")
+        fun m(s: String) = Messenger.parse(ctx, s)?.let { "${it.who}|${it.app}|${it.text}" }
+        assertEquals("my girlfriend|null|I will be late", m("Hey nova text my girlfriend that I will be late"))
+        assertEquals("Aliza|instagram|I'll be late", m("text aliza on instagram that I’ll be late")?.replace("aliza|", "Aliza|"))
+        assertEquals("Aliza|instagram|Good night", m("Tell Aliza good night on Instagram"))
+        assertEquals("Mum|whatsapp|Dinner was great", m("whatsapp Mum that dinner was great"))
+        assertEquals("Aliza|null|I'm here", m("let Aliza know I'm here")); assertEquals("Sam|null|Hi", m("send a message to Sam saying hi"))
+        // These need rewording, or aren't messages at all: for her AI.
+        for (t in listOf("tell my girlfriend that I love her", "ask Aliza if she's home", "text Aliza to call me", "tell me about Aliza", "tell Aliza the news", "send Sam the photo", "text my girlfriend", "tell me that joke",
+            "text Aliza that I'm late and turn on dark mode", "send the last photo to Aliza", "let me know that it works", "I will text Aliza that")) assertNull(t, m(t))
+        assertEquals(listOf<String>(), Vault.mentioned(ctx, "I will be there").map { it.name })
+    }
+
+    @Test fun answersToHerQuestions() {
+        fun need(what: String, page: String? = null, who: String = "my girlfriend") { Messenger.need = Messenger.Need(Messenger.Msg(who, null, "Hi"), "text $who that hi", what, page, true) }
+        need("name"); assertEquals("Hi", Messenger.answer(ctx, "Her name is Aliza")!!.second!!.text); val id = Vault.person(ctx, "my girlfriend")!!.id
+        need("way", id); assertEquals("instagram", Messenger.answer(ctx, "it's aliza dot x")!!.second!!.app); assertEquals("aliza.x", Vault.get(ctx, id)!!.ways["instagram"])
+        need("way", id); assertNotNull(Messenger.answer(ctx, "06 12345678")!!.second)
+        need("way", id); assertNull(Messenger.answer(ctx, "never mind")!!.second)
+        need("way", id); assertNull(Messenger.answer(ctx, "undo")); need("way", id); assertNull(Messenger.answer(ctx, "turn on the flashlight please"))
+        Vault.reset(ctx); need("name"); assertNotNull(Messenger.answer(ctx, "Aliza, her Instagram is aliza.x")); assertEquals("aliza.x", Vault.person(ctx, "my girlfriend")!!.ways["instagram"])
+    }
+
+    @Test fun everythingHasItsPlace() {
+        for (i in 1..14) Vault.personNamed(ctx, "Person ${('A' + i)}x"); for (i in 1..20) Vault.appPage(ctx, "App $i")
+        val pages = Vault.all(ctx); val m = VaultMap.place(pages, Vault.edges(ctx))
+        assertEquals(pages.size + 1, m.size)
+        val l = m.values.toList()
+        for (i in l.indices) for (j in i + 1 until l.size) assertTrue("${l[i]} ${l[j]}", (l[i] - l[j]).getDistance() > 44f)
+    }
+}
