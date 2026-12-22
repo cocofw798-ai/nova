@@ -111,6 +111,13 @@ class TrialTest {
                         Agent.messages.add(ChatMsg(true, task)); Agent.say("She answered: $r")
                         runCatching { val j = org.json.JSONObject(r!!.substring(r.indexOf('{'), r.lastIndexOf('}') + 1)); var l = Growth.look.value.copy(stage = stage); m.keys.forEach { k -> l = Growth.with(l, k, j.optString(k)) }; Growth.look.value = l }
                     }
+                } else if (task.startsWith("wishes ")) {
+                    // She lives in her room for a while already; what she wishes for in the chat has to reach her list.
+                    inst.runOnMainSync { Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis() - 3_600_000, "I want a smiling plant friend")) }
+                    withContext(Dispatchers.IO) { Room.check(ctx) }; delay(500)
+                    inst.runOnMainSync { Agent.run(task.removePrefix("wishes "), Agent.configFrom(ctx)) }
+                    for (i in 0 until 60) { delay(1000); if (!Agent.running.value && Room.wishes.isNotEmpty()) break }
+                    inst.runOnMainSync { Agent.say("Room: ${Room.things.map { it.id }} · wishes: ${Room.wishes.toList()}") }
                 } else if (task.startsWith("room")) {
                     // Her real AI at her own door, and what she'd wish for (on the test phone only).
                     val said = withContext(Dispatchers.IO) {

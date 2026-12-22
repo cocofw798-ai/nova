@@ -206,7 +206,9 @@ object Learner {
               Max 3. Empty if the user didn't explain anything.
             - "people": someone in the user's life, when the USER told you who they are or how to reach them. Copy names,
               usernames and numbers exactly from the user's words; leave a field empty if they didn't say it. Usually empty.
-            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}],"rules":[{"app":"...","rule":"..."}],"people":[{"name":"","relation":"","app":"","username":"","phone":""}]}
+            - "room_wish": only if NOVA herself said, in her newest reply, that she wants a certain new thing in her OWN little room.
+              what = the thing in 2 to 6 of her words, looks = how it should look, why = her reason. Leave what empty otherwise. Usually empty.
+            Return only JSON: {"add":[{"kind":"me|people|likes|habits|places|other","text":"..."}],"remove":["..."],"style":"...","tips":[{"app":"...","tip":"..."}],"rules":[{"app":"...","rule":"..."}],"people":[{"name":"","relation":"","app":"","username":"","phone":""}],"room_wish":{"what":"","looks":"","why":""}}
 
             Known facts:
             ${if (known.isEmpty()) "(none)" else known.joinToString("\n") { "- " + it.text }}
@@ -249,6 +251,7 @@ object Learner {
                     }
                 }
             }
+            Room.heard(ctx, j.optJSONObject("room_wish"), exchange.substringAfterLast("\nNova: ", ""))
             val yours = exchange.lines().filter { it.startsWith("User: ") }.joinToString("\n")
             j.optJSONArray("people")?.let { a -> for (i in 0 until minOf(a.length(), 3)) Vault.learnPerson(ctx, a.getJSONObject(i), yours) }
             val style = j.optString("style")

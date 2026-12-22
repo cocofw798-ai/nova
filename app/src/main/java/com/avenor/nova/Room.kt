@@ -16,8 +16,9 @@ import java.io.File
 object Room {
     /** [level]: from when she may choose it. [at]: where she stands to look at it. */
     data class Thing(val id: String, val name: String, val level: Int, val at: Pair<Int, Int>)
-    /** A wish of hers that has been drawn: whoever wished for something like [wish] finds it in her room after the update. */
-    data class Gift(val thing: Thing, val wish: Regex)
+    /** A wish of hers that has been drawn: whoever wished for something like [wish] finds it in her room after the update.
+     *  [told]: she wished for it out loud in the chat, so it may not be on her list. It comes anyway, with this as her reason. */
+    data class Gift(val thing: Thing, val wish: Regex, val told: String = "")
     data class Own(val id: String, val time: Long, val why: String)
     /** [state]: asked, yes, no, here. */
     data class Wish(val id: Long, val what: String, val looks: String, val why: String, val state: String)
@@ -32,7 +33,7 @@ object Room {
     )
     /** Her wishes that were built. */
     @Volatile internal var GIFTS: List<Gift> = listOf(
-        Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 40 to 85), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light")),
+        Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 40 to 85), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light"), "I wanted something soft and warm around my window. And now it is."),
     )
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
@@ -147,10 +148,13 @@ object Room {
         synchronized(this) { if (busy) return; busy = true }
         try {
             // What was built for her since the last version.
-            for (g in GIFTS) if (things.none { it.id == g.thing.id }) wishes.firstOrNull { (it.state == "yes" || it.state == "asked") && g.wish.containsMatchIn("${it.what} ${it.looks}") }?.let { w ->
+            for (g in GIFTS) if (things.none { it.id == g.thing.id }) {
+                val w = wishes.firstOrNull { (it.state == "yes" || it.state == "asked") && g.wish.containsMatchIn("${it.what} ${it.looks}") }
+                // Not on her list: only when she told you about it, and not while she's still moving in.
+                if (w == null && (g.told.isEmpty() || now - (things.firstOrNull()?.time ?: 0L) < 10 * 60_000L)) continue
                 Agent.onMain {
-                    wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
-                    things.add(Own(g.thing.id, now, w.why)); fresh.value = g.thing.id; save(c)
+                    if (w != null) wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
+                    things.add(Own(g.thing.id, now, w?.why?.ifEmpty { null } ?: g.told)); fresh.value = g.thing.id; save(c)
                     Agent.say("🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
                 }
                 return
@@ -195,6 +199,24 @@ object Room {
                 save(c)
             }
         } finally { busy = false }
+    }
+
+    private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 3 }.toSet()
+    private fun alike(a: String, b: String): Boolean { val x = words(a); val y = words(b); return x.isNotEmpty() && y.isNotEmpty() && x.intersect(y).size >= 0.6 * minOf(x.size, y.size) }
+
+    /**
+     * She wished for something out loud, in the chat: onto her list, or it's lost. (Her very first wish was: the lights
+     * were built, but nothing in here knew she had asked.) [hers]: what she said herself; a wish that isn't in there isn't hers.
+     */
+    fun heard(c: Context, j: JSONObject?, hers: String) {
+        init(c)
+        val what = line(j, "what", 60).trimEnd('.')
+        if (stage.intValue < 2 || words(what).isEmpty() || words(what).intersect(words(hers)).size < 0.6 * words(what).size) return
+        Agent.onMain {
+            if (wishes.any { alike(it.what, what) } || things.any { o -> thing(o.id)?.let { alike(it.name, what) } == true } || wishes.count { it.state == "yes" || it.state == "asked" } >= 5) return@onMain
+            wishes.add(Wish(System.currentTimeMillis(), what, line(j, "looks"), line(j, "why"), "asked")); lastAsk = System.currentTimeMillis(); save(c)
+            Agent.say("🏠 I put **$what** on my wish list. You can say yes or no in **My room** 🥺")
+        }
     }
 
     /** Your answer to her wish. What she says to it. */

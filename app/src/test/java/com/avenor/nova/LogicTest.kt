@@ -1242,8 +1242,28 @@ class RoomTest {
             assertEquals("So the night feels soft.", Room.about("windowlights")); Room.check(ctx); idle(); assertEquals(1, Room.things.size)
             Room.shown(ctx); assertEquals("", Room.fresh.value)
         }
-        // Something else she wants, or something you said no to: nothing appears.
+        // She only told you in the chat, so nothing is on her list (what happened with the real one): they still come.
+        Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis() - 3_600_000, "Green!"))
+        Room.check(ctx); idle(); assertEquals(listOf("plant", "windowlights"), Room.things.map { it.id }); assertEquals("windowlights", Room.fresh.value); assertTrue(Room.about("windowlights").contains("soft and warm"))
+        Room.check(ctx); idle(); assertEquals(2, Room.things.size)
+        // But not while she's still moving in.
+        Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis(), "Green!")); Room.check(ctx); idle(); assertEquals(1, Room.things.size)
+        // A gift nobody mentioned in the chat only comes for a wish on the list that you didn't turn down.
+        Room.GIFTS = gifts.map { it.copy(told = "") }
         for ((what, state) in listOf("a wooden music box" to "yes", "a lava lamp" to "yes", "fairy lights" to "no")) { wish(what, "", state); Room.check(ctx); idle(); assertTrue(what, Room.things.isEmpty()) }
+    }
+
+    /** What she wishes for out loud lands on her list, once, and only when she really said it. */
+    @Test fun wishesFromTheChat() {
+        fun w(what: String) = org.json.JSONObject().put("what", what).put("looks", "round").put("why", "Because!")
+        fun hear(what: String, hers: String) { Room.heard(ctx, w(what), hers); idle() }
+        Room.reset(ctx); hear("a tiny music box", "I'd love a tiny music box!"); assertTrue(Room.wishes.isEmpty()) // no room yet
+        Room.stage.intValue = 2; Room.things.add(Room.Own("windowlights", 1, ""))
+        hear("a tiny music box", "Hmm… I'd love a tiny music box for my room!"); assertEquals("a tiny music box" to "asked", Room.wishes.single().let { it.what to it.state })
+        hear("tiny music box", "Still dreaming of that tiny music box."); assertEquals(1, Room.wishes.size)
+        hear("a red lava lamp", "I opened Clock."); hear("", "I'd love something."); hear("fairy lights around my window", "I love the fairy lights around my window!"); assertEquals(1, Room.wishes.size)
+        Room.heard(ctx, null, "A lamp"); idle(); assertEquals(1, Room.wishes.size)
+        Room.answer(ctx, Room.wishes.single().id, false); hear("a tiny music box", "I'd love a tiny music box"); assertEquals("no", Room.wishes.single().state)
     }
 
     @Test fun roomFromDoorToWish() {
