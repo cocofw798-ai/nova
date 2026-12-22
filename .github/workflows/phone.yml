@@ -48,10 +48,14 @@ jobs:
             sleep 5
             adb shell dumpsys accessibility | grep -iE "nova|bound|enabled|installed" | head -30
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            (adb logcat -v time > live.txt 2>&1 &)
+            (while sleep 3; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ') $(free -m | sed -n 2p)"; done > host.txt 2>&1 &)
             adb shell am instrument -w -r -e class "com.avenor.nova.PhoneTest$ONLY" com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
-            mkdir -p phone && adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
-            adb logcat -d > phone/logcat_full.txt || true
+            tail -4 host.txt; ls -la live.txt; pgrep -a qemu | cut -c1-80 || echo "EMULATOR IS GONE"
+            timeout 5 adb get-state || (echo "== last phone log"; tail -70 live.txt | cut -c1-220; echo "== kernel"; sudo dmesg | tail -15)
+            mkdir -p phone && timeout 60 adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
+            timeout 60 adb logcat -d > phone/logcat_full.txt || true
             grep -iE "nova|accessib|AndroidRuntime|FATAL" phone/logcat_full.txt | tail -400 > phone/logcat.txt || true
             rm -f phone/logcat_full.txt
             cp instrument.txt phone/
