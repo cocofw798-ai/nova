@@ -65,7 +65,8 @@ class PhoneTest {
         shell("am force-stop com.android.settings")
         shell("am force-stop com.google.android.settings.intelligence")
         delay(400)
-        s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg)
+        // A slow test phone sometimes isn't there yet: setting up the test may try again.
+        for (t in 0 until 3) { s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg); if (s.waitFor(5000) { it.contains("com.android.settings") } != null) return }
     }
 
     @Before fun setup() {
@@ -145,18 +146,27 @@ class PhoneTest {
 
     @Test fun e2_scrollingNeverTypesOnTheKeyboard() = runBlocking {
         val s = svc()
-        freshSettings(s)
-        repeat(2) { s.scroll(null, "down") } // the search bar is now above: she has to look up for it
-        s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }; s.settledScreen()
-        s.type(null, "battery", false).let { assertTrue(it, it.startsWith("Typed")) }; s.settledScreen()
-        look(s, "e2_before_scrolls")
-        repeat(3) { s.scroll(null, "down").also { r -> File(File(ctx.getExternalFilesDir(null), "emu"), "e2_scroll_$it.txt").writeText(r + "\n" + s.readScreen()) } }
-        look(s, "e2_after_scrolls")
-        // The page closed under her? Keep the phone's own log, to see who closed it.
-        if (!s.readScreen().contains("battery")) File(File(ctx.getExternalFilesDir(null), "emu"), "e2_log.txt")
-            .writeText(shell("logcat -d -t 3000").lines().filter { Regex("settings.intelligence|ActivityTaskManager|ActivityManager|WindowManager|FATAL|AndroidRuntime|BackPress|KEYCODE").containsMatchIn(it) }.takeLast(120).joinToString("\n"))
-        val field = Regex("Field \"([^\"]*)\"").find(s.readScreen())?.groupValues?.get(1).orEmpty()
-        assertEquals("the keyboard got typed on", "battery", field.trim())
+        // Google's search app sometimes crashes on the slow test phone. Only then (its process is gone) is this tried again.
+        fun pid() = shell("pidof com.google.android.settings.intelligence").trim()
+        var tries = 0
+        while (true) {
+            tries++
+            freshSettings(s)
+            repeat(2) { s.scroll(null, "down") } // the search bar is now above: she has to look up for it
+            s.findAndClick("Search settings").let { assertTrue(it, it.startsWith("Done")) }; s.settledScreen()
+            s.type(null, "battery", false).let { assertTrue(it, it.startsWith("Typed")) }; s.settledScreen()
+            look(s, "e2_before_scrolls")
+            val searchPid = pid()
+            repeat(3) { s.scroll(null, "down").also { r -> File(File(ctx.getExternalFilesDir(null), "emu"), "e2_scroll_$it.txt").writeText(r + "\n" + s.readScreen()) } }
+            look(s, "e2_after_scrolls")
+            // The page closed under her? Keep the phone's own log, to see who closed it.
+            if (!s.readScreen().contains("battery")) File(File(ctx.getExternalFilesDir(null), "emu"), "e2_log.txt")
+                .writeText(shell("logcat -d -t 3000").lines().filter { Regex("settings.intelligence|ActivityTaskManager|ActivityManager|WindowManager|FATAL|AndroidRuntime|BackPress|KEYCODE").containsMatchIn(it) }.takeLast(120).joinToString("\n"))
+            val field = Regex("Field \"([^\"]*)\"").find(s.readScreen())?.groupValues?.get(1).orEmpty()
+            if (field.isEmpty() && searchPid != pid() && tries < 4) continue
+            assertEquals("the keyboard got typed on", "battery", field.trim())
+            break
+        }
         home(s)
     }
 
