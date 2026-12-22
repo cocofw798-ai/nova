@@ -40,6 +40,7 @@ class AgentService : AccessibilityService() {
         Agent.init(this)
         Focus.init(this)
         Nudges.schedule(this)
+        Dreams.schedule(this)
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
@@ -493,7 +494,12 @@ class AgentService : AccessibilityService() {
     /** The words in a slider's name that tell it apart ("Display brightness level" → brightness). */
     private fun sliderWords(name: String) = name.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 2 && it !in setOf("the", "display", "screen", "level", "slider", "size", "volume") }
 
+    /** Where the last slider she moved was before, in % (for "undo"). */
+    @Volatile var sliderWas: Int? = null
+        private set
+
     suspend fun setSlider(id: Int?, percent: Int, name: String = ""): String {
+        sliderWas = null
         val pct = percent.coerceIn(0, 100)
         val words = sliderWords(name)
         fun sliderName(x: AccessibilityNodeInfo) = (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty()
@@ -530,6 +536,7 @@ class AgentService : AccessibilityService() {
         val label = sliderName(n).ifBlank { "The slider" }
         val r = n.rangeInfo
         val was = sliderPercent(r)
+        sliderWas = was
         // The slider as it is now: some pages (text size) rebuild themselves, and the old one keeps its old value.
         fun current(): Int? {
             if (closeTip()) return null

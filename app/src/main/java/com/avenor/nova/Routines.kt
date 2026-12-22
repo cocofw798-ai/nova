@@ -167,6 +167,7 @@ object Routines {
     fun run(c: Context, r: Routine, spoken: Boolean = true) {
         Agent.init(c)
         ActivityLog.log("task", "Routine: ${r.name}")
+        if (!Agent.running.value) Agent.quietRun = true
         Agent.run(r.task, Agent.configFrom(c), byVoice = spoken)
     }
 

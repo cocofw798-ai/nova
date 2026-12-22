@@ -33,7 +33,7 @@ object Brief {
     data class Parts(
         val hi: String, val weather: String? = null, val events: List<String>? = null, val messages: List<Pair<String, Int>> = emptyList(),
         val since: String = "", val missed: List<String> = emptyList(), val todo: List<String> = emptyList(), val alarm: String? = null,
-        val battery: Int? = null, val tip: String? = null,
+        val battery: Int? = null, val tip: String? = null, val dream: String? = null,
     )
 
     /** Everything in words; leaves out what isn't there. */
@@ -49,6 +49,7 @@ object Brief {
         if (p.todo.isNotEmpty()) add("✅ To do: " + p.todo.take(3).joinToString(", ") + if (p.todo.size > 3) " and ${p.todo.size - 3} more" else "")
         p.alarm?.let { add("⏰ Next alarm: $it") }
         p.battery?.takeIf { it <= 30 }?.let { add("🔋 Battery is at $it%, charge me soon") }
+        p.dream?.let { add(it) }
         p.tip?.let { add(it) }
     }.joinToString("\n")
 
@@ -70,6 +71,8 @@ object Brief {
             todo = runCatching { Lists.all(c).entries.firstOrNull { it.key in setOf("todo", "to do", "to-do") }?.value?.filter { !it.done }?.map { it.text } }.getOrNull().orEmpty(),
             alarm = nextAlarm(c),
             battery = runCatching { Stats.battery(c).percent }.getOrNull(),
+            dream = if (Dreams.lastNight(c) && Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 4..11)
+                "💤 I dreamed last night (ask me about it)" + (Goals.current(c)?.let { ". My goal: ${it.words()}" } ?: "") else null,
             tip = when {
                 place == null -> "🌦 Tell me \"I live in\" and your city, and I'll add the weather."
                 weather == null -> "🌦 No weather this time, the weather service didn't answer."

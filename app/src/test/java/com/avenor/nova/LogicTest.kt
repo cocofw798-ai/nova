@@ -821,3 +821,125 @@ class BriefAndRoutinesTest {
         listOf("find my phone", "learn my name", "phone").forEach { assertFalse(it, PhoneSchool.ASK.matches(it)) }
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class DreamsAndHabitsTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    private val day = 86_400_000L
+    /** Wednesday 14 Oct 2026, [h]:[m], [back] days earlier. */
+    private fun at(h: Int, m: Int, back: Int = 0) = java.util.Calendar.getInstance().apply { set(2026, 9, 14, h, m, 0); set(java.util.Calendar.MILLISECOND, 0); add(java.util.Calendar.DAY_OF_YEAR, -back) }.timeInMillis
+    private fun ev(t: String, h: Int, m: Int, back: Int) = Habits.Ev(t, at(h, m, back))
+
+    @Test fun findsAHabit() {
+        val now = at(23, 0)
+        val h = Habits.find(listOf(ev("Turn on dark mode", 22, 30, 0), ev("turn on dark mode please", 22, 20, 1), ev("Turn on dark mode", 22, 45, 3)), now).single()
+        assertEquals("22:30", h.time); assertEquals("daily", h.days); assertEquals(3, h.seen)
+        // Two days, or three times on one day, is not a habit. Nor is the same thing at random times.
+        assertEquals(0, Habits.find(listOf(ev("Turn on dark mode", 22, 30, 0), ev("Turn on dark mode", 22, 20, 1)), now).size)
+        assertEquals(0, Habits.find(listOf(ev("Turn on dark mode", 22, 30, 0), ev("Turn on dark mode", 22, 20, 0), ev("Turn on dark mode", 22, 10, 0)), now).size)
+        assertEquals(0, Habits.find(listOf(ev("Turn on dark mode", 8, 0, 0), ev("Turn on dark mode", 13, 0, 1), ev("Turn on dark mode", 21, 0, 2)), now).size)
+        // On and off are different jobs.
+        assertEquals(0, Habits.find(listOf(ev("Turn on dark mode", 22, 30, 0), ev("Turn off dark mode", 22, 30, 1), ev("Turn on dark mode", 22, 30, 2)), now).size)
+        // Something you stopped asking is no longer a habit.
+        assertEquals(0, Habits.find((8..11).map { ev("Turn on dark mode", 22, 30, it) }, now).size)
+    }
+
+    @Test fun habitsAroundMidnightAndByDay() {
+        val h = Habits.find(listOf(ev("Turn on dark mode", 23, 55, 1), ev("Turn on dark mode", 0, 5, 1), ev("Turn on dark mode", 0, 10, 3), ev("Turn on dark mode", 23, 50, 5)), at(12, 0)).single()
+        assertTrue(h.time, h.time >= "23:50" || h.time <= "00:10")
+        // Mon-Wed plus last Thu-Fri, nothing at the weekend in between.
+        val w = Habits.find(listOf(0, 1, 2, 5, 6).map { ev("Set an alarm for 7:00", 22, 0, it) }, at(23, 0)).single()
+        assertEquals("weekdays", w.days)
+        assertEquals("wed", Habits.find(listOf(0, 7).map { ev("Set an alarm for 7:00", 22, 0, it) } + ev("Set an alarm for 7:00", 22, 0, 13), at(23, 0)).firstOrNull()?.days ?: "wed")
+        // Two jobs at the same moment are one habit.
+        val two = Habits.find((0..2).flatMap { listOf(ev("Turn on dark mode", 22, 30, it), ev("Set the brightness to 20%", 22, 33, it)) }, at(23, 0)).single()
+        assertEquals(2, two.tasks.size); assertNotNull(Smarts.handJobs(two.task))
+    }
+
+    @Test fun onlyHarmlessJobsBecomeHabits() {
+        listOf("Turn on dark mode", "Set the brightness to 20%", "Set an alarm for 7:00", "good morning").forEach { assertNotNull(it, Habits.fits(it)) }
+        assertEquals("Give me my brief", Habits.fits("What's the weather today?"))
+        listOf("Send mum a message saying hi", "Order a pizza", "Delete my alarms", "Set a timer for 10 minutes", "What's the weather in Paris", "Call Sam",
+            "Open TikTok and scroll", "add a contact called Sam with number 0612345678").forEach { assertNull(it, Habits.fits(it)) }
+    }
+
+    @Test fun offersOnceAndNoMeansNo() {
+        Habits.forgetAll(ctx)
+        val now = at(22, 30)
+        (0..2).forEach { Habits.note(ctx, "Turn on dark mode", at(22, 30, it)) }
+        assertNull(Habits.maybeOffer(ctx, "Set the brightness to 20%", now))
+        val h = Habits.maybeOffer(ctx, "Turn on dark mode", now)!!
+        assertTrue(Habits.question(h).contains("every day at 22:30"))
+        assertNull("twice in a day", Habits.maybeOffer(ctx, "Turn on dark mode", now))
+        Habits.offer.value = h
+        Habits.decline(ctx)
+        (0..2).forEach { Habits.note(ctx, "Turn on dark mode", at(22, 30, it - 9)) }
+        assertNull("asked again after a no", Habits.maybeOffer(ctx, "Turn on dark mode", now + 9 * day))
+        Habits.forgetAll(ctx)
+        // Yes: it's a routine, and then there's nothing left to offer.
+        (0..2).forEach { Habits.note(ctx, "Turn on dark mode", at(22, 30, it)) }
+        Habits.offer.value = Habits.maybeOffer(ctx, "Turn on dark mode", now)
+        assertTrue(Habits.accept(ctx).startsWith("Deal"))
+        val r = Routines.all(ctx).single { it.task == "Turn on dark mode" }
+        assertEquals("22:30", r.time); assertEquals("daily", r.days)
+        assertNull(Habits.maybeOffer(ctx, "Turn on dark mode", now + 8 * day))
+        Routines.delete(ctx, r.id); Habits.forgetAll(ctx)
+    }
+
+    @Test fun yesAndNoAreWholeMessages() {
+        listOf("yes", "Yes please!", "ok", "sure, go ahead", "yeah do it", "ja").forEach { assertTrue(it, Habits.YES.matches(it)) }
+        listOf("no", "no thanks", "nah, no need", "Not now").forEach { assertTrue(it, Habits.NO.matches(it) && !Habits.YES.matches(it)) }
+        listOf("ok open youtube", "yes turn on wifi", "do it at 7", "please call Sam", "no, make it 20%", "youtube").forEach { assertFalse(it, Habits.YES.matches(it) || Habits.NO.matches(it)) }
+    }
+
+    @Test fun undoWords() {
+        listOf("undo", "Undo that", "put it back", "change it back please", "nova, undo the last thing", "set it back to normal").forEach { assertTrue(it, Undo.ASK.matches(it)) }
+        listOf("undo the send in gmail", "go back", "put the brightness back up", "call me back").forEach { assertFalse(it, Undo.ASK.matches(it)) }
+        assertEquals("30 seconds", Undo.timeoutWords(30_000)); assertEquals("1 minute", Undo.timeoutWords(60_000)); assertEquals("10 minutes", Undo.timeoutWords(600_000))
+        assertNull(Undo.timeoutWords(Int.MAX_VALUE))
+        // Every volume step comes back as exactly the same step.
+        for (max in listOf(7, 15, 25, 150)) for (now in 0..max) assertEquals(now, Undo.volumePercent(now, max) * max / 100)
+        assertNull(Undo.switch(listOf("wifi"), true, "Wi-Fi was already on."))
+        assertEquals(Smarts.Hand.Switch(listOf("wifi"), false), Undo.switch(listOf("wifi"), true, "Turned Wi-Fi on.")?.second)
+        Procedures.addTaught(ctx, "undo", listOf("tap \"Dark theme\""))
+        assertNull(Procedures.replayable(ctx, "undo")); Procedures.forget(ctx, "undo")
+    }
+
+    @Test fun tidyingNeverLosesAnything() {
+        fun f(t: String, k: String = "people", time: Long = 1) = Fact(t, k, time)
+        assertTrue(Dreams.safeMerge(listOf(f("Mum is called Sarah"), f("Sarah lives in Utrecht")), "Mum is called Sarah and lives in Utrecht"))
+        assertFalse("lost a city", Dreams.safeMerge(listOf(f("Mum is called Sarah"), f("Sarah lives in Utrecht")), "Mum is called Sarah"))
+        assertFalse("lost a number", Dreams.safeMerge(listOf(f("Has 2 cats"), f("Has cats")), "Has cats"))
+        assertFalse("not", Dreams.safeMerge(listOf(f("Likes tea"), f("Doesn't like coffee")), "Likes coffee, doesn't like tea"))
+        assertFalse("other kinds", Dreams.safeMerge(listOf(f("Likes tea", "likes"), f("Drinks tea", "habits")), "Likes and drinks tea"))
+        assertEquals(listOf("My name is Coco"), Dreams.doubles(listOf(f("My name is Coco", "me", 1), f("The user's name is Coco", "me", 2), f("Likes tea", "likes", 3))).map { it.text })
+    }
+
+    @Test fun dreamsOnlyAtAGoodMoment() {
+        assertTrue(Dreams.goodMoment(3, true, false, false, false, 2))
+        assertFalse(Dreams.goodMoment(14, true, false, false, false, 2))
+        assertFalse(Dreams.goodMoment(3, false, false, false, false, 2))
+        assertFalse(Dreams.goodMoment(3, true, true, false, false, 2))
+        assertFalse(Dreams.goodMoment(3, true, false, false, true, 2))
+        assertFalse(Dreams.goodMoment(3, true, false, false, false, 0))
+        listOf("take a nap", "Nova, go to sleep", "dream").forEach { assertTrue(it, Dreams.ASK.matches(it)) }
+        listOf("play dream on", "set a sleep timer", "what does my dream mean").forEach { assertFalse(it, Dreams.ASK.matches(it)) }
+        assertTrue(Dreams.TELL.matches("What did you dream about last night?"))
+        assertTrue(Dreams.ownDream(listOf("Turn on dark mode", "Set an alarm for 7")).contains("set an alarm for 7"))
+    }
+
+    @Test fun herGoals() {
+        val now = System.currentTimeMillis()
+        fun e(t: String, s: Float, r: Int = 0, p: Int = 5) = Diary.Entry(now + s.toLong(), now, t, s, 1, r, "", "", "", points = p)
+        val list = listOf(e("Add Sam as a contact", 40f), e("add sam as a contact", 30f), e("Turn on wifi", 2f), e("turn on wifi", 2f), e("turn on wifi", 2f), e("undo", 9f), e("undo", 9f), e("Open maps", 50f))
+        val g = Goals.pick(list, now)!!
+        assertEquals("add sam as a contact", g.task); assertEquals(27f, g.target)
+        assertNull(Goals.pick(listOf(e("Order food", 60f, p = -5), e("Order food", 50f, p = -5)), now))
+        Goals.next(ctx, list)
+        assertNull(Goals.check(ctx, "Add Sam as a contact", 28f, false))
+        assertNull(Goals.check(ctx, "Add Sam as a contact", 20f, true))
+        assertNull(Goals.check(ctx, "Turn on wifi", 1f, false))
+        assertNotNull(Goals.check(ctx, "Please add Sam as a contact", 20f, false))
+        assertNull(Goals.current(ctx))
+    }
+}

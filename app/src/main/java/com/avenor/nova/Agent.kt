@@ -111,8 +111,10 @@ object Agent {
     val taskLogStart = mutableStateOf(0)
 
     /** Nova speaks first (place reminders, nudges): adds her message to the chat from any thread. */
-    fun say(text: String) = onMain {
+    fun say(text: String) = say(text) {}
+    fun say(text: String, then: (Long) -> Unit) = onMain {
         val m = ChatMsg(false, text)
+        then(m.id)
         freshId.value = m.id
         messages.add(m)
         persist()
@@ -489,6 +491,19 @@ object Agent {
         }
         if (running.value || said.isBlank()) return
         lastCfg = cfg
+        // A routine running by itself: not something you just asked for.
+        val quiet = quietRun; quietRun = false
+        // "Want me to do that by myself from now on?": your yes or no. Anything else is a new job, and the offer goes.
+        if (Habits.offer.value != null && !quiet && Diary.ratingOf(said) == null) {
+            val c = appCtx
+            val yes = Habits.YES.matches(said); val no = !yes && Habits.NO.matches(said)
+            if (c != null && (yes || no)) {
+                messages.add(ChatMsg(true, said)); persist()
+                reply(if (yes) Habits.accept(c) else Habits.decline(c))
+                return
+            }
+            Habits.offer.value = null; Habits.offerMsg.value = null
+        }
         // "Good job" / "too slow" right after a task: that's her rating, not a new task.
         Diary.ratingOf(said)?.let { r ->
             messages.add(ChatMsg(true, said))
@@ -518,6 +533,24 @@ object Agent {
             scope.launch {
                 try { reply(checkUp(cfg)) } catch (e: Exception) { reply("⚠ Check-up failed: ${e.message}") }
                 finally { running.value = false; mood.value = Mood.Idle }
+            }
+            return
+        }
+        // "Take a nap": she dreams now instead of tonight. "What did you dream?": the last one.
+        if (Dreams.TELL.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Dreams.lastTold(it) } ?: "I'm still waking up."); return }
+        if (Dreams.ASK.matches(said)) {
+            val c = appCtx ?: return
+            messages.add(ChatMsg(true, said)); persist()
+            val gen = ++runGen
+            taskNow.value = said; taskStarted.longValue = System.currentTimeMillis()
+            planSteps.value = emptyList(); planAt.intValue = 0
+            running.value = true; status.value = "dreaming…"; Dreams.asleep.value = true
+            ActivityLog.log("task", said)
+            job = scope.launch {
+                try { val r = withContext(Dispatchers.IO) { Dreams.dream(c, cfg) }.told(); ActivityLog.log("done", "Dreamed"); if (gen == runGen) reply(r) }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) { ActivityLog.log("error", e.toString()); reply("⚠ I couldn't fall asleep: ${e.message}") }
+                finally { Dreams.asleep.value = false; if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle } }
             }
             return
         }
@@ -561,10 +594,18 @@ object Agent {
         // "Keep going" / "try again": carry on with the last task, knowing what was already done.
         val carryOn = tryTaught == null && routine == null && lastTask.isNotEmpty() && Smarts.CONTINUE.matches(said.trim())
         val prompt = if (carryOn) lastTask else tryTaught ?: routine?.task ?: said
+        // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
+        val wantsUndo = Undo.ASK.matches(said)
+        val undo = if (wantsUndo) Undo.peek() else null
+        /** Something you asked for yourself (not a routine), so it counts for spotting habits. */
+        val asked = routine == null && !carryOn && tryTaught == null && !wantsUndo && !quiet
         val resume = if (carryOn && lastSteps.isNotEmpty())
             "You already worked on this task before the user said \"$said\". Your steps last time (action → result):\n" +
                 lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
                 "\nDon't start over blindly: look at the screen and continue from where you are. If a step failed last time, do it differently.\n\n"
+        else if (wantsUndo && undo == null && lastSteps.isNotEmpty())
+            "The user wants you to UNDO your last task (\"$lastTask\"). What you did then (action → result):\n" + lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
+                "\nPut back only what you changed there. If something can't be undone (a sent message), say so.\n\n"
         else ""
         if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
@@ -594,18 +635,20 @@ object Agent {
             reply("I can't control the phone yet. Open ⚙ and tap \"Turn on\" to give Nova accessibility access.")
             return
         }
+        if (wantsUndo && undo == null && resume.isEmpty()) { reply(Undo.nothing()); return }
         // Simple commands run instantly on the phone, no AI needed.
         QuickCommands.tryHandle(svc, prompt)?.let {
             Stats.taskDone(svc)
             ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
+            if (asked) spotHabit(svc, prompt)
             return
         }
         // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
-        val hand = Smarts.handParts(prompt)
+        val hand = undo?.back ?: Smarts.handParts(prompt)
         // What she does by hand needs no AI, so no key either.
         if (cfg.drivers.isEmpty() && hand == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
@@ -618,7 +661,7 @@ object Agent {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
-                    try { reply(svc.quickSwitch(switchNames, switchWant).let { if (it.startsWith("I ")) it else "⚡ $it" }) }
+                    try { reply(svc.quickSwitch(switchNames, switchWant).also { Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, it)), emptyList()) }.let { if (it.startsWith("I ")) it else "⚡ $it" }) }
                     catch (e: Exception) { reply("⚠ ${e.message}") }
                     finally { running.value = false; mood.value = Mood.Idle }
                 }
@@ -652,7 +695,8 @@ object Agent {
                     if (left.isEmpty()) {
                         ActivityLog.log("done", "Done by hand: $said2")
                         ActivityLog.log("result", "⚡ no AI needed")
-                        reply("⚡ $said2")
+                        val stays = undo?.stays.orEmpty()
+                        reply("⚡ " + (if (undo != null) "Put back. " else "") + said2 + if (stays.isEmpty()) "" else " (${stays.joinToString(" and ").replaceFirstChar { it.uppercase() }} I set stays; tell me if it should go.)")
                         return@launch
                     }
                     if (!online(svc) || cfg.drivers.isEmpty()) {
@@ -667,6 +711,7 @@ object Agent {
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
                     val r = svc.quickSwitch(switchNames!!, switchWant!!)
+                    Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, r)), emptyList())
                     ActivityLog.log(if (r.startsWith("I ")) "warn" else "done", "Switch by hand: $r")
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
@@ -690,6 +735,7 @@ object Agent {
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
                 Diary.write(prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
+                if (asked && !failed && gen == runGen) spotHabit(ctx, prompt)
                 // A failed task teaches her something even when nobody corrects her.
                 val steps = lastSteps
                 if (failed && !answer.startsWith("Stopped") && !answer.trimEnd().endsWith("?") && steps.size >= 3) scope.launch(Dispatchers.IO) {
@@ -718,8 +764,11 @@ object Agent {
     private suspend fun doByHand(svc: AgentService, jobs: List<Pair<String, Smarts.Hand>>): Pair<String, List<Pair<String, Smarts.Hand>>> {
         val said = ArrayList<String>()
         val left = ArrayList<Pair<String, Smarts.Hand>>()
+        val back = ArrayList<Pair<String, Smarts.Hand>>(); val stays = ArrayList<String>() // for "undo"
         for (job in jobs) {
             val j = job.second
+            val wayBack = if (j is Smarts.Hand.Skill) Undo.before(svc, j.name, j.args) else null
+            val timeoutWas = if (j is Smarts.Hand.ScreenTimeout) Undo.timeout(svc) else null
             val r: String? = when (j) {
                 is Smarts.Hand.Switch -> {
                     setStatus(svc, "flipping the switch")
@@ -783,12 +832,37 @@ object Agent {
             }
             ActivityLog.log("act", "by hand: ${job.first} → ${r ?: "didn't work"}")
             // One job that fails doesn't hold up the others (an alarm still gets set when the brightness won't budge).
-            if (r == null) left.add(job) else said.add(r)
+            if (r == null) { left.add(job); continue }
+            said.add(r)
+            when (j) {
+                is Smarts.Hand.Switch -> Undo.switch(j.names, j.on, r)
+                is Smarts.Hand.AppNotifications -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} notifications for ${j.app}" to j.copy(on = !j.on) else null
+                is Smarts.Hand.Brightness -> svc.sliderWas?.let { "set the brightness to $it%" to Smarts.Hand.Brightness(it) }
+                is Smarts.Hand.TextSize -> "make the text ${if (j.bigger) "smaller" else "bigger"}" to Smarts.Hand.TextSize(!j.bigger)
+                is Smarts.Hand.ScreenTimeout -> timeoutWas?.takeIf { it != j.option }?.let { "set the screen timeout to $it" to Smarts.Hand.ScreenTimeout(it) }
+                is Smarts.Hand.Skill -> { Undo.stays(j.name)?.let { stays.add(it) }; wayBack }
+                is Smarts.Hand.Contact -> { stays.add("the contact"); null }
+                else -> null
+            }?.let { back.add(it) }
         }
+        // A brief or opening an app changes nothing, so the change before it can still be undone.
+        if (jobs.any { it.second !is Smarts.Hand.Brief && it.second !is Smarts.Hand.OpenApp }) Undo.remember(back, stays)
         // A brief is several lines: on its own lines, after the rest.
         return said.sortedBy { if ('\n' in it) 1 else 0 }.let { l -> l.filter { '\n' !in it }.joinToString(" ") + l.filter { '\n' in it }.joinToString("") { "\n$it" } }
             .trim().ifEmpty { "nothing yet" } to left
     }
+
+    /** Notes what you asked and when; if it has become a habit, she offers to take it over. */
+    private fun spotHabit(c: android.content.Context, task: String) = runCatching {
+        Habits.note(c, task)
+        Habits.maybeOffer(c, task)?.let { h ->
+            say(Habits.question(h)) { id -> Habits.offer.value = h; Habits.offerMsg.value = id }
+            ActivityLog.log("ai", "Habit spotted: ${h.task} at ${h.time} (${h.days})")
+        }
+    }
+
+    /** Set by a routine: this run isn't something you asked for just now. */
+    @Volatile internal var quietRun = false
 
     /** Only the tools this task can use (see [ToolPick]): smaller, faster requests that stay under the free limits. */
     internal fun toolsFor(task: String): JSONArray {
@@ -817,6 +891,7 @@ object Agent {
     }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
+        Undo.clear()
         val first = buildString {
             append("Task: ").append(prompt).append("\n\n")
             append(resume)

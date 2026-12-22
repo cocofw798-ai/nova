@@ -235,6 +235,7 @@ fun MissionHero(name: String?, onTap: () -> Unit) {
         Text(
             when {
                 running -> status.ifEmpty { "thinking…" }.replaceFirstChar { it.uppercase() }
+                face == Face.Sleep -> "Dreaming… 💤"
                 face == Face.Happy -> "Done ✓"
                 face == Face.Stuck -> "That one didn't work"
                 drivers.isEmpty() -> "Give me a brain in Settings"

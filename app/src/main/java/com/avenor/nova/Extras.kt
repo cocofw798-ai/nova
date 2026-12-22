@@ -622,6 +622,7 @@ class NudgeReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val r = goAsync()
         Thread {
+            runCatching { if (intent.action != null) Dreams.schedule(ctx); Dreams.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Dream: ${it.message}") }
             runCatching { Nudges.check(ctx) }.onFailure { ActivityLog.log("warn", "Nudge: ${it.message}") }
             r.finish()
         }.start()

@@ -452,4 +452,60 @@ class PhoneTest {
         runBlocking { s.quickSwitch(listOf("dark theme"), false) }
         home(s)
     }
+
+    /** "Undo" really puts settings back, on the phone itself. */
+    @Test fun t_undo() {
+        val s = svc()
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "t_undo.txt")
+        fun go(said: String): String { home(s); val t0 = System.currentTimeMillis(); return runTask(said, Script(emptyList())).also { log.appendText("$said: ${System.currentTimeMillis() - t0} ms → $it\n") } }
+        fun night() = shell("settings get secure ui_night_mode").trim()
+        fun bright() = shell("settings get system screen_brightness").trim().toInt()
+        fun timeout() = shell("settings get system screen_off_timeout").trim()
+        go("turn off dark mode"); go("set the brightness to 60%")
+        val n0 = night(); val b0 = bright(); val t0 = timeout()
+        assertTrue(go("turn on dark mode and set the brightness to 20%").startsWith("⚡"))
+        assertNotEquals(n0, night()); assertTrue("${bright()} vs $b0", bright() < b0 / 2)
+        val u = go("undo")
+        assertTrue(u, u.startsWith("⚡ Put back."))
+        assertEquals(n0, night()); assertTrue("${bright()} vs $b0", kotlin.math.abs(bright() - b0) <= maxOf(6, b0 / 8))
+        val to = go("set the screen timeout to 10 minutes"); assertTrue(to, to.contains("10 minutes"))
+        assertEquals("600000", timeout())
+        go("put it back"); assertEquals(t0, timeout())
+        home(s)
+    }
+
+    /** Third evening in a row: she offers, a yes makes the routine. */
+    @Test fun u_habit() {
+        val s = svc()
+        home(s)
+        Habits.forgetAll(ctx)
+        val now = System.currentTimeMillis()
+        Habits.note(ctx, "turn on dark mode", now - 86_400_000L); Habits.note(ctx, "turn on dark mode", now - 2 * 86_400_000L)
+        runTask("turn on dark mode", Script(emptyList()))
+        for (i in 0 until 20) { if (Habits.offer.value != null) break; Thread.sleep(250) }
+        val asked = Agent.messages.last().text
+        assertTrue(asked, asked.startsWith("💡") && Habits.offer.value != null)
+        look(s, "u_habit")
+        val r = runTask("yes please", Script(emptyList()))
+        assertTrue(r, r.startsWith("Deal"))
+        val made = Routines.all(ctx).filter { it.task.equals("turn on dark mode", true) }
+        made.forEach { Routines.delete(ctx, it.id) }; Habits.forgetAll(ctx)
+        assertEquals(1, made.size)
+        runBlocking { s.quickSwitch(listOf("dark theme"), false) }
+        home(s)
+    }
+
+    /** She dreams without internet help too, writes it down, and can tell you about it. */
+    @Test fun v_nap() {
+        val s = svc()
+        home(s)
+        val t0 = System.currentTimeMillis()
+        val said = runTask("take a nap", Script(emptyList()))
+        assertTrue(said, said.startsWith("💤"))
+        assertEquals("dream", Diary.entries.last().kind)
+        assertFalse(Dreams.asleep.value)
+        assertEquals(said, runTask("what did you dream?", Script(emptyList())))
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "v_nap.txt").writeText("${System.currentTimeMillis() - t0} ms\n$said")
+        home(s)
+    }
 }

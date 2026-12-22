@@ -24,7 +24,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** How Nova looks right now. */
-enum class Face { Rest, Think, Work, Happy, Stuck }
+enum class Face { Rest, Think, Work, Happy, Stuck, Sleep }
 
 /** Her face from what she's doing; after a task she looks happy (done) or worried (stuck) for a few seconds. */
 @Composable
@@ -40,6 +40,7 @@ fun currentFace(): Face {
         fresh = true; delay(left); fresh = false
     }
     return when {
+        com.avenor.nova.Dreams.asleep.value -> Face.Sleep
         running && mood == Mood.Acting -> Face.Work
         running || mood == Mood.Thinking || mood == Mood.Listening -> Face.Think
         mood == Mood.Speaking -> Face.Happy
@@ -58,7 +59,7 @@ fun currentFace(): Face {
  */
 @Composable
 fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true) {
-    val time = rememberTime(if (face == Face.Think) 1.3f else 1f)
+    val time = rememberTime(when (face) { Face.Think -> 1.3f; Face.Sleep -> 0.5f; else -> 1f })
     Canvas(modifier) {
         val t = time.value
         val s = size.minDimension
@@ -97,8 +98,8 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
                 val eye = if (face == Face.Happy) {
                     abs(abs(ex) - (-ey) * 0.9f) < 0.04f && abs(ex) < 0.08f && ey <= 0.02f && ey > -0.09f
                 } else {
-                    val h = if (blink) 0.015f else if (face == Face.Stuck) 0.035f else 0.075f
-                    abs(ex) < 0.045f && abs(ey) < h
+                    val h = if (blink || face == Face.Sleep) 0.022f else if (face == Face.Stuck) 0.035f else 0.075f
+                    abs(ex) < (if (face == Face.Sleep) 0.07f else 0.045f) && abs(ey) < h
                 }
                 if (eye) { col = Color(0xFF160C22); k = 1f; sz = 0.9f }
             }
@@ -117,6 +118,7 @@ object Blob {
         var cy = 0f; var cr = 0.40f + 0.015f * sin(t * 2.1f)
         if (face == Face.Happy) cy = -abs(sin(t * 4)) * 0.12f + 0.05f
         if (face == Face.Stuck) { cy = 0.06f; cr = 0.37f }
+        if (face == Face.Sleep) { cy = 0.05f; cr = 0.38f + 0.035f * sin(t * 2f) } // slow, deep breaths
         out[0] = 0f; out[1] = cy; out[2] = cr
         for (i in 0 until 5) {
             val ph = i * 1.2566f
@@ -126,6 +128,7 @@ object Blob {
                 Face.Work -> { sp = 0.9f; rad = 0.32f + 0.32f * max(0f, sin(t * 2.4f - i * 0.9f)) }
                 Face.Happy -> { sp = 1f; rad = 0.36f }
                 Face.Stuck -> { sp = 0.25f; rad = 0.3f }
+                Face.Sleep -> { sp = 0.15f; rad = 0.26f }
                 Face.Rest -> {}
             }
             var a = ph + t * sp * (if (i % 2 == 1) 1 else -1) * 0.8f + t * sp * 0.4f
@@ -155,6 +158,7 @@ object Blob {
         Face.Work -> 0.09f to -0.02f
         Face.Happy -> 0f to -0.02f
         Face.Stuck -> -0.02f to 0.06f
+        Face.Sleep -> 0f to 0.05f
     }
 
     fun tint(face: Face, t: Float): Color = if (face == Face.Stuck) Pal.Blue else Pal.at(t * 0.04f)

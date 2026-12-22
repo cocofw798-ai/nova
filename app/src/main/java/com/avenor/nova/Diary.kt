@@ -171,6 +171,20 @@ object Diary {
         entries.add(e)
         awaiting.value = e.id
         awaitingMsg.value = msgId
+        ctx?.let { c -> Goals.check(c, task, seconds, failed) }?.let { g ->
+            addPoints(20); nudgeMood(0.3f); saveSelf()
+            entries.add(Entry(newId(), System.currentTimeMillis(), g.task, seconds, steps, 0, "", "I DID IT. My goal was under ${sec(g.target)} and I did it in ${sec(seconds)}. Tonight I'll dream up a harder one.", "", "goal", points = 20))
+            Agent.say("🎯 I reached my own goal! \"${g.task}\" in ${sec(seconds)}, I wanted under ${sec(g.target)}. +20 XP")
+        }
+        save()
+    }
+
+    /** The page she writes after a night's sleep. A good sleep also takes the edge off a bad day. */
+    fun dreamed(dream: String, plans: String) {
+        moodScore.floatValue = moodScore.floatValue * 0.6f + 0.06f
+        saveSelf()
+        entries.add(Entry(newId(), System.currentTimeMillis(), "Dream", 0f, 0, 0, "", dream, plans, "dream"))
+        entries.filter { it.kind == "dream" }.dropLast(14).forEach { entries.remove(it) }
         save()
     }
 
@@ -272,7 +286,7 @@ object Diary {
         if (entries.isEmpty()) return ""
         val similar = pastSimilar(task).takeLast(4)
         val best = pastSimilar(task).minOfOrNull { it.seconds }
-        val rules = entries.filter { it.rule.isNotBlank() }.sortedBy { if (it.rating < 0) 0 else 1 }.take(6).map { it.rule }
+        val rules = entries.filter { it.rule.isNotBlank() && it.kind != "dream" }.sortedBy { if (it.rating < 0) 0 else 1 }.take(6).map { it.rule }
         val lookBack = entries.lastOrNull { it.kind == "look_back" }
         if (similar.isEmpty() && rules.isEmpty() && lookBack == null) return ""
         return buildString {
@@ -287,6 +301,7 @@ object Diary {
                 append('\n')
             }
             if (rules.isNotEmpty()) append("- Your rules: ").append(rules.distinct().joinToString(" · ")).append('\n')
+            ctx?.let { Goals.current(it) }?.let { append("- Your own goal right now: ").append(it.words()).append('\n') }
             best?.let { append("- Your best time for this kind of task: ${sec(it)}. Beat it.\n") }
             val kept = entries.count { it.kept > 0 }; val made = entries.count { it.kept != 0 }
             if (made > 0) append("- Promises kept: $kept of $made.\n")
@@ -359,6 +374,21 @@ fun DiaryPage() {
                 }
             }
         }
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val gv = Goals.version.intValue
+        remember(gv, Diary.entries.size) { Goals.current(ctx) }?.let { g ->
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x14FFC27A))
+                    .border(0.6.dp, Color(0x55FFC27A), RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("🎯", fontSize = 18.sp)
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text("HER OWN GOAL", color = Color(0xFFFFC27A), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text(g.words(), color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+        }
         if (list.isEmpty()) {
             Text(
                 "Blank pages. She starts writing after her first task.",
@@ -368,7 +398,7 @@ fun DiaryPage() {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(list, key = { it.id }) { e ->
                 val shape = RoundedCornerShape(20.dp)
-                val accent = when { e.kind == "look_back" -> Pal.Cyan; e.rating > 0 -> Color(0xFF7FE0D0); e.rating < 0 -> Pal.Pink; else -> Pal.Purple }
+                val accent = when { e.kind == "look_back" -> Pal.Cyan; e.kind == "dream" -> Color(0xFF8FA0FF); e.kind == "goal" -> Color(0xFFFFC27A); e.rating > 0 -> Color(0xFF7FE0D0); e.rating < 0 -> Pal.Pink; else -> Pal.Purple }
                 Column(
                     Modifier.fillMaxWidth().clip(shape).background(Color(0x0FFFFFFF)).border(0.6.dp, accent.copy(alpha = 0.35f), shape)
                         .padding(16.dp),
@@ -383,7 +413,7 @@ fun DiaryPage() {
                         )
                     }
                     Text(
-                        if (e.kind == "look_back") "Looking back…" else "“${e.task}”",
+                        when (e.kind) { "look_back" -> "Looking back…"; "dream" -> "💤 I had a dream"; "goal" -> "🎯 Goal reached: “${e.task}”"; else -> "“${e.task}”" },
                         color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
                     )
                     if (e.promise.isNotBlank()) Text(
@@ -393,7 +423,7 @@ fun DiaryPage() {
                     if (e.feedback.isNotBlank()) Text("they said: ${e.feedback}", color = accent, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                     Text(e.thought, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp,
                         color = Color(0xFFF1E4F4), modifier = Modifier.padding(top = 8.dp))
-                    if (e.rule.isNotBlank()) Text("→ Next time: ${e.rule}", color = Pal.Pink, fontSize = 12.sp, lineHeight = 17.sp,
+                    if (e.rule.isNotBlank()) Text((if (e.kind == "dream") "→ I woke up with: " else "→ Next time: ") + e.rule, color = Pal.Pink, fontSize = 12.sp, lineHeight = 17.sp,
                         modifier = Modifier.padding(top = 8.dp))
                 }
             }

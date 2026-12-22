@@ -128,6 +128,40 @@ class ScreensTest {
         shot("4_diary")
     }
 
+    /** Fast asleep, dreaming. */
+    @Test fun d2_dreaming() {
+        Dreams.asleep.value = true
+        Agent.taskNow.value = "take a nap"; Agent.taskStarted.longValue = System.currentTimeMillis() - 4_000
+        Agent.status.value = "dreaming…"; Agent.running.value = true
+        rule.activityRule.scenario.recreate()
+        shot("15_dreaming")
+        Dreams.asleep.value = false; Agent.running.value = false; Agent.status.value = ""
+    }
+
+    @Test fun d3_dreamPage() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        Diary.init(c)
+        Diary.write("Add Sam as a contact", 14.2f, 7, false, null); Diary.write("Add Sam as a contact", 12.4f, 6, false, null)
+        val g = Goals.next(c, Diary.entries.toList())!!
+        Diary.dreamed("I dreamed I was running through Settings with a brightness slider under my arm. A contact named Nobody kept asking me to save him. I woke up just before I tapped it.", "goal: " + g.words())
+        MainActivity.startTab = Tab.Diary
+        rule.activityRule.scenario.recreate()
+        shot("16_dream_page")
+    }
+
+    @Test fun d4_habitOffer() {
+        Agent.messages.clear()
+        Agent.messages.add(ChatMsg(true, "Turn on dark mode"))
+        Agent.messages.add(ChatMsg(false, "⚡ Turned Dark theme on."))
+        val h = Habits.Habit(listOf("Turn on dark mode"), 22 * 60 + 30, "daily", 3)
+        val m = ChatMsg(false, Habits.question(h)); Agent.messages.add(m)
+        Habits.offer.value = h; Habits.offerMsg.value = m.id
+        MainActivity.startTab = Tab.Chat
+        rule.activityRule.scenario.recreate()
+        shot("17_habit")
+        Habits.offer.value = null; Habits.offerMsg.value = null; Agent.messages.clear()
+    }
+
     @Test fun e_focus() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Focus.start(c, 42, "", "maths")

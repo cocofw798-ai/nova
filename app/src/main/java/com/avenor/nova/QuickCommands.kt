@@ -130,6 +130,9 @@ object QuickCommands {
 
     /** Music, focus and lists: instant, no AI (works with any context, so it can be tested). */
     fun tryExtras(c: android.content.Context, t: String): String? {
+        // What she noticed about when you ask what
+        if (Habits.ASK.matches(t)) return Habits.describe(c)
+        if (Habits.FORGET.matches(t)) return Habits.forgetAll(c)
         // Music / video
         if (Regex("^pause( the)?( music| song| video| it| this)?$|^stop( the)? (music|song|video)$").matches(t)) return Media.act(c, "pause")
         if (Regex("^(play|resume|unpause)( the)?( music| song| video| it)?$").matches(t)) return Media.act(c, "play")
@@ -160,7 +163,10 @@ object QuickCommands {
         return null
     }
 
-    private fun skill(svc: AgentService, name: String, args: JSONObject) = Skills.run(svc, name, args)
+    private fun skill(svc: AgentService, name: String, args: JSONObject): String {
+        val back = Undo.before(svc, name, args)
+        return Skills.run(svc, name, args).also { if (Smarts.ONE_SHOT_OK.containsMatchIn(it)) Undo.remember(listOfNotNull(back), listOfNotNull(Undo.stays(name))) }
+    }
 }
 
 /** Which day an alarm really rings: the clock app only takes a time, or weekly repeats. */

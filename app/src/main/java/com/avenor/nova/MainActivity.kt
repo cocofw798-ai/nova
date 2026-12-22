@@ -774,6 +774,16 @@ private fun Bubble(m: ChatMsg) {
                         }
                     }
                 }
+                // A habit she could take over: one tap for yes or no.
+                if (Habits.offerMsg.value == m.id && Habits.offer.value != null && n >= full.length) {
+                    val c = LocalContext.current
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PinkPill("Yes, do it") { Agent.say(Habits.accept(c)) }
+                        Text("No thanks", color = Nova.Text, fontSize = 13.sp,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(0.6.dp, Color(0x22FFFFFF), RoundedCornerShape(50))
+                                .clickable { Agent.say(Habits.decline(c)) }.padding(horizontal = 16.dp, vertical = 9.dp))
+                    }
+                }
                 if (used.isNotEmpty() && n >= full.length) {
                     Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         used.forEach { u ->
@@ -1039,6 +1049,8 @@ private fun SettingsSheet(
             PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
             PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
+            PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
+            PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
             LocationAllow()
             FocusAllow()
             PhotosAllow()

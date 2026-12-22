@@ -118,7 +118,7 @@ object Procedures {
     }
 
     /** A learned recipe for (almost) exactly this task, safe to replay without the AI. */
-    fun replayable(c: Context, task: String): Recipe? = taskKey(task).let { k -> if (k.isEmpty()) null else all(c).lastOrNull { taskKey(it.task) == k } }
+    fun replayable(c: Context, task: String): Recipe? = if (Undo.ASK.matches(task)) null else taskKey(task).let { k -> if (k.isEmpty()) null else all(c).lastOrNull { taskKey(it.task) == k } }
 
     private val FILLER = setOf("the", "a", "an", "my", "please", "pls", "hey", "hi", "nova", "can", "could", "you", "for", "me", "now", "app")
     /**
@@ -192,7 +192,7 @@ object Procedures {
     }
 
     fun add(c: Context, task: String, steps: List<String>) {
-        if (steps.isEmpty()) return
+        if (steps.isEmpty() || Undo.ASK.matches(task)) return // "undo" means something else every time
         synchronized(this) {
             val l = load(c)
             val old = l.firstOrNull { taskKey(it.task) == taskKey(task) }
