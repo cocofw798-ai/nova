@@ -126,7 +126,8 @@ class PhoneTest {
         s.settledScreen()
         look(s, "d1_typed")
         assertTrue(typed, typed.startsWith("Typed"))
-        assertTrue(s.readScreen().lowercase().contains("wifi") || s.readScreen().lowercase().contains("wi‑fi") || s.readScreen().lowercase().contains("wi-fi"))
+        // The results reload while she looks: give the screen a moment.
+        assertNotNull(s.readScreen(), s.waitFor(5000) { Regex("(?i)wi[-‑]?fi").containsMatchIn(it) })
         home(s)
     }
 

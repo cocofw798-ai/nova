@@ -856,10 +856,11 @@ object Agent {
                     Skills.run(svc, "new_contact", JSONObject().put("name", j.name).put("phone", j.phone))
                     // Only when the form really shows the name, and only done when the form is gone.
                     val save = Regex("\"Save\"|\\(Save\\)")
-                    if (svc.waitFor(6000) { it.contains(j.name.substringBefore(' '), true) && save.containsMatchIn(it) } == null) null
+                    if (svc.waitFor(9000) { it.contains(j.name.substringBefore(' '), true) && save.containsMatchIn(it) } == null) null
                     else {
                         svc.findAndClick("Save", searchList = false)
-                        if (svc.waitFor(4000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) null else "Added ${j.name} (${j.phone}) to your contacts."
+                        // Contacts can take a while to draw its next page; giving up early could add the same person twice.
+                        if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) null else "Added ${j.name} (${j.phone}) to your contacts."
                     }
                 }
             }
