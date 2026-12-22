@@ -71,9 +71,9 @@ object Dreams {
         try {
             Diary.init(c)
             val since = prefs(c).getLong("last", 0L).coerceAtLeast(System.currentTimeMillis() - 3 * 86_400_000L)
-            val pages = Diary.entries.toList().filter { it.kind == "task" && it.time > since }.takeLast(30)
+            val pages = Diary.entries.toList().filter { it.kind == "task" && it.time > since && !Vault.hides(c, it.task) }.takeLast(30)
             val trouble = pages.any { it.rating < 0 || it.points < 0 }
-            val log = ActivityLog.entries.toList().filter { it.time > since && it.kind in setOf("task", "act", "warn", "error") }.takeLast(60)
+            val log = ActivityLog.entries.toList().filter { it.time > since && it.kind in setOf("task", "act", "warn", "error") && !Vault.hides(c, it.text) }.takeLast(60)
             var tidied = dropDoubles(c)
             var text = ""
             val lessons = ArrayList<String>()

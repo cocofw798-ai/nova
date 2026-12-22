@@ -328,7 +328,8 @@ object Vault {
         var t = clean(fact).trimEnd('.').replace(me, "my ")
         if (Regex("(?i)^($REL)(?:'s)? ").containsMatchIn(t)) t = "my $t"
         var p: Page? = null
-        for (x in clauses(t)) { val j = parse(x) ?: continue; if (j.who == Who.Last && p == null) continue; p = apply(c, j, p) ?: p }
+        // Facts come as lists too: "Best friend is Sam, lives in Rotterdam, loves chess".
+        for (x in clauses(t).flatMap { it.split(Regex(",\\s+")) }) { val j = parse(x) ?: continue; if (j.who == Who.Last && p == null) continue; p = apply(c, j, p) ?: p }
         Regex("(?:[Ll]ives|[Ww]orks|[Ss]tudies|[Gg]oes to school) (?:in|at) (\\p{Lu}[\\p{L}'-]+(?: \\p{Lu}[\\p{L}'-]+)?)").find(t)?.let { place(c, it.groupValues[1]) }
     }
     private fun place(c: Context, name: String) { if (all(c).none { it.name.equals(name, true) }) put(c, Page(newId(), name, Type.Place, made = System.currentTimeMillis())) }
