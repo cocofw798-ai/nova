@@ -99,7 +99,7 @@ private fun Her(face: Face, x: Float, y: Float, cell: Dp, walking: Boolean, size
     val feet = if (Growth.look.value.stage >= 3) 0.93f else 0.86f
     Canvas(Modifier.offset(cell * (x - 6), cell * (y - 1.2f)).size(cell * 12, cell * 2.6f)) { drawOval(Color.Black.copy(alpha = 0.28f * alpha)) }
     // She's made of light: without this the rug and the plant would shine through her.
-    if (Growth.look.value.stage < 3) Canvas(Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size)) { drawCircle(Color(0xFF241033).copy(alpha = 0.9f * alpha), this.size.width * 0.32f) }
+    if (Growth.look.value.stage < 3) Canvas(Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size)) { drawCircle(Color(0xFF241033).copy(alpha = 0.9f * alpha), this.size.width * 0.27f) }
     NovaBlob(face, Modifier.offset(cell * (x - size / 2), cell * (y - size * feet - hop)).size(cell * size).alpha(alpha), glow = false)
 }
 

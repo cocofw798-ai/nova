@@ -701,6 +701,25 @@ class PhoneTest {
         } finally { Room.testAnswer = null; Missed.choosing.value = false; Room.reset(ctx); home(s) }
     }
 
+    /** A job that went wrong is remembered: her AI is warned the next time, and once it works the warning is gone. */
+    @Test fun z_learnsFromMistakes() {
+        val s = svc(); val told = ArrayList<String>()
+        fun go(vararg t: Turn): String { val script = Script(t.toList()); val before = Agent.messages.size
+            Agent.testBrain = { first -> told.add(first); script }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.run("find the zebra stripes option in settings", AiConfig("test", Groq.AUTO, "", "")) }
+            repeat(120) { if (Agent.running.value || Agent.messages.size <= before + 1) Thread.sleep(500) }; Thread.sleep(800); Agent.testBrain = null
+            return Agent.messages.last { !it.fromUser }.text }
+        try {
+            Mishaps.reset(ctx); home(s)
+            val a = go(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "Zebra stripes")), ""), Turn(listOf(call("finish", "message" to "I couldn't find the zebra stripes option.")), ""))
+            assertEquals(a, 1, Mishaps.count(ctx)); assertFalse(told[0].contains("went WRONG last time")); assertNotNull(Mishaps.lastMsg.value)
+            home(s)
+            val b = go(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "Display")), ""), Turn(listOf(call("finish", "message" to "Found it under Display.")), ""))
+            assertTrue(told.last(), told.last().contains("went WRONG last time") && told.last().contains("Zebra stripes"))
+            assertEquals(b, 0, Mishaps.count(ctx)); assertNull(Mishaps.lastMsg.value)
+        } finally { Agent.testBrain = null; Mishaps.reset(ctx); home(s) }
+    }
+
     /** The vault itself, on the phone: opened by voice, with real app icons. */
     @Test fun x_vaultPage() {
         val s = svc()
