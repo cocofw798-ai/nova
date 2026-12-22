@@ -69,8 +69,10 @@ public class FakeChat extends Activity {
     private void chat(String name, String user) {
         page = user == null ? 0 : 3;
         final LinearLayout l = column();
-        l.addView(text(name));
-        if (user != null) l.addView(text(user));
+        LinearLayout top = new LinearLayout(this); // whose chat it is, on one line like the real header
+        top.addView(text(name));
+        if (user != null) { TextView u = text(user); u.setPadding(40, 0, 0, 0); top.addView(u); }
+        l.addView(top);
         final LinearLayout log = new LinearLayout(this); log.setOrientation(LinearLayout.VERTICAL); l.addView(log);
         Button photo = new Button(this); photo.setText("Send a photo"); l.addView(photo);
         final EditText box = new EditText(this); box.setHint("Message\u2026"); l.addView(box);
