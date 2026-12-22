@@ -694,7 +694,7 @@ object Agent {
             val r: String? = when (j) {
                 is Smarts.Hand.Switch -> {
                     setStatus(svc, "flipping the switch")
-                    svc.quickSwitch(j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" was already ") }
+                    svc.quickSwitch(j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" already ") }
                 }
                 is Smarts.Hand.Brightness -> {
                     setStatus(svc, "setting the brightness")
@@ -720,7 +720,7 @@ object Agent {
                     // Only on that app's own page; and only its main switch.
                     if (!opened.contains("app notifications")) null
                     else svc.setSwitchNamed(listOf("all ${j.app} notifications", "allow notifications", "show notifications"), j.on)
-                        ?.takeIf { it.startsWith("Turned") || it.contains(" was already ") }
+                        ?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
                 }
                 is Smarts.Hand.Skill -> Skills.run(svc, j.name, j.args).takeIf { Smarts.ONE_SHOT_OK.containsMatchIn(it) }
                 is Smarts.Hand.Contact -> {
@@ -1387,6 +1387,7 @@ object Agent {
             - Start from the app on screen now if it helps. Skip steps that are already done.
             - Never plan to sign in, or to type emails, passwords or codes. If an app needs the user to sign in, the plan is
               to tell the user that.
+            - Stop at the result: never add steps to go back, go home or close the app afterwards (unless the user asked for it).
             - At most 8 steps. Say what finished looks like on screen.
             Reply as JSON: {"steps": ["..."], "done_when": "..."}
         """.trimIndent()

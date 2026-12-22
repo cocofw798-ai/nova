@@ -430,7 +430,8 @@ class AgentService : AccessibilityService() {
             }.minByOrNull { it.first }?.let { it.second to it.third }
         }
         val (name, row) = locate() ?: return null
-        if (tileState(row) == want) return "$name was already $word."
+        val said = name.removePrefix("Use ").removePrefix("use ") // "Use Dark theme" is how the switch is called, not how people talk
+        if (tileState(row) == want) return "$said ${if (said.endsWith("s") && !said.endsWith("ss")) "were" else "was"} already $word."
         val r = Rect().also { row.getBoundsInScreen(it) }
         // A row with its own separate switch ("Dark theme" on the Display page) opens a sub-page when you tap the row: tap the switch.
         val own = checkable(row)?.takeIf { it != row && it.isClickable }
@@ -446,7 +447,7 @@ class AgentService : AccessibilityService() {
             for (t in 0 until 6) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
         }
         return when (now) {
-            want -> "Turned $name $word."
+            want -> "Turned $said $word."
             null -> "Tapped $name (I couldn't confirm it's $word)."
             else -> "I tapped $name but it's still not $word."
         }
