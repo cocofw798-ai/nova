@@ -71,20 +71,26 @@ object Habits {
     /** Minutes from [b] to [a] around the clock: 23:50 and 0:10 are 20 minutes apart. */
     private fun gap(a: Int, b: Int) = ((a - b + 720 + 1440) % 1440) - 720
 
-    /** The habits in [all]: the same job on 3 or more days of the last 2 weeks, within about 45 minutes. */
+    /** One job's habit in [l], if it has one: 3 or more days, within about 45 minutes. */
+    private fun habitIn(l: List<Ev>, now: Long): Habit? {
+        val near = l.map { e -> l.filter { kotlin.math.abs(gap(minuteOf(it.time), minuteOf(e.time))) <= 45 }.distinctBy { dayOf(it.time) } }.maxByOrNull { it.size }!!
+        val days = near.map { dayOf(it.time) }.distinct().size
+        // On most days she's asked for it, it's at that time.
+        if (days < 3 || days < l.map { dayOf(it.time) }.distinct().size * 0.6) return null
+        val which = daysOf(near.map { it.time })
+        val last = near.maxOf { it.time }
+        if (now - last > (if (which == "daily" || which == "weekdays") 4 else 9) * DAY) return null
+        val base = minuteOf(near[0].time)
+        val mid = near.map { gap(minuteOf(it.time), base) }.sorted().let { it[it.size / 2] }
+        return Habit(listOf(near.last().task), (((base + mid + 1440) % 1440) / 5) * 5, which, days)
+    }
+
+    /** The habits in [all]: something of the last 2 weeks, or of the same weekday in the last 4 ("every Sunday"). */
     internal fun find(all: List<Ev>, now: Long): List<Habit> {
-        val single = all.filter { it.time <= now && now - it.time < 14 * DAY }.mapNotNull { e -> fits(e.task)?.let { Ev(it, e.time) } }
+        val single = all.filter { it.time <= now && now - it.time < 28 * DAY }.mapNotNull { e -> fits(e.task)?.let { Ev(it, e.time) } }
             .groupBy { Procedures.taskKey(it.task) }.values.mapNotNull { l ->
-                val near = l.map { e -> l.filter { kotlin.math.abs(gap(minuteOf(it.time), minuteOf(e.time))) <= 45 }.distinctBy { dayOf(it.time) } }.maxByOrNull { it.size }!!
-                val days = near.map { dayOf(it.time) }.distinct().size
-                // On most days she's asked for it, it's at that time.
-                if (days < 3 || days < l.map { dayOf(it.time) }.distinct().size * 0.6) return@mapNotNull null
-                val which = daysOf(near.map { it.time })
-                val last = near.maxOf { it.time }
-                if (now - last > (if (which == "daily" || which == "weekdays") 4 else 9) * DAY) return@mapNotNull null
-                val base = minuteOf(near[0].time)
-                val mid = near.map { gap(minuteOf(it.time), base) }.sorted().let { it[it.size / 2] }
-                Habit(listOf(near.last().task), (((base + mid + 1440) % 1440) / 5) * 5, which, days)
+                l.filter { now - it.time < 14 * DAY }.takeIf { it.isNotEmpty() }?.let { habitIn(it, now) }
+                    ?: l.groupBy { dow(it.time) }.values.filter { it.size >= 3 }.firstNotNullOfOrNull { habitIn(it, now) }
             }.sortedByDescending { it.seen }
         // Dark mode at 22:30 and the brightness at 22:35 are one habit.
         val out = ArrayList<Habit>()

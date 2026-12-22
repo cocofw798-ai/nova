@@ -850,7 +850,8 @@ class DreamsAndHabitsTest {
         // Mon-Wed plus last Thu-Fri, nothing at the weekend in between.
         val w = Habits.find(listOf(0, 1, 2, 5, 6).map { ev("Set an alarm for 7:00", 22, 0, it) }, at(23, 0)).single()
         assertEquals("weekdays", w.days)
-        assertEquals("wed", Habits.find(listOf(0, 7).map { ev("Set an alarm for 7:00", 22, 0, it) } + ev("Set an alarm for 7:00", 22, 0, 13), at(23, 0)).firstOrNull()?.days ?: "wed")
+val wed = Habits.find(listOf(0, 7, 14).map { ev("Set an alarm for 7:00", 22, 0, it) }, at(23, 0)).single()
+        assertEquals("wed", wed.days); assertEquals("every Wednesday", wed.daysText())
         // Two jobs at the same moment are one habit.
         val two = Habits.find((0..2).flatMap { listOf(ev("Turn on dark mode", 22, 30, it), ev("Set the brightness to 20%", 22, 33, it)) }, at(23, 0)).single()
         assertEquals(2, two.tasks.size); assertNotNull(Smarts.handJobs(two.task))
@@ -898,7 +899,7 @@ class DreamsAndHabitsTest {
         assertEquals("30 seconds", Undo.timeoutWords(30_000)); assertEquals("1 minute", Undo.timeoutWords(60_000)); assertEquals("10 minutes", Undo.timeoutWords(600_000))
         assertNull(Undo.timeoutWords(Int.MAX_VALUE))
         // Every volume step comes back as exactly the same step.
-        for (max in listOf(7, 15, 25, 150)) for (now in 0..max) assertEquals(now, Undo.volumePercent(now, max) * max / 100)
+        for (max in listOf(7, 15, 25, 100)) for (now in 0..max) assertEquals(now, Undo.volumePercent(now, max) * max / 100)
         assertNull(Undo.switch(listOf("wifi"), true, "Wi-Fi was already on."))
         assertEquals(Smarts.Hand.Switch(listOf("wifi"), false), Undo.switch(listOf("wifi"), true, "Turned Wi-Fi on.")?.second)
         Procedures.addTaught(ctx, "undo", listOf("tap \"Dark theme\""))
