@@ -286,8 +286,23 @@ object Smarts {
         return names.size >= 2 && names.all { Regex("\\b" + Regex.escape(it) + "\\b").containsMatchIn(shown) }
     }
 
+    private val JUST_OPEN = Regex("(?i)^(?:hey )?(?:nova,? )?(?:please )?(?:open|go to|show me) (?:the |my )?(.+?)(?: (?:page|tab|screen))? (?:on|in) (?:the |my )?([^,]+?)(?: app)?[.! ]*$")
+
+    /**
+     * "Open Timer on Clock", and her last step was tapping "Timer": that's all there was to it. Found on the test
+     * phone: her checker made up a next job ("set the duration") and she kept tapping for a minute.
+     */
+    fun justOpened(task: String, steps: List<String>): Boolean {
+        val m = JUST_OPEN.find(task.trim())?.takeIf { !Regex("(?i)\\b(and|then)\\b").containsMatchIn(task) } ?: return false
+        val last = steps.lastOrNull { !it.startsWith("read") } ?: return false
+        return last.contains("\"${m.groupValues[1].trim()}\"", true) && Regex("^(click|find_and_click|go_to)\\(").containsMatchIn(last) && !Regex("(?i)not found|couldn'?t|no element").containsMatchIn(last)
+    }
+
+    /** A step written out as text ("click({"id": 3})") is never something to tell the user. */
+    private val CALL_LINE = Regex("(?im)^\\W*(?:step\\s*\\d{1,2}\\W*)?[a-z]+(?:_[a-z]+)*\\s*\\(\\s*(?:\\{.*\\}|\"[^\"]*\")?\\s*\\)\\W*$")
+
     /** Her "Step 3:" bookkeeping isn't for the user. */
-    fun forUser(text: String) = text.replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
+    fun forUser(text: String) = text.replace(CALL_LINE, "").replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
         .removePrefix("⚡").trim() // ⚡ means "no AI needed": her AI copying it from the chat would be a fib
 
     /** A message's text; JSON null (sent when it only made tool calls) is no text, not the word "null". */

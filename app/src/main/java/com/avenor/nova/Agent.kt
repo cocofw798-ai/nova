@@ -1190,7 +1190,7 @@ object Agent {
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !(Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(said, lastScreen) || Smarts.namesShown(said, lastScreen, prompt))) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.justOpened(prompt, progress) && !(Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(said, lastScreen) || Smarts.namesShown(said, lastScreen, prompt))) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
                     !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
@@ -1209,7 +1209,7 @@ object Agent {
                 ActivityLog.log("result", clock.report() + aisUsed())
                 learn(turn.text)
                 pendingPlan?.cancel()
-                reply(Smarts.forUser(turn.text.replace(PROMISE, "")).ifEmpty { "Done." })
+                reply(Smarts.forUser(turn.text.replace(PROMISE, "")).ifEmpty { if (turn.text.isBlank()) "Done." else "I got as far as what's on your screen now, but I'm not sure it's finished. Have a look?" })
                 return
             }
 
@@ -1332,7 +1332,7 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
@@ -1671,6 +1671,8 @@ object Agent {
             Its finish message IS how it tells the user, so don't wait for anything to be "said" or "spoken".
             If the user wanted information and the screen shows it (or showed it in the steps), done = true.
             If the user wanted a setting on/off and it is in that state now (even if it already was), done = true.
+            Judge only what the user literally asked for; never add a next step they didn't mention ("open Timer" is done
+            when the timer page is open: no time has to be set).
             Sliders snap to steps: a value within 3 of what was asked (29% for 30%) counts as done.
             done = false only when something the user asked for clearly hasn't happened yet.""" else ""}
             ${if (doneWhen.isNotBlank()) "The task counts as done when: $doneWhen" else ""}

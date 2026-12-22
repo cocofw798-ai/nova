@@ -468,6 +468,11 @@ class TrialFindings2Test {
     @Test fun stepLinesAreHiddenFromTheUser() {
         assertEquals("The Android version is 14.", Smarts.forUser("Step 5: The Android version is 14."))
         assertEquals("All set.", Smarts.forUser("**Step 2:** All set."))
+        for (t in listOf("click({\"id\": 3})", "Step 3: click({\"id\": 3})", "open_app(\"Clock\")")) assertEquals(t, "", Smarts.forUser(t))
+        assertEquals("I set it (as you asked).", Smarts.forUser("I set it (as you asked)."))
+        val tap = listOf("open_app({\"name\":\"Clock\"}) → Opened Clock.", "click({\"id\":15,\"label\":\"Timer\"}) → Done.")
+        assertTrue(Smarts.justOpened("Open Timer on Clock", tap)); assertTrue(Smarts.justOpened("open the timer tab in the clock app", tap))
+        assertFalse(Smarts.justOpened("Open Timer on Clock and set 5 minutes", tap)); assertFalse(Smarts.justOpened("Open Stopwatch on Clock", tap)); assertFalse(Smarts.justOpened("Open Timer on Clock", tap.take(1))); assertFalse(Smarts.justOpened("Start a timer in Clock", tap))
         assertEquals("Next steps are easy.", Smarts.forUser("Next steps are easy."))
     }
 
