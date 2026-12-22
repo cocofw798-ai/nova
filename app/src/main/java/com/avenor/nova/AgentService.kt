@@ -204,6 +204,7 @@ class AgentService : AccessibilityService() {
         val start = System.currentTimeMillis()
         var last = ""
         var stableCount = 0
+        val startPkg = if (expectPkg != null) currentPackage() else null
         kotlinx.coroutines.delay(120)
         while (true) {
             val now = readScreen()
@@ -212,7 +213,10 @@ class AgentService : AccessibilityService() {
             // (Found on the test phone: she read the old page, thought nothing happened and went looking elsewhere.)
             val notYet = before != null && now == before && System.currentTimeMillis() - start < 1100
             if (pkgOk && now == last && !notYet && !now.startsWith("(") && !now.contains("(no readable elements)")) stableCount++ else stableCount = 0
-            if (stableCount >= 1 || System.currentTimeMillis() - start > maxMs) return now
+            // The app she opened isn't in front yet and nothing else is either: a slow phone is still starting it.
+            // (Found on the test phone: after 4 seconds she read the old screen and thought it hadn't opened.)
+            val starting = expectPkg != null && startPkg != expectPkg && currentPackage() == startPkg
+            if (stableCount >= 1 || System.currentTimeMillis() - start > if (starting) maxOf(maxMs, 8000L) else maxMs) return now
             last = now
             kotlinx.coroutines.delay(180)
         }
