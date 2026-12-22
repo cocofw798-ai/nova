@@ -99,7 +99,19 @@ class TrialTest {
                         delay(1200)
                     }
                 }
-                inst.runOnMainSync { Agent.run(task, Agent.configFrom(ctx)) }
+                // "grow 2": as if she just reached stage 2, so her real AI chooses her look (on the test phone only).
+                val stage = Regex("^grow (\\d)$").find(task)?.groupValues?.get(1)?.toInt()
+                if (stage != null) {
+                    val need = Growth.STAGES[stage]
+                    Diary.xp.intValue = (need.level - 1) * 100 + 20
+                    Growth.look.value = Growth.look.value.copy(stage = stage - 1)
+                    val m = Growth.menu(stage, Growth.look.value)
+                    val r = withContext(Dispatchers.IO) { Agent.askText(cfg, Growth.question(Growth.look.value, need, Growth.Now(need.level, need.places, need.skills), m)) }
+                    inst.runOnMainSync {
+                        Agent.messages.add(ChatMsg(true, task)); Agent.say("She answered: $r")
+                        runCatching { val j = org.json.JSONObject(r!!.substring(r.indexOf('{'), r.lastIndexOf('}') + 1)); var l = Growth.look.value.copy(stage = stage); m.keys.forEach { k -> l = Growth.with(l, k, j.optString(k)) }; Growth.look.value = l }
+                    }
+                } else inst.runOnMainSync { Agent.run(task, Agent.configFrom(ctx)) }
                 var waited = 0
                 while (waited < 240 && (Agent.running.value || Agent.messages.size <= msgStart + 1)) { delay(1000); waited++ }
                 val timedOut = waited >= 240

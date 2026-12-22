@@ -171,7 +171,7 @@ fun GrowCard() {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Growth.STAGES.forEachIndexed { i, s ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    val shown = if (i == l.stage) l else if (i < l.stage) l.copy(stage = i) else Growth.Look(i, body = listOf("kitty", "fairy", "ghosty")[(l.picks0() + i) % 3], hair = "ocean", outfit = "hoodie")
+                    val shown = if (i == l.stage) l else if (i == 0) Growth.Look() else if (i < l.stage) (if (i == 1) Growth.Look(1, glow = l.glow, charm = l.charm) else l.copy(stage = i)) else Growth.Look(i, body = listOf("kitty", "fairy", "ghosty")[(l.picks0() + i) % 3], hair = "ocean", outfit = "hoodie")
                     NovaBlob(if (i == l.stage) currentFace() else Face.Rest, Modifier.size(54.dp), cells = 20, glow = i == l.stage, look = shown, shadow = i > l.stage)
                     Text(if (i > l.stage + 1) "???" else s.name, color = if (i == l.stage) Color.White else Color(0xFFBFA5C6), fontSize = 11.sp)
                 }
