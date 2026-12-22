@@ -68,12 +68,14 @@ import kotlin.math.sin
 // ---------- Where everything floats (plain maths, so it can be tested) ----------
 
 object VaultMap {
-    const val GAP = 158f // from the middle to the heart of each world, in dp
+    /** From the middle to the heart of each world, in dp: further apart when more rings are needed. */
+    private fun gap(most: Int): Float { var k = 0; var left = most; while (left > ring(k)) { left -= ring(k); k++ }; return max(158f, 0.87f * (98f + k * 66f) + 36f) }
     private fun ring(k: Int) = 7 + k * 5
     /** Around you above, around Nova below; the side facing the other world stays free for the links between them. */
     fun place(pages: List<Vault.Page>, edges: List<Vault.Edge>): Map<String, Offset> {
         val out = LinkedHashMap<String, Offset>()
-        out[Vault.YOU] = Offset(0f, -GAP); out[Vault.NOVA] = Offset(0f, GAP)
+        val gap = gap(max(pages.count { it.type.hers }, pages.count { !it.type.hers }) - 1)
+        out[Vault.YOU] = Offset(0f, -gap); out[Vault.NOVA] = Offset(0f, gap)
         val links = HashMap<String, Int>().apply { edges.forEach { merge(it.a, 1, Int::plus); merge(it.b, 1, Int::plus) } }
         for (hers in listOf(false, true)) {
             val l = pages.filter { it.type.hers == hers && it.id !in out }.sortedWith(compareByDescending<Vault.Page> { links[it.id] ?: 0 }.thenBy { it.made })
@@ -87,7 +89,7 @@ object VaultMap {
                     val f = if (n == 1) 0.22f else if (j % 2 == 0) slot else 1 - slot
                     val a = (-90f - open * 180f + f * open * 360f) * PI.toFloat() / 180f
                     val x = cos(a) * (124f + k * 74f); val y = sin(a) * (98f + k * 66f)
-                    out[l[i + j].id] = Offset(x, (if (hers) GAP - y else -GAP + y))
+                    out[l[i + j].id] = Offset(x, (if (hers) gap - y else -gap + y))
                 }
                 i += n; k++
             }
@@ -97,7 +99,12 @@ object VaultMap {
     /** One page in the middle, what it's linked to around it. */
     fun around(id: String, linked: List<String>): Map<String, Offset> {
         val out = LinkedHashMap<String, Offset>(); out[id] = Offset.Zero
-        linked.take(9).let { l -> l.forEachIndexed { i, x -> val a = -PI.toFloat() / 2 + (i + 0.5f) / l.size * 2 * PI.toFloat() + if (l.size == 1) PI.toFloat() / 2 else 0f; out[x] = Offset(cos(a) * 128f, sin(a) * 66f) } }
+        // Three on each side at most; the list below the map has them all.
+        val l = linked.take(6)
+        l.forEachIndexed { i, x ->
+            val m = (l.size + 1 - i % 2) / 2; val y = (i / 2 - (m - 1) / 2f) * 66f
+            out[x] = Offset((if (i % 2 == 0) -1 else 1) * (132f - abs(y) * 0.25f), y - 6f)
+        }
         return out
     }
 }
@@ -114,7 +121,7 @@ private val LOCKED = arrayOf(".##.", "#..#", "####", "####")
 private val PARTNER = setOf("girlfriend", "boyfriend", "wife", "husband", "fiancé", "partner")
 
 internal fun colorOf(p: Vault.Page): Color {
-    val h = (p.id.hashCode() and 0xFFFF) / 65535f
+    val h = ((p.name.lowercase().hashCode() * -1640531535) ushr 16) / 65535f // spread out, and always the same for a name
     return when (p.type) {
         Vault.Type.You -> Color(0xFFFFC9E4)
         Vault.Type.Person -> if (p.rel in PARTNER) Color(0xFFFF6EB9) else listOf(Color(0xFFFFA078), Color(0xFFFF8FA8), Color(0xFFE58BFF), Color(0xFFFFC46B))[(h * 3.99f).toInt()]
@@ -233,6 +240,9 @@ private fun DrawScope.creature(p: Vault.Page, c: Offset, u: Float, t: Float, lab
     if (p.locked) sprite(LOCKED, Offset(c.x - px * 5.4f, c.y - px * 4f), px * 0.8f, Color(0xFFFFE08A), alpha = a)
     if (named) label?.let { l ->
         val y = c.y + (if (big) 31f else 21f) * u
+        // A soft plate, so a link running behind a name doesn't cross it out.
+        val w = max(l.name.size.width, l.sub?.size?.width ?: 0) + 10 * density; val h = l.name.size.height + (l.sub?.size?.height ?: 0) * 0.92f
+        drawRoundRect(Color(0xFF2A1740).copy(alpha = 0.5f * a), Offset(c.x - w / 2, y), Size(w, h), CornerRadius(h / 2.6f))
         drawText(l.name, topLeft = Offset(c.x - l.name.size.width / 2f, y), alpha = a)
         l.sub?.let { drawText(it, topLeft = Offset(c.x - it.size.width / 2f, y + l.name.size.height * 0.92f), alpha = a) }
     }
@@ -240,7 +250,7 @@ private fun DrawScope.creature(p: Vault.Page, c: Offset, u: Float, t: Float, lab
 
 /** The living map: [spots] in dp around the middle. Drag, pinch, tap. */
 @Composable
-private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spots: Map<String, Offset>, trail: List<String>, center: String?, found: Set<String>?, modifier: Modifier, free: Boolean, onTap: (String) -> Unit) {
+private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spots: Map<String, Offset>, trail: List<String>, center: String?, found: Set<String>?, modifier: Modifier, free: Boolean, top: Float = 0f, bottom: Float = 0f, onTap: (String) -> Unit) {
     val time = rememberTime(1f)
     val labels = rememberLabels(pages)
     val icons = rememberIcons(pages)
@@ -251,15 +261,17 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
     var pan by remember { mutableStateOf(Offset.Zero) }
     val face = currentFace()
     // Small enough to show everything, never so small that it can't be read.
-    val fit = remember(box, spots) {
+    val fit = remember(box, spots, top, bottom) {
         if (box == IntSize.Zero) 1f else {
-            val w = (spots.values.maxOfOrNull { abs(it.x) } ?: 0f) + 44f; val h = (spots.values.maxOfOrNull { abs(it.y) } ?: 0f) + 52f
-            min(1.15f, min(box.width / density / 2 / w, box.height / density / 2 / h)).coerceAtLeast(0.55f)
+            // The names keep their size, so they need room of their own.
+            val w = max(1f, spots.values.maxOfOrNull { abs(it.x) } ?: 1f); val h = max(1f, spots.values.maxOfOrNull { abs(it.y) } ?: 1f)
+            min(1.15f, min((box.width / density / 2 - 52f) / w, ((box.height / density - top - bottom) / 2 - 42f) / h)).coerceAtLeast(0.5f)
         }
     }
+    val currentTop by rememberUpdatedState(top); val currentBottom by rememberUpdatedState(bottom)
     val z = if (zoom == 0f) fit else zoom
     val currentZ by rememberUpdatedState(z); val currentSpots by rememberUpdatedState(spots); val tap by rememberUpdatedState(onTap)
-    fun at(p: Offset, u: Float) = Offset(box.width / 2f + pan.x + p.x * u, box.height / 2f + pan.y + p.y * u)
+    fun at(p: Offset, u: Float) = Offset(box.width / 2f + pan.x + p.x * u, box.height / 2f + (currentTop - currentBottom) / 2 * density + pan.y + p.y * u)
     val hotPairs = remember(trail) { trail.zipWithNext().flatMap { (a, b) -> listOf(a to b, b to a) }.toSet() }
     Box(modifier.onSizeChanged { box = it }.pointerInput(Unit) {
         detectTapGestures { p ->
@@ -276,7 +288,7 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
             val t = time.value; val u = z * density
             fun drift(id: String): Offset { val s = id.hashCode() and 63; return if (id == Vault.NOVA) Offset.Zero else Offset(sin(t * 0.6f + s) * 3f, cos(t * 0.5f + s * 1.3f) * 3f) }
             fun pos(id: String) = at((spots[id] ?: Offset.Zero) + drift(id), u)
-            if (free) sky(t, at(Offset(0f, -VaultMap.GAP), u), at(Offset(0f, VaultMap.GAP), u), 230f * u, density)
+            if (free) sky(t, at(spots[Vault.YOU] ?: Offset.Zero, u), at(spots[Vault.NOVA] ?: Offset.Zero, u), 230f * u, density)
             edges.forEachIndexed { i, e ->
                 if (e.a !in spots || e.b !in spots) return@forEachIndexed
                 val ca = byId[e.a]?.let { colorOf(it) } ?: Pal.Purple; val cb = byId[e.b]?.let { colorOf(it) } ?: Pal.Purple
@@ -318,7 +330,7 @@ fun VaultPage(onMemories: () -> Unit) {
     val hits = remember(query, pages) { if (query.isBlank()) null else Vault.search(ctx, query) }
     val spots = remember(pages, edges) { VaultMap.place(pages, edges) }
     Box(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFB4DC), RoundedCornerShape(28.dp))) {
-        Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true) { open = it }
+        Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true, top = 54f, bottom = if (trail.size > 1 || pages.none { it.type == Vault.Type.Person }) 116f else 54f) { open = it }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputBox(query, { query = it }, "Search the vault", Modifier.weight(1f))
@@ -455,7 +467,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
         else Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             if (!sure) Text("Delete this page", color = Nova.Danger, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { sure = true }.padding(vertical = 10.dp))
             else {
-                Text(if (p.type == Vault.Type.Person || p.type == Vault.Type.Place) "Sure? She forgets ${p.name} completely." else "Sure?", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(if (p.type == Vault.Type.Person || p.type == Vault.Type.Place) "Sure? The page goes, and her memories about ${p.name} too." else "Sure?", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Pill("Keep", Color(0xFFE3C6E8)) { sure = false }; Spacer(Modifier.width(8.dp)); PinkPill("Delete") { go(null); Vault.delete(ctx, p.id) }
             }
         }

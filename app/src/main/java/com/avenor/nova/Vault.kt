@@ -104,10 +104,10 @@ object Vault {
         trail.value = trail.value.filter { it != id }
         save(c)
     }
-    /** The page goes, and with it what she remembers about them (a memory naming someone else too stays). */
+    /** The page goes, and with it what she remembers about them (a memory about another person too stays). */
     fun delete(c: Context, id: String) {
         val p = get(c, id)?.takeIf { it.type != Type.You && it.type != Type.Nova } ?: return
-        if (p.type == Type.Person || p.type == Type.Place) lines(c, p).filter { it.second == "memory" }.map { it.first }.filter { t -> all(c).none { it.id != id && (it.type == Type.Person || it.type == Type.Place) && says(t, it.name) } }
+        if (p.type == Type.Person || p.type == Type.Place) lines(c, p).filter { it.second == "memory" }.map { it.first }.filter { t -> all(c).none { it.id != id && it.type == Type.Person && says(t, it.name) } }
             .let { gone -> Memory.facts(c).filter { it.text in gone }.forEach { Memory.delete(c, it) } }
         drop(c, id)
     }
@@ -259,6 +259,8 @@ object Vault {
             Regex("(?i)her|his|their|she|he|they").matches(w) -> Who.Last to ""
             Regex("(?i)my").matches(w) || Regex("(?i)i").matches(w) -> Who.Me to ""
             Regex("(?i)(?:my )($REL)").matches(w) -> Who.Rel to relation(w.substring(3))!!
+            // "Mum's number is…": that's your mum, not somebody called Mum.
+            relation(w) != null -> Who.Rel to relation(w)!!
             Regex(NAME).matches(w) && !NOT_NAMES.matches(w) -> Who.Name to w
             else -> null
         }
@@ -267,12 +269,13 @@ object Vault {
     private fun parse(x: String): Job? {
         val isIt = "(?: is|'s|:| =)"
         // my girlfriend('s name) is (called) Aliza
-        Regex("(?i)^my ($REL)('s name)?(?:$isIt)( called| named)? (?-i:($NAME))$").find(x)?.let { m ->
-            val name = m.groupValues[4]
-            val sure = m.groupValues[2].isNotEmpty() || m.groupValues[3].isNotEmpty()
+        Regex("(?i)^(my )?($REL)('s name)?(?:$isIt)( called| named)? (?-i:($NAME))$").find(x)?.let { m ->
+            val name = m.groupValues[5]
+            val sure = m.groupValues[3].isNotEmpty() || m.groupValues[4].isNotEmpty()
+            if (!sure && m.groupValues[1].isEmpty()) return null
             // "My girlfriend is Dutch" is not a name; "my girlfriend is aliza" could be anything: her AI decides.
             if (NOT_NAMES.matches(name) || (!sure && (!name[0].isUpperCase() || NATION.containsMatchIn(name)))) return null
-            return Job(Who.Rel, relation(m.groupValues[1])!!, name = name)
+            return Job(Who.Rel, relation(m.groupValues[2])!!, name = name)
         }
         // Aliza is my girlfriend
         Regex("(?i)^(?-i:($NAME)) is my ($REL)$").find(x)?.let { m -> return if (NOT_NAMES.matches(m.groupValues[1])) null else Job(Who.Rel, relation(m.groupValues[2])!!, name = m.groupValues[1]) }

@@ -980,6 +980,7 @@ class VaultTest {
         assertEquals("sam.the_man", Vault.person(ctx, "Sam")!!.ways["snapchat"])
         assertNotNull(teach("my mum's name is Sarah")); assertNotNull(teach("My Instagram username is @coco.b"))
         assertEquals("coco.b", Vault.get(ctx, Vault.YOU)!!.ways["instagram"])
+        assertNotNull(teach("Mum's number is 0687654321")); assertEquals("0687654321", Vault.person(ctx, "Sarah")!!.ways["phone"])
         assertEquals(3, Vault.people(ctx).size)
         // The username first, the name later: one page, not two.
         teach("my brother's insta is bro_99"); teach("my brother is called Tom")
