@@ -26,6 +26,8 @@ public class FakeChat extends Activity {
     /** Tests: a stranger with the same name on top of the list. */
     static final String TWIN = "ali.fake";
     private static boolean twin = false;
+    /** Tests: pages that take this much longer to open. */
+    private static int lag = 0;
     /** Tests: an app that keeps hanging this many milliseconds. */
     private static int stall = 0;
     private static String pressed = "";
@@ -35,7 +37,7 @@ public class FakeChat extends Activity {
 
     private Button button(String s, final Runnable r) {
         Button b = new Button(this); b.setText(s); b.setAllCaps(false);
-        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(r, 400); } });
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(r, 400 + lag); } });
         return b;
     }
     private void home() {
@@ -58,6 +60,7 @@ public class FakeChat extends Activity {
     }
 
     private void show(Intent i) {
+        if (i.hasExtra("lag")) lag = i.getIntExtra("lag", 0);
         if (i.hasExtra("stall")) { stall = i.getIntExtra("stall", 0); if (stall > 0) getWindow().getDecorView().post(new Runnable() { @Override public void run() { if (stall == 0) return; try { Thread.sleep(stall); } catch (InterruptedException e) { } getWindow().getDecorView().postDelayed(this, 250); } }); }
         if (i.hasExtra("twin")) twin = i.getBooleanExtra("twin", false);
         if (i.getData() == null) { home(); return; }

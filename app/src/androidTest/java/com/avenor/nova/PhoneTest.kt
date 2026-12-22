@@ -579,6 +579,11 @@ class PhoneTest {
             home(s)
             assertEquals("⚡ Instagram → Messages → Aliza", say("open Aliza's chat on Instagram"))
             assertNotNull(s.composer())
+            // Every page takes 2 seconds to open: she waits for it instead of losing her way.
+            shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei lag 1600"); Thread.sleep(1500); home(s)
+            val slow = say("open Aliza's chat on Instagram"); val there = s.composer()
+            shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei lag 0"); Thread.sleep(1500)
+            assertEquals("⚡ Instagram → Messages → Aliza", slow); assertNotNull(there)
             // Something new in the app: a new node. Somebody new in Messages: a new node there.
             home(s)
             val first = Script(listOf(Turn(listOf(call("open_app", "name" to "Instagram")), ""), Turn(listOf(call("find_and_click", "text" to "Explore")), ""), Turn(listOf(call("finish", "message" to "Explore is open.")), "")))

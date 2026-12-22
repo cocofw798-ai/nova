@@ -130,7 +130,7 @@ object Ways {
             var backs = 0
             while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.read(); ok = svc.tapPlace(label) != null }
             if (!ok) { Vault.unsure(svc, p.id); return i }
-            svc.settledScreen(null, before = before)
+            svc.settledScreen(null, 4000, before) // this button surely leads somewhere: a slow page gets the time it needs
         }
         return path.size
     }
