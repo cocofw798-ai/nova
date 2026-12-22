@@ -968,7 +968,10 @@ val wed = Habits.find(listOf(0, 7, 14).map { ev("Set an alarm for 7:00", 22, 0, 
 @Config(sdk = [34])
 class VaultTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
-    @Before fun fresh() { Memory.clear(ctx); Vault.reset(ctx); Messenger.need = null }
+    @Before fun fresh() {
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("ways_from_skills", true).commit() // no skills of other tests
+        Memory.clear(ctx); Vault.reset(ctx); Messenger.need = null
+    }
     private fun teach(s: String) = Vault.teach(ctx, s)
 
     @Test fun toldInPlainWords() {
