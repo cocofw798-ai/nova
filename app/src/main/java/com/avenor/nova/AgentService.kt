@@ -59,6 +59,7 @@ class AgentService : AccessibilityService() {
         if (Teach.active.value) runCatching { Teach.onEvent(this, event) }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             runCatching { Stats.sampleBattery(this) }
+            runCatching { Routines.unlocked(this) }
             event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) } }
         }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {

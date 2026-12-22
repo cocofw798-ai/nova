@@ -196,6 +196,7 @@ object Routines {
         }
         if (locked(c) && !screenless(r.task, Focus.canSilence(c))) {
             prefs(c).edit().putLong("wait_id", r.id).putLong("wait_at", System.currentTimeMillis()).apply()
+            waiting = true
             ActivityLog.log("info", "Routine ${r.name} waits until the phone is unlocked")
             Nudges.notify(c, r.name, "It's time for \"${r.name}\". Unlock your phone and I'll do it.", WAIT_NOTE)
             return
@@ -205,16 +206,25 @@ object Routines {
     }
     private const val WAIT_NOTE = 7311
 
-    /** The phone was just unlocked: do the routine that was waiting for it. */
+    /** Is a routine waiting for the unlock? (Kept in memory, so it costs nothing to ask on every screen change.) */
+    @Volatile private var waiting: Boolean? = null
+
+    /**
+     * Do the routine that was waiting for the unlock, if the phone is really unlocked now. Called on Android's "unlocked"
+     * signal and on every new screen: found on the test phone, that signal can come before the lock is gone, or not at all.
+     */
     fun unlocked(c: Context) {
         val p = prefs(c)
+        if (waiting == null) waiting = p.getLong("wait_id", -1) >= 0
+        if (waiting != true || locked(c)) return
+        waiting = false
         val id = p.getLong("wait_id", -1).takeIf { it >= 0 } ?: return
         val at = p.getLong("wait_at", 0)
         p.edit().remove("wait_id").remove("wait_at").apply()
         (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(WAIT_NOTE)
         if (System.currentTimeMillis() - at > WAIT_MAX) return
         val r = all(c).firstOrNull { it.id == id && it.enabled } ?: return
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (!locked(c)) due(c, r) }, 1200)
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r) }, 1200)
     }
 
     private fun matchesDay(days: String, dow: Int): Boolean = when (days) {
