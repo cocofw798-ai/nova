@@ -60,8 +60,10 @@ object Missed {
         // Since you last asked, but at most a day back.
         val since = if (app.isNotEmpty()) now - 86_400_000L else maxOf(prefs(c).getLong("last", 0L), now - 86_400_000L)
         val s = sort(c, Notifications.items(), since, app)
-        val from = "Since ${HM.format(Date(since))}"
-        if (s.read.isEmpty() && s.closed.isEmpty() && s.hidden == 0) return if (app.isEmpty()) "Nothing at all since ${HM.format(Date(since))}. It's been quiet 🌙" else "Nothing from $app in the last day, as far as I saw."
+        val day = SimpleDateFormat("yyyyMMdd", Locale.US)
+        val at = (if (day.format(Date(since)) == day.format(Date(now))) "" else "yesterday ") + HM.format(Date(since))
+        val from = "Since $at"
+        if (s.read.isEmpty() && s.closed.isEmpty() && s.hidden == 0) return if (app.isEmpty()) "Nothing at all since $at. It's been quiet 🌙" else "Nothing from $app in the last day, as far as I saw."
         val notRead = listOfNotNull(
             counts(s.closed).takeIf { it.isNotEmpty() }?.let { "Not read (you didn't pick these apps): $it" },
             s.hidden.takeIf { it > 0 }?.let { "$it private ${if (it == 1) "one" else "ones"} (bank, codes or locked), which I leave alone" },
