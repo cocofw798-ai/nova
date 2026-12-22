@@ -639,7 +639,6 @@ class PhoneTest {
             assertEquals("⚡ Instagram → Messages", runTask("open my messages on Instagram", none))
             // Real apps of this phone, two minutes.
             home(s)
-            fun state() = shell("settings get global wifi_on") + shell("settings get global bluetooth_on") + shell("cmd uimode night") + shell("settings get global airplane_mode_on") + shell("settings get secure location_mode") + shell("settings get global low_power") + shell("settings get system screen_off_timeout") + shell("settings get system font_scale") + shell("settings get global zen_mode")
             val was = state()
             Explore.onlyPkgs = s.launchableApps().filter { it.value in setOf("Settings", "Clock", "Calendar", "Files", "Photos") }.keys
             val r2 = runTask("explore for 2 minutes", none, 200_000)
@@ -659,6 +658,25 @@ class PhoneTest {
             log.appendText("Touch: $taps taps, ${System.currentTimeMillis() - t1} ms: $stopped\n")
             assertTrue(stopped, stopped.startsWith("You're back"))
         } finally { Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); home(s) }
+    }
+
+    private fun state() = shell("settings get global wifi_on") + shell("settings get global bluetooth_on") + shell("cmd uimode night") + shell("settings get global airplane_mode_on") + shell("settings get secure location_mode") + shell("settings get global low_power") + shell("settings get system screen_off_timeout") + shell("settings get system font_scale") + shell("settings get global zen_mode")
+
+    /** Settings is where a wrong tap would change your phone: a minute of looking around, and everything is as it was. */
+    @Test fun y_exploresSettings() {
+        val s = svc()
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_settings.txt")
+        ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit()
+        Explore.lockAfter = false
+        try {
+            Vault.reset(ctx); home(s); val was = state()
+            shell("am start -a android.settings.SETTINGS"); Thread.sleep(2500)
+            log.writeText("Rows: ${s.places(true, false)}\n${s.readScreen()}\n\n"); home(s)
+            val r = runTask("explore Settings for 1 minute", Script(emptyList()), 100_000)
+            log.appendText(ActivityLog.entries.takeLast(40).joinToString("\n") { "[${it.kind}] ${it.text}" } + "\n$r\n")
+            assertEquals(was, state())
+            assertTrue(r, Vault.all(ctx).count { it.type == Vault.Type.Spot && it.way } >= 5)
+        } finally { Explore.lockAfter = true; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
     /** The vault itself, on the phone: opened by voice, with real app icons. */
