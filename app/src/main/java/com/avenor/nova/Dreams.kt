@@ -81,11 +81,14 @@ object Dreams {
             if (pages.isNotEmpty()) ask(c, cfg, pages, log)?.let { j ->
                 text = j.optString("dream").trim().take(500)
                 // Lessons only when something really went wrong, and only about apps that were really used.
-                val logText = log.joinToString(" ") { it.text }.lowercase()
+                val bad = pages.filter { it.points < 0 || it.rating < 0 }.map { it.task.take(60) }
+                var inBad = false
+                // Only the steps of jobs that went wrong: she once "learned" about the clock from a message that wasn't sent.
+                val logText = log.filter { e -> if (e.kind == "task") inBad = bad.any { e.text.contains(it, true) }; inBad }.joinToString(" ") { it.text }.lowercase()
                 if (trouble) j.optJSONArray("lessons")?.let { a ->
                     for (i in 0 until minOf(a.length(), 3)) {
                         val app = a.getJSONObject(i).optString("app").trim().lowercase(); val tip = a.getJSONObject(i).optString("tip").trim()
-                        if (app.length < 2 || tip.length !in 8..200 || app !in logText) continue
+                        if (app.length < 2 || tip.length !in 8..200 || '_' in app || app !in logText) continue
                         Procedures.addTip(c, app, tip); lessons.add("$app: $tip")
                     }
                 }
@@ -93,7 +96,7 @@ object Dreams {
                 j.optJSONArray("links")?.let { a ->
                     for (i in 0 until minOf(a.length(), 2)) {
                         val x = Vault.find(c, a.getJSONObject(i).optString("a")); val y = Vault.find(c, a.getJSONObject(i).optString("b"))
-                        if (x != null && y != null && !x.locked && !y.locked && Vault.link(c, x.id, y.id)) linked.add("${x.name} and ${y.name}")
+                        if (x != null && y != null && !x.type.hers && !y.type.hers && !x.locked && !y.locked && Vault.link(c, x.id, y.id)) linked.add("${x.name} and ${y.name}")
                     }
                 }
                 j.optJSONArray("merge")?.let { a ->
@@ -129,7 +132,7 @@ object Dreams {
 
     private fun ask(c: Context, cfg: AiConfig, pages: List<Diary.Entry>, log: List<ActivityLog.Entry>): JSONObject? {
         val facts = Vault.open(c, Memory.facts(c)).takeLast(80)
-        val notes = Vault.all(c).filter { !it.locked && it.type != Vault.Type.You }.takeLast(40)
+        val notes = Vault.all(c).filter { !it.locked && !it.type.hers && it.type != Vault.Type.You }.takeLast(40)
         val prompt = """
             You are Nova, a small glowing pixel creature who lives in the user's phone and does jobs on it. It's night and you're asleep.
             Go over your day and answer with JSON only:

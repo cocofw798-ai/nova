@@ -1177,6 +1177,7 @@ object Agent {
 
             val results = ArrayList<Pair<Call, String>>()
             var finishMsg: String? = null
+            var sayNow: String? = null
             var screenMoved = false
             for (call in turn.calls) {
                 val want = Smarts.wantsSwitch(prompt)
@@ -1202,7 +1203,11 @@ object Agent {
                     "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
                     "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
                     "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
-                    "send_message" -> sendMessage(svc, prompt, call.args)
+                    "send_message" -> sendMessage(svc, prompt, call.args).let { r ->
+                        // A question for you, or "not sent because…": said at once. (Her AI once thought about it for 20 more seconds.)
+                        if (turn.calls.size == 1 && r.startsWith(TELL_USER)) sayNow = r.removePrefix(TELL_USER)
+                        r
+                    }
                     "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
@@ -1258,6 +1263,9 @@ object Agent {
             }
 
             // Asked to open apps / do it on screen, but never touched the screen: no "done" from memory or notifications.
+            sayNow?.let { say ->
+                if (!Smarts.multiStep(prompt)) { ActivityLog.log("done", say); pendingPlan?.cancel(); reply(say); return }
+            }
             if (finishMsg != null && !didSomething && finishRejects < 2 && (Smarts.needsScreen(prompt) || Undo.ASK.matches(prompt))) {
                 finishRejects++
                 ActivityLog.log("warn", "Tried to finish without opening anything")
@@ -1814,6 +1822,7 @@ object Agent {
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
 
+    private const val TELL_USER = "Not sent. Tell the user exactly this: "
     /** Her AI worded or picked the message; the sending itself goes by hand through the vault. */
     private suspend fun sendMessage(svc: AgentService, prompt: String, a: JSONObject): String {
         val text = a.optString("text").trim()
@@ -1822,7 +1831,7 @@ object Agent {
         fun core(s: String) = " " + s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ") + " "
         return when (val r = Messenger.send(svc, Messenger.Msg(a.optString("to"), a.optString("app").let { Vault.appKey(it) }, text), prompt, words = core(prompt).contains(core(text)))) {
             is Messenger.Out.Sent -> { Undo.remember(emptyList(), listOf(Undo.MESSAGE)); r.said }
-            is Messenger.Out.Say -> "Not sent. Finish now and tell the user exactly this: ${r.said}"
+            is Messenger.Out.Say -> TELL_USER + r.said
             is Messenger.Out.Stuck -> "Not sent yet: ${r.why}. Go on from this screen yourself: check it's the right person's chat, type the message and tap Send."
         }
     }

@@ -329,7 +329,7 @@ object Vault {
         if (Regex("(?i)^($REL)(?:'s)? ").containsMatchIn(t)) t = "my $t"
         var p: Page? = null
         for (x in clauses(t)) { val j = parse(x) ?: continue; if (j.who == Who.Last && p == null) continue; p = apply(c, j, p) ?: p }
-        if (kind == "places") Regex("(?:[Ll]ives|[Ww]orks|[Ss]tudies|[Gg]oes to school) (?:in|at) (\\p{Lu}[\\p{L}'-]+(?: \\p{Lu}[\\p{L}'-]+)?)").find(t)?.let { place(c, it.groupValues[1]) }
+        Regex("(?:[Ll]ives|[Ww]orks|[Ss]tudies|[Gg]oes to school) (?:in|at) (\\p{Lu}[\\p{L}'-]+(?: \\p{Lu}[\\p{L}'-]+)?)").find(t)?.let { place(c, it.groupValues[1]) }
     }
     private fun place(c: Context, name: String) { if (all(c).none { it.name.equals(name, true) }) put(c, Page(newId(), name, Type.Place, made = System.currentTimeMillis())) }
 
@@ -431,7 +431,8 @@ object Vault {
     fun peopleLine(c: Context): String = people(c).filter { !it.locked && it.rel.isNotEmpty() }.take(12).takeIf { it.isNotEmpty() }?.let { l -> "Their people: " + l.joinToString { "${it.name} (${it.rel})" } + "\n" }.orEmpty()
 
     /** What's written on a page: its own lines, and everything she knows that mentions it. */
-    fun lines(c: Context, p: Page): List<Pair<String, String>> {
+    fun lines(c: Context, p: Page): List<Pair<String, String>> = allLines(c, p).distinctBy { it.first.lowercase().trimEnd('.') }
+    private fun allLines(c: Context, p: Page): List<Pair<String, String>> {
         val own = p.notes.map { it to "note" }
         return own + when (p.type) {
             Type.You -> Memory.facts(c).filter { it.kind != "people" }.map { it.text to "memory" }
@@ -450,7 +451,7 @@ object Vault {
         fun add(a: String, b: String, label: String) { if (a != b) { val k = if (a < b) a to b else b to a; if (k !in out) out[k] = Edge(a, b, label) } }
         add(NOVA, YOU, "")
         l.forEach { p ->
-            when (p.type) { Type.Person -> add(YOU, p.id, p.rel); Type.Place -> add(YOU, p.id, ""); Type.App -> add(NOVA, p.id, ""); else -> {} }
+            when (p.type) { Type.Person -> add(YOU, p.id, p.rel); Type.Place -> {}; Type.App -> add(NOVA, p.id, ""); else -> {} }
             p.ways.forEach { (k, v) -> apps[appName(k).lowercase()]?.let { add(p.id, it.id, if (k == "phone") "" else "@$v") } }
             if (p.via.isNotEmpty()) apps[appName(p.via).lowercase()]?.let { add(p.id, it.id, "") }
             p.links.filter { it in byId }.forEach { add(p.id, it, "") }
@@ -458,8 +459,8 @@ object Vault {
         // Pages a memory mentions together ("Aliza lives in Utrecht") belong together.
         val named = l.filter { it.type == Type.Person || it.type == Type.Place }
         if (named.size in 2..80) Memory.facts(c).forEach { f -> named.filter { says(f.text, it.name) }.let { h -> for (i in h.indices) for (j in i + 1 until h.size) add(h[i].id, h[j].id, "") } }
-        // A note that touches nothing yet hangs on you.
-        l.filter { it.type == Type.Note && out.values.none { e -> e.a == it.id || e.b == it.id } }.forEach { add(YOU, it.id, "") }
+        // A note or place that touches nothing yet hangs on you.
+        l.filter { (it.type == Type.Note || it.type == Type.Place) && out.values.none { e -> e.a == it.id || e.b == it.id } }.forEach { add(YOU, it.id, "") }
         return out.values.toList()
     }
     fun linked(c: Context, p: Page): List<Page> = edges(c).mapNotNull { e -> if (e.a == p.id) e.b else if (e.b == p.id) e.a else null }.mapNotNull { get(c, it) }
@@ -519,8 +520,18 @@ object Vault {
         return null
     }
 
+    /** Her notes, told to you: "The user's best friend…" becomes "Your best friend…", and nothing is said twice. */
+    internal fun said(lines: List<String>, p: Page): List<String> {
+        val small = setOf("the", "user", "users", "your", "s", "is", "called", "named", "a", "an", "my", "and", "he", "she", "they", "in")
+        fun core(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() && it !in small }.toSet()
+        val known = core("${p.name} ${p.rel} " + p.ways.values.joinToString(" "))
+        val out = ArrayList<Pair<String, Set<String>>>()
+        lines.sortedByDescending { core(it).size }.forEach { l -> val w = core(l); if ((w - known).isNotEmpty() && out.none { it.second.containsAll(w) }) out.add(l to w) }
+        return out.map { it.first.trimEnd('.').replace(Regex("(?i)\\b(?:the )?user'?s\\b"), "your").replace(Regex("(?i)\\bthe user\\b"), "you").replaceFirstChar { ch -> ch.uppercase() } }
+    }
+
     private fun card(c: Context, p: Page): String = (when { p.rel.isNotEmpty() -> "${p.name} is your ${p.rel}."; p.type == Type.Person -> "${p.name}."; else -> "${p.name} (${p.type.title.lowercase()})." }) +
         (if (p.ways.isNotEmpty()) " ${reach(p).replaceFirstChar { it.uppercase() }}." else "") +
         (if (p.via.isNotEmpty()) " I last messaged them on ${appName(p.via)}, ${day(p.last)}." else "") +
-        lines(c, p).map { it.first.trimEnd('.') }.takeIf { it.isNotEmpty() }?.let { " " + it.take(6).joinToString(". ") + "." }.orEmpty()
+        said(lines(c, p).map { it.first }, p).takeIf { it.isNotEmpty() }?.let { " " + it.take(6).joinToString(". ") + "." }.orEmpty()
 }

@@ -1065,6 +1065,13 @@ class VaultTest {
         Vault.reset(ctx); need("name"); assertNotNull(Messenger.answer(ctx, "Aliza, her Instagram is aliza.x")); assertEquals("aliza.x", Vault.person(ctx, "my girlfriend")!!.ways["instagram"])
     }
 
+    @Test fun tellsYouOnce() {
+        Memory.add(ctx, "The user's best friend is Sam, lives in Rotterdam, loves chess.", "people"); Memory.add(ctx, "Best friend is Sam, lives in Rotterdam, loves chess", "people")
+        assertEquals("Sam is your best friend. Your best friend is Sam, lives in Rotterdam, loves chess.", Vault.ask(ctx, "What do you know about Sam?"))
+        val r = Vault.all(ctx).single { it.type == Vault.Type.Place }; assertEquals("Rotterdam", r.name)
+        assertEquals(listOf("Sam"), Vault.linked(ctx, r).map { it.name }) // Sam lives there, not you
+    }
+
     @Test fun onlyTheRightChat() {
         val profile = "[0] Text \"Instagram Lite\" @200,90\n[1] Text \"aliza.x\" @300,150\n[2] Text \"Ali ❀\" @200,400\n[3] Button \"Message\" {tap} @500,700"
         fun ok(top: String) = Messenger.rightChat(profile, top, "aliza.x", "Aliza")
