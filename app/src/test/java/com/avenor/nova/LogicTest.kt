@@ -1191,6 +1191,15 @@ class GrowthTest {
             assertTrue("$part $v $f", com.avenor.nova.ui.Forms.figure(Growth.with(Growth.Look(stage), part, v), f, t).count { it != null } > 250)
     }
 
+    /** Looking around: after Messages she's back at the start, so Explore belongs to the app. (Found on the test phone: it got lost.) */
+    @Test fun placesBesideMessages() {
+        fun screen(vararg l: String) = "Current app: Instagram\n" + l.withIndex().joinToString("\n") { "[${it.index}] Button \"${it.value}\"" }
+        val home = screen("For you", "Messages", "Explore", "Beach"); val w = Ways.Walk()
+        w.open("Instagram", home); w.tap("Messages", true, screen("coco.b", "Requests", "Bob")); w.open("Instagram", home); w.tap("Explore", true, screen("Popular", "Cats", "Travel")); w.keepIn(ctx)
+        val spots = Vault.all(ctx).filter { it.type == Vault.Type.Spot }
+        assertEquals(setOf("Messages", "Explore"), spots.map { it.name }.toSet()); assertTrue(spots.all { it.way && Vault.get(ctx, it.parent)?.name == "Instagram" })
+    }
+
     @Test fun lendingHerThePhone() {
         val apps = listOf("Instagram", "YouTube", "Clock")
         assertEquals(Explore.Want(10, ""), Explore.parse("explore for 10 minutes", apps)); assertEquals(Explore.Want(20, ""), Explore.parse("Hey Nova, you can use my phone for 20 min", apps))

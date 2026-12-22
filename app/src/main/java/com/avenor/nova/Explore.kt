@@ -166,6 +166,7 @@ object Explore {
                 }
             }
             if (!home()) break
+            walk.open(label, home) // back at the start: the next button belongs to the app, not to the page she came from
         }
         walk.keepIn(svc)
         if (!touched) svc.press("home")
