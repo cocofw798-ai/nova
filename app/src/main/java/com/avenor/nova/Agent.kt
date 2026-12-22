@@ -709,7 +709,8 @@ object Agent {
                     val was = svc.sliderAt("Font size")
                     if (was == null) null else {
                         svc.findAndClick(if (j.bigger) "Make larger" else "Make smaller", searchList = false)
-                        val now = svc.waitFor(2500) { svc.sliderAt("Font size").let { it != null && it != was } }?.let { svc.sliderAt("Font size") }
+                        var now: Int? = null
+                        for (t in 0 until 20) { delay(300); now = svc.sliderAt("Font size"); if (now != null && now != was) break }
                         if (now != null && (now > was) == j.bigger) "Text is one step ${if (j.bigger) "bigger" else "smaller"} now (font size $now%). Ask again for more." else null
                     }
                 }
