@@ -8,6 +8,9 @@ on:
       only:
         description: "One test only, for a quick check (e.g. y_explores). Empty = all."
         default: ""
+      gpu:
+        description: "How the test phone draws (swiftshader_indirect or swangle_indirect)"
+        default: "swiftshader_indirect"
 
 permissions:
   contents: write
@@ -40,7 +43,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
@@ -53,7 +56,7 @@ jobs:
             adb shell am instrument -w -r -e class "com.avenor.nova.PhoneTest$ONLY" com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             tail -4 host.txt; ls -la live.txt; pgrep -a qemu | cut -c1-80 || echo "EMULATOR IS GONE"
-            timeout 5 adb get-state || (echo "== last phone log"; tail -70 live.txt | cut -c1-220; echo "== kernel"; sudo dmesg | tail -15)
+            timeout 5 adb get-state || (echo "== last phone log"; grep -iE "nova|EGL_emu|FATAL|watchdog" live.txt | tail -30 | cut -c1-200; tail -8 live.txt | cut -c1-200; echo "== kernel"; sudo dmesg | tail -15)
             mkdir -p phone && timeout 60 adb pull /sdcard/Android/data/com.avenor.nova/files/emu phone/ || true
             timeout 60 adb logcat -d > phone/logcat_full.txt || true
             grep -iE "nova|accessib|AndroidRuntime|FATAL" phone/logcat_full.txt | tail -400 > phone/logcat.txt || true
