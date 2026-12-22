@@ -216,6 +216,7 @@ class AgentService : AccessibilityService() {
             val now = read()
             val pkg = if (expectPkg != null) front() else null
             val pkgOk = expectPkg == null || pkg == expectPkg
+            android.util.Log.i("NovaWait", "t=${System.currentTimeMillis() - start} max=$maxMs exp=$expectPkg same=${now == before} diff=${before?.let { b -> (now.lines() - b.lines().toSet()).take(6).toString() + " GONE " + (b.lines() - now.lines().toSet()).take(6) }}")
             // Still exactly the screen from before the action: it may not have reacted yet, so give it a moment.
             // (Found on the test phone: she read the old page, thought nothing happened and went looking elsewhere.)
             // (A slow page took longer than the 1.1 seconds she used to give it, and she lost her way.)

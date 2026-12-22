@@ -581,7 +581,9 @@ class PhoneTest {
             assertNotNull(s.composer())
             // Every page takes 2 seconds to open: she waits for it instead of losing her way.
             shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei lag 1600"); Thread.sleep(1500); home(s)
+            shell("logcat -c")
             val slow = say("open Aliza's chat on Instagram"); val there = s.composer()
+            log.appendText("composer right after: $there\n${s.readScreen()}\n"); Thread.sleep(2500); log.appendText("2.5s later: ${s.composer()}\n${s.readScreen()}\n" + shell("logcat -d -s NovaWait"))
             shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat --ei lag 0"); Thread.sleep(1500)
             assertEquals("⚡ Instagram → Messages → Aliza", slow); assertNotNull(there)
             // Something new in the app: a new node. Somebody new in Messages: a new node there.
