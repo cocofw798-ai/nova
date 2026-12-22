@@ -295,7 +295,9 @@ class AgentService : AccessibilityService() {
         if (page != null) {
             val ok = runCatching { startActivity(Intent(page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess
             if (ok) {
-                kotlinx.coroutines.delay(1500)
+                // As soon as the page shows the switch (it used to be a fixed 1.5s).
+                kotlinx.coroutines.delay(400)
+                settledScreen(maxMs = 1500)
                 flipOnScreen(rowNames, want)?.let { return it }
                 // Further down the page (airplane mode is below the other network rows).
                 if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
@@ -379,10 +381,13 @@ class AgentService : AccessibilityService() {
         val (name, row) = locate() ?: return null
         if (tileState(row) == want) return "$name was already $word."
         val r = Rect().also { row.getBoundsInScreen(it) }
-        if (!row.performAction(AccessibilityNodeInfo.ACTION_CLICK)) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
+        // A row with its own separate switch ("Dark theme" on the Display page) opens a sub-page when you tap the row: tap the switch.
+        val own = checkable(row)?.takeIf { it != row && it.isClickable }
+        if (own?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true && !row.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
         // Look again from scratch: some switches (dark theme) rebuild the whole screen.
         var now: Boolean? = null
-        for (t in 0 until 5) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
+        for (t in 0 until 10) { kotlinx.coroutines.delay(250); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
         // Tapping the row did nothing (Android 14's "Use Dark theme" bar): tap the switch itself.
         if (now != want) locate()?.second?.let { checkable(it) }?.let { sw ->
             val b = Rect().also { sw.getBoundsInScreen(it) }

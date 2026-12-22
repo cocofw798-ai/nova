@@ -261,6 +261,9 @@ object Skills {
                     (page == "app_info" || page == "app") && appPkg != null -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$appPkg"))
                     else -> Intent(SettingsPages.action(page) ?: Settings.ACTION_SETTINGS)
                 }
+                // A fresh start: otherwise Android brings back the sub-page that was open and calls it done
+                // (found on the test phone: "display" showed the Dark theme page again).
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 val shown = if (SettingsPages.action(page) != null || appPkg != null) page.replace('_', ' ') else "main"
                 if (runCatching { start(ctx, intent) }.isSuccess) "Opened the $shown settings page." else { start(ctx, Intent(Settings.ACTION_SETTINGS)); "That page doesn't exist on this phone; opened the main settings." }
             }

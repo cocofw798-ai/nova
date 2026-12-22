@@ -330,7 +330,7 @@ class PhoneTest {
             val script = Script(emptyList())
             val answer = runTask(task, script)
             look(s, "m_$pct")
-            assertTrue(answer, answer.startsWith("⚡"))
+            assertTrue(answer + "\n" + ActivityLog.entries.takeLast(12).joinToString("\n") { it.text }, answer.startsWith("⚡"))
             assertTrue("an AI was asked: ${script.seen}", script.seen.isEmpty())
             val at = Regex("at (\\d+)%").find(answer)?.groupValues?.get(1)?.toInt()
             assertNotNull(answer, at)
