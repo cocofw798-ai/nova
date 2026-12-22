@@ -32,7 +32,7 @@ object Room {
     )
     /** Her wishes that were built. */
     @Volatile internal var GIFTS: List<Gift> = listOf(
-        Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 26 to 78), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light")),
+        Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 40 to 85), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light")),
     )
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
