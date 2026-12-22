@@ -10,7 +10,7 @@ on:
         default: ""
       gpu:
         description: "How the test phone draws (swiftshader_indirect or swangle_indirect)"
-        default: "swiftshader_indirect"
+        default: "swangle_indirect"
 
 permissions:
   contents: write
@@ -43,7 +43,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ inputs.gpu || 'swangle_indirect' }} -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
