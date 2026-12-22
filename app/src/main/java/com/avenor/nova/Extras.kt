@@ -526,7 +526,7 @@ object Nudges {
         val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = (if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(c))
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(text)
+            .setSmallIcon(R.drawable.ic_tile).setContentTitle(title).setContentText(text)
             .setStyle(android.app.Notification.BigTextStyle().bigText(text))
             .setContentIntent(open).setAutoCancel(true).build()
         runCatching { nm.notify(id, n) }
@@ -606,14 +606,14 @@ object Nudges {
         // Morning hello, once a day between 7 and 11.
         if (!focusing && hour in 7..10 && p.getInt("morning_day", 0) != today) {
             p.edit().putInt("morning_day", today).apply()
-            val events = runCatching { PhoneData.run(c, "calendar_events", JSONObject().put("days", 1)) }.getOrDefault("")
-            val n = Regex("\\n").findAll(events.trim()).count() + if (events.isBlank() || events.startsWith("No")) 0 else 1
             val greet = when (Diary.feeling()) {
                 Diary.Feeling.Proud, Diary.Feeling.Happy -> "Good morning$hi ☀️ I'm in a great mood today."
                 Diary.Feeling.Down, Diary.Feeling.Unsure -> "Morning$hi. I messed up a bit lately, but today I'll do better. Promise."
                 else -> "Good morning$hi ☀️"
             }
-            message(c, "Good morning", "$greet You've got ${if (n == 0) "nothing" else "$n thing(s)"} on your calendar today and $level% battery. Need anything?")
+            // The real thing: weather, calendar, messages. Not when a routine already gave it this morning.
+            if (Brief.givenThisMorning(c)) return
+            message(c, "Good morning", Brief.text(c, greet))
         }
     }
 }

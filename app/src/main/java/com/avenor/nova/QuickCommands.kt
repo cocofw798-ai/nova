@@ -80,6 +80,8 @@ object QuickCommands {
 
     fun tryHandle(svc: AgentService, input: String): String? {
         val t = clean(input)
+        // "When I say goodnight, ..." / "Every weekday at 7:30, ...": saved as a routine right away.
+        Routines.addFromWords(svc, input)?.let { return it }
 
         // Flashlight
         Regex("^(turn|switch|put) (on|off) (the |my )?(flash ?light|torch|flash)$").find(t)?.let {

@@ -99,6 +99,25 @@ class ScreensTest {
         shot("3_lists")
     }
 
+    @Test fun c2_routines() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        Routines.addFromWords(c, Routines.IDEAS[0]); Routines.addFromWords(c, Routines.IDEAS[1])
+        MainActivity.startTab = Tab.Routines
+        rule.activityRule.scenario.recreate()
+        shot("13_routines")
+        Routines.all(c).forEach { Routines.delete(c, it.id) }
+    }
+
+    /** Her icon the way the launcher shows it. */
+    @Test fun c3_icon() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        val d = c.getDrawable(R.mipmap.ic_launcher)!!
+        val b = android.graphics.Bitmap.createBitmap(512, 512, android.graphics.Bitmap.Config.ARGB_8888)
+        d.setBounds(0, 0, 512, 512); d.draw(android.graphics.Canvas(b))
+        java.io.File("screens").mkdirs()
+        java.io.File("screens/14_icon.png").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     @Test fun d_diary() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Diary.init(c)

@@ -373,6 +373,65 @@ class PhoneTest {
         home(s)
     }
 
+    /** A routine said in plain words: saved at once, and every step done by hand. Then the brief. */
+    @Test fun q_routineAndBrief() {
+        val s = svc()
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "q_times.txt")
+        fun go(said: String): String {
+            home(s)
+            val t0 = System.currentTimeMillis()
+            return runTask(said, Script(emptyList())).also { log.appendText("$said: ${System.currentTimeMillis() - t0} ms → $it\n\n") }
+        }
+        assertTrue(go(Routines.IDEAS[0]).startsWith("⚡ Saved!"))
+        val night = go("good night")
+        assertTrue(night, night.startsWith("⚡") && night.contains("isturb", true) && night.contains("Brightness is at") && night.contains("Alarm set for 07:00"))
+        look(s, "q_goodnight")
+        // The same with "Do not disturb" access: no screen needed for that part.
+        shell("cmd notification allow_dnd com.avenor.nova")
+        val off = go("turn off do not disturb and set the brightness to 60%")
+        assertTrue(off, off.startsWith("⚡"))
+        Memory.add(ctx, "Lives in Amsterdam", "places")
+        val brief = go("brief me")
+        assertTrue(brief, brief.startsWith("⚡ Good") && brief.contains("📅"))
+        Routines.deleteByName(ctx, "Goodnight"); Memory.remove(ctx, "Amsterdam")
+        home(s)
+    }
+
+    /** A timed routine that needs the screen waits while the phone is locked, and runs once it's unlocked. */
+    @Test fun r_routineWaitsForUnlock() {
+        val s = svc()
+        home(s)
+        Routines.add(ctx, "Night look", "Turn on dark mode", "", "23:59", "daily")
+        val r = Routines.all(ctx).first { it.name == "Night look" }
+        shell("input keyevent KEYCODE_SLEEP"); Thread.sleep(2500)
+        val before = Agent.messages.size
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Routines.due(ctx, r) }
+        Thread.sleep(2500)
+        assertEquals("ran while locked", before, Agent.messages.size)
+        shell("input keyevent KEYCODE_WAKEUP"); Thread.sleep(1000); shell("wm dismiss-keyguard")
+        for (i in 0 until 50) { if (Agent.messages.size > before + 1 && !Agent.running.value) break; Thread.sleep(500) }
+        val said = Agent.messages.last().text
+        Routines.deleteByName(ctx, "Night look")
+        assertTrue(said + "\n" + ActivityLog.entries.takeLast(6).joinToString("\n") { it.text }, said.startsWith("⚡") && said.contains("Dark", true))
+        runBlocking { s.quickSwitch(listOf("dark theme"), false) }
+        home(s)
+    }
+
+    /** "Learn my phone" looks around and changes nothing. */
+    @Test fun s_learnsThePhone() {
+        val s = svc()
+        home(s)
+        fun state() = listOf("system screen_brightness", "system screen_off_timeout", "system font_scale", "global low_power", "global zen_mode", "secure ui_night_mode").map { shell("settings get $it").trim() }
+        val before = state()
+        val t0 = System.currentTimeMillis()
+        val said = runTask("learn my phone", Script(emptyList()))
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "s_school.txt").writeText("${System.currentTimeMillis() - t0} ms\n$said\n\n" + PhoneSchool.pages(ctx).joinToString("\n") { "${it.page}: ${it.rows}" })
+        assertEquals("it changed something", before, state())
+        assertTrue(said, said.startsWith("🎓") && PhoneSchool.pages(ctx).size >= 5)
+        assertTrue(PhoneSchool.hint(ctx, "change the screen timeout"), PhoneSchool.hint(ctx, "change the screen timeout").contains("display"))
+        home(s)
+    }
+
     /** A remembered switch is set, not tapped: doing the task twice never turns it back off. */
     @Test fun n_memoryNeverFlipsASwitchBack() {
         val s = svc()

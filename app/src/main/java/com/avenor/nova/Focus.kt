@@ -55,6 +55,17 @@ object Focus {
 
     fun isOn(c: Context) = prefs(c).getLong("ends", 0L) > System.currentTimeMillis()
 
+    /** Do not disturb on or off without opening anything. Null when she isn't allowed to, or the phone didn't listen (then she does it on screen). */
+    fun setSilence(c: Context, on: Boolean): String? {
+        val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (!nm.isNotificationPolicyAccessGranted) return null
+        fun isOn() = nm.currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
+        if (isOn() == on) return "Do not disturb was already ${if (on) "on" else "off"}."
+        runCatching { nm.setInterruptionFilter(if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL) }.getOrElse { return null }
+        for (t in 0 until 8) { if (isOn() == on) return "Turned Do not disturb ${if (on) "on" else "off"}."; Thread.sleep(80) }
+        return null
+    }
+
     fun canSilence(c: Context) = (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
 
     fun start(svc: Context, minutes: Int, apps: String, goal: String): String {

@@ -118,7 +118,11 @@ object Agent {
         persist()
     }
 
+    /** Set for a routine that ran on its own: the answer also comes as a notification with this title. */
+    @Volatile internal var announceAs: String? = null
+
     private fun reply(text: String) {
+        announceAs?.let { t -> announceAs = null; appCtx?.let { c -> runCatching { Nudges.notify(c, t, text.removePrefix("⚡ ")) } } }
         val m = ChatMsg(false, text)
         freshId.value = m.id
         messages.add(m)
@@ -517,6 +521,24 @@ object Agent {
             }
             return
         }
+        // "Learn my phone": a look around its settings pages, so she knows where this phone keeps things.
+        if (PhoneSchool.ASK.matches(said)) {
+            messages.add(ChatMsg(true, said)); persist()
+            val svc = AgentService.instance
+            if (svc == null) { reply("I need accessibility access to look around. Open ⚙ and tap \"Turn on\"."); return }
+            val gen = ++runGen
+            taskNow.value = said; taskStarted.longValue = System.currentTimeMillis()
+            planSteps.value = emptyList(); planAt.intValue = 0
+            running.value = true; mood.value = Mood.Acting
+            ActivityLog.log("task", said)
+            job = scope.launch {
+                try { val r = PhoneSchool.learn(svc) { setStatus(svc, it) }; ActivityLog.log("done", r); reply(r) }
+                catch (e: CancellationException) { ActivityLog.log("done", "Stopped by the user."); if (gen == runGen) reply("Stopped.") }
+                catch (e: Exception) { ActivityLog.log("error", e.toString()); reply("⚠ I got lost looking around: ${e.message}") }
+                finally { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; svc.hideOverlay() } }
+            }
+            return
+        }
         // "Watch me order my usual coffee": she learns by watching you do it once.
         Teach.taskFrom(said)?.let { name ->
             messages.add(ChatMsg(true, said)); persist()
@@ -591,7 +613,7 @@ object Agent {
         val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc)) {
+        if (!online(svc) && hand == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -630,6 +652,11 @@ object Agent {
                         ActivityLog.log("done", "Done by hand: $said2")
                         ActivityLog.log("result", "⚡ no AI needed")
                         reply("⚡ $said2")
+                        return@launch
+                    }
+                    if (!online(svc)) {
+                        ActivityLog.log("done", "Offline: $said2")
+                        reply((if (left.size < hand.size) "⚡ $said2 " else "") + "I couldn't do this without internet: ${left.joinToString(", ") { it.first }}.")
                         return@launch
                     }
                     ActivityLog.log("warn", "By hand: $said2; the rest goes to her AIs")
@@ -689,7 +716,8 @@ object Agent {
      */
     private suspend fun doByHand(svc: AgentService, jobs: List<Pair<String, Smarts.Hand>>): Pair<String, List<Pair<String, Smarts.Hand>>> {
         val said = ArrayList<String>()
-        for ((i, job) in jobs.withIndex()) {
+        val left = ArrayList<Pair<String, Smarts.Hand>>()
+        for (job in jobs) {
             val j = job.second
             val r: String? = when (j) {
                 is Smarts.Hand.Switch -> {
@@ -703,6 +731,11 @@ object Agent {
                     val at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
                     if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
                 }
+                is Smarts.Hand.Brief -> {
+                    setStatus(svc, "making your brief")
+                    withContext(Dispatchers.IO) { Brief.text(svc) }
+                }
+                is Smarts.Hand.OpenApp -> svc.openApp(j.name).takeIf { it.startsWith("Opened") }
                 is Smarts.Hand.ScreenTimeout -> {
                     setStatus(svc, "setting the screen timeout")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
@@ -716,9 +749,11 @@ object Agent {
                 is Smarts.Hand.TextSize -> {
                     setStatus(svc, "changing the text size")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "text_size")) }
-                    val was = svc.sliderAt("Font size")
+                    var was = svc.sliderAt("Font size")
+                    // Samsung: the slider is one page further, behind "Font size and style".
+                    if (was == null && svc.findAndClick("Font size").startsWith("Done")) { svc.settledScreen(); was = svc.sliderAt("Font size") }
                     if (was == null) null else {
-                        svc.findAndClick(if (j.bigger) "Make larger" else "Make smaller", searchList = false)
+                        if (!svc.findAndClick(if (j.bigger) "Make larger" else "Make smaller", searchList = false).startsWith("Done")) svc.stepSlider("Font size", j.bigger)
                         var now: Int? = null
                         for (t in 0 until 20) { delay(300); now = svc.sliderAt("Font size"); if (now != null && now != was) break }
                         if (now != null && (now > was) == j.bigger) "Text is one step ${if (j.bigger) "bigger" else "smaller"} now (font size $now%). Ask again for more." else null
@@ -746,10 +781,12 @@ object Agent {
                 }
             }
             ActivityLog.log("act", "by hand: ${job.first} → ${r ?: "didn't work"}")
-            if (r == null) return said.joinToString(" ").ifEmpty { "nothing yet" } to jobs.drop(i)
-            said.add(r)
+            // One job that fails doesn't hold up the others (an alarm still gets set when the brightness won't budge).
+            if (r == null) left.add(job) else said.add(r)
         }
-        return said.joinToString(" ") to emptyList()
+        // A brief is several lines: on its own lines, after the rest.
+        return said.sortedBy { if ('\n' in it) 1 else 0 }.let { l -> l.filter { '\n' !in it }.joinToString(" ") + l.filter { '\n' in it }.joinToString("") { "\n$it" } }
+            .trim().ifEmpty { "nothing yet" } to left
     }
 
     /** Only the tools this task can use (see [ToolPick]): smaller, faster requests that stay under the free limits. */
@@ -788,6 +825,7 @@ object Agent {
                 append('\n')
             }
             append(Procedures.matching(svc, prompt))
+            append(PhoneSchool.hint(svc, prompt))
             append(Diary.forPrompt(prompt))
             if (Diary.owesPromise(prompt)) append("You were told off for a task like this before. Start your FIRST reply with one line \"Promise: <exactly what you'll do better this time>\". You'll be judged on keeping it.\n\n")
             append("Installed apps: ").append(svc.appList()).append("\n\n")

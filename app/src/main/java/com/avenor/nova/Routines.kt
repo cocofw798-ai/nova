@@ -28,6 +28,14 @@ object Routines {
         private fun daysText() = when (days) { "weekdays" -> "Weekdays"; "weekends" -> "Weekends"; "daily", "" -> "Every day"; else -> days }
     }
 
+    /** Ready-made ones: every part is done by hand, so they run fast and use no AI. */
+    val IDEAS = listOf(
+        "When I say goodnight, turn on do not disturb, set the brightness to 10% and set an alarm for 7:00",
+        "Every weekday at 7:30, turn off do not disturb and give me my brief",
+        "When I say movie time, turn on do not disturb, set the brightness to 40% and the volume to 60%",
+        "When I say I'm driving, set the volume to 80% and open Maps",
+    )
+
     val version = mutableIntStateOf(0)
     private var list: MutableList<Routine>? = null
     private fun file(c: Context) = File(c.filesDir, "nova_routines.json")
@@ -66,9 +74,10 @@ object Routines {
 
     /** The routine this request starts, if any ("goodnight", "run my morning routine"). */
     fun byPhrase(c: Context, said: String): Routine? {
-        val s = norm(said).removePrefix("hey ").removePrefix("nova ").trim()
+        val s = norm(said).removePrefix("hey ").removePrefix("nova ").removeSuffix(" nova").trim()
+        fun String.tight() = replace(" ", "").replace("'", "") // "good night" and "goodnight" are the same thing to say
         return all(c).firstOrNull { r ->
-            r.enabled && ((r.phrase.isNotBlank() && s == norm(r.phrase)) ||
+            r.enabled && ((r.phrase.isNotBlank() && s.tight() == norm(r.phrase).tight()) ||
                 s == "run ${norm(r.name)}" || s == "start ${norm(r.name)}" || s == "run my ${norm(r.name)}" ||
                 s == "${norm(r.name)} routine" || s == "run ${norm(r.name)} routine" || s == "run my ${norm(r.name)} routine")
         }
@@ -87,6 +96,42 @@ object Routines {
         }
         save(c)
         return "Saved routine \"$name\"."
+    }
+
+    private val WHEN = Regex("(?i)^(?:(?:please )?(?:make|create|add|save|set up)(?: me)?(?: a| an)?(?: new)? routine:? ?(?:that |where |so that |and )?)?(?:when(?:ever)?|if) i say [\"“']?(.{2,30}?)[\"”']?(?:,| then) ?(?:then )?(.{4,300})$")
+    private val EVERY = Regex("(?i)^(?:(?:please )?(?:make|create|add|save|set up)(?: me)?(?: a| an)?(?: new)? routine:? ?(?:that |where |so that |and )?)?(?:every|each) ?(day|morning|evening|night|weekday|weekend|(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:,? and |, ?)?)+)s? at (\\d{1,2})[:.](\\d{2}),? (.{4,300})$")
+
+    /**
+     * "When I say goodnight, turn on do not disturb and set an alarm for 7:00": saved right away, no AI.
+     * Without the word "routine" only when every part is a job she does by hand; otherwise her AI decides what was meant.
+     */
+    internal fun fromWords(said: String): Routine? {
+        val t = said.trim().trimEnd('.', '!').replace(Regex("(?i)^(hey |hi |ok )?nova,? "), "")
+        fun sure(task: String) = Regex("(?i)^\\W*(please )?(make|create|add|save|set up).{0,12}routine").containsMatchIn(t) || Smarts.handParts(task) != null
+        WHEN.find(t)?.let { m ->
+            val (phrase, task) = m.destructured
+            return if (sure(task)) Routine(0, phrase.trim().replaceFirstChar { it.uppercase() }, tidy(task), phrase.trim(), "", "daily", true) else null
+        }
+        EVERY.find(t)?.let { m ->
+            val (day, h, min, task) = m.destructured
+            if (h.toInt() > 23 || min.toInt() > 59 || !sure(task)) return null
+            val d = day.lowercase()
+            // "every evening at 8:00" is 20:00, "every night at 11:00" is 23:00.
+            val hour = if (d in setOf("evening", "night") && h.toInt() in 5..11) h.toInt() + 12 else h.toInt()
+            val days = when (d) { "day", "morning", "evening", "night" -> "daily"; "weekday" -> "weekdays"; "weekend" -> "weekends"; else -> Regex("[a-z]+day").findAll(d).joinToString(",") { it.value.take(3) } }
+            val name = if (Regex("(?i)brief").containsMatchIn(task)) "Morning brief" else "Every $d at $h:$min"
+            return Routine(0, name, tidy(task), "", "%02d:%02d".format(hour, min.toInt()), days, true)
+        }
+        return null
+    }
+    private fun tidy(task: String) = task.trim().replaceFirstChar { it.uppercase() }
+
+    /** Saves a routine said in plain words, and says so; null when it isn't one. */
+    fun addFromWords(c: Context, said: String): String? {
+        val r = fromWords(said) ?: return null
+        val saved = add(c, r.name, r.task, r.phrase, r.time, r.days)
+        if (!saved.startsWith("Saved")) return saved
+        return if (r.phrase.isNotBlank()) "Saved! Say \"${r.phrase}\" and I'll do this: ${r.task}." else "Saved! ${r.triggerText()} I'll do this: ${r.task}."
     }
 
     fun delete(c: Context, id: Long) {
@@ -126,6 +171,51 @@ object Routines {
     }
 
     // ---------- Timed routines ----------
+
+    private fun locked(c: Context): Boolean {
+        val km = c.getSystemService(Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+        val pm = c.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+        return km.isKeyguardLocked || !pm.isInteractive
+    }
+
+    /** Can this run with the screen off? A brief or the volume can; opening settings pages can't. */
+    internal fun screenless(task: String, silence: Boolean): Boolean = Smarts.handJobs(task)?.all {
+        it.screenless || (silence && it is Smarts.Hand.Switch && it.names.contains("do not disturb"))
+    } == true
+
+    private const val WAIT_MAX = 2 * 3_600_000L
+    private fun prefs(c: Context) = c.getSharedPreferences("nova_routines", Context.MODE_PRIVATE)
+
+    /** Its time has come: run it now, or once the phone is unlocked when it needs the screen (up to 2 hours later). */
+    fun due(c: Context, r: Routine, tries: Int = 0) {
+        // She's busy, or waiting for a yes or no: a minute later, not dropped (and never taken for the answer).
+        if (Agent.running.value || Agent.pending.value != null) {
+            if (tries < 10) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r, tries + 1) }, 60_000)
+            else ActivityLog.log("warn", "Routine ${r.name} skipped: I was busy for 10 minutes")
+            return
+        }
+        if (locked(c) && !screenless(r.task, Focus.canSilence(c))) {
+            prefs(c).edit().putLong("wait_id", r.id).putLong("wait_at", System.currentTimeMillis()).apply()
+            ActivityLog.log("info", "Routine ${r.name} waits until the phone is unlocked")
+            Nudges.notify(c, r.name, "It's time for \"${r.name}\". Unlock your phone and I'll do it.", WAIT_NOTE)
+            return
+        }
+        Agent.announceAs = r.name
+        run(c, r)
+    }
+    private const val WAIT_NOTE = 7311
+
+    /** The phone was just unlocked: do the routine that was waiting for it. */
+    fun unlocked(c: Context) {
+        val p = prefs(c)
+        val id = p.getLong("wait_id", -1).takeIf { it >= 0 } ?: return
+        val at = p.getLong("wait_at", 0)
+        p.edit().remove("wait_id").remove("wait_at").apply()
+        (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(WAIT_NOTE)
+        if (System.currentTimeMillis() - at > WAIT_MAX) return
+        val r = all(c).firstOrNull { it.id == id && it.enabled } ?: return
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (!locked(c)) due(c, r) }, 1200)
+    }
 
     private fun matchesDay(days: String, dow: Int): Boolean = when (days) {
         "", "daily", "every day" -> true
@@ -171,11 +261,7 @@ class RoutineReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) { Routines.schedule(ctx); return }
         val id = intent.getLongExtra("id", -1)
         val r = Routines.all(ctx).firstOrNull { it.id == id }
-        if (r != null && r.enabled) {
-            if (Agent.running.value) {
-                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Routines.run(ctx, r) }, 60_000)
-            } else Routines.run(ctx, r)
-        }
+        if (r != null && r.enabled) { Agent.init(ctx); Routines.due(ctx.applicationContext, r) }
         Routines.schedule(ctx)
     }
 }

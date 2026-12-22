@@ -43,6 +43,15 @@ class AgentService : AccessibilityService() {
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
+        // Routines that came up while the phone was locked run as soon as it's unlocked.
+        runCatching {
+            val f = android.content.IntentFilter(Intent.ACTION_USER_PRESENT)
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(unlocked, f, android.content.Context.RECEIVER_NOT_EXPORTED) else registerReceiver(unlocked, f)
+        }
+    }
+
+    private val unlocked = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) } }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -162,7 +171,24 @@ class AgentService : AccessibilityService() {
     /** Where the slider called [name] is now, in %. */
     fun sliderAt(name: String): Int? {
         if (closeTip()) return null // look again in a moment
-        return nodes.firstOrNull { x -> x.rangeInfo?.let { it.max > it.min } == true && (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty().contains(name, true) }?.rangeInfo?.let { sliderPercent(it) }
+        return sliderNode(name)?.rangeInfo?.let { sliderPercent(it) } // (closeTip has just read the screen)
+    }
+
+    /** The slider called [name]; or a page's only slider, when the page is about [name] and nothing says it's another one. */
+    private fun sliderNode(name: String): AccessibilityNodeInfo? {
+        fun lbl(x: AccessibilityNodeInfo) = (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty()
+        val all = nodes.filter { x -> x.rangeInfo?.let { it.max > it.min } == true }
+        all.firstOrNull { lbl(it).contains(name, true) }?.let { return it }
+        // Samsung's Display page has a brightness slider AND a "Font size" row: never take that slider for this one.
+        val other = Regex("(?i)bright|volume|zoom|contrast")
+        fun said(n: AccessibilityNodeInfo) = (n.text ?: n.contentDescription)?.toString().orEmpty()
+        return all.singleOrNull()?.takeIf { !other.containsMatchIn(lbl(it)) && nodes.any { n -> said(n).contains(name, true) } && nodes.none { n -> said(n).contains("brightness", true) } }
+    }
+
+    /** One notch up or down, the way a screen reader does it. */
+    fun stepSlider(name: String, up: Boolean): Boolean {
+        readScreen()
+        return sliderNode(name)?.performAction(if (up) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true
     }
 
     /** Package of the app on screen right now. */
@@ -321,6 +347,8 @@ class AgentService : AccessibilityService() {
      */
     suspend fun quickSwitch(names: List<String>, want: Boolean): String {
         val word = if (want) "on" else "off"
+        // With "Do not disturb" access it needs no screen at all, so it also works while the phone is locked.
+        if (names.contains("do not disturb")) Focus.setSilence(this, want)?.let { return it }
         val page = when {
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS

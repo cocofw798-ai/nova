@@ -732,7 +732,7 @@ class RecheckTest {
         assertEquals(listOf(Smarts.Hand.TextSize(true)), Smarts.handJobs("Make the text bigger"))
         assertEquals("turn off battery saver", Smarts.handParts("turn off dark mode, then battery saver")!![1].first)
         // Anything that needs thinking stays with her AIs, whole.
-        listOf("turn on dark mode and open youtube", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
+        listOf("open youtube and turn on dark mode", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
             "make it brighter", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }
     }
 
@@ -747,5 +747,77 @@ class RecheckTest {
         assertTrue(Smarts.onlyAsks("how much storage is left?")); assertFalse(Smarts.onlyAsks(task))
         assertEquals(listOf(Smarts.Hand.ScreenTimeout("2 minutes")), Smarts.handJobs(task))
         assertEquals(listOf(Smarts.Hand.ScreenTimeout("1 minute")), Smarts.handJobs("set my screen timeout to 1 min"))
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class BriefAndRoutinesTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Test fun briefIsShortAndLeavesOutWhatIsntThere() {
+        val t = Brief.compose(Brief.Parts("Good morning Coco!", "☀️ 12° now", listOf("10:00 Dentist", "14:30 Call"), listOf("Sam" to 2, "Mum" to 1), "22:10", listOf("Mum"), listOf("Call the bank"), "Wed 07:00", 20))
+        assertEquals("Good morning Coco!\n☀️ 12° now\n📅 10:00 Dentist, 14:30 Call\n💬 New messages since 22:10: Sam (2), Mum\n📞 Missed call: Mum\n✅ To do: Call the bank\n⏰ Next alarm: Wed 07:00\n🔋 Battery is at 20%, charge me soon", t)
+        assertEquals("Hi", Brief.compose(Brief.Parts("Hi", battery = 80)))
+        assertEquals("Hi\n📅 Nothing left on your calendar today", Brief.compose(Brief.Parts("Hi", events = emptyList())))
+    }
+
+    @Test fun weatherInWords() {
+        val j = org.json.JSONObject("""{"current":{"temperature_2m":8.4,"weather_code":61},"daily":{"weather_code":[61],"temperature_2m_max":[10.6],"temperature_2m_min":[5.9],"precipitation_probability_max":[80]}}""")
+        assertEquals("🌧 8° now, rain, 6° to 11° today, 80% chance of rain ☂", Brief.weatherLine(j))
+        assertNull(Brief.weatherLine(org.json.JSONObject("{}")))
+        assertEquals("Amsterdam", Brief.cityIn(listOf("My name is Coco", "Lives in Amsterdam")))
+        assertEquals("Den Haag", Brief.cityIn(listOf("User is living in Den Haag now")))
+        assertNull(Brief.cityIn(listOf("Mum lives with a cat")))
+    }
+
+    @Test fun onlyRealNewMessagesCount() {
+        fun i(t: Long, who: String, text: String, reply: Boolean) = Notifications.Item(t, "WhatsApp", who, text, reply)
+        assertEquals(listOf("Sam" to 2, "Mum" to 1), Brief.messagesFrom(listOf(i(9, "Sam", "b", true), i(8, "Sam", "a", true), i(7, "Mum", "x", true), i(9, "Backup", "done", false), i(1, "Old", "z", true)), 5))
+    }
+
+    @Test fun askingForTheBrief() {
+        listOf("brief me", "give me my morning brief", "Good morning", "good morning nova", "what's my day like", "how's my day looking today?".trimEnd('?')).forEach { assertEquals(it, listOf(Smarts.Hand.Brief), Smarts.handJobs(it)) }
+        listOf("be brief", "good morning to you too", "brief summary of this page").forEach { assertNull(it, Smarts.handJobs(it)) }
+    }
+
+    @Test fun everyReadyMadeRoutineRunsWithoutAi() {
+        Routines.IDEAS.forEach { idea ->
+            val r = Routines.fromWords(idea)
+            assertNotNull(idea, r)
+            assertNotNull("${r!!.name}: ${r.task}", Smarts.handJobs(r.task))
+        }
+        val g = Routines.fromWords(Routines.IDEAS[0])!!
+        assertEquals("goodnight", g.phrase); assertEquals(3, Smarts.handJobs(g.task)!!.size)
+        val m = Routines.fromWords(Routines.IDEAS[1])!!
+        assertEquals("07:30", m.time); assertEquals("weekdays", m.days); assertEquals("Morning brief", m.name)
+        assertEquals("mon,thu", Routines.fromWords("every monday and thursday at 18:00, turn on dark mode")!!.days)
+        assertEquals("21:30", Routines.fromWords("every evening at 9:30, turn on dark mode")!!.time)
+        // Not sure it's a routine, or needs thinking: her AI reads it.
+        listOf("when I say hello, what do you think?", "every day at 8:00, something nice", "set an alarm every weekday at 7:30", "goodnight").forEach { assertNull(it, Routines.fromWords(it)) }
+        assertNotNull(Routines.fromWords("Make a routine: when I say dinner, text mum that I'm coming"))
+    }
+
+    @Test fun goodnightIsGoodnightHoweverYouWriteIt() {
+        Routines.addFromWords(ctx, Routines.IDEAS[0])
+        listOf("goodnight", "Good night!", "good night nova", "Hey Nova, goodnight").forEach { assertEquals(it, "Goodnight", Routines.byPhrase(ctx, it)?.name) }
+        assertNull(Routines.byPhrase(ctx, "good night moon is a book"))
+        Routines.deleteByName(ctx, "Goodnight")
+    }
+
+    @Test fun whatWorksWhileLocked() {
+        assertTrue(Routines.screenless("Give me my brief", false))
+        assertTrue(Routines.screenless("Turn off do not disturb and give me my brief", true))
+        assertFalse(Routines.screenless("Turn off do not disturb and give me my brief", false))
+        assertFalse(Routines.screenless("Turn on dark mode", true)); assertFalse(Routines.screenless("tell mum hi", true))
+    }
+
+    @Test fun learnsWhereSettingsLive() {
+        val rows = PhoneSchool.rows("Current app: Settings (com.android.settings)\n[0] List {scroll↕} @1,1\n[2] Button (Navigate up) {tap} @1,1\n[5] Box for \"Screen timeout\" {tap} @1,1\n[7] Text \"me@mail.com\" @1,1\n[8] Text \"0612345678\" @1,1\n[9] Toggle (Dark theme) {tap,unchecked} @1,1\nScreen size: 1x1")
+        assertEquals(listOf("Screen timeout", "Dark theme"), rows)
+        val pages = listOf(PhoneSchool.Page("display", rows, 900))
+        assertTrue(PhoneSchool.hint(pages, "find the screen timeout and set it").contains("\"Screen timeout\" is on open_settings page \"display\""))
+        assertEquals("", PhoneSchool.hint(pages, "send mum a message"))
+        listOf("learn my phone", "Nova, learn my Samsung", "phone school").forEach { assertTrue(it, PhoneSchool.ASK.matches(it)) }
+        listOf("find my phone", "learn my name", "phone").forEach { assertFalse(it, PhoneSchool.ASK.matches(it)) }
     }
 }

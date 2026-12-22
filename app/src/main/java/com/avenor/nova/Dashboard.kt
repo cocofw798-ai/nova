@@ -348,15 +348,11 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
                 }
             }
         }
-        Label(if (list.isEmpty()) "Try one of these" else "More ideas")
+        Label((if (list.isEmpty()) "Try one of these" else "More ideas") + " · tap, change it, send")
         Spacer(Modifier.height(8.dp))
-        listOf(
-            "Make a routine: every weekday at 7:30, tell me the weather, my calendar for today and my unread messages",
-            "Make a routine: when I say goodnight, turn on silent mode, set an alarm for 7:00 and lower the brightness",
-            "Make a routine: when I say I'm driving, open Maps and turn up the volume",
-        ).forEach { idea ->
+        Routines.IDEAS.forEach { idea ->
             Text(
-                idea.removePrefix("Make a routine: ").replaceFirstChar { it.uppercase() },
+                idea,
                 color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(18.dp)).background(Nova.Glass)
                     .border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).clickable { onSuggest(idea) }.padding(14.dp),

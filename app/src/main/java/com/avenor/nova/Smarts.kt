@@ -55,10 +55,17 @@ object Smarts {
         data class Brightness(val percent: Int) : Hand()
         data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
         data class Contact(val name: String, val phone: String) : Hand()
+        /** Weather, calendar, messages (see [com.avenor.nova.Brief]). */
+        object Brief : Hand()
+        data class OpenApp(val name: String) : Hand()
+        /** Works with the screen off or locked: nothing to open or tap. */
+        val screenless: Boolean get() = this is Brief || (this is Skill && name in setOf("volume", "flashlight", "ringer_mode"))
         data class ScreenTimeout(val option: String) : Hand()
         data class TextSize(val bigger: Boolean) : Hand()
         data class AppNotifications(val app: String, val on: Boolean) : Hand()
     }
+    private val RINGER = Regex("^(?:(?:turn|put|switch|set) )?(?:on |the phone on |my phone on |to )?(silent|vibrate)(?: mode)?(?: on)?$")
+    private val OPEN = Regex("^open (?:the |my )?([\\p{L}\\p{N} ]{2,25}?)(?: app)?$")
     private val TIMEOUT = Regex("^(?:find |set |change |put |make )?(?:the |my )?screen ?time ?out(?: setting)?(?: and (?:set|change|put) it)? (?:to )?(\\d{1,2}) ?(s|secs?|seconds?|m|mins?|minutes?)$")
     private val TEXT = Regex("^(?:make|turn|set) (?:the |my )?(?:text|font|letters)(?: size)? (bigger|larger|smaller)$|^(increase|decrease|enlarge|reduce) (?:the |my )?(?:text|font)(?: size)?$")
     private val NOTIF1 = Regex("^(?:turn|switch) (on|off) (?:the |all )?notifications (?:for|from|of) (?:the )?([\\p{L}\\p{N} ]{2,30}?)(?: app)?$")
@@ -94,7 +101,7 @@ object Smarts {
         if (parts.isEmpty() || parts.size > 5) return null
         val out = ArrayList<Pair<String, Hand>>()
         var last: Boolean? = null // "turn on dark mode and battery saver": the second one is "on" too
-        for (p in parts) {
+        for ((n, p) in parts.withIndex()) {
             val sw = SW1.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "on") }
                 ?: SW2.find(p)?.let { it.groupValues[1] to (it.groupValues[2] == "on") }
                 ?: SW3.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "enable") }
@@ -108,6 +115,12 @@ object Smarts {
                 continue
             }
             last = null
+            if (com.avenor.nova.Brief.ASK.matches(p)) { out.add(p to Hand.Brief); continue }
+            val ringer = RINGER.find(p)
+            if (ringer != null) { out.add(p to Hand.Skill("ringer_mode", org.json.JSONObject().put("mode", ringer.groupValues[1]))); continue }
+            // Opening an app comes last, or the next job would close it again. On its own it's a quick command already.
+            val open = if (n > 0 && n == parts.lastIndex) OPEN.find(p) else null
+            if (open != null) { out.add(p to Hand.OpenApp(open.groupValues[1])); continue }
             BRIGHT.find(p)?.let { m ->
                 val pct = m.groupValues[1].toIntOrNull() ?: if (m.groupValues[2] == "half") 50 else 100
                 if (pct > 100) return null
