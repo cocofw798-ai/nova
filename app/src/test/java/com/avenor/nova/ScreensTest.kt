@@ -179,7 +179,7 @@ class ScreensTest {
         val re = Vault.spot(c, ig.id, "Reels", way = true); Vault.spot(c, re.id, "Like", way = false)
         Vault.spot(c, ig.id, "Search", way = true); Vault.spot(c, ig.id, "New post", way = false)
         val yt = Vault.appPage(c, "YouTube"); Vault.spot(c, yt.id, "Subscriptions", way = true); Vault.spot(c, yt.id, "Library", way = true)
-        Vault.trail.value = listOf(Vault.YOU, a.id) + (Ways.path(c, Vault.children(c, dm.id).first { a.id in it.links })!!.reversed().map { it.id })
+        Vault.trail.value = listOf(Vault.YOU, a.id) + (Ways.path(c, Vault.children(c, dm.id).first { a.id in it.links })!!.map { it.id })
     }
     @Test fun d5_vault() {
         val c: Context = ApplicationProvider.getApplicationContext()

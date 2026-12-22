@@ -26,7 +26,7 @@ object Ways {
 
     // ---------- Noticing where she goes ----------
 
-    private fun labels(screen: String) = Regex("\"([^\"]{1,90})\"|\\(([^()]{1,90})\\)").findAll(screen.lines().drop(1).joinToString("\n")).map { (it.groupValues[1] + it.groupValues[2]).trim().lowercase() }.toSet()
+    private fun labels(screen: String) = Regex("\"([^\"]{1,90})\"|\\(([^()]{1,90})\\)").findAll(screen.lines().filter { !it.startsWith("Current app: ") }.joinToString("\n")).map { (it.groupValues[1] + it.groupValues[2]).trim().lowercase() }.toSet()
     private fun app(screen: String) = Regex("^Current app: (.*)").find(screen)?.groupValues?.get(1).orEmpty()
     /** Another screen of the same app? (A like or a small pop-up leaves most of it as it was.) */
     fun moved(before: String, after: String): Boolean {

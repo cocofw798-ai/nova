@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -105,7 +106,7 @@ object VaultMap {
         fun spot(slot: Float, r: Float): Offset { val a = (-90f + slot / slots * 360f) * PI.toFloat() / 180f; return Offset(cos(a) * r, sin(a) * r) }
         for ((k, sub) in l) {
             val n = max(1, sub.size)
-            out[k] = spot(at + (n - 1) / 2f, if (slots > 7) 104f else 92f)
+            out[k] = spot(at + (n - 1) / 2f, if (slots <= 7) 92f else if (sub.isEmpty()) 138f else 104f)
             sub.forEachIndexed { j, s -> out[s] = spot(if (n == 1) at.toFloat() else at + j.toFloat(), 172f) }
             at += n
         }
@@ -447,13 +448,15 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
     Column(
         Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp))
             .background(Brush.verticalGradient(if (warm) listOf(Color(0xFF6A2858), Color(0xFF3B1C50), Color(0xFF2A1A45)) else listOf(Color(0xFF1D5570), Color(0xFF26305F), Color(0xFF2A1A45))))
-            .border(1.dp, col.copy(alpha = 0.35f), RoundedCornerShape(28.dp)).verticalScroll(rememberScrollState()).padding(16.dp),
+            .border(1.dp, col.copy(alpha = 0.35f), RoundedCornerShape(28.dp)).padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Always in reach, however far down the page you are.
+        Row(Modifier.padding(top = 14.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Pill("‹ Vault", Color(0xFFFFC9E4)) { go(null) }
             Spacer(Modifier.weight(1f))
             if (warm) Pill(if (p.locked) "🔒 Locked" else "🔓 Lock", if (p.locked) Color(0xFFFFE08A) else Color(0xFFE3C6E8)) { Vault.lock(ctx, p.id, !p.locked) }
         }
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(remember(p.id) { ScrollState(0) }).padding(bottom = 16.dp)) {
         // Its own little map.
         val inside = remember(p, pages) { pages.filter { it.type == Vault.Type.Spot && it.parent == p.id }.sortedByDescending { it.last } }
         if (inside.isNotEmpty()) {
@@ -461,7 +464,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
             val up = remember(p, pages) { pages.firstOrNull { it.id == p.parent } }
             val spots = remember(p, pages) { VaultMap.inside(p.id, listOfNotNull(up?.let { it.id to emptyList<String>() }) + inside.map { k -> k.id to pages.filter { it.type == Vault.Type.Spot && it.parent == k.id }.sortedByDescending { it.last }.map { it.id } }) }
             val near = remember(spots) { pages.filter { it.id in spots } }
-            Constellation(near, edges, spots, trail, p.id, null, Modifier.fillMaxWidth().height(if (spots.values.any { it.getDistance() > 150f }) 392.dp else 290.dp), false) { if (it != p.id) go(it) }
+            Constellation(near, edges, spots, trail, p.id, null, Modifier.fillMaxWidth().height(if (spots.values.any { it.getDistance() > 120f }) 392.dp else 300.dp), false) { if (it != p.id) go(it) }
         } else {
             val near = remember(p, linked) { (listOf(p) + linked).distinctBy { it.id } }
             Constellation(near, edges, remember(near) { VaultMap.around(p.id, linked.map { it.id }) }, emptyList(), p.id, null, Modifier.fillMaxWidth().height(224.dp), false) { if (it != p.id) go(it) }
@@ -488,6 +491,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
                 Line(if (k == "phone") value else "@$value", Vault.appName(k) + when { p.type == Vault.Type.You -> ""; p.via == k || (k == "phone" && p.via in setOf("whatsapp", "sms")) -> " · she uses this one"; ok -> " · checked"; else -> " · she asks before the first message" }, col) { Vault.removeWay(ctx, p.id, k) }
             }
         }
+        if (inside.isNotEmpty()) { Head("INSIDE"); inside.forEach { k -> PageRow(k, pages.filter { it.parent == k.id }.joinToString { it.name }) { go(k.id) } } }
         if (lines.isNotEmpty()) {
             Head(when (p.type) { Vault.Type.App -> "WHAT SHE LEARNED HERE"; Vault.Type.Note -> "NOTE"; else -> "WHAT SHE KNOWS" })
             lines.take(40).forEach { (text, kind) ->
@@ -496,7 +500,6 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
                 }))
             }
         }
-        if (inside.isNotEmpty()) { Head("INSIDE"); inside.forEach { k -> PageRow(k, pages.filter { it.parent == k.id }.joinToString { it.name }) { go(k.id) } } }
         if (p.type != Vault.Type.App && p.type != Vault.Type.Nova && p.type != Vault.Type.Spot) {
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 InputBox(draft, { draft = it; problem = null }, if (p.type == Vault.Type.Person) "Add: “instagram aliza.x” or a line" else "Add a line", Modifier.weight(1f))
@@ -516,6 +519,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
                 Text(if (p.type == Vault.Type.Person || p.type == Vault.Type.Place) "Sure? The page goes, and her memories about ${p.name} too." else "Sure?", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Pill("Keep", Color(0xFFE3C6E8)) { sure = false }; Spacer(Modifier.width(8.dp)); PinkPill("Delete") { go(null); Vault.delete(ctx, p.id) }
             }
+        }
         }
     }
 }

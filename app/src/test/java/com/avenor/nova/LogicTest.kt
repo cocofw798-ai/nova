@@ -1024,7 +1024,7 @@ class VaultTest {
         assertEquals(24, Vault.children(ctx, a.id).size)
         // From steps in words: only what you showed counts as walked.
         Ways.fromSteps(ctx, listOf("open Clock", "tap \"Timer\"", "tap \"Sounds\"", "tap \"Save\""), shown = true)
-        assertTrue(map().filter { it.startsWith("Clock") }.toString(), map().containsAll(listOf("Clock/Clock/Timer", "Clock/Timer/Sounds?")))
+        assertTrue(map().filter { it.startsWith("Clock") }.toString(), map().containsAll(listOf("Clock/Clock/Timer", "Clock/Timer/Sounds", "Clock/Sounds/Save?")))
         // Her first message makes Messages and the chat; the real button takes the guess's place.
         teach("my friend is called Sam and his Instagram is sam.x"); Vault.messaged(ctx, Vault.person(ctx, "Sam")!!.id, "instagram", "Sammy")
         val ig = Vault.appPage(ctx, "Instagram"); assertEquals(listOf("Messages"), Vault.children(ctx, ig.id).map { it.name })

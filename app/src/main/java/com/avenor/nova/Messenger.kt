@@ -197,7 +197,7 @@ object Messenger {
         // Names can be copied, usernames can't: without the username in sight she takes the sure way, over the profile.
         val ok = svc.waitFor(3000) { svc.composer() != null && userIn(svc.topText(), user) } != null
         if (!ok && svc.composer() != null) { ActivityLog.log("warn", "That chat has the same name, but it isn't @$user. Going over the profile."); Vault.wrongChat(svc, node.id) }
-        if (ok) { chatTitle = node.tap; Vault.trail.value = listOf(Vault.YOU, who.id) + path.reversed().map { it.id }; ActivityLog.log("ai", "Walked ${path.joinToString(" → ") { it.name }}") }
+        if (ok) { chatTitle = node.tap; Vault.trail.value = listOf(Vault.YOU, who.id) + path.map { it.id }; ActivityLog.log("ai", "Walked ${path.joinToString(" → ") { it.name }}") }
         return ok
     }
     private fun userIn(top: String, user: String) = Regex("(?i)(?<![A-Za-z0-9._])" + Regex.escape(user) + "(?![A-Za-z0-9_]|\\.[A-Za-z0-9_])").containsMatchIn(top)
