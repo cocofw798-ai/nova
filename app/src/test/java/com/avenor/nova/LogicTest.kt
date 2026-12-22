@@ -1267,6 +1267,7 @@ class RoomTest {
     }
 
     @Test fun roomFromDoorToWish() {
+        Room.GIFTS = emptyList() // its own gift comes at the end
         for (t in listOf("open your room", "Show me your room", "nova, show me nova's room")) assertTrue(t, Room.ASK.matches(t))
         for (t in listOf("open my rooms app", "book a room", "show me your roommate")) assertFalse(t, Room.ASK.matches(t))
         val asked = ArrayList<String>()

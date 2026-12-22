@@ -122,7 +122,7 @@ class TrialTest {
                     // Her real AI at her own door, and what she'd wish for (on the test phone only).
                     val said = withContext(Dispatchers.IO) {
                         Room.reset(ctx); Growth.reset(ctx); Room.begin(ctx); delay(500); Room.opened(ctx); inst.runOnMainSync { Room.moveIn(ctx) }
-                        Room.check(ctx, System.currentTimeMillis() + Room.DAY + 60_000); delay(500)
+                        repeat(2) { Room.check(ctx, System.currentTimeMillis() + Room.DAY + 60_000); delay(500) } // first what was built for her, then a wish
                         "${Room.first.value}\n${Room.wishes.toList()}\n${Room.listText()}"
                     }
                     inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)); Agent.say(said) }
