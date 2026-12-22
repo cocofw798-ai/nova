@@ -1210,7 +1210,7 @@ class GrowthTest {
         for (a in listOf("ING Bankieren", "bunq", "PayPal", "Tikkie", "Samsung Wallet", "1Password", "Samsung Health", "Google Authenticator", "Tinder", "Phone", "Camera", "DigiD", "Revolut")) assertTrue(a, Explore.off(a, "x.y"))
         for (a in listOf("Instagram", "YouTube", "Spotify", "Clock", "Settings", "Gallery", "Maps", "Snapchat", "Calendar", "Booking.com")) assertFalse(a, Explore.off(a, "x.y"))
         for (b in listOf("Library", "Settings", "Reels", "Notifications", "Stopwatch", "Profile")) assertTrue(b, Explore.allowed(b))
-        for (b in listOf("Send", "Like", "Follow", "Buy now", "Delete", "Your story", "Go live", "Add account", "Sign out", "Reset", "Emergency SOS", "Call", "New post", "Accept", "Pay", "Subscribe", "Checkout", "Turn on")) assertFalse(b, Explore.allowed(b))
+        for (b in listOf("Send", "Like", "Follow", "Buy now", "Delete", "Your story", "Go live", "Add account", "Sign out", "Reset", "Emergency SOS", "Call", "New post", "Accept", "Pay", "Subscribe", "Checkout", "Turn on", "Trash", "Free up space", "Clean up", "Optimise now", "Factory reset", "Phone ringtone", "Profile picture")) assertFalse(b, Explore.allowed(b))
         assertTrue(Explore.mayAsk(100_000_000L, 0, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 99_000_000L, false, 5)); assertFalse(Explore.mayAsk(100_000_000L, 0, true, 5))
     }
 }
