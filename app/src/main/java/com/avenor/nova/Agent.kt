@@ -980,8 +980,9 @@ object Agent {
                 continue
             }
             // The option the user asked for is right there and not selected: never "done", whatever she or her checker says.
-            if (turn.calls.isEmpty() || turn.calls.all { it.name == "finish" }) Smarts.notChosen(prompt, lastScreenRaw)?.let { opt ->
-                if (Smarts.notChosen(prompt, svc.readScreen()) == null) return@let
+            val ending = turn.calls.isEmpty() || turn.calls.all { it.name == "finish" }
+            val opt = if (ending && Smarts.notChosen(prompt, lastScreenRaw) != null) Smarts.notChosen(prompt, svc.readScreen()) else null
+            if (opt != null) {
                 ActivityLog.log("warn", "Said done, but \"$opt\" isn't selected")
                 if (unchosen++ < 2) {
                     val msg = "Not done: \"$opt\" is on the screen but NOT selected (it says unchecked). Tap it now, then check that it says checked."
