@@ -134,6 +134,8 @@ object Explore {
         val walk = Ways.Walk(); walk.open(label, home)
         val rows = pkg.contains("settings") // there every row is a page
         val chats = Ways.chatApp(label)
+        // Settings lists your apps by name; which ones you have (a bank, say) is not a place to look around in.
+        val yours = if (rows) svc.launchableApps().values.map { it.lowercase() }.toSet() else emptySet()
         var spots = svc.places(rows, chats).take(if (rows) 14 else 9)
         /** The screen after a tap. Apps take a moment to show a page, so when nothing seems to have happened she looks again. */
         suspend fun after(what: String, was: String): String {
@@ -174,8 +176,9 @@ object Explore {
             if (Ways.moved(a, b)) {
                 walk.tap(s, true, b)
                 // One level deeper, only for buttons that are surely pages, and never inside your messages.
-                if (!Ways.inboxName(s) && !chats) for (d in svc.places(rows, false).filter { it !in spots && (rows || page(it)) }.take(if (rows) 4 else 2)) {
+                if (!Ways.inboxName(s) && !chats) for (d in svc.places(rows, false).filter { it !in spots && it.lowercase() !in yours && (rows || page(it) && it !in tried) }.take(if (rows) 4 else 2)) {
                     if (stop()) break
+                    tried.add(d) // the tab the app opened on shows up beside every other tab: once is enough
                     val x = svc.readScreen()
                     if (svc.tapPlace(Regex(Regex.escape(d))) == null) continue
                     val y = after(d, x)
