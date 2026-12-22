@@ -26,6 +26,24 @@ object Smarts {
     fun wantsAnswer(task: String) = isQuestion(task.trim().replace(Regex("(?i)^(can|could|would|will) you (please )?"), "")) ||
         Regex("(?i)\\b(tell me|let me know|what|which|who|whose|when|where|why|how|whether|if there|check|read|look at|look up|summari[sz]e|find out|see if|show me|compare|count|list)\\b").containsMatchIn(task)
 
+    private val CHANGES = Regex("(?i)\\b(turn|switch|set|change|make|enable|disable|add|delete|remove|send|create|put|choose|select|pick|increase|decrease|raise|lower)\\b")
+    /** Only wants to know something, nothing changed: then a fact read off the screen is proof enough. */
+    fun onlyAsks(task: String) = wantsAnswer(task) && !CHANGES.containsMatchIn(task)
+
+    private val UNCHOSEN = Regex("^\\[\\d+] .*?(?:for \"([^\"]+)\"|\"([^\"]+)\"|\\(([^)]+)\\)).*\\{[^}]*\\bunchecked\\b")
+    /**
+     * An option the user asked for ("2 minutes") that's on this screen but not selected, or null.
+     * Found on the test phone: she said "done" because the option was in the list, while nothing was chosen.
+     */
+    fun notChosen(task: String, screen: String): String? {
+        if (wantsSwitch(task) == false || !CHANGES.containsMatchIn(task)) return null
+        val t = " " + task.lowercase().replace(Regex("[^\\p{L}\\p{N}%]+"), " ").trim() + " "
+        return screen.lines().firstNotNullOfOrNull { l ->
+            UNCHOSEN.find(l)?.let { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() } }
+                ?.takeIf { it.any(Char::isDigit) && it.length >= 3 && t.contains(" " + it.lowercase().trim() + " ") }
+        }
+    }
+
     /** Buttons that send, spend, post or delete: never pressed from memory alone, so she still asks first. */
     val RISKY_TAP = Regex("(?i)\\b(send|sent|post|publish|share|tweet|buy|pay|order|checkout|purchase|subscribe|donate|transfer|book|delete|remove|erase|clear|uninstall|reset|format|confirm|accept|agree|allow|call|sign (in|out|up)|log ?(in|out)|block|report|unfollow|follow|submit)\\b")
 
@@ -37,9 +55,11 @@ object Smarts {
         data class Brightness(val percent: Int) : Hand()
         data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
         data class Contact(val name: String, val phone: String) : Hand()
+        data class ScreenTimeout(val option: String) : Hand()
         data class TextSize(val bigger: Boolean) : Hand()
         data class AppNotifications(val app: String, val on: Boolean) : Hand()
     }
+    private val TIMEOUT = Regex("^(?:find |set |change |put |make )?(?:the |my )?screen ?time ?out(?: setting)?(?: and (?:set|change|put) it)? (?:to )?(\\d{1,2}) ?(s|secs?|seconds?|m|mins?|minutes?)$")
     private val TEXT = Regex("^(?:make|turn|set) (?:the |my )?(?:text|font|letters)(?: size)? (bigger|larger|smaller)$|^(increase|decrease|enlarge|reduce) (?:the |my )?(?:text|font)(?: size)?$")
     private val NOTIF1 = Regex("^(?:turn|switch) (on|off) (?:the |all )?notifications (?:for|from|of) (?:the )?([\\p{L}\\p{N} ]{2,30}?)(?: app)?$")
     private val NOTIF2 = Regex("^(?:turn|switch) (on|off) (?:the |all )?([\\p{L}\\p{N}]{2,20}) notifications$")
@@ -65,6 +85,11 @@ object Smarts {
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
             .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?,? (and |then |to )"), "")
+        TIMEOUT.find(t)?.let { m ->
+            val n = m.groupValues[1].toInt()
+            val unit = if (m.groupValues[2].startsWith("s")) "second" else "minute"
+            return listOf(task to Hand.ScreenTimeout("$n $unit" + if (n == 1) "" else "s")) // as the phone writes it: "2 minutes"
+        }
         val parts = t.split(Regex("\\s*(?:,\\s*(?:and then |and |then )?|\\band then\\b|\\band also\\b|\\band\\b|\\bthen\\b)\\s*")).filter { it.isNotBlank() }
         if (parts.isEmpty() || parts.size > 5) return null
         val out = ArrayList<Pair<String, Hand>>()

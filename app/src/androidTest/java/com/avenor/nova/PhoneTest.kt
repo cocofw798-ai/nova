@@ -343,7 +343,7 @@ class PhoneTest {
     @Test fun o_moreJobsByHand() {
         val s = svc()
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "o_times.txt")
-        for (task in listOf("Make the text bigger", "Make the text smaller", "Open settings and turn off notifications for Chrome", "turn on notifications for Chrome",
+        for (task in listOf("Make the text bigger", "Make the text smaller", "Open settings, find the screen timeout and set it to 2 minutes", "Open settings and turn off notifications for Chrome", "turn on notifications for Chrome",
             "add a contact called Exam Test with number 0612345678")) {
             home(s)
             val script = Script(emptyList())
@@ -353,6 +353,23 @@ class PhoneTest {
             look(s, "o_" + task.take(24).replace(' ', '_'))
             assertTrue(task + ": " + answer + "\n" + ActivityLog.entries.takeLast(8).joinToString("\n") { it.text } + "\n" + s.readScreen(), answer.startsWith("⚡"))
         }
+        home(s)
+    }
+
+    /** She says "done" while the option isn't selected: she must be sent back, and be honest if it never works. */
+    @Test fun p_neverSaysDoneWhenTheOptionIsntSelected() {
+        val s = svc()
+        runBlocking { freshSettings(s); s.arrive { Skills.run(s, "open_settings", JSONObject().put("page", "display")) }; s.findAndClick("Screen timeout"); s.settledScreen(); s.setSwitchNamed(listOf("1 minute"), true); s.press("back"); delay(600) }
+        val task = "go to the screen timeout page please and there choose the option 5 minutes"
+        val script = Script(listOf(
+            Turn(listOf(call("find_and_click", "text" to "Screen timeout")), ""),
+            Turn(emptyList(), "Done! It's set to 5 minutes."),
+            Turn(listOf(call("find_and_click", "text" to "5 minutes")), ""),
+            Turn(emptyList(), "Done! It's set to 5 minutes now."),
+        ))
+        assertEquals("Done! It's set to 5 minutes now.", runTask(task, script))
+        assertTrue(script.seen.joinToString("\n"), script.seen.any { it.startsWith("NUDGE") && it.contains("5 minutes") })
+        Procedures.forget(ctx, task)
         home(s)
     }
 

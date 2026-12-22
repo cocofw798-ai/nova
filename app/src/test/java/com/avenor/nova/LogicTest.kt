@@ -735,4 +735,17 @@ class RecheckTest {
         listOf("turn on dark mode and open youtube", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
             "make it brighter", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }
     }
+
+    @Test fun anOptionInTheListIsNotChosen() {
+        val list = "Current app: Settings\n[9] Box for \"1 minute\" {tap} @540,985\n[10] Toggle for \"1 minute\" {checked} @95,985\n[12] Box for \"2 minutes\" {tap} @540,1140\n[13] Toggle for \"2 minutes\" {unchecked} @95,1140\n[21] Box for \"12 minutes\" {tap} @540,1605"
+        val task = "Open settings, find the screen timeout and set it to 2 minutes"
+        assertEquals("2 minutes", Smarts.notChosen(task, list))
+        assertNull(Smarts.notChosen(task, list.replace("unchecked", "checked")))
+        assertNull(Smarts.notChosen("set the screen timeout to 1 minute", list))
+        assertNull(Smarts.notChosen("how long is 2 minutes?", list))
+        // A fact on screen only proves an answer, never a change.
+        assertTrue(Smarts.onlyAsks("how much storage is left?")); assertFalse(Smarts.onlyAsks(task))
+        assertEquals(listOf(Smarts.Hand.ScreenTimeout("2 minutes")), Smarts.handJobs(task))
+        assertEquals(listOf(Smarts.Hand.ScreenTimeout("1 minute")), Smarts.handJobs("set my screen timeout to 1 min"))
+    }
 }

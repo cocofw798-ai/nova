@@ -703,6 +703,16 @@ object Agent {
                     val at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
                     if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
                 }
+                is Smarts.Hand.ScreenTimeout -> {
+                    setStatus(svc, "setting the screen timeout")
+                    svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
+                    val list = svc.readScreen()
+                    if (svc.findAndClick("Screen timeout").startsWith("Done")) {
+                        svc.settledScreen(before = list)
+                        svc.setSwitchNamed(listOf(j.option), true)?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
+                            ?.let { if (it.startsWith("Turned")) "Screen timeout is ${j.option} now." else "Screen timeout was already ${j.option}." }
+                    } else null
+                }
                 is Smarts.Hand.TextSize -> {
                     setStatus(svc, "changing the text size")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "text_size")) }
@@ -856,6 +866,7 @@ object Agent {
         var signInSeen = 0
         var appErrors = 0
         var skipCheck = false
+        var unchosen = 0
         var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
         // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
         var dataAnswered = false
@@ -865,7 +876,7 @@ object Agent {
         var usedUi = false
         var finishRejects = 0
         var nudges = 0
-        var didSomething = false // any real action (a tap, an app, a skill like flashlight), not just reading
+        var didSomething = replayed.isNotEmpty() // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
         val flipped = ArrayList<String>() // switches she changed herself in this task ("Dark theme: on")
         var checking = checkOn(svc) && complex
@@ -968,6 +979,21 @@ object Agent {
                 brain.nudge("You changed this yourself in this task (${flipped.joinToString()}), so it wasn't 'already' like that. Answer again, telling the user what you did.")
                 continue
             }
+            // The option the user asked for is right there and not selected: never "done", whatever she or her checker says.
+            if (turn.calls.isEmpty() || turn.calls.all { it.name == "finish" }) Smarts.notChosen(prompt, lastScreenRaw)?.let { opt ->
+                if (Smarts.notChosen(prompt, svc.readScreen()) == null) return@let
+                ActivityLog.log("warn", "Said done, but \"$opt\" isn't selected")
+                if (unchosen++ < 2) {
+                    val msg = "Not done: \"$opt\" is on the screen but NOT selected (it says unchecked). Tap it now, then check that it says checked."
+                    if (turn.calls.isEmpty()) brain.nudge(msg) else brain.addResults(turn.calls.map { it to msg }, svc.readScreen())
+                    continue
+                }
+                ActivityLog.log("done", "Not finished: \"$opt\" still isn't selected")
+                ActivityLog.log("result", clock.report() + aisUsed())
+                pendingPlan?.cancel()
+                reply("I couldn't get \"$opt\" selected. It's on your screen now, one tap away.")
+                return
+            }
             // Ending by just answering gets the same checks as finish (it used to skip them).
             if (turn.calls.isEmpty() && finishRejects < 2) {
                 val said = turn.text.replace(PROMISE, "").trim()
@@ -977,7 +1003,7 @@ object Agent {
                     brain.nudge("Not finished: the user asked you to do this in the apps on screen, but you haven't opened or tapped anything. Open the app(s) now and look for real.")
                     continue
                 }
-                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !Smarts.quotesScreen(said, lastScreen) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
+                if ((checking || (uiActions >= 2 && checkOn(svc))) && usedUi && !(Smarts.onlyAsks(prompt) && Smarts.quotesScreen(said, lastScreen)) && !Smarts.honestSignInStop(said, prompt, lastScreen) &&
                     !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
@@ -1097,7 +1123,7 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> Smarts.quotesScreen(m, lastScreen) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> (Smarts.onlyAsks(prompt) && Smarts.quotesScreen(m, lastScreen)) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
@@ -1186,6 +1212,7 @@ object Agent {
                     }
                 }
             }
+            Smarts.notChosen(prompt, lastScreenRaw)?.let { screen += "\n\nNote: \"$it\" is on this screen but not selected yet (unchecked)." }
             // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
             val repeating = Smarts.goingInCircles(recentActions)
             // The app itself shows an error and retrying changes nothing (found on the test phone: YouTube's
