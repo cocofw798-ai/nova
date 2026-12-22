@@ -54,7 +54,7 @@ object Skills {
         ), listOf("to")),
         fn("set_alarm", "Set an alarm. It rings once at the next time the clock shows that time, or every week on the days in repeat.", mapOf(
             "hour" to prop("INTEGER", "0-23"), "minute" to prop("INTEGER", "0-59"), "label" to prop("STRING", "Optional label"),
-            "day" to prop("STRING", "today or tomorrow, if the user said so (for a later date use add_calendar_event)"),
+            "day" to prop("STRING", "today, tomorrow or a weekday like friday, if the user said so (for a date use add_calendar_event)"),
             "repeat" to prop("STRING", "Only if the user wants it every week: daily, weekdays, weekends, or days like \"monday,friday\""),
         ), listOf("hour", "minute")),
         fn("set_timer", "Start a countdown timer.", mapOf(
@@ -188,19 +188,22 @@ object Skills {
                 val at = "%02d:%02d".format(h, m)
                 val repeat = AlarmDays.repeat(a.optString("repeat"))
                 val rings = AlarmDays.next(h, m)
-                val day = a.optString("day").trim().lowercase()
-                // The clock app only knows "the next 07:30": never say done for the wrong day
-                // (found on the test phone: "7:30 tomorrow" was set for today).
-                if (repeat.isEmpty() && day.isNotEmpty() && day != rings)
-                    return "Not set: the clock app can only ring at the next $at, and that's $rings, not $day. Use add_calendar_event for that day, or tell the user."
+                val day = a.optString("day").trim().lowercase().let { if (it == "tonight") "today" else it }
+                // The clock app only knows "the next 07:30" or weekly days. For another day than the next one it becomes
+                // that weekday, and she says so (found on the test phone: "7:30 tomorrow" was set for today).
+                val onDay = if (repeat.isEmpty() && day.isNotEmpty() && day != rings) AlarmDays.dayNumber(day) else null
+                if (repeat.isEmpty() && day == "today" && rings != "today") return "Not set: $at has already passed today. Tell the user, and ask if they mean tomorrow."
+                if (repeat.isEmpty() && day.isNotEmpty() && day != rings && onDay == null) return "Not set: I can only set alarms for today, tomorrow or a day of the week. For a date, use add_calendar_event."
                 val i = Intent(AlarmClock.ACTION_SET_ALARM)
                     .putExtra(AlarmClock.EXTRA_HOUR, h)
                     .putExtra(AlarmClock.EXTRA_MINUTES, m)
                     .putExtra(AlarmClock.EXTRA_MESSAGE, label.ifBlank { "Nova" })
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-                if (repeat.isNotEmpty()) i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(repeat))
+                (onDay?.let { listOf(it) } ?: repeat).takeIf { it.isNotEmpty() }?.let { i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(it)) }
                 start(ctx, i)
-                "Alarm set for $at " + (if (repeat.isEmpty()) rings else "every week (${a.optString("repeat")})") + (if (label.isNotBlank()) " (\"$label\")." else ".")
+                "Alarm set for $at " + (when { onDay != null -> day; repeat.isEmpty() -> rings; else -> "every week (${a.optString("repeat")})" }) +
+                    (if (label.isNotBlank()) " (\"$label\")." else ".") +
+                    if (onDay != null) " Your clock app saves that as a weekly ${AlarmDays.name(onDay)} alarm, so switch it off after it rings." else ""
             }
             "set_timer" -> {
                 start(ctx, Intent(AlarmClock.ACTION_SET_TIMER)
@@ -265,7 +268,9 @@ object Skills {
                 // (found on the test phone: "display" showed the Dark theme page again).
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 val shown = if (SettingsPages.action(page) != null || appPkg != null) page.replace('_', ' ') else "main"
-                if (runCatching { start(ctx, intent) }.isSuccess) "Opened the $shown settings page." else { start(ctx, Intent(Settings.ACTION_SETTINGS)); "That page doesn't exist on this phone; opened the main settings." }
+                if (runCatching { start(ctx, intent) }.isSuccess) "Opened the $shown settings page."
+                else if (page != "display" && SettingsPages.action(page) == SettingsPages.action("text_size")) { start(ctx, Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)); "Opened the display settings page." }
+                else { start(ctx, Intent(Settings.ACTION_SETTINGS)); "That page doesn't exist on this phone; opened the main settings." }
             }
             "copy_text" -> {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)

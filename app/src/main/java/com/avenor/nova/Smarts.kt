@@ -37,7 +37,12 @@ object Smarts {
         data class Brightness(val percent: Int) : Hand()
         data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
         data class Contact(val name: String, val phone: String) : Hand()
+        data class TextSize(val bigger: Boolean) : Hand()
+        data class AppNotifications(val app: String, val on: Boolean) : Hand()
     }
+    private val TEXT = Regex("^(?:make|turn|set) (?:the |my )?(?:text|font|letters)(?: size)? (bigger|larger|smaller)$|^(increase|decrease|enlarge|reduce) (?:the |my )?(?:text|font)(?: size)?$")
+    private val NOTIF1 = Regex("^(?:turn|switch) (on|off) (?:the |all )?notifications (?:for|from|of) (?:the )?([\\p{L}\\p{N} ]{2,30}?)(?: app)?$")
+    private val NOTIF2 = Regex("^(?:turn|switch) (on|off) (?:the |all )?([\\p{L}\\p{N}]{2,20}) notifications$")
 
     private val SWITCH_WORDS = "(?:the |my )?(dark (?:mode|theme)|airplane mode|aeroplane mode|flight mode|bluetooth|wi-?fi|flashlight|torch|do not disturb|dnd|location|gps|hotspot|auto[- ]?rotate|battery saver|power saving(?: mode)?|mobile data)"
     private val SW1 = Regex("^(?:turn|switch|put|set) (on|off) $SWITCH_WORDS$")
@@ -52,13 +57,17 @@ object Smarts {
      * The whole task as jobs she can do by hand, or null when any part needs thinking.
      * "Turn on dark mode and set the brightness to 30%" took 38s with her AIs, mostly waiting for them.
      */
-    fun handJobs(task: String): List<Hand>? {
-        CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
+    fun handJobs(task: String): List<Hand>? = handParts(task)?.map { it.second }
+
+    /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
+    fun handParts(task: String): List<Pair<String, Hand>>? {
+        CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
+            .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?,? (and |then |to )"), "")
         val parts = t.split(Regex("\\s*(?:,\\s*(?:and then |and |then )?|\\band then\\b|\\band also\\b|\\band\\b|\\bthen\\b)\\s*")).filter { it.isNotBlank() }
         if (parts.isEmpty() || parts.size > 5) return null
-        val out = ArrayList<Hand>()
+        val out = ArrayList<Pair<String, Hand>>()
         var last: Boolean? = null // "turn on dark mode and battery saver": the second one is "on" too
         for (p in parts) {
             val sw = SW1.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "on") }
@@ -70,19 +79,23 @@ object Smarts {
                 val cutsOff = (names.contains("airplane") && sw.second) || (!sw.second && (names.contains("wifi") || names.contains("mobile data")))
                 if (cutsOff && parts.size > 1) return null // going offline halfway a list: the AI plans that (and asks)
                 last = sw.second
-                out.add(if (names.contains("flashlight")) Hand.Skill("flashlight", org.json.JSONObject().put("on", sw.second)) else Hand.Switch(names, sw.second))
+                out.add("turn ${if (sw.second) "on" else "off"} ${sw.first}" to if (names.contains("flashlight")) Hand.Skill("flashlight", org.json.JSONObject().put("on", sw.second)) else Hand.Switch(names, sw.second))
                 continue
             }
             last = null
             BRIGHT.find(p)?.let { m ->
                 val pct = m.groupValues[1].toIntOrNull() ?: if (m.groupValues[2] == "half") 50 else 100
                 if (pct > 100) return null
-                out.add(Hand.Brightness(pct))
+                out.add(p to Hand.Brightness(pct))
+            } ?: TEXT.find(p)?.let { m ->
+                out.add(p to Hand.TextSize((m.groupValues[1] + m.groupValues[2]) in setOf("bigger", "larger", "increase", "enlarge")))
+            } ?: (NOTIF1.find(p) ?: NOTIF2.find(p))?.let { m ->
+                out.add(p to Hand.AppNotifications(m.groupValues[2].trim(), m.groupValues[1] == "on"))
             } ?: VOLUME.find(p)?.let { m ->
                 val pct = m.groupValues[1].toInt()
                 if (pct > 100) return null
-                out.add(Hand.Skill("volume", org.json.JSONObject().put("percent", pct)))
-            } ?: QuickCommands.timeJob(p)?.let { (n, a) -> out.add(Hand.Skill(n, a)) } ?: return null
+                out.add(p to Hand.Skill("volume", org.json.JSONObject().put("percent", pct)))
+            } ?: QuickCommands.timeJob(p)?.let { (n, a) -> out.add(p to Hand.Skill(n, a)) } ?: return null
         }
         return out
     }

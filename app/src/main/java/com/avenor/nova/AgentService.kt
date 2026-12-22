@@ -121,6 +121,41 @@ class AgentService : AccessibilityService() {
         return pick?.root ?: rootInActiveWindow
     }
 
+    /** Waits until [ready] is true for the screen (at most [maxMs]) and returns it, or null. */
+    suspend fun waitFor(maxMs: Long, ready: (String) -> Boolean): String? {
+        val end = System.currentTimeMillis() + maxMs
+        while (true) {
+            val now = readScreen()
+            if (ready(now)) return now
+            if (System.currentTimeMillis() > end) return null
+            kotlinx.coroutines.delay(200)
+        }
+    }
+
+    /**
+     * Runs [open] (which should bring up another page) and makes sure a new page really appears:
+     * if the old one is still there, home first and once more.
+     */
+    suspend fun arrive(open: () -> String): String {
+        val before = readScreen()
+        val r = open()
+        fun fresh(s: String) = s != before && !s.startsWith("(") && !s.contains("(no readable elements)")
+        if (waitFor(2500, ::fresh) == null) {
+            press("home"); kotlinx.coroutines.delay(500)
+            val home = readScreen()
+            open()
+            waitFor(2500) { it != home && !it.startsWith("(") && !it.contains("(no readable elements)") }
+        }
+        settledScreen(maxMs = 1500)
+        return r
+    }
+
+    /** Where the slider called [name] is now, in %. */
+    fun sliderAt(name: String): Int? {
+        readScreen()
+        return nodes.firstOrNull { x -> x.rangeInfo?.let { it.max > it.min } == true && (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty().contains(name, true) }?.rangeInfo?.let { sliderPercent(it) }
+    }
+
     /** Package of the app on screen right now. */
     fun currentPackage(): String? = screenRoot()?.packageName?.toString()
 
@@ -128,7 +163,7 @@ class AgentService : AccessibilityService() {
      * Waits until the screen stops changing (and, after opening an app, until that app
      * is really in front), then reads it. Much more reliable than a fixed pause.
      */
-    suspend fun settledScreen(expectPkg: String? = null, maxMs: Long = if (expectPkg != null) 4000 else 2200): String {
+    suspend fun settledScreen(expectPkg: String? = null, maxMs: Long = if (expectPkg != null) 4000 else 2200, before: String? = null): String {
         val start = System.currentTimeMillis()
         var last = ""
         var stableCount = 0
@@ -136,7 +171,10 @@ class AgentService : AccessibilityService() {
         while (true) {
             val now = readScreen()
             val pkgOk = expectPkg == null || currentPackage() == expectPkg
-            if (pkgOk && now == last && !now.startsWith("(")) stableCount++ else stableCount = 0
+            // Still exactly the screen from before the action: it may not have reacted yet, so give it a moment.
+            // (Found on the test phone: she read the old page, thought nothing happened and went looking elsewhere.)
+            val notYet = before != null && now == before && System.currentTimeMillis() - start < 1100
+            if (pkgOk && now == last && !notYet && !now.startsWith("(") && !now.contains("(no readable elements)")) stableCount++ else stableCount = 0
             if (stableCount >= 1 || System.currentTimeMillis() - start > maxMs) return now
             last = now
             kotlinx.coroutines.delay(180)
@@ -280,7 +318,8 @@ class AgentService : AccessibilityService() {
             // Samsung: "Connections" has the Wi-Fi switch right on it.
             names.contains("wifi") -> if (Samsung.isSamsung) android.provider.Settings.ACTION_WIRELESS_SETTINGS else android.provider.Settings.ACTION_WIFI_SETTINGS
             names.contains("location") -> android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
-            names.contains("dark theme") -> android.provider.Settings.ACTION_DISPLAY_SETTINGS
+            // Its own page where the phone has one (Android 10+); Samsung has it on the Display page.
+            names.contains("dark theme") -> Intent("android.settings.DARK_THEME_SETTINGS").resolveActivity(packageManager)?.let { "android.settings.DARK_THEME_SETTINGS" } ?: android.provider.Settings.ACTION_DISPLAY_SETTINGS
             names.contains("battery saver") -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
             else -> null
         }
@@ -337,6 +376,9 @@ class AgentService : AccessibilityService() {
         }
         return find(row, 0)?.isChecked
     }
+
+    /** The first of [names] that's a switch on this screen, set to [want]. Null if none is. */
+    suspend fun setSwitchNamed(names: List<String>, want: Boolean): String? = flipOnScreen(names.map { it.lowercase() }, want)
 
     /** Sets a switch on this screen to on or off (never a blind tap), and checks it. */
     suspend fun setSwitch(text: String, want: Boolean): String = flipOnScreen(listOf(text.trim().lowercase()), want) ?: "Nothing called \"$text\" on screen."
@@ -446,24 +488,33 @@ class AgentService : AccessibilityService() {
             }
         }
         if (n == null) return "There's no slider on this screen. Open the page that has it first."
+        val label = sliderName(n).ifBlank { "The slider" }
         val r = n.rangeInfo
+        val was = sliderPercent(r)
+        // The slider as it is now: some pages (text size) rebuild themselves, and the old one keeps its old value.
+        fun current(): Int? {
+            readScreen()
+            val all = nodes.filter { it.rangeInfo?.let { x -> x.max > x.min } == true }
+            return (all.firstOrNull { sliderName(it) == label } ?: all.singleOrNull())?.rangeInfo?.let { sliderPercent(it) }
+        }
+        suspend fun moved(): Int? { var v: Int? = null; for (t in 0 until 5) { kotlinx.coroutines.delay(300); v = current(); if (v != null && (v != was || v == pct)) break }; return v }
         val target = r.min + (r.max - r.min) * pct / 100f
         val args = android.os.Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, target) }
-        var ok = n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)
-        kotlinx.coroutines.delay(400)
-        runCatching { n.refresh() }
-        var now = n.rangeInfo?.let { sliderPercent(it) }
-        if (!ok || now == null || kotlin.math.abs(now - pct) > 8) {
-            val b = Rect().also { n.getBoundsInScreen(it) }
-            val x = b.left + b.width() * pct / 100f
-            gesture(x.coerceIn(b.left + 2f, b.right - 2f), b.exactCenterY(), x.coerceIn(b.left + 2f, b.right - 2f), b.exactCenterY(), 60)
-            kotlinx.coroutines.delay(400)
-            runCatching { n.refresh() }
-            now = n.rangeInfo?.let { sliderPercent(it) }
-            ok = now != null && kotlin.math.abs(now - pct) <= 8
+        val b = Rect().also { n.getBoundsInScreen(it) }
+        n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)
+        var now = moved()
+        if (now == null || (now == was && kotlin.math.abs(now - pct) > 3)) {
+            val x = (b.left + b.width() * pct / 100f).coerceIn(b.left + 2f, b.right - 2f)
+            gesture(x, b.exactCenterY(), x, b.exactCenterY(), 60)
+            now = moved() ?: now
         }
-        val name = n.contentDescription?.toString() ?: n.text?.toString() ?: rowLabel(n) ?: "The slider"
-        return if (now != null) "$name is now at $now%." else if (ok) "Set $name to $pct%." else "I couldn't move $name."
+        return when {
+            now == null -> "I couldn't move $label."
+            now == pct -> "$label is now at $now%."
+            // Sliders go in steps (found on the test phone: ten tries to make 29% into 30%).
+            now != was || kotlin.math.abs(now - pct) <= 3 -> "$label is now at $now%. That's its closest step to $pct%, so it's done: don't try again."
+            else -> "I couldn't move $label: it's still at $now%."
+        }
     }
 
     /** The switch's state right now (re-read from the phone, not from the last screen list). */

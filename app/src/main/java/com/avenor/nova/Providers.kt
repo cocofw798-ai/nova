@@ -262,12 +262,20 @@ object Providers {
         return out
     }
 
-    /** One step with tools. Returns the assistant message. Blocking. */
-    fun chat(ctx: Context?, def: ProviderDef, key: String, messages: JSONArray, tools: JSONArray): JSONObject {
+    /**
+     * NVIDIA's quick models, measured on the test phone (Dec 2026): a plan in 0.8s, where the big one thought for
+     * 14s and ran out of room. For plans, checks, and as the second runner when the big one is slow.
+     */
+    val QUICK = listOf("nvidia/nemotron-3.5-lightning-30b-a3b", "poolside/laguna-xs-2.1")
+    private fun quick(def: ProviderDef): String? =
+        if (def.id != "nvidia") null else QUICK.firstOrNull { (modelDown["${def.id}/$it"] ?: 0L) < System.currentTimeMillis() }
+
+    /** One step with tools. Returns the assistant message. Blocking. [fast]: with a quick model, if the service has one. */
+    fun chat(ctx: Context?, def: ProviderDef, key: String, messages: JSONArray, tools: JSONArray, fast: Boolean = false): JSONObject {
         var tries = 0
         while (true) {
             tries++
-            val model = model(ctx, def, key)
+            val model = (if (fast) quick(def) else null) ?: model(ctx, def, key)
             val body = JSONObject().put("model", model).put("messages", messages).put("tools", tools)
                 .put("tool_choice", "auto").put("temperature", 0.2).put("max_tokens", 1024)
             if (model.contains("gpt-oss")) body.put("reasoning_effort", "low")
@@ -299,12 +307,12 @@ object Providers {
         var tries = 0
         while (true) {
             tries++
-            val model = model(ctx, def, key)
+            val model = quick(def) ?: model(ctx, def, key)
             val body = JSONObject().put("model", model)
                 .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
                 .put("temperature", 0.3).put("max_tokens", 1024)
             // Short answers (a plan, a check) without a long think first: that's what made her planner miss its time limit.
-            val quiet = def.id == "nvidia" && model !in noQuiet
+            val quiet = def.id == "nvidia" && (model.contains("nemotron") || model.contains("qwen")) && model !in noQuiet
             if (quiet) body.put("chat_template_kwargs", JSONObject().put("enable_thinking", false))
             if (model.contains("gpt-oss")) body.put("reasoning_effort", "low")
             val (code, text) = http("POST", "${def.baseUrl}/chat/completions", key, body.toString())

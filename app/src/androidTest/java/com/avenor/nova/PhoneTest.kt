@@ -339,6 +339,23 @@ class PhoneTest {
         }
     }
 
+    /** More jobs by hand: text size, an app's notifications and a contact, all without an AI. */
+    @Test fun o_moreJobsByHand() {
+        val s = svc()
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "o_times.txt")
+        for (task in listOf("Make the text bigger", "Make the text smaller", "Open settings and turn off notifications for Chrome", "turn on notifications for Chrome",
+            "add a contact called Exam Test with number 0612345678")) {
+            home(s)
+            val script = Script(emptyList())
+            val t0 = System.currentTimeMillis()
+            val answer = runTask(task, script)
+            log.appendText("$task: ${System.currentTimeMillis() - t0} ms → $answer\n")
+            look(s, "o_" + task.take(24).replace(' ', '_'))
+            assertTrue(task + ": " + answer + "\n" + ActivityLog.entries.takeLast(8).joinToString("\n") { it.text } + "\n" + s.readScreen(), answer.startsWith("⚡"))
+        }
+        home(s)
+    }
+
     /** A remembered switch is set, not tapped: doing the task twice never turns it back off. */
     @Test fun n_memoryNeverFlipsASwitchBack() {
         val s = svc()

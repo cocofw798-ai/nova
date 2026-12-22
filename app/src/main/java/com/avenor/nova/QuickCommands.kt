@@ -52,8 +52,9 @@ object QuickCommands {
             val g = m.groupValues
             val h = hour(g[1].toInt(), g[3], g[5].ifEmpty { g[4] }) ?: return null
             val min = g[2].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
-            if (!rightDay(h, min, g[4]) || AND.containsMatchIn(g[6])) return null
-            return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply { if (g[6].isNotBlank()) put("label", g[6].trim()) }
+            if ((g[4] != "tomorrow" && !rightDay(h, min, g[4])) || AND.containsMatchIn(g[6])) return null
+            return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply {
+                if (g[4] == "tomorrow") put("day", "tomorrow") if (g[6].isNotBlank()) put("label", g[6].trim()) }
         }
         TIMER.find(t)?.let { m ->
             val g = m.groupValues
@@ -69,8 +70,9 @@ object QuickCommands {
             val min = g[3].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
             // "at 5" without am/pm could be either: a wrong guess means a missed reminder.
             if (g[4].isEmpty() && g[2].toInt() in 1..12 && g[5] != "tonight") return null
-            if (!rightDay(h, min, g[5])) return null
+            if (g[5] != "tomorrow" && !rightDay(h, min, g[5])) return null
             return "set_alarm" to JSONObject().put("hour", h).put("minute", min).put("label", g[1].trim().replaceFirstChar { it.uppercase() })
+                .apply { if (g[5] == "tomorrow") put("day", "tomorrow") }
         }
         return null
     }
@@ -164,6 +166,16 @@ object AlarmDays {
     fun next(h: Int, m: Int, now: java.util.Calendar = java.util.Calendar.getInstance()): String {
         val nowMin = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE)
         return if (h * 60 + m > nowMin) "today" else "tomorrow"
+    }
+
+    private val NAMES = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    fun name(day: Int) = NAMES[day - 1]
+
+    /** "tomorrow" or a weekday → Calendar day number, or null. */
+    fun dayNumber(day: String, now: java.util.Calendar = java.util.Calendar.getInstance()): Int? {
+        val today = now.get(java.util.Calendar.DAY_OF_WEEK)
+        if (day == "tomorrow") return today % 7 + 1
+        return NAMES.indexOfFirst { day.removePrefix("on ").removePrefix("next ").trim().startsWith(it.take(3).lowercase()) }.takeIf { it >= 0 }?.plus(1)
     }
 
     /** "weekdays", "monday,friday" → Calendar day numbers (empty = once). */

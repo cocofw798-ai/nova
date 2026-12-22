@@ -655,7 +655,7 @@ class SpeedRoundTest {
         val r2 = QuickCommands.timeJob("set a reminder to call mum at 6pm")!!
         assertEquals("Call mum", r2.second.getString("label"))
         // Found on the test phone: at 6am "7:30 tomorrow" rang today. The AI handles what the clock app can't.
-        assertNull(QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning", at(6, 0)))
+        assertEquals("tomorrow", QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning", at(6, 0))!!.second.getString("day"))
         assertNull(QuickCommands.timeJob("remind me to call mum at 6pm today", at(20, 0)))
         assertNull(QuickCommands.timeJob("remind me to call mum on friday at 6pm"))
         assertNull(QuickCommands.timeJob("remind me to take my pills every day at 6pm"))
@@ -679,6 +679,8 @@ class SpeedRoundTest {
         assertEquals(listOf(2, 3, 4, 5, 6), AlarmDays.repeat("weekdays"))
         assertEquals(listOf(2, 6), AlarmDays.repeat("monday,friday"))
         assertEquals(emptyList<Int>(), AlarmDays.repeat(""))
+        val sat = java.util.Calendar.getInstance().apply { set(2026, java.util.Calendar.DECEMBER, 26, 12, 0) }
+        assertEquals(1, AlarmDays.dayNumber("tomorrow", sat)); assertEquals(6, AlarmDays.dayNumber("friday")); assertNull(AlarmDays.dayNumber("the 5th"))
     }
 
     @Test fun onlyClearSuccessesEndATask() {
@@ -726,6 +728,9 @@ class RecheckTest {
         val v = Smarts.handJobs("turn on bluetooth and set the volume to 40% and set a timer for 5 minutes")!!
         assertEquals(3, v.size)
         assertEquals(Smarts.Hand.Contact("Exam Test", "0612345678"), Smarts.handJobs("add a contact called Exam Test with number 0612345678")!![0])
+        assertEquals(listOf(Smarts.Hand.AppNotifications("chrome", false)), Smarts.handJobs("Open settings and turn off notifications for Chrome"))
+        assertEquals(listOf(Smarts.Hand.TextSize(true)), Smarts.handJobs("Make the text bigger"))
+        assertEquals("turn off battery saver", Smarts.handParts("turn off dark mode, then battery saver")!![1].first)
         // Anything that needs thinking stays with her AIs, whole.
         listOf("turn on dark mode and open youtube", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
             "make it brighter", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }

@@ -15,6 +15,7 @@ object SettingsPages {
         "hotspot" to "android.settings.TETHER_SETTINGS",
         "nfc" to Settings.ACTION_NFC_SETTINGS,
         "display" to Settings.ACTION_DISPLAY_SETTINGS,
+        "text_size" to "android.settings.TEXT_READING_SETTINGS",
         "dark_mode" to "android.settings.DARK_THEME_SETTINGS",
         "screen_timeout" to Settings.ACTION_DISPLAY_SETTINGS,
         "sound" to Settings.ACTION_SOUND_SETTINGS,
@@ -40,7 +41,7 @@ object SettingsPages {
     private val ALIASES = mapOf(
         "internet" to "wifi", "wi-fi" to "wifi", "flight" to "airplane", "flight_mode" to "airplane", "airplane_mode" to "airplane",
         "data" to "mobile_data", "tethering" to "hotspot", "dark" to "dark_mode", "dark_theme" to "dark_mode", "theme" to "dark_mode",
-        "timeout" to "screen_timeout", "brightness" to "display", "font" to "display", "text_size" to "display", "volume" to "sound",
+        "timeout" to "screen_timeout", "brightness" to "display", "font" to "text_size", "font_size" to "text_size", "display_size" to "text_size", "volume" to "sound",
         "ringtone" to "sound", "dnd" to "do_not_disturb", "power" to "battery", "battery_percentage" to "battery",
         "about_phone" to "about", "software_information" to "about", "android_version" to "about", "phone_info" to "about", "device_info" to "about",
         "applications" to "apps", "gps" to "location", "lock_screen" to "security", "date" to "date_time", "time" to "date_time",
