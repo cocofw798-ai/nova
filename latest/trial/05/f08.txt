@@ -2,7 +2,7 @@ Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
 [1] Box (About emulated device) @540,137
 [2] Button (Navigate up) {tap} @73,201
-[3] List {scroll↕,focused} @540,1306
+[3] List {scroll↕} @540,1306
 [4] Box for "Model" {tap,hold} @540,323
 [6] Text "sdk_gphone64_x86_64" @251,303
 [7] Box for "IMEI" {tap,hold} @540,474
@@ -11,7 +11,7 @@ Current app: Settings (com.android.settings)
 [12] Text "14" @84,715
 [13] Text "Device identifiers" @550,871
 [14] Text "IP address" @187,995
-[15] Text "fe80::a71b:b17f:8468:f737 10.0.2.16 fec0::abd:fe5f:b3d4:e812 fec0::4c4a:4f73:c653:6d96" @283,1121
+[15] Text "fe80::4147:83ec:5b85:7cf2 10.0.2.16 fec0::b1c9:35db:1177:615d fec0::801e:8425:59f9:f339" @289,1121
 [16] Box for "Wi‑Fi MAC address" {tap} @540,1356
 [18] Text "To view, choose saved network" @317,1391
 [19] Text "Device Wi‑Fi MAC address" @372,1536
@@ -19,6 +19,6 @@ Current app: Settings (com.android.settings)
 [21] Text "Bluetooth address" @276,1742
 [22] Text "01:00:00:bb:bb:bb" @211,1803
 [23] Text "Up time" @153,1948
-[24] Text "08:35" @109,2009
+[24] Text "11:13" @109,2009
 [25] Box for "Send feedback about this device" {tap} @540,2154
 Screen size: 1080x2400

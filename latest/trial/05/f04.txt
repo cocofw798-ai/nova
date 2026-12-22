@@ -1,20 +1,18 @@
-Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1232
-[1] Image (Profile picture, double tap to open Google Account) {tap} @954,338
-[2] Text "Settings" @235,464
-[3] Box for "Search settings" {tap} @540,659
-[5] List {scroll↕} @540,1553
-[6] Box for "Network & internet" {tap} @540,885
-[8] Text "Mobile, Wi‑Fi, hotspot" @364,920
-[9] Box for "Connected devices" {tap} @540,1116
-[11] Text "Bluetooth, pairing" @332,1151
-[12] Box for "Apps" {tap} @540,1347
-[14] Text "Assistant, recent apps, default apps" @481,1382
-[15] Box for "Notifications" {tap} @540,1578
-[17] Text "Notification history, conversations" @467,1613
-[18] Box for "Battery" {tap} @540,1809
-[20] Text "100%" @234,1844
-[21] Box for "Storage" {tap} @540,2040
-[23] Text "36% used - 5.10 GB free" @384,2075
-[24] Box for "Sound & vibration" {tap} @540,2246
+Current app: com.google.android.apps.nexuslauncher
+[0] List {scroll↕} @540,1200
+[1] Box for "01:50" {tap} @561,359
+[2] Text "01:50" {tap} @165,316
+[3] Text "Nova" {tap} @182,402
+[4] Text "Gmail" {tap,hold} @414,1615
+[5] Text "Photos" {tap,hold} @666,1615
+[6] Text "YouTube" {tap,hold} @918,1615
+[7] Box (Home) @540,1232
+[8] Text "Phone" {tap,hold} @162,1970
+[9] Text "Messages" {tap,hold} @414,1970
+[10] Text "Chrome" {tap,hold} @666,1970
+[11] Text "Nova" (Predicted app: Nova) {tap,hold} @918,1970
+[12] Box (Search) {tap,hold} @539,2207
+[13] Image (Google app) {tap} @149,2207
+[14] Image (Voice search) {tap} @804,2207
+[15] Button (Google Lens) {tap} @930,2207
 Screen size: 1080x2400

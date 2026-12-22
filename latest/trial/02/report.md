@@ -1,8 +1,8 @@
 ## turn off dark mode
 
-Answer (7s): ⚡ Turned Dark theme off.
+Answer (6s): ⚡ Turned Dark theme off.
 
-Screens seen: 3
+Screens seen: 2
 
 ### Activity
 ```
