@@ -84,7 +84,7 @@ object Smarts {
         CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
-            .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?,? (and |then |to )"), "")
+            .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?(,? (and |then |to )|, )"), "")
         TIMEOUT.find(t)?.let { m ->
             val n = m.groupValues[1].toInt()
             val unit = if (m.groupValues[2].startsWith("s")) "second" else "minute"
