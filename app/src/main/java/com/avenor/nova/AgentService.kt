@@ -150,9 +150,12 @@ class AgentService : AccessibilityService() {
         return r
     }
 
+    /** Android's "Font size added to Quick Settings" bubble covers the page she just changed: close it. True if it was there. */
+    private fun closeTip(): Boolean = readScreen().let { it.lines().size < 8 && it.contains("added to Quick Settings", true) }.also { if (it) press("back") }
+
     /** Where the slider called [name] is now, in %. */
     fun sliderAt(name: String): Int? {
-        readScreen()
+        if (closeTip()) return null // look again in a moment
         return nodes.firstOrNull { x -> x.rangeInfo?.let { it.max > it.min } == true && (x.contentDescription?.toString() ?: x.text?.toString() ?: rowLabel(x)).orEmpty().contains(name, true) }?.rangeInfo?.let { sliderPercent(it) }
     }
 
@@ -493,7 +496,7 @@ class AgentService : AccessibilityService() {
         val was = sliderPercent(r)
         // The slider as it is now: some pages (text size) rebuild themselves, and the old one keeps its old value.
         fun current(): Int? {
-            readScreen()
+            if (closeTip()) return null
             val all = nodes.filter { it.rangeInfo?.let { x -> x.max > x.min } == true }
             return (all.firstOrNull { sliderName(it) == label } ?: all.singleOrNull())?.rangeInfo?.let { sliderPercent(it) }
         }
