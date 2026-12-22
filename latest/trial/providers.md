@@ -13,14 +13,30 @@ nvidia/nemotron-3.5-bolt-e4b tools → -1 no answer (SocketTimeoutException)
 google/gemma-3-12b-it tools → 404 {"status":404,"title":"Not Found","detail":"Function 'ee47df99-c92b-4dc9-b3a7-f3fb0f087b73': Not found for account 'd1xZ21MboDNry5nZM49_tBXnxqKd2dQMxKkiWDYEFl0'"}
 google/gemma-3-4b-it tools → 404 {"status":404,"title":"Not Found","detail":"Function 'c322f327-55a3-4af3-a91f-c757e2b8b135': Not found for account 'd1xZ21MboDNry5nZM49_tBXnxqKd2dQMxKkiWDYEFl0'"}
 minimaxai/minimax-m3.1-flash tools → -1 no answer (SocketTimeoutException)
-nvidia/nemotron-3-nano-omni-30b-a3b-reasoning tools → 200 ok, called the tool
-nvidia/nemotron-3-ultra-550b-a55b tools → 400 {"status":400,"title":"Bad Request","detail":"Function id '948fe171-ce7a-4332-8bc0-5e14e90259f9': DEGRADED function cannot be invoked"}
+nvidia/nemotron-3-nano-omni-30b-a3b-reasoning tools → 200 ok but no tool call
+nvidia/nemotron-3-ultra-550b-a55b tools → 200 ok, called the tool
 nvidia/nemotron-3.5-decision-8b tools → 404 404 page not found
 
 stepfun-ai/step-5-preview tools → -1 no answer (SocketTimeoutException)
 
+### Speed with a real-sized step
+nvidia/nemotron-3.5-super-vl-120b-a12b: 2877ms ✓, 2126ms ✓
+qwen/qwen4-35b-a3b: 3498ms ✗, 4949ms ✓
+nvidia/nemotron-3.5-lightning-30b-a3b: 2196ms ✓, 2920ms ✓
+poolside/laguna-xs-2.1: 15529ms ✓, 34747ms ✓
+
+### A plan, thinking vs. not
+nvidia/nemotron-3.5-super-vl-120b-a12b thinking: plan 23072ms ✗ (1024 tokens) · step 1927ms ✓ (125 tokens)
+nvidia/nemotron-3.5-super-vl-120b-a12b no thinking: plan 3578ms ✓ (71 tokens) · step 663ms ✓ (24 tokens)
+qwen/qwen4-35b-a3b thinking: plan 3865ms ✓ (205 tokens) · step 879ms ✗ (33 tokens)
+qwen/qwen4-35b-a3b no thinking: plan 9106ms ✓ (714 tokens) · step 897ms ✗ (32 tokens)
+nvidia/nemotron-3.5-lightning-30b-a3b thinking: plan 12216ms ✗ (1024 tokens) · step 2053ms ✓ (191 tokens)
+nvidia/nemotron-3.5-lightning-30b-a3b no thinking: plan 1009ms ✓ (82 tokens) · step 410ms ✓ (24 tokens)
+poolside/laguna-xs-2.1 thinking: plan 25812ms ✓ (63 tokens) · step 13263ms ✓ (39 tokens)
+poolside/laguna-xs-2.1 no thinking: plan 15485ms ✓ (64 tokens) · step 2998ms ✓ (42 tokens)
+
 ## OpenRouter
-models listed: 451 (396 say they use tools)
+models listed: 456 (401 say they use tools)
 picked: nvidia/nemotron-3.5-super-vl:free, z-ai/glm-5.3:free, nvidia/nemotron-3.5-lightning:free
 nvidia/nemotron-3.5-super-vl:free plain → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
 nvidia/nemotron-3.5-super-vl:free tools → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit

@@ -1,24 +1,27 @@
 Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
 [1] Box (Storage) @540,299
-[3] Button (Navigate up) {tap} @73,201
-[5] Text "3.0 GB used" @252,710
-[6] Text "8.0 GB total" @739,761
-[7] Box for "Free up space" {tap} @550,1030
-[8] Text "Free up space" @396,1004
-[9] Text "Go to Files app to manage and free up space" @597,1065
-[10] Box for "Trash" {tap} @540,1248
-[11] Text "Trash" @575,1226
-[12] Text "0 B" @1000,1226
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "3.0 GB used" @252,710
+[4] Text "8.0 GB total" @739,761
+[5] Slider for "3.0 GB used" {at 37%} @550,843
+[6] Box for "Free up space" {tap} @550,1030
+[8] Text "Go to Files app to manage and free up space" @597,1065
+[9] Box for "Trash" {tap} @540,1248
+[11] Text "0 B" @1000,1226
+[12] Slider for "Trash" {at 0%} @613,1299
 [13] Box for "System" {tap} @540,1436
-[14] Text "System" @535,1414
 [15] Text "2.3 GB" @960,1414
-[16] Box for "Documents & other" {tap} @540,1624
-[17] Text "Documents & other" @575,1602
-[18] Text "0 B" @1000,1602
-[19] Box for "Games" {tap} @540,1812
-[27] Box for "Apps" {tap} @540,2000
-[28] Text "Apps" @522,1978
-[29] Text "708 MB" @947,1978
-[30] Box for "Audio" {tap} @540,2188
+[16] Slider for "System" {at 28%} @613,1487
+[17] Box for "Documents & other" {tap} @540,1624
+[19] Text "0 B" @1000,1602
+[20] Slider for "Documents & other" {at 0%} @613,1675
+[21] Box for "Games" {tap} @540,1812
+[23] Text "0 B" @1000,1790
+[24] Slider for "Games" {at 0%} @613,1863
+[25] Box for "Apps" {tap} @540,2000
+[27] Text "709 MB" @947,1978
+[28] Slider for "Apps" {at 8%} @613,2051
+[29] Box for "Audio" {tap} @540,2188
+[31] Text "0 B" @1000,2166
 Screen size: 1080x2400

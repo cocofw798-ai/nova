@@ -1,5 +1,0 @@
-Current app: Contacts (com.google.android.contacts)
-[0] Button (Navigate up) {tap} @73,211
-[4] Button (Search contacts) {tap} @1016,211
-[5] Text "No contacts to add" @540,1558
-Screen size: 1080x2400

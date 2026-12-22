@@ -3,27 +3,22 @@ Current app: Settings (com.android.settings)
 [1] Box (About emulated device) @540,137
 [2] Button (Navigate up) {tap} @73,201
 [3] List {scroll↕} @540,1306
-[4] Box for "IMEI" {tap,hold} @540,354
-[5] Text "IMEI" @115,307
-[6] Text "Tap to show info" @199,365
-[7] Box for "Android version" {tap} @540,536
-[8] Text "Android version" @247,510
-[9] Text "14" @84,571
-[10] Text "Device identifiers" @550,727
-[11] Text "IP address" @187,851
-[12] Text "fe80::9b6f:3349:f4c5:218b 10.0.2.16 fec0::2037:bf5c:2f02:b46a fec0::d078:facc:a508:8562" @283,977
-[13] Box for "Wi‑Fi MAC address" {tap} @540,1212
-[14] Text "Wi‑Fi MAC address" @287,1186
-[15] Text "To view, choose saved network" @317,1247
-[16] Text "Device Wi‑Fi MAC address" @372,1392
-[17] Text "02:15:b2:00:00:00" @211,1453
-[18] Text "Bluetooth address" @276,1598
-[19] Text "01:00:00:bb:bb:bb" @211,1659
-[20] Text "Up time" @153,1804
-[21] Text "06:35" @109,1865
-[22] Box for "Send feedback about this device" {tap} @540,2010
-[23] Text "Send feedback about this device" @444,2010
-[24] Box for "Build number" {tap,hold} @540,2212
-[25] Text "Build number" @218,2165
-[26] Text "sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys" @550,2248
+[4] Box for "Model" {tap,hold} @540,323
+[6] Text "sdk_gphone64_x86_64" @251,303
+[7] Box for "IMEI" {tap,hold} @540,474
+[9] Text "Tap to show info" @199,509
+[10] Box for "Android version" {tap} @540,680
+[12] Text "14" @84,715
+[13] Text "Device identifiers" @550,871
+[14] Text "IP address" @187,995
+[15] Text "fe80::6a5a:8d6c:f65a:9459 10.0.2.16 fec0::d07c:811b:eea1:3f95 fec0::3f9e:15ff:1f2a:6ba8" @284,1121
+[16] Box for "Wi‑Fi MAC address" {tap} @540,1356
+[18] Text "To view, choose saved network" @317,1391
+[19] Text "Device Wi‑Fi MAC address" @372,1536
+[20] Text "02:15:b2:00:00:00" @211,1597
+[21] Text "Bluetooth address" @276,1742
+[22] Text "01:00:00:bb:bb:bb" @211,1803
+[23] Text "Up time" @153,1948
+[24] Text "09:39" @109,2009
+[25] Box for "Send feedback about this device" {tap} @540,2154
 Screen size: 1080x2400

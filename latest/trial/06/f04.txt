@@ -1,5 +1,0 @@
-Current app: Chrome (com.android.chrome)
-[1] List {scroll↔} @540,1232
-[4] Button "Add account to device" {tap} @540,1967
-[6] Button "Use without an account" {tap} @540,2093
-Screen size: 1080x2400

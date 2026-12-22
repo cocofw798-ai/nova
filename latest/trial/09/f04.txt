@@ -1,12 +1,30 @@
-Current app: Clock (com.google.android.deskclock)
-[0] Text "Timer" @137,211
-[1] Image (More options) {tap,hold} @1027,211
-[4] Button (Delete) {tap} @947,409
-[7] Button "+1:00" (Add 1 minute) {tap} @368,1581
-[10] Button (Stop) {tap,focused} @711,1581
-[12] Button (Add timer) {tap} @540,1959
-[13] Box (Alarm) {tap} @108,2232
-[16] Box (Clock) {tap} @324,2232
-[19] Box (Stopwatch) {tap} @756,2232
-[21] Box (Bedtime) {tap} @972,2232
+Current app: com.google.android.apps.nexuslauncher
+[0] Text "Calendar" {tap,hold} @177,882
+[1] Text "Camera" {tap,hold} @419,882
+[2] Text "Chrome" {tap,hold} @660,882
+[3] Text "Clock" {tap,hold} @902,882
+[4] Text "Contacts" {tap,hold} @177,1197
+[5] Text "Drive" {tap,hold} @419,1197
+[6] Text "Files" {tap,hold} @660,1197
+[7] Text "Gmail" {tap,hold} @902,1197
+[8] Text "Google" {tap,hold} @177,1512
+[9] Text "Maps" {tap,hold} @419,1512
+[10] Text "Messages" {tap,hold} @660,1512
+[11] Text "Nova" {tap,hold} @902,1512
+[12] Text "Phone" {tap,hold} @177,1827
+[13] Text "Photos" {tap,hold} @419,1827
+[14] Text "Settings" {tap,hold} @660,1827
+[15] Text "TMoble" {tap,hold} @902,1827
+[16] Text "YouTube" {tap,hold} @177,2142
+[17] Text "YT Music" {tap,hold} @419,2142
+[18] Text "YouTube" {tap,hold} @177,469
+[19] Text "Settings" {tap,hold} @418,469
+[20] Text "Photos" {tap,hold} @660,469
+[21] Text "Gmail" {tap,hold} @902,469
+[22] Box (Search) @540,228
+[23] Image (Google app) {tap} @172,228
+[24] Field "Search apps, web and more" {tap,hold,input} @540,228
+[25] Image (Voice search) {tap} @782,228
+[26] Button (Google Lens) {tap} @908,228
+[27] Box (Home) @540,1232
 Screen size: 1080x2400

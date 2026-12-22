@@ -1,12 +1,13 @@
 ## turn off dark mode
 
-Answer (8s): ⚡ Turned Dark theme off.
+Answer (5s): ⚡ Turned Dark theme off.
 
-Screens seen: 4
+Screens seen: 3
 
 ### Activity
 ```
 [task] turn off dark mode
-[done] Switch by hand: Turned Dark theme off.
+[act] by hand: turn off dark mode → Turned Dark theme off.
+[done] Done by hand: Turned Dark theme off.
 [result] ⚡ no AI needed
 ```

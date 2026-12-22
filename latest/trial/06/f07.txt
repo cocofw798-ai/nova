@@ -1,6 +1,0 @@
-Current app: Chrome (com.android.chrome)
-[0] Text "Chrome notifications make things easier" @540,1455
-[1] Text "You’ll be able to easily manage media controls, Incognito sessions, downloads and more" @540,1607
-[2] Button "No thanks" {tap} @591,1743
-[3] Button "Continue" {tap} @869,1743
-Screen size: 1080x2400

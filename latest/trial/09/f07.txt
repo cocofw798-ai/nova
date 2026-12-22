@@ -1,20 +1,20 @@
 Current app: Clock (com.google.android.deskclock)
 [0] Text "Alarm" @140,211
 [1] Image (More options) {tap,hold} @1027,211
-[3] Box (8:30 AM Alarm) {tap} @540,480
-[5] Text "8:30 AM" {tap} @262,438
-[7] Button (Expand alarm) {tap} @943,380
-[9] Text "Mon, Tue, Wed, Thu, Fri" (Monday, Tuesday, Wednesday, Thursday, Friday) @288,581
-[10] Toggle for "8:30 AM" {tap,unchecked} @923,581
-[11] Box (9:00 AM Alarm) {tap} @540,828
-[14] Text "9:00 AM" {tap} @262,786
-[17] Button (Expand alarm) {tap} @943,728
-[18] Text "Sun, Sat" (Sunday, Saturday) @163,929
-[19] Toggle for "9:00 AM" {tap,unchecked} @923,929
-[21] Button (Add alarm) {tap} @540,1959
-[23] Box (Alarm) {selected} @108,2232
-[24] Box (Clock) {tap} @324,2232
-[26] Box (Timer) {tap} @540,2232
-[28] Box (Stopwatch) {tap} @756,2232
-[29] Box (Bedtime) {tap} @972,2232
+[2] Box (8:30 AM Alarm) {tap} @540,480
+[3] Text "8:30 AM" {tap} @262,438
+[4] Button (Expand alarm) {tap} @943,380
+[5] Text "Mon, Tue, Wed, Thu, Fri" (Monday, Tuesday, Wednesday, Thursday, Friday) @288,581
+[6] Toggle for "8:30 AM" {tap,unchecked} @923,581
+[7] Box (9:00 AM Alarm) {tap} @540,828
+[8] Text "9:00 AM" {tap} @262,786
+[9] Button (Expand alarm) {tap} @943,728
+[10] Text "Sun, Sat" (Sunday, Saturday) @163,929
+[11] Toggle for "9:00 AM" {tap,unchecked} @923,929
+[12] Button (Add alarm) {tap} @540,1959
+[13] Box (Alarm) {selected} @108,2232
+[14] Box (Clock) {tap} @324,2232
+[15] Box (Timer) {tap} @540,2232
+[16] Box (Stopwatch) {tap} @756,2232
+[17] Box (Bedtime) {tap} @972,2232
 Screen size: 1080x2400

@@ -1,8 +1,0 @@
-Current app: Contacts (com.google.android.contacts)
-[0] Box (Contacts) @540,211
-[1] Text "Contacts" @540,211
-[2] Text "Back up & organize your contacts with Google" @540,401
-[3] Text "Contacts works best with a Google Account. You'll be able to safely back up and sync your " @540,589
-[4] Button "Skip" {tap} @659,2253
-[5] Button "Sign in" {tap} @896,2253
-Screen size: 1080x2400
