@@ -242,11 +242,17 @@ class ExamTest : RealNova() {
                     ${last?.let { "The wrong way:\n" + steps(it).takeLast(10).joinToString("\n") { l -> "- " + l.take(150) } + "\nThe phone said: ${it.optString("saw").take(120)}" } ?: ""}
                     This time it worked:
                     ${steps(o).takeLast(12).joinToString("\n") { l -> "- " + l.take(150) }}
-                    Write ONE lesson for jobs like this on any Android phone, also other brands where names differ a bit: what to do, max 30 words. No names or numbers from this job.
-                    Only what these steps show. If they show nothing you could learn from, leave the lesson empty.
+                    Write ONE lesson for jobs like this on any Android phone, also other brands where names differ a bit: what to do, max 30 words. No numbers from this job.
+                    Name the exact page and button from the steps that worked, in quotes: "Show captions" is under Accessibility > "Caption preferences".
+                    Only what these steps show, no general advice. If they show nothing you could learn from, leave the lesson empty.
                     JSON only: {"app":"plain app name, e.g. settings","lesson":"..."}
                 """.trimIndent()
-                runCatching { Agent.askText(Agent.configFrom(ctx), q)!!.let { r -> JSONObject(r.substring(r.indexOf('{'), r.lastIndexOf('}') + 1)) } }.getOrNull()?.let { app.put("app", it.optString("app").take(30)).put("tip", it.optString("lesson").take(190)) }
+                runCatching { Agent.askText(Agent.configFrom(ctx), q)!!.let { r -> JSONObject(r.substring(r.indexOf('{'), r.lastIndexOf('}') + 1)) } }.getOrNull()?.let {
+                    // It goes to your phone, so no wise words: it has to name something she really pressed.
+                    val pressed = steps(o).filter { l -> l.startsWith("click ") || l.startsWith("find_and_click ") }.flatMap { l -> Regex("\"(?:label|text)\":\"([^\"]{4,60})\"").findAll(l).map { m -> m.groupValues[1] } }.filter { l -> !l.contains("search", true) }
+                    val tip = it.optString("lesson").take(190)
+                    if (pressed.any { l -> tip.contains(l, true) }) app.put("app", it.optString("app").take(30)).put("tip", tip)
+                }
                 Mishaps.solved(ctx, j.say)
             } else last = o
         }

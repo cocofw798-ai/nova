@@ -185,8 +185,11 @@ fun OwnTestSheet(onClose: () -> Unit) {
             if (!running && report.isNotEmpty()) {
                 PinkPill(if (copied) "Copied ✓" else "Copy for Claude") { copy(ctx, report); copied = true }
                 QuietPill("Share") { send(ctx, "Nova's test", report) }
-                QuietPill("Again") { OwnTest.start(ctx.applicationContext) }
             }
+            if (running || report.isEmpty()) QuietPill("Close", onClose)
+        }
+        if (!running && report.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuietPill("Test again") { OwnTest.start(ctx.applicationContext) }
             QuietPill("Close", onClose)
         }
     }
