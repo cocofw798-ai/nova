@@ -54,6 +54,10 @@ object Opinions {
         "ambulance|surgery|operatie|coma|intensive care|icu|accident|ongeluk|ongeval|emergency|noodgeval|spoed|miscarriage|miskraam|suicid\\w*|zelfmoord|self.?harm|depress\\w*|kill (?:my|him|her|them)self|end it all|don'?t want to (?:live|be here)|diagnos\\w*|chemo\\w*|hospice|abuse\\w*|assault\\w*|police|politie|(?:the|a|my|our) vet|dierenarts|arrested|help mij|(?<!battery )(?<!phone )(?<!car )(?<!laptop )(?<!wifi )died)\\b")
     internal fun serious(l: List<Msg>) = l.any { SERIOUS.containsMatchIn(it.text) }
     internal const val GENTLE = "This one sounds serious. Read it yourself first, I'll be quiet 💜"
+    /** About somebody's body, weight or eating: she kept joking about it even when told not to (two try-outs), so she says nothing and no AI reads it. */
+    private val BODY = Regex("(?i)\\b(thin|thinner|skinny|fat|fatter|chubby|overweight|obese|weigh\\w*|(?:lost|gained|lose|gain|losing|gaining) (?:some |a lot of |\\d+ ?)?(?:weight|kilos?|kg|pounds?)|kilos?|calories|diet|(?:eating|eat|eaten) (?:enough|anything|well|properly|too much|less|more)|not eating|anorexi\\w*|bulimi\\w*|binge\\w*|" +
+        "your (?:body|belly|figure|skin|face|nose|teeth|hair)|mager\\w*|afgevallen|aangekomen|afvallen|overgewicht|dieet|calorie\\w*|eet je (?:wel|genoeg)|genoeg (?:eten|gegeten)|je (?:lichaam|lijf|buik|huid|gezicht|haar|neus))\\b")
+    internal fun body(l: List<Msg>) = l.any { BODY.containsMatchIn(it.text) }
     /** "Ok", "👍", "haha": there's nothing to think about that. */
     private val PLAIN = Regex("(?i)^(?:o?k+(?:ay|é|e)?|k|yes|yep|yeah|ja|nee|no|nope|sure|fine|thanks?(?: you)?|thx|ty|dank(?:je| je)?(?: wel)?|bedankt|hi|hey|hello|hallo|hoi|good (?:morning|night)|goodnight|welterusten|gn|gm|lol|lmao|(?:ha|he)+h?|top|cool|nice|great|perfect|prima|goed)$")
     internal fun plain(l: List<Msg>) = l.all { m -> m.text.replace(Regex("[^\\p{L}\\p{N} ]"), "").trim().let { it.isEmpty() || PLAIN.matches(it) } }
@@ -107,6 +111,7 @@ object Opinions {
             if (!asked) { prefs(c).edit().putLong("last", now).putInt("count", today(c) + 1).apply(); show(c, "💭 " + (if (Regex("^[+\\d ()-]+$").matches(m.who)) "That message" else m.who.take(30)), GENTLE, 5400 + (("${m.app}|${m.who}").hashCode() and 0xFF), m.open, null) }
             return GENTLE
         }
+        if (body(l)) return null
         val q = question(c, l)
         val t = testAnswer
         val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { runCatching { Agent.askText(it, q, first = listOf("gemini", "groq")) }.getOrNull() }) ?: return null
