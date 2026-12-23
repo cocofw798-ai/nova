@@ -70,6 +70,7 @@ public class FakeChat extends Activity {
         if (i.hasExtra("lag")) lag = i.getIntExtra("lag", 0);
         if (i.hasExtra("stall")) { stall = i.getIntExtra("stall", 0); if (stall > 0) getWindow().getDecorView().post(new Runnable() { @Override public void run() { if (stall == 0) return; try { Thread.sleep(stall); } catch (InterruptedException e) { } getWindow().getDecorView().postDelayed(this, 250); } }); }
         if (i.hasExtra("twin")) twin = i.getBooleanExtra("twin", false);
+        if (i.hasExtra("display")) { display(); return; }
         if (i.getData() == null) { home(); return; }
         page = 0;
         final String user = i.getData() == null ? "" : i.getData().getLastPathSegment();
@@ -81,6 +82,20 @@ public class FakeChat extends Activity {
         Button follow = new Button(this); follow.setText("Following"); l.addView(follow);
         Button m = new Button(this); m.setText("Message"); m.setAllCaps(false); l.addView(m);
         m.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(new Runnable() { @Override public void run() { chat(name, null); } }, 700); } });
+    }
+
+    /** Plays Samsung's Display page: two pictures to choose from, no switch. */
+    static boolean dark = true;
+    private void display() {
+        LinearLayout l = column(); l.addView(text("Display"));
+        for (final String s : new String[]{"Light", "Dark"}) {
+            LinearLayout box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.addView(text(s));
+            android.widget.RadioButton r = new android.widget.RadioButton(this); r.setClickable(false); r.setChecked(s.equals("Dark") == dark); box.addView(r);
+            box.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { dark = s.equals("Dark"); v.postDelayed(new Runnable() { @Override public void run() { display(); } }, 500); } });
+            l.addView(box);
+        }
+        l.addView(button("Dark mode settings", new Runnable() { @Override public void run() { home(); } }));
+        l.addView(text(dark ? "NOW DARK" : "NOW LIGHT"));
     }
 
     /** A message comes in, with a reply button, like in a real chat app. From nobody: you wrote it yourself. */

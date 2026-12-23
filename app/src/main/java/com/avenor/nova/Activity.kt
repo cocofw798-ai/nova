@@ -19,6 +19,8 @@ object ActivityLog {
     /** kind: task, ai, act, result, warn, error, done */
     data class Entry(val time: Long, val kind: String, val text: String)
 
+    private const val MAX = 400
+    private const val CUT = 100
     val entries = mutableStateListOf<Entry>()
     private var ctx: Context? = null
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -41,7 +43,8 @@ object ActivityLog {
         val e = Entry(System.currentTimeMillis(), kind, text.take(600))
         main.post {
             entries.add(e)
-            while (entries.size > 400) entries.removeAt(0)
+            // A good bit at once: the pages that show her steps count the lines, and a full list always counts the same (seen on a real phone).
+            if (entries.size > MAX) { entries.removeRange(0, CUT); Agent.taskLogStart.value = maxOf(0, Agent.taskLogStart.value - CUT) }
             if (kind == "done" || kind == "error") save()
         }
     }

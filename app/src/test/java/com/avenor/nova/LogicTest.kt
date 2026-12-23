@@ -1679,4 +1679,14 @@ class RemindersTest {
         OwnTest.marks.clear(); OwnTest.marks.add(OwnTest.Mark("volume 30%", true, 2, "the media volume is 5 of 15", emptyList(), true)); OwnTest.marks.add(OwnTest.Mark("dark", false, 9, "off", listOf("+1s [act] tap"), false))
         val t = OwnTest.text(ctx); assertTrue(t, t.contains("1 of 2 right, 11s") && t.contains("not put back")); OwnTest.marks.clear()
     }
+
+    /** A full activity list still shows what she's doing now (on a real phone it was full, and the report had no steps). */
+    @Test fun aFullLogStillCounts() {
+        ActivityLog.init(ctx); ActivityLog.entries.clear(); val was = Agent.taskLogStart.value
+        try {
+            repeat(399) { ActivityLog.log("ai", "old $it") }; idle(); Agent.taskLogStart.value = ActivityLog.entries.size
+            repeat(3) { ActivityLog.log("act", "new $it") }; idle()
+            assertEquals(listOf("new 0", "new 1", "new 2"), ActivityLog.entries.drop(Agent.taskLogStart.value).map { it.text }); assertTrue(ActivityLog.entries.size < 400)
+        } finally { ActivityLog.entries.clear(); Agent.taskLogStart.value = was }
+    }
 }

@@ -10,6 +10,7 @@ object Samsung {
     const val GUIDE = """This phone is a Samsung Galaxy (One UI). Samsung names differ from plain Android:
 - Airplane mode is called "Flight mode". Wi-Fi, Bluetooth, Flight mode, Mobile hotspot and NFC are under Settings > Connections.
 - Android version: Settings > About phone > Software information.
+- Touch sounds and keypad tones: Settings > Sounds and vibration > the row that starts with "System sound" ("Touch interactions", "Dialing keypad").
 - Battery percentage: Settings > Notifications > Advanced settings > "Show battery percentage".
 - Dark mode: Settings > Display > "Dark" (a choice between Light and Dark, not a switch), or the "Dark mode" tile in the quick panel.
 - Battery: Settings > Battery (older phones: "Battery and device care"). Storage: Settings > Battery and device care > Storage, or "Device care".

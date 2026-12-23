@@ -73,7 +73,13 @@ object OwnTest {
         Undo.timeout(c)?.let { words -> val (say, ms) = if (timeout == 120_000) "5 minutes" to 300_000 else "2 minutes" to 120_000
             out.add(Try("set the screen timeout to $say", true, "set the screen timeout to $words", same = { sys(c, Settings.System.SCREEN_OFF_TIMEOUT) == timeout }) { val v = sys(c, Settings.System.SCREEN_OFF_TIMEOUT); (v == ms) to "the screen goes dark after ${(v ?: 0) / 1000}s" }) }
         val bright = sys(c, Settings.System.SCREEN_BRIGHTNESS)
-        out.add(Try("set the brightness to 40%", true, same = { sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) == 1 || abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) { a -> (if (bright == null) null else Regex("\\b(3[5-9]|4[0-5])%").containsMatchIn(a)) to "brightness went from $bright to ${sys(c, Settings.System.SCREEN_BRIGHTNESS)} (of 255)" })
+        // With adaptive brightness on, the phone keeps the old number whatever she does (seen on a real Samsung), so the slider itself is asked.
+        var slid: Int? = null
+        fun slider() = AgentService.instance?.sliderAt("brightness")
+        out.add(Try("set the brightness to 40%", true, same = { val n = slider(); val w = slid
+            if (n != null && w != null) abs(n - w) <= 3 else sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) != 1 && abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) {
+            val n = slider(); slid = AgentService.instance?.sliderWas; val now = sys(c, Settings.System.SCREEN_BRIGHTNESS)
+            if (n != null) (abs(n - 40) <= 5) to "the slider went from ${slid ?: "?"}% to $n%" else (if (now == bright) null else true) to "brightness went from $bright to $now (of 255), and I can't see the slider" })
         val am = c.getSystemService(AudioManager::class.java); val music = AudioManager.STREAM_MUSIC; val loud = am.getStreamVolume(music); val max = am.getStreamMaxVolume(music)
         out.add(Try("volume 30%", true, cleanup = { runCatching { am.setStreamVolume(music, loud, 0) } }, same = { am.getStreamVolume(music) == loud }) { val v = am.getStreamVolume(music); (abs(v * 100f / max - 30) <= 100f / max) to "the media volume is $v of $max" })
         // Her own lists and reminders: kept as they were, and put back exactly so.
@@ -132,12 +138,15 @@ object OwnTest {
         return Triple(if (late) "(took too long)" else said, secs, !late && said == "Stopped.")
     }
 
+    /** From here on it's worth knowing what took so long, also when it worked. */
+    private const val SLOW = 10
+
     private suspend fun one(svc: AgentService, t: Try): Boolean {
-        val log = ActivityLog.entries.size
+        val t0 = System.currentTimeMillis()
         val (said, secs, stopped) = ask(svc, t.say)
         delay(700)
         val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { t.check(said) }.getOrDefault(null to "it won't tell")
-        val steps = ActivityLog.entries.drop(log)
+        val steps = ActivityLog.entries.filter { it.time >= t0 }
         var back = t.same()
         if (t.undo && !back) {
             ask(svc, "undo that", 60); delay(700); back = t.same()
@@ -145,7 +154,7 @@ object OwnTest {
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
-        marks.add(Mark(t.say, ok, secs, saw, if (ok == true) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names)}" }, back))
+        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names)}" }, back))
         return stopped
     }
 

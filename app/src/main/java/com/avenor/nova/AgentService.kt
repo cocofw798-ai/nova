@@ -378,6 +378,7 @@ class AgentService : AccessibilityService() {
         val word = if (want) "on" else "off"
         // With "Do not disturb" access it needs no screen at all, so it also works while the phone is locked.
         if (names.contains("do not disturb")) Focus.setSilence(this, want)?.let { return it }
+        if (names.contains("dark theme") && Samsung.isSamsung) lightOrDark(want, Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), ::isDark)?.let { return it }
         val page = when {
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
@@ -424,6 +425,32 @@ class AgentService : AccessibilityService() {
         return r ?: "I couldn't find that switch."
     }
 
+    private fun isDark() = applicationContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    /**
+     * On a Samsung dark mode isn't a switch: the Display page shows two pictures, "Light" and "Dark", and you pick one.
+     * (Her test on a real S23 FE: 100 seconds of looking for a switch.) [dark]: what the phone itself says.
+     */
+    internal suspend fun lightOrDark(want: Boolean, page: Intent, dark: () -> Boolean): String? {
+        val word = if (want) "on" else "off"
+        if (dark() == want) return "Dark mode was already $word."
+        if (runCatching { startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isFailure) return null
+        fun pick(w: String): AccessibilityNodeInfo? { val re = Regex("(?i)^$w(?: mode| theme)?(?:,.*)?$"); return nodes.firstOrNull { it.isVisibleToUser && re.matches((it.text ?: it.contentDescription)?.toString()?.trim().orEmpty()) } }
+        // Both have to be there, or it's some other page.
+        if (waitFor(5000) { pick("light") != null && pick("dark") != null } == null) return null
+        for (way in 0..1) {
+            readScreen()
+            val n = pick(if (want) "dark" else "light") ?: return null
+            var c: AccessibilityNodeInfo? = n
+            for (up in 0 until 4) { if (c == null || c.isClickable || c.isScrollable) break; c = c.parent }
+            val r = Rect().also { n.getBoundsInScreen(it) }
+            // First the button itself, then a finger on its name.
+            if (way == 1 || c?.isClickable != true || !c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
+            for (t in 0 until 14) { kotlinx.coroutines.delay(250); if (dark() == want) return "Turned dark mode $word." }
+        }
+        return null
+    }
+
     /** The state of the switch called [text] on this screen, or null if it isn't a switch (or isn't there). */
     fun switchCalled(text: String): Boolean? {
         readScreen()
@@ -463,6 +490,7 @@ class AgentService : AccessibilityService() {
                     }
                     if (r === first && !r.startsWith("Turned") && !r.contains(" already ")) ActivityLog.log("warn", "$name: $first")
                     return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
+                if (Samsung.isSamsung && page == "sound" && !unfolded && findAndClick("System sound", searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
                 if (row.unfold.isNotEmpty() && !unfolded && findAndClick(row.unfold, searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break

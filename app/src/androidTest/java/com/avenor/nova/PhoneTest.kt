@@ -794,6 +794,17 @@ class PhoneTest {
         } finally { Opinions.testAnswer = null; Opinions.testHour = null; Opinions.wait = 20_000L; Missed.allowed(ctx).forEach { Missed.allow(ctx, it, false) }; before.forEach { Missed.allow(ctx, it, true) }; p.edit().clear().commit(); nm.cancelAll(); home(s) }
     }
 
+    /** Samsung's Display page has no dark mode switch but a choice between two pictures. */
+    @Test fun y4_samsungDarkMode() {
+        val s = svc(); home(s); val page = android.content.Intent().setClassName("com.avenor.nova.test", "com.avenor.nova.FakeChat").putExtra("display", true)
+        var last = true; fun dark(): Boolean { val t = s.readScreen(); if (t.contains("NOW DARK")) last = true else if (t.contains("NOW LIGHT")) last = false; return last }
+        try {
+            assertEquals("Turned dark mode off.", runBlocking { s.lightOrDark(false, android.content.Intent(page), ::dark) }); look(s, "y4_samsung")
+            assertEquals("Turned dark mode on.", runBlocking { s.lightOrDark(true, android.content.Intent(page), ::dark) })
+            assertEquals("Dark mode was already on.", runBlocking { s.lightOrDark(true, android.content.Intent(page), ::dark) })
+        } finally { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat"); Thread.sleep(1000); home(s) }
+    }
+
     /** Getting nowhere for a minute: she stops and asks you to show her, and one tap starts her watching. */
     @Test fun y5_asksForHelp() {
         val s = svc(); home(s)
