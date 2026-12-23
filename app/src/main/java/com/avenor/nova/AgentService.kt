@@ -448,7 +448,10 @@ class AgentService : AccessibilityService() {
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
             settledScreen(maxMs = 1500)
             for (t in 0..4) {
-                flipOnScreen(row.labels, want)?.let { r -> return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
+                flipOnScreen(row.labels, want)?.let { first ->
+                    // Some switches (inverted colors, bold text) redraw the whole phone: look once more when it has calmed down.
+                    val r = if (first.startsWith("Turned") || first.contains(" already ")) first else { kotlinx.coroutines.delay(1200); val again = flipOnScreen(row.labels, want).orEmpty(); if (again.contains(" already ")) "Turned" else again }
+                    return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break
                 settledScreen(null, 1200, before = was)
@@ -468,7 +471,9 @@ class AgentService : AccessibilityService() {
         if (!ok) return "Settings has no search I can use here. Open the page with open_settings instead."
         val r = type(null, query, false)
         if (!r.startsWith("Typed")) return r
-        kotlinx.coroutines.delay(900)
+        // The results take a moment, the first time even a few seconds.
+        val got = waitFor(6000) { t -> t.lines().count { Regex("^\\[\\d+] ").containsMatchIn(it) && !it.contains("Clear") && !it.contains("Back") && !it.contains("Navigate up") && !it.contains("input") } > 0 }
+        if (got == null) return "Searched the settings for \"$query\", but nothing came up. Try other words once, or open the page with open_settings."
         return "Searched the settings for \"$query\". Tap the result that fits; if nothing fits, search once more with other words."
     }
 

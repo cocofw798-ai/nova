@@ -62,7 +62,7 @@ object SettingsPages {
         row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),
         row("bold (?:text|font|letters)", "text_size display", "bold text", "bold font"),
         row("(?:little |small )?(?:notification|app icon) (?:dots?|badges?)(?: on (?:the |my )?app icons?)?", "notifications", "notification dot on app icon", "notification dots", "app icon badges"),
-        row("automatic time ?zone|(?:the )?time ?zone (?:automatically|by itself)", "date_time", "set time zone automatically", "set automatically", "automatic time zone"),
+        row("automatic time ?zone|(?:the )?time ?zone (?:automatically|by itself)", "date_time", "set time zone automatically", "automatic time zone"),
         row("(?:24|twenty[- ]four)[- ]hours? (?:clock|format|time)", "date_time", "use 24-hour format", "24-hour"),
         row("(?:high contrast text|high contrast fonts?)", "text_size accessibility", "high contrast text", "high contrast fonts"),
     )

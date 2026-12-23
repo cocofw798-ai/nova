@@ -730,7 +730,7 @@ class PhoneTest {
                 val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)
                 val now = read("settings get $key"); val ok = now == (if (want) on else off)
                 log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "WRONG ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n")
-                if (!ok) bad.add("$name=$now: $r")
+                if (!ok) { bad.add("$name=$now: $r"); log.appendText(s.readScreen() + "\n") }
             }
         }
         read("settings put system time_12_24 12"); read("settings put global auto_time_zone 1"); home(s)
@@ -761,7 +761,7 @@ class PhoneTest {
             p.edit().putLong("waiting", System.currentTimeMillis()).commit()
             val r = runTask("yes", Script(emptyList()), 200_000)
             assertTrue(r, r.contains("explored") || r.contains("found nothing new")); assertEquals(0, p.getInt("noes", 0)); assertNull(note())
-        } finally { Explore.testLine = null; Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); p.edit().clear().commit(); home(s) }
+        } finally { Explore.testLine = null; Explore.lockAfter = true; Explore.onlyPkgs = null; InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.stop() }; Vault.reset(ctx); p.edit().clear().commit(); home(s) }
     }
 
     /** An app that hangs all the time: Nova waits for it in the background, so she still feels your touch at once. */
