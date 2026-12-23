@@ -112,13 +112,18 @@ class ScreensTest {
     @Test fun c2_routines() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Routines.addFromWords(c, Routines.IDEAS[0]); Routines.addFromWords(c, Routines.IDEAS[1])
-        MainActivity.startTab = Tab.Routines
-        rule.activityRule.scenario.recreate()
         val day = 86_400_000L; val now = System.currentTimeMillis()
         Reminders.reset(c)
         Reminders.add(c, org.json.JSONObject().put("text", "Charge my phone").put("ms", now - now % day + day + 21 * 3_600_000L))
         Reminders.add(c, org.json.JSONObject().put("text", "Take out the trash").put("ms", now - now % day + day + 20 * 3_600_000L).put("repeat", "sun"))
+        MainActivity.startTab = Tab.Routines
+        rule.activityRule.scenario.recreate()
         shot("13_routines")
+        // Deleting one takes it off the page that's open.
+        rule.onNodeWithText("Charge my phone").assertExists()
+        Reminders.delete(c, Reminders.all(c).first { it.text == "Charge my phone" }.id)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(); rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("Charge my phone").assertDoesNotExist(); rule.onNodeWithText("Take out the trash").assertExists()
         Reminders.reset(c)
         Routines.all(c).forEach { Routines.delete(c, it.id) }
     }
