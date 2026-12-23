@@ -768,6 +768,26 @@ class PhoneTest {
         }
     }
 
+    /** The button in the settings: she asks right away, and says when the next time is. */
+    @Test fun y3_askMeNow() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().commit()
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        Explore.testLine = { null }
+        try {
+            home(s); nm.cancel(5000); Explore.plan(ctx, again = true)
+            MainActivity.startSheet = "settings"
+            ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(4000)
+            runBlocking {
+                for (t in 0 until 12) { if (s.readScreen().contains("\"Ask me now\"")) break; val m = ctx.resources.displayMetrics; shell("input swipe ${m.widthPixels / 2} ${m.heightPixels * 8 / 10} ${m.widthPixels / 2} ${m.heightPixels * 45 / 100} 400"); Thread.sleep(900) }
+                look(s, "y3_settings")
+                val t = s.readScreen(); assertTrue(t, t.contains("Next time:"))
+                val r = s.findAndClick("Ask me now", searchList = false); assertTrue(r, r.startsWith("Done"))
+                for (i in 0 until 60) { if (nm.activeNotifications.any { it.id == 5000 }) break; Thread.sleep(250) }
+                assertTrue("she asked", nm.activeNotifications.any { it.id == 5000 }); Thread.sleep(1000); look(s, "y3_asked")
+            }
+        } finally { MainActivity.startSheet = null; Explore.testLine = null; nm.cancel(5000); p.edit().clear().commit(); home(s) }
+    }
+
     /** She asks for time to explore by herself: a notification with buttons. "Not now" makes her wait, "yes" in the chat sends her off. */
     @Test fun y_asksByHerself() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()

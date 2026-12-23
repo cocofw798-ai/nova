@@ -110,8 +110,6 @@ class MainActivity : ComponentActivity() {
         /** Screenshot tests open a given tab / sheet straight away. */
         internal var startTab: Tab? = null
         internal var startSheet: String? = null
-        /** Test hook: how far down the settings open. */
-        internal var startScroll = 0
         /** Test hook: show the backup brains list opened. */
         internal var backupsOpen = false
     }
@@ -1012,7 +1010,7 @@ private fun SettingsSheet(
         contentColor = Nova.Text,
         scrimColor = Color(0x99000000),
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState(MainActivity.startScroll)).padding(horizontal = 22.dp).padding(bottom = 30.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 30.dp)) {
             Text("Settings", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
             Spacer(Modifier.height(14.dp))
 

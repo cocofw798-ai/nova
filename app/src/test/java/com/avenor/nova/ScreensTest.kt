@@ -318,11 +318,6 @@ class ScreensTest {
         MainActivity.startSheet = "settings"
         rule.activityRule.scenario.recreate()
         shot("6_settings")
-        try { for (y in listOf(1500, 2600)) {
-            // Closed first, or it remembers where it was scrolled to.
-            MainActivity.startSheet = "none"; rule.activityRule.scenario.recreate(); rule.mainClock.advanceTimeBy(500)
-            MainActivity.startSheet = "settings"; MainActivity.startScroll = y; rule.activityRule.scenario.recreate(); shot("31_settings_$y")
-        } } finally { MainActivity.startScroll = 0 }
     }
 
     /** Renders the real widget (the same RemoteViews the phone gets) on a fake home screen. */
