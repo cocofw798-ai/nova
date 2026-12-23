@@ -46,7 +46,6 @@ class ExamTest : RealNova() {
         Toggle("secure", "accessibility_display_daltonizer_enabled", listOf("color correction")),
         Toggle("secure", "font_weight_adjustment", listOf("bold text"), on = "300"),
         Toggle("secure", "notification_badging", listOf("notification dots", "the little notification dots on app icons"), default = "1"),
-        Toggle("global", "auto_time_zone", listOf("the automatic time zone"), default = "1"),
         Toggle("system", "time_12_24", listOf("the 24-hour clock"), on = "24", off = "12"),
         Toggle("global", "low_power", listOf("battery saver")),
     )

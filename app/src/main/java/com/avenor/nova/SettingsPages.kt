@@ -51,7 +51,7 @@ object SettingsPages {
         "languages" to "language", "keyboards" to "keyboard",
     )
     /** A switch in Settings: the pages it may be on (Android, Samsung) and what its row is called there. */
-    class Row(val said: Regex, val pages: List<String>, val labels: List<String>)
+    class Row(val said: Regex, val pages: List<String>, val labels: List<String>, val hidden: String = "")
     private fun row(said: String, pages: String, vararg labels: String) = Row(Regex("^(?:the |my )?(?:$said)$"), pages.split(' '), labels.toList())
     private val ROWS = listOf(
         row("battery (?:percentage|percent|level)(?: (?:in|on) (?:the |my )?(?:status bar|screen|top))?", "battery notifications", "battery percentage", "show battery percentage"),
@@ -62,7 +62,9 @@ object SettingsPages {
         row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),
         row("bold (?:text|font|letters)", "text_size display", "bold text", "bold font"),
         row("(?:little |small )?(?:notification|app icon) (?:dots?|badges?)(?: on (?:the |my )?app icons?)?", "notifications", "notification dot on app icon", "notification dots", "app icon badges"),
-        row("automatic time ?zone|(?:the )?time ?zone (?:automatically|by itself)", "date_time", "set time zone automatically", "automatic time zone"),
+        // Android 14 keeps these two from every assistant app (they're not in what it lets her read), so she opens the page and says so.
+        Row(Regex("^(?:the |my )?(?:automatic time ?zone|time ?zone (?:automatically|by itself))$"), listOf("date_time"), listOf("set time zone automatically", "automatic time zone"), "Set automatically\" under Time zone"),
+        Row(Regex("^(?:the |my )?(?:automatic (?:date and time|date & time|time|date|clock))$"), listOf("date_time"), listOf("set time automatically", "automatic date and time"), "Set time automatically\""),
         row("(?:24|twenty[- ]four)[- ]hours? (?:clock|format|time)", "date_time", "use 24-hour format", "24-hour"),
         row("(?:high contrast text|high contrast fonts?)", "text_size accessibility", "high contrast text", "high contrast fonts"),
     )

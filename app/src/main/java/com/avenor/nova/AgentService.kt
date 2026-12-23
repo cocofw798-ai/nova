@@ -451,13 +451,22 @@ class AgentService : AccessibilityService() {
                 flipOnScreen(row.labels, want, titles = true)?.let { first ->
                     // Some switches (inverted colors) redraw the whole phone: only look again when it has calmed down, no second tap.
                     var r = first
-                    if (!first.startsWith("Turned") && !first.contains(" already ")) for (k in 0 until 8) { kotlinx.coroutines.delay(500); if (flipOnScreen(row.labels, want, titles = true, look = true) == "yes") { r = "Turned"; break } }
+                    if (!first.startsWith("Turned") && !first.contains(" already ")) for (k in 0 until 8) {
+                        kotlinx.coroutines.delay(500)
+                        // Something else came up in front of it: open the page again and look there.
+                        if (k == 2) { arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }; settledScreen(maxMs = 1500) }
+                        if (flipOnScreen(row.labels, want, titles = true, look = true) == "yes") { r = "Turned"; break }
+                    }
                     if (r === first && !r.startsWith("Turned") && !r.contains(" already ")) ActivityLog.log("warn", "$name: $first")
                     return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break
                 settledScreen(null, 1200, before = was)
             }
+        }
+        if (row.hidden.isNotEmpty()) {
+            arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", row.pages.first())) }
+            return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${row.hidden}."
         }
         return null
     }
