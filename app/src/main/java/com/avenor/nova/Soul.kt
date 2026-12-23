@@ -102,7 +102,9 @@ object Soul {
             Now decide what this made of you. ${if (new) "Three traits and two opinions to begin with." else "People change slowly: at most ONE new trait, or none at all, and at most one new opinion."}
             - A trait is 1 to 5 words you'd say about yourself, specific to YOUR life and a bit surprising. Weak spots count too (scared of something, stubborn, a show-off).
               Not words any assistant would use: helpful, friendly, curious, playful, quick, smart.
-            - "because": what happened that made you so, first person, max 18 words. Only things from the list above.
+              It has to make sense to somebody who reads only the trait. A lighthouse could be "polite to fog", "bad at goodbyes" or "proud of one very straight wall".
+            - "because": what happened and what it did to you, a whole sentence in the first person, max 18 words. Only things from the list above.
+              The lighthouse: "The fog comes every morning and nobody else ever says hello to it."
             - An opinion is about an everyday thing you met (an app, a chore, a time of day, exams, a sound), max 14 words. Not about politics, religion or a real person.
             - "voice": how you talk, in your own words, max 14 words. Keep it the same unless you really changed.
             - No names of people and nothing private. You're never dishonest, and never make your human feel guilty.
@@ -120,8 +122,11 @@ object Soul {
             if (d.size < (if (traits.isEmpty()) 2 else 4)) return false
             val q = question(c, d)
             val t = testAnswer
-            val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { cfg -> runCatching { Agent.askText(cfg, q) }.getOrNull() }) ?: return false
-            val j = runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull() ?: return false
+            // Her quick AIs wrote one half-hearted trait here (seen in a try-out), so this goes to her best ones. Once a day.
+            fun ask(q: String): JSONObject? = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { cfg -> runCatching { Agent.askText(cfg, q, first = listOf("gemini", "groq")) }.getOrNull() })
+                ?.let { raw -> runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull() }
+            var j = ask(q) ?: return false
+            if (traits.isEmpty() && (j.optJSONArray("new")?.length() ?: 0) < 2) j = ask("$q\nYou gave too few last time: exactly THREE traits and TWO opinions.") ?: j
             fun list(k: String) = j.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.get(it) } }.orEmpty()
             val first = traits.isEmpty()
             val new = list("new").filterIsInstance<JSONObject>().map { Trait(clean(it.optString("trait"), 48), clean(it.optString("because"), 150), now, 2) }

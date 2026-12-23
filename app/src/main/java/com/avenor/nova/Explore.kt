@@ -131,8 +131,11 @@ object Explore {
         Agent.setStatus(svc, "exploring $label")
         if (!svc.openApp(label).startsWith("Opened")) return emptyList()
         svc.lastOpenedPkg = null
-        val home = svc.settledScreen(pkg)
-        if (!mine(home)) { svc.press("home"); return emptyList() }
+        var home = svc.settledScreen(pkg)
+        // A slow phone: the app isn't on screen yet. She waits for it (and opens it once more) instead of giving up.
+        for (t in 0 until 12) { if (here() || stop()) break; if (t == 6) svc.openApp(label); delay(500); home = svc.settledScreen(pkg) }
+        svc.lastOpenedPkg = null
+        if (!mine(home)) { ActivityLog.log("warn", "Exploring: $label didn't open, or isn't a place to look around in"); svc.press("home"); return emptyList() }
         val before = Vault.all(svc).filter { it.type == Vault.Type.Spot }.map { it.id }.toSet()
         val walk = Ways.Walk(); walk.open(label, home)
         val rows = pkg.contains("settings") // there every row is a page

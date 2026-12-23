@@ -49,6 +49,15 @@ object Opinions {
         !on -> "switched off"; private -> "private"; !allowed -> "not an app you chose"; focus -> "you're focusing"; busy -> "busy"
         hour !in 8..22 -> "asleep"; since in 0 until GAP -> "just said something"; today >= A_DAY -> "enough for today"; else -> null
     }
+    /** Bad news. She makes no guesses about that, and it isn't sent to an AI either. */
+    private val SERIOUS = Regex("(?i)\\b(hospital\\w*|ziekenhuis\\w*|dying|death|passed away|pass away|overleden|overlijden|dood|funeral|begrafenis|crematie|uitvaart|cancer|kanker|tumou?r|stroke|heart attack|hartaanval|hartinfarct|" +
+        "ambulance|surgery|operatie|coma|intensive care|icu|accident|ongeluk|ongeval|emergency|noodgeval|spoed|miscarriage|miskraam|suicid\\w*|zelfmoord|self.?harm|depress\\w*|kill (?:my|him|her|them)self|end it all|don'?t want to (?:live|be here)|diagnos\\w*|chemo\\w*|hospice|abuse\\w*|assault\\w*|police|politie|arrested|help mij|(?<!battery )(?<!phone )(?<!car )(?<!laptop )(?<!wifi )died)\\b")
+    internal fun serious(l: List<Msg>) = l.any { SERIOUS.containsMatchIn(it.text) }
+    internal const val GENTLE = "This one sounds serious. Read it yourself first, I'll be quiet 💜"
+    /** "Ok", "👍", "haha": there's nothing to think about that. */
+    private val PLAIN = Regex("(?i)^(?:o?k+(?:ay|é|e)?|k|yes|yep|yeah|ja|nee|no|nope|sure|fine|thanks?(?: you)?|thx|ty|dank(?:je| je)?(?: wel)?|bedankt|hi|hey|hello|hallo|hoi|good (?:morning|night)|goodnight|welterusten|gn|gm|lol|lmao|(?:ha|he)+h?|top|cool|nice|great|perfect|prima|goed)$")
+    internal fun plain(l: List<Msg>) = l.all { m -> m.text.replace(Regex("[^\\p{L}\\p{N} ]"), "").trim().let { it.isEmpty() || PLAIN.matches(it) } }
+
     private fun hides(c: Context, m: Msg): Boolean {
         val locked = Vault.all(c).filter { it.locked }.map { it.name.lowercase() }
         return Missed.secret(m.app, "${m.who}: ${m.text}") || locked.any { it in m.who.lowercase() || it in m.text.lowercase() }
@@ -93,10 +102,14 @@ object Opinions {
         val m = l.last()
         val why = if (asked) quiet(true, m.app in Missed.allowed(c), l.any { hides(c, it) }, false, false, 12, -1, 0)
             else quiet(on(c), m.app in Missed.allowed(c), l.any { hides(c, it) }, Agent.running.value, Focus.isOn(c), testHour ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY), now - prefs(c).getLong("last", 0L), today(c))
-        if (why != null) return null
+        if (why != null || plain(l)) return null
+        if (serious(l)) {
+            if (!asked) { prefs(c).edit().putLong("last", now).putInt("count", today(c) + 1).apply(); show(c, "💭 " + (if (Regex("^[+\\d ()-]+$").matches(m.who)) "That message" else m.who.take(30)), GENTLE, 5400 + (("${m.app}|${m.who}").hashCode() and 0xFF), m.open, null) }
+            return GENTLE
+        }
         val q = question(c, l)
         val t = testAnswer
-        val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { runCatching { Agent.askText(it, q) }.getOrNull() }) ?: return null
+        val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { runCatching { Agent.askText(it, q, first = listOf("groq", "gemini")) }.getOrNull() }) ?: return null
         val j = runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull() ?: return null
         val say = tidy(j.optString("say")) ?: return null
         val tone = j.optString("tone").lowercase().filter { it.isLetter() }.take(14).ifEmpty { "honest" }
@@ -127,7 +140,9 @@ object Opinions {
             ${JSONArray(l.takeLast(6).map { it.text.take(300) })}
             - Your own opinion, one or two short sentences, max 25 words, in the language of the message. Not a summary: they can read.
             - Specific to this message. A guess is fine if you say it's a guess. You may disagree, be amused, be suspicious, be touched.
-            - Something sad, serious or urgent: be gentle, no jokes. Something that smells like a scam (money, a link, hurry, a "new number"): say so plainly.
+              "Plans moved twice now. I'd stop ironing the shirt." says something. "It feels like a gentle nudge" says nothing: leave that kind out.
+            - Talk to your human as "you". The "you" in the message is your human, never you.
+            - Something sad, serious or urgent: one warm sentence, no jokes, and never guess how it will end or what is wrong with somebody. Something that smells like a scam (money, a link, hurry, a "new number"): say so plainly.
             - Never nasty about the person, their looks or their life, and don't stir up a quarrel. Don't write a reply for them. No links, numbers or codes.
             ${if (liked.isEmpty()) "" else "Your human liked it when you were: ${liked.joinToString(", ")}. "}${if (not.isEmpty()) "" else "They didn't like it when you were: ${not.joinToString(", ")}."}
             If there's really nothing to think about it ("ok", "👍"), leave "say" empty.

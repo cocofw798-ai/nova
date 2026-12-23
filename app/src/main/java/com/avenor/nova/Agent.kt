@@ -181,10 +181,12 @@ object Agent {
     /**
      * Background thinking (memory, lessons, diary, smart replies) through the same scorecard as everything
      * else, so it spreads over all her AIs instead of quietly using up Groq. Blocking: call off the main thread.
+     * [first]: these before the others, for the few things a day where how she says it matters more than how fast.
      */
-    fun askText(cfg: AiConfig, prompt: String, json: Boolean = true): String? {
+    fun askText(cfg: AiConfig, prompt: String, json: Boolean = true, first: List<String> = emptyList()): String? {
         if (offline) return null
-        for (p in Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }) {
+        val ranked = Router.rank(cfg.drivers, ::isUp) { downUntil[it] ?: 0L }
+        for (p in first.filter { it in ranked && isUp(it) } + ranked.filter { it !in first || !isUp(it) }) {
             val t0 = System.currentTimeMillis()
             try {
                 val r = when (p) {

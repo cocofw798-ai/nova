@@ -823,7 +823,7 @@ class PhoneTest {
         try {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { OwnTest.start(ctx) }; Thread.sleep(1000); assertTrue(OwnTest.running.value)
             repeat(560) { if (OwnTest.running.value) Thread.sleep(500) }
-            Thread.sleep(2500); look(s, "y6_own_test")
+            Thread.sleep(2500); look(s, "y6_own_test"); assertTrue("the report is on top, not behind the settings", s.readScreen().contains("Copy for Claude"))
             val r = OwnTest.report.value; File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y6.txt").writeText(r)
             assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 11)
             assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack }); assertTrue(r, OwnTest.marks.count { it.ok == true } >= 9)

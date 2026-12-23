@@ -1622,6 +1622,13 @@ class RemindersTest {
             Opinions.react(ctx, "cheeky", true); Opinions.react(ctx, "worried", false)
             Opinions.think(ctx, listOf(m("hm")), asked = true); assertTrue(asked, asked.contains("liked it when you were: cheeky") && asked.contains("didn't like it when you were: worried"))
         } finally { Opinions.testAnswer = null; Missed.allow(ctx, "WhatsApp", false); Missed.allow(ctx, "ING Bank", false); ctx.getSharedPreferences("nova_opinions", 0).edit().clear().commit(); Soul.reset(ctx) }
+        // Bad news gets no guess, and no AI sees it. "Ok" gets nothing at all.
+        try {
+            Missed.allow(ctx, "WhatsApp", true); asked = ""; Opinions.testAnswer = { asked = it; """{"say":"She's running out of time.","tone":"grim"}""" }
+            for (s in listOf("grandma is in the hospital, can you call me", "Oma is overleden", "there was an accident", "his dad died")) assertEquals(s, Opinions.GENTLE, Opinions.think(ctx, listOf(m(s)), asked = true))
+            for (s in listOf("ok", "👍👍", "Haha!", "thanks", "Good night 🌙")) assertNull(s, Opinions.think(ctx, listOf(m(s)), asked = true))
+            assertEquals("", asked); assertFalse(Opinions.serious(listOf(m("I bought a second air fryer, my phone died"), m("can you help me move")))); assertFalse(Opinions.plain(listOf(m("ok but why did you sell the car"))))
+        } finally { Opinions.testAnswer = null; Missed.allow(ctx, "WhatsApp", false) }
         assertNull(Opinions.tidy("Look at https://evil.example")); assertNull(Opinions.tidy("It says 482913")); assertNull(Opinions.tidy("go to bit.ly/x")); assertEquals("Aww.", Opinions.tidy(" \"Aww.\" "))
         for (s in listOf("what do you think of my last message?", "what do you think about that message", "Nova, what do you think of the message from Sam?")) assertTrue(s, Opinions.ASK.matches(s))
         assertFalse(Opinions.ASK.matches("what do you think of pizza"))

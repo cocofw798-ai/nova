@@ -387,7 +387,8 @@ private fun NovaApp(activity: MainActivity) {
         if (OwnTest.open.value) OwnTestSheet { OwnTest.open.value = false }
         if (Missed.choosing.value) MissedSheet { Missed.choosing.value = false }
 
-        if (showSettings) {
+        // The settings lie on top of everything, so they step aside for these pages (and come back afterwards).
+        if (showSettings && !Report.open.value && !OwnTest.open.value && !Missed.choosing.value) {
             SettingsSheet(
                 groqKey, { groqKey = it }, geminiKey, { geminiKey = it },
                 geminiModel, { geminiModel = it }, groqModel, { groqModel = it },

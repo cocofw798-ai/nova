@@ -159,7 +159,7 @@ object Exams {
     }
     private fun ask(c: Context, q: String): JSONObject? {
         val t = testAnswer
-        val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { runCatching { Agent.askText(it, q) }.getOrNull() }) ?: return null
+        val raw = (if (t != null) t(q) else Agent.configFrom(c).takeIf { it.drivers.isNotEmpty() }?.let { runCatching { Agent.askText(it, q, first = listOf("gemini", "groq")) }.getOrNull() }) ?: return null
         return runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull()
     }
 
