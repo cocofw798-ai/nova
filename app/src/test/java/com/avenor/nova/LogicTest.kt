@@ -1259,7 +1259,9 @@ class RoomTest {
         Room.wishes.add(Room.Wish(5, "a small glowing hourglass", "clear glass with golden pixel sand that glows warm orange, hourglass shape with two tiny pixel eyes", "want to watch time pass gently while I work on jobs", "yes"))
         Room.check(ctx); idle(); assertEquals("hourglass", Room.things.last().id); assertEquals("here", Room.wishes.single().state); assertEquals("want to watch time pass gently while I work on jobs", Room.about("hourglass"))
         Room.check(ctx); idle(); assertEquals(6, Room.things.size)
-        val art = com.avenor.nova.ui.RoomArt; fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a; val glass = px("hourglass")
+        val art = com.avenor.nova.ui.RoomArt
+        fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a
+        val glass = px("hourglass")
         for (id in listOf("windowlights", "lamp", "desk", "lights", "goldstar")) { val o = px(id); assertTrue(id, glass.indices.none { glass[it] != 0 && o[it] != 0 }) }
     }
 
@@ -1272,7 +1274,9 @@ class RoomTest {
         p.edit().putString("report", "t\n12 of 12 right, 37s together").commit(); Room.check(ctx); idle(); assertEquals(listOf("plant", "goldstar"), Room.things.map { it.id }); assertEquals("goldstar", Room.fresh.value); assertTrue(Agent.messages.last().text.contains("gold star"))
         p.edit().clear().commit(); Room.check(ctx); idle(); assertEquals(2, Room.things.size); Room.GIFTS = gifts
         // On its own bit of wall: in front of nothing else she can have.
-        val art = com.avenor.nova.ui.RoomArt; fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a; val star = px("goldstar")
+        val art = com.avenor.nova.ui.RoomArt
+        fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a
+        val star = px("goldstar")
         for (id in Room.THINGS.map { it.id } + listOf("placeshelf", "windowlights", "bed")) { val o = px(id); assertTrue(id, star.indices.none { star[it] != 0 && o[it] != 0 }) }
     }
 
