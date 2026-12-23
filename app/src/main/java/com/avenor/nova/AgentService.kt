@@ -486,7 +486,7 @@ class AgentService : AccessibilityService() {
         if (!r.startsWith("Typed")) return r
         // The results take a moment, the first time even a few seconds.
         val q = query.trim().lowercase().split(' ').filter { it.length > 2 }
-        val got = waitFor(6000) { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && !Smarts.nothingFound(l) && q.any { l.lowercase().contains(it) } } }
+        val got = waitFor(6000) { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && Smarts.nothingFound(l) == null && q.any { l.lowercase().contains(it) } } }
         if (got == null) return "Searched the settings for \"$query\", but nothing came up. Try other words once, or open the page with open_settings."
         return "Searched the settings for \"$query\". Tap the result that fits; if nothing fits, search once more with other words."
     }
