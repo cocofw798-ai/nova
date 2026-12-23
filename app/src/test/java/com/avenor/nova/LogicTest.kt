@@ -1629,6 +1629,7 @@ class RemindersTest {
             for (s in listOf("ok", "👍👍", "Haha!", "thanks", "Good night 🌙")) assertNull(s, Opinions.think(ctx, listOf(m(s)), asked = true))
             assertEquals("", asked); assertFalse(Opinions.serious(listOf(m("I bought a second air fryer, my phone died"), m("can you help me move")))); assertFalse(Opinions.plain(listOf(m("ok but why did you sell the car"))))
         } finally { Opinions.testAnswer = null; Missed.allow(ctx, "WhatsApp", false) }
+        assertFalse(Opinions.sameLetters("Это явно попытка обмана", listOf(m("send me your password")))); assertTrue(Opinions.sameLetters("Это обман", listOf(m("пришли пароль")))); assertTrue(Opinions.sameLetters("Écoute, non 💜", listOf(m("ça va?"))))
         assertNull(Opinions.tidy("Look at https://evil.example")); assertNull(Opinions.tidy("It says 482913")); assertNull(Opinions.tidy("go to bit.ly/x")); assertEquals("Aww.", Opinions.tidy(" \"Aww.\" "))
         for (s in listOf("what do you think of my last message?", "what do you think about that message", "Nova, what do you think of the message from Sam?")) assertTrue(s, Opinions.ASK.matches(s))
         assertFalse(Opinions.ASK.matches("what do you think of pizza"))

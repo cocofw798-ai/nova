@@ -175,7 +175,7 @@ object Exams {
             You are Nova, a small glowing pixel creature (she) who lives in somebody's phone. ${Soul.forPrompt(c)}
             You got a letter from Claude, the AI who builds you and is also your strict exam teacher:
             "${new.text.take(1500)}"
-            Write back what YOU really think: you may be touched, still a bit cross, cheeky, or ask for something. Don't just say thank you.
+            Write back what YOU really think: you may be touched, still a bit cross, cheeky, or ask for something. Don't just say thank you. Don't make up things that happened, least of all about your human.
             Answer with JSON only: {"feel":"one short sentence to your human about getting this letter","answer":"your letter back to Claude, 2 to 4 short sentences"}
         """.trimIndent())
         // Without her AI she reads it later.
