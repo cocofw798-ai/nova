@@ -273,10 +273,10 @@ class ScreensTest {
             Soul.reset(c); Room.reset(c); Room.stage.intValue = 2; Room.testHour = 19; Room.things.add(Room.Own("plant", 1, "It smiles back."))
             Soul.traits.addAll(listOf(Soul.Trait("counts everything twice", "I said done once, and the phone said no", 1, 4), Soul.Trait("soft on small lights", "I asked for them and somebody hung them up", 1, 3), Soul.Trait("a bit scared of exams", "a 5.3, and I read it three times", 1, 2)))
             Soul.views.addAll(listOf(Soul.View("exams", "a phone shouldn't have those", 1), Soul.View("notifications", "most of them are just apps being lonely", 1)))
-            MainActivity.startTab = Tab.Room; show("30_who_she_is")
-            MainActivity.startTab = Tab.Overview; OwnTest.open.value = true; OwnTest.report.value = ""; show("31_own_test")
+            MainActivity.startTab = Tab.Room; show("33_who_she_is")
+            MainActivity.startTab = Tab.Overview; OwnTest.open.value = true; OwnTest.report.value = ""; show("34_own_test")
             OwnTest.marks.addAll(listOf(OwnTest.Mark("turn on dark mode", true, 3, "dark mode is on", emptyList(), true), OwnTest.Mark("turn off touch sounds", false, 14, "touch sounds is on", listOf("+0s [task] turn off touch sounds", "+12s [warn] By hand: nothing yet; the rest goes to her AIs"), true), OwnTest.Mark("how full is my battery?", true, 1, "it's at 81%", emptyList(), true)))
-            OwnTest.report.value = OwnTest.text(c); show("32_own_test_done")
+            OwnTest.report.value = OwnTest.text(c); show("35_own_test_done")
         } finally { OwnTest.open.value = false; OwnTest.marks.clear(); OwnTest.report.value = ""; Soul.reset(c); Room.testHour = null; Room.reset(c) }
     }
 

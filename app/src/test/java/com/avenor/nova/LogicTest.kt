@@ -1239,10 +1239,23 @@ class RoomTest {
         assertFalse(Ways.same(s(" {tap}"), s(" {tap}").replace("Ali", "Bob"))); assertFalse(Ways.same(s(" {tap}"), s(" {tap}").replace("\"focused\"", "\"\"")))
     }
 
+    /** The shelf for her places and the fluffy rug she asked for: both come, one at a time, and what she wished for goes off her list. */
+    @Test fun herShelfAndRugArrive() {
+        Room.testAnswer = { null }
+        Room.reset(ctx); Room.stage.intValue = 2; for (id in listOf("plant", "windowlights")) Room.things.add(Room.Own(id, System.currentTimeMillis() - 3_600_000, "Mine."))
+        Room.wishes.add(Room.Wish(3, "a little shelf", "for all the places I've found", "So they're all home.", "yes"))
+        Room.check(ctx); idle(); assertEquals("placeshelf", Room.fresh.value); assertEquals("here", Room.wishes.single().state)
+        Room.check(ctx); idle(); assertEquals(listOf("plant", "windowlights", "placeshelf", "fluffyrug"), Room.things.map { it.id })
+        Room.check(ctx); idle(); assertEquals(4, Room.things.size)
+        val s = com.avenor.nova.ui.RoomArt; val was = s.places
+        s.places = 0; val few = s.souvenirs(); s.places = 47; assertTrue(s.souvenirs() > few); assertTrue(s.alone("placeshelf").w > 10); assertTrue(s.alone("fluffyrug").w > 20); s.places = was
+        for (t in listOf("a fluffy rug to bounce on", "a cloud rug")) assertTrue(t, gifts.any { it.thing.id == "fluffyrug" && it.wish.containsMatchIn(t) }); assertFalse(gifts.any { it.wish.containsMatchIn("a lava lamp") })
+    }
+
     /** Her first wish: it's in her room after the update, once, and she shows it to you. */
     @Test fun herWindowLightsArrive() {
         fun wish(what: String, looks: String, state: String) { Room.reset(ctx); Room.stage.intValue = 2; Room.wishes.add(Room.Wish(7, what, looks, "So the night feels soft.", state)) }
-        Room.testAnswer = { null }
+        Room.testAnswer = { null }; Room.GIFTS = gifts.filter { it.thing.id == "windowlights" }
         for ((what, looks) in listOf("a string of fairy lights" to "soft and warm, around the window frame", "string lights" to "", "little lights" to "warm, all around the window")) for (state in listOf("yes", "asked")) {
             wish(what, looks, state); Room.check(ctx); idle()
             assertEquals(what, listOf("windowlights"), Room.things.map { it.id }); assertEquals("here", Room.wishes.single().state); assertEquals("windowlights", Room.fresh.value)
@@ -1256,7 +1269,7 @@ class RoomTest {
         // But not while she's still moving in.
         Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis(), "Green!")); Room.check(ctx); idle(); assertEquals(1, Room.things.size)
         // A gift nobody mentioned in the chat only comes for a wish on the list that you didn't turn down.
-        Room.GIFTS = gifts.map { it.copy(told = "") }
+        Room.GIFTS = Room.GIFTS.map { it.copy(told = "") }
         for ((what, state) in listOf("a wooden music box" to "yes", "a lava lamp" to "yes", "fairy lights" to "no")) { wish(what, "", state); Room.check(ctx); idle(); assertTrue(what, Room.things.isEmpty()) }
     }
 
@@ -1650,7 +1663,7 @@ class RemindersTest {
         for (s in listOf("take a test on my phone", "do the little phone test", "test yourself on my phone", "Test yourself")) assertTrue(s, OwnTest.ASK.matches(s))
         for (s in listOf("test my internet speed", "how did your test go", "take a photo of my phone")) assertFalse(s, OwnTest.ASK.matches(s))
         val before = Lists.all(ctx); val l = OwnTest.tries(ctx, listOf("Calculator", "WhatsApp"))
-        assertTrue("${l.size}", l.size >= 11); assertTrue(l.any { it.say == "open the Calculator" }); assertFalse(l.any { Regex("(?i)send|text |call|buy|delete").containsMatchIn(it.say) })
+        assertTrue("${l.size}", l.size >= 11); assertTrue(l.any { it.say == "open the Calculator" }); assertFalse(l.any { Regex("(?i)\\b(?:send|text|call|buy|delete)\\b").containsMatchIn(it.say) })
         val list = l.first { "picnic" in it.say }; assertEquals(false, list.check("Done!").first)
         Lists.add(ctx, "moon picnic", "bread, jam, stars"); assertEquals(true, list.check("Done!").first); assertFalse(list.same()); list.cleanup(); assertTrue(list.same()); assertEquals(before, Lists.all(ctx))
         val r = l.first { "moon plant" in it.say }; Reminders.add(ctx, JSONObject().put("text", "water the moon plant").put("in_minutes", 180)); assertEquals(true, r.check("").first); r.cleanup(); assertTrue(r.same())

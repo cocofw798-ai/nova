@@ -26,6 +26,7 @@ object Opinions {
     @Volatile internal var testAnswer: ((String) -> String?)? = null
     /** People send three messages in a row: she waits until they're done. */
     @Volatile internal var wait = 20_000L
+    @Volatile internal var testHour: Int? = null
     private const val GAP = 2 * 60_000L
     private const val A_DAY = 25
 
@@ -91,7 +92,7 @@ object Opinions {
     internal fun think(c: Context, l: List<Msg>, asked: Boolean = false, now: Long = System.currentTimeMillis()): String? {
         val m = l.last()
         val why = if (asked) quiet(true, m.app in Missed.allowed(c), l.any { hides(c, it) }, false, false, 12, -1, 0)
-            else quiet(on(c), m.app in Missed.allowed(c), l.any { hides(c, it) }, Agent.running.value, Focus.isOn(c), Calendar.getInstance().get(Calendar.HOUR_OF_DAY), now - prefs(c).getLong("last", 0L), today(c))
+            else quiet(on(c), m.app in Missed.allowed(c), l.any { hides(c, it) }, Agent.running.value, Focus.isOn(c), testHour ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY), now - prefs(c).getLong("last", 0L), today(c))
         if (why != null) return null
         val q = question(c, l)
         val t = testAnswer

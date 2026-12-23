@@ -768,6 +768,69 @@ class PhoneTest {
         }
     }
 
+    /** A message comes in: a moment later there's a notification with what she thinks, and your tap on it counts. */
+    @Test fun y4_opinionOnAMessage() {
+        val s = svc(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val p = ctx.getSharedPreferences("nova_opinions", Context.MODE_PRIVATE)
+        fun mine() = nm.activeNotifications.firstOrNull { it.notification.channelId == "nova_opinions" }
+        fun wait(secs: Int, what: () -> Boolean): Boolean { repeat(secs * 4) { if (what()) return true; Thread.sleep(250) }; return what() }
+        fun post(from: String?, msg: String) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); Thread.sleep(1500); runBlocking { s.press("home") } }
+        val before = Missed.allowed(ctx)
+        try {
+            shell("pm grant com.avenor.nova.test android.permission.POST_NOTIFICATIONS"); home(s)
+            before.forEach { Missed.allow(ctx, it, false) }
+            p.edit().clear().commit(); Opinions.wait = 1500; Opinions.testHour = 12; var asked = 0
+            Opinions.testAnswer = { asked++; """{"say":"At eight again. I bet it's going to be nine.","tone":"cheeky"}""" }
+            // Nothing chosen yet: she asks once if she may, and reads nothing.
+            post("Sam", "hello there"); assertTrue("she asks for the apps", wait(10) { mine() != null }); assertEquals(0, asked)
+            assertTrue(mine()!!.notification.extras.getString("android.text")!!.contains("May I read along")); nm.cancelAll()
+            val app = Notifications.items().first { "hello" in it.text }.app; Missed.allow(ctx, app, true)
+            post(null, "I wrote this myself"); Thread.sleep(3500); assertEquals("not about your own message", 0, asked)
+            post("Sam", "see you at eight"); assertTrue("she thinks something of it", wait(12) { mine() != null })
+            assertEquals(1, asked); assertEquals("💭 Sam", mine()!!.notification.extras.getString("android.title"))
+            runBlocking { s.press("notifications"); delay(1800) }; look(s, "y4_opinion")
+            post("Sam", "your code is 482913"); Thread.sleep(3500); assertEquals("never about a code", 1, asked)
+            mine()!!.notification.actions.first { it.title == "Haha, true" }.actionIntent.send()
+            assertTrue("your tap counts", wait(6) { p.getString("tones", "").orEmpty().contains("cheeky") && mine() == null })
+        } finally { Opinions.testAnswer = null; Opinions.testHour = null; Opinions.wait = 20_000L; Missed.allowed(ctx).forEach { Missed.allow(ctx, it, false) }; before.forEach { Missed.allow(ctx, it, true) }; p.edit().clear().commit(); nm.cancelAll(); home(s) }
+    }
+
+    /** Getting nowhere for a minute: she stops and asks you to show her, and one tap starts her watching. */
+    @Test fun y5_asksForHelp() {
+        val s = svc(); home(s)
+        val lost = object : Brain {
+            override val name = "Lost"; private var i = 0
+            override fun next(): Turn { if (i++ == 0) return Turn(listOf(call("open_app", "name" to "Settings")), ""); Thread.sleep(7000); return Turn(listOf(call("find_and_click", "text" to "Zebra ${listOf("stripes", "lines", "look")[i % 3]}")), "") }
+            override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {}
+            override fun nudge(text: String) {}
+        }
+        val before = Agent.messages.size; val t0 = System.currentTimeMillis()
+        try {
+            Agent.testBrain = { lost }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.run("make the settings look like a zebra", AiConfig("test", Groq.AUTO, "", "")) }
+            repeat(400) { if (Agent.running.value || Agent.messages.size <= before + 1) Thread.sleep(500) }
+            val secs = (System.currentTimeMillis() - t0) / 1000; val said = Agent.messages.last { !it.fromUser }.text
+            File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y5.txt").writeText("$secs s\n$said")
+            assertTrue("$secs s: $said", said.contains("Show her how") && secs in 55..130)
+            Thread.sleep(500); assertTrue(Agent.canShow()); assertNotNull(Mishaps.lastMsg.value)
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.showHer() }; Thread.sleep(1500)
+            assertTrue(Teach.active.value); assertEquals("make the settings look like a zebra", Teach.task)
+        } finally { Agent.testBrain = null; InstrumentationRegistry.getInstrumentation().runOnMainSync { if (Agent.running.value) Agent.stop(); Teach.finish(cancelled = true) }; Mishaps.reset(ctx); home(s) }
+    }
+
+    /** The test on your own phone, on this one: the jobs she does by hand work, and all of it is put back. */
+    @Test fun y6_ownTest() {
+        val s = svc(); home(s); val chat = Agent.messages.size; val lists = Lists.all(ctx); val xp = Diary.xp.intValue
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { OwnTest.start(ctx) }; Thread.sleep(1000); assertTrue(OwnTest.running.value)
+            repeat(560) { if (OwnTest.running.value) Thread.sleep(500) }
+            Thread.sleep(2500); look(s, "y6_own_test")
+            val r = OwnTest.report.value; File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y6.txt").writeText(r)
+            assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 11)
+            assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack }); assertTrue(r, OwnTest.marks.count { it.ok == true } >= 9)
+            assertEquals("your chat is as it was", chat, Agent.messages.size); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
+        } finally { OwnTest.open.value = false; home(s) }
+    }
+
     /** The button in the settings: she asks right away, and says when the next time is. */
     @Test fun y3_askMeNow() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().commit()

@@ -1,6 +1,12 @@
 package com.avenor.nova;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Person;
+import android.app.RemoteInput;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -60,6 +66,7 @@ public class FakeChat extends Activity {
     }
 
     private void show(Intent i) {
+        if (i.hasExtra("msg")) { message(i.getStringExtra("from"), i.getStringExtra("msg")); finish(); return; }
         if (i.hasExtra("lag")) lag = i.getIntExtra("lag", 0);
         if (i.hasExtra("stall")) { stall = i.getIntExtra("stall", 0); if (stall > 0) getWindow().getDecorView().post(new Runnable() { @Override public void run() { if (stall == 0) return; try { Thread.sleep(stall); } catch (InterruptedException e) { } getWindow().getDecorView().postDelayed(this, 250); } }); }
         if (i.hasExtra("twin")) twin = i.getBooleanExtra("twin", false);
@@ -74,6 +81,17 @@ public class FakeChat extends Activity {
         Button follow = new Button(this); follow.setText("Following"); l.addView(follow);
         Button m = new Button(this); m.setText("Message"); m.setAllCaps(false); l.addView(m);
         m.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { v.postDelayed(new Runnable() { @Override public void run() { chat(name, null); } }, 700); } });
+    }
+
+    /** A message comes in, with a reply button, like in a real chat app. From nobody: you wrote it yourself. */
+    private void message(String from, String msg) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("chat", "Chat", NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, FakeChat.class), PendingIntent.FLAG_MUTABLE);
+        Notification.Action reply = new Notification.Action.Builder(null, "Reply", open).addRemoteInput(new RemoteInput.Builder("r").build()).build();
+        Person me = new Person.Builder().setName("Me").build(); Person who = from == null ? null : new Person.Builder().setName(from).build();
+        nm.notify(77, new Notification.Builder(this, "chat").setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle(from == null ? "Sam" : from).setContentText(msg).setCategory(Notification.CATEGORY_MESSAGE)
+            .setStyle(new Notification.MessagingStyle(me).addMessage(msg, System.currentTimeMillis(), who)).setContentIntent(open).addAction(reply).build());
     }
 
     private void chat(String name, String user) {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
         <!-- Plays Instagram in the phone test (the test phone has no Instagram). -->
         <activity android:name="com.avenor.nova.FakeChat" android:label="Instagram" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.Light">
