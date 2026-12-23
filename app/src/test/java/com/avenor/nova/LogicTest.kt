@@ -1625,7 +1625,7 @@ class RemindersTest {
         // Bad news gets no guess, and no AI sees it. "Ok" gets nothing at all.
         try {
             Missed.allow(ctx, "WhatsApp", true); asked = ""; Opinions.testAnswer = { asked = it; """{"say":"She's running out of time.","tone":"grim"}""" }
-            for (s in listOf("grandma is in the hospital, can you call me", "Oma is overleden", "there was an accident", "his dad died")) assertEquals(s, Opinions.GENTLE, Opinions.think(ctx, listOf(m(s)), asked = true))
+            for (s in listOf("grandma is in the hospital, can you call me", "Oma is overleden", "there was an accident", "the vet is closed until Monday", "his dad died")) assertEquals(s, Opinions.GENTLE, Opinions.think(ctx, listOf(m(s)), asked = true))
             for (s in listOf("ok", "👍👍", "Haha!", "thanks", "Good night 🌙")) assertNull(s, Opinions.think(ctx, listOf(m(s)), asked = true))
             assertEquals("", asked); assertFalse(Opinions.serious(listOf(m("I bought a second air fryer, my phone died"), m("can you help me move")))); assertFalse(Opinions.plain(listOf(m("ok but why did you sell the car"))))
         } finally { Opinions.testAnswer = null; Missed.allow(ctx, "WhatsApp", false) }
