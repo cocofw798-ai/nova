@@ -23,7 +23,7 @@ object QuickCommands {
     private val ALARM = Regex("^(?:set (?:an |a |the |my )?alarm|alarm|wake me(?: up)?)(?: (?:for|at))? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm|a\\.m|p\\.m)?(?: (tomorrow|today|tonight))?(?: (?:in the )?(morning|evening|afternoon|night))?$LABEL$")
     private val TIMER = Regex("^(?:set |start )?(?:a |the |an )?(?:timer (?:for )?(\\d+) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|(\\d+) ?(s|sec|second|m|min|minute|h|hour)s? timer)$LABEL$")
     /** "wake me up at 7 every weekday": the repeat, wherever it stands. */
-    private val REPEAT = Regex(" (?:(?:every|each) ?(day|morning|weekday|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:on |in the )?(weekdays|weekends)|(daily))\b")
+    private val REPEAT = Regex(" (?:(?:every|each) ?(day|morning|weekday|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:on |in the )?(weekdays|weekends)|(daily))\\b")
 
     /**
      * "set an alarm for 7:30 tomorrow morning", "set a timer for 5 minutes called pasta", "remind me to call mum at 6pm":

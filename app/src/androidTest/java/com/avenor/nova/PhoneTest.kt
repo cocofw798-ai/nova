@@ -323,7 +323,7 @@ class PhoneTest {
         var late = 0L
         runBlocking { for (t in 0 until 180) { if (note() != null) break; delay(500) } }; late = System.currentTimeMillis() - t0
         shell("dumpsys deviceidle unforce")
-        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_reminder.txt").writeText("$said\nrang after $late ms\n" + shell("dumpsys alarm").lines().filter { "avenor" in it }.take(12).joinToString("\n"))
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_reminder_log.txt").writeText("$said\nrang after $late ms\n" + shell("dumpsys alarm").lines().filter { "avenor" in it }.take(12).joinToString("\n"))
         assertNotNull("it never rang", note()); assertTrue("$late ms", late in 50_000..75_000)
         look(s, "k_reminder")
         note()!!.notification.actions[1].actionIntent.send()
@@ -342,8 +342,8 @@ class PhoneTest {
         val r = runTask("it's way too bright and too loud in here", script); log.append("$r (${System.currentTimeMillis() - t0} ms)\n")
         assertTrue(r, Regex("Brightness is at (4\\d|5\\d)% now").containsMatchIn(r) && "Volume set to" in r); assertTrue(script.seen.isEmpty()); home(s)
         shell("appops set com.avenor.nova GET_USAGE_STATS allow")
-        runBlocking { freshSettings(s); delay(4000) }; home(s)
-        for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); assertTrue("$q → $a", Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)) }
+        runBlocking { freshSettings(s); delay(64_000) } // she counts whole minutes; home(s)
+        for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_steps.txt").writeText(log.toString()); assertTrue("$q → $a", Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)) }
         assertTrue(script.seen.isEmpty())
         // A calendar on the phone itself (the test phone has no account).
         shell("content insert --uri content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=nova&account_type=LOCAL --bind account_name:s:nova --bind account_type:s:LOCAL --bind name:s:nova --bind calendar_displayName:s:nova --bind calendar_access_level:i:700 --bind ownerAccount:s:nova --bind visible:i:1 --bind sync_events:i:1")
