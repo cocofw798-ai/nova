@@ -1963,7 +1963,12 @@ object Agent {
             }
         }
         "add_calendar_event" -> addEvent(svc, a)
-        "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
+        "wait" -> {
+            val before = svc.read()
+            delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong())
+            // Found on the test phone: she waited 3 seconds, twelve times, on a page that was simply finished.
+            if (!Ways.still(svc.read(), before)) "Waited." else "Waited. The screen is the same as before. If you were waiting for a page to load: this is all of it. Use what's here, or go another way."
+        }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         "open_settings" -> svc.arrive { Skills.run(svc, name, a) }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."

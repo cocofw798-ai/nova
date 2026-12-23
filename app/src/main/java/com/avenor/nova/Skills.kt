@@ -85,7 +85,7 @@ object Skills {
         fn("flashlight", "Turn the flashlight on or off.", mapOf("on" to prop("BOOLEAN", "true = on")), listOf("on")),
         fn("volume", "Change the media volume.", mapOf("percent" to prop("INTEGER", "0-100")), listOf("percent")),
         fn("ringer_mode", "Set sound mode.", mapOf("mode" to prop("STRING", "normal, vibrate or silent")), listOf("mode")),
-        fn("open_settings", "Jump straight to a settings page (much faster than tapping through Settings). Use it first for anything in Settings.", mapOf(
+        fn("open_settings", "Jump straight to a settings page (much faster than tapping through Settings). Use it first for anything in Settings. Facts about the phone (IP address, Wi-Fi MAC address, IMEI, serial, build number) are on page about: scroll down there.", mapOf(
             "page" to prop("STRING", "One of: " + SettingsPages.NAMES + ", app_notifications or app_info (with app), or main"),
             "app" to prop("STRING", "For app_notifications / app_info: the app's name, e.g. Chrome"),
         ), listOf("page")),

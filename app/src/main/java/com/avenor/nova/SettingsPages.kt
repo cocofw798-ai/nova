@@ -43,7 +43,7 @@ object SettingsPages {
         "data" to "mobile_data", "tethering" to "hotspot", "dark" to "dark_mode", "dark_theme" to "dark_mode", "theme" to "dark_mode",
         "timeout" to "screen_timeout", "brightness" to "display", "font" to "text_size", "font_size" to "text_size", "display_size" to "text_size", "volume" to "sound",
         "ringtone" to "sound", "dnd" to "do_not_disturb", "power" to "battery", "battery_percentage" to "battery",
-        "about_phone" to "about", "software_information" to "about", "android_version" to "about", "phone_info" to "about", "device_info" to "about",
+        "about_phone" to "about", "software_information" to "about", "android_version" to "about", "phone_info" to "about", "device_info" to "about", "mac" to "about", "mac_address" to "about", "wifi_mac_address" to "about", "ip_address" to "about", "imei" to "about", "serial_number" to "about", "build_number" to "about", "model" to "about", "status" to "about",
         "applications" to "apps", "gps" to "location", "lock_screen" to "security", "date" to "date_time", "time" to "date_time",
         "languages" to "language", "keyboards" to "keyboard",
     )
