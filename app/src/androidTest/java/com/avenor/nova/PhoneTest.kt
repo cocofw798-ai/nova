@@ -816,9 +816,9 @@ class PhoneTest {
         }
         // Taps the first thing called [what] on [open]'s page, then stops with what it was told.
         class Taps(val open: () -> Unit, val what: Regex) : Brain {
-            override val name = "Taps"; private var i = 0; var told = ""
+            override val name = "Taps"; private var i = 0; var told = ""; var seen = ""
             override fun next(): Turn { i++; if (i == 1) { open(); Thread.sleep(2500); return Turn(listOf(call("wait", "seconds" to 1)), "") }
-                if (i == 2) { val id = s.readScreen().lines().firstOrNull { what.containsMatchIn(it) }?.let { Regex("\\[(\\d+)]").find(it)?.groupValues?.get(1)?.toInt() } ?: -1; return Turn(listOf(call("click", "id" to id)), "") }
+                if (i == 2) { val id = s.readScreen().lines().firstOrNull { what.containsMatchIn(it) }?.let { Regex("\\[(\\d+)]").find(it)?.groupValues?.get(1)?.toInt() } ?: -1; seen = "[$id] label=${s.label(id)} state=${s.switchState(id)} tap=${s.tapSwitch(id)} choice=${s.isChoice(id)}\n${s.readScreen()}"; return Turn(listOf(call("click", "id" to id)), "") }
                 return Turn(emptyList(), "I looked at it and stopped there.") }
             override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) { if (i == 2) told = results.joinToString { it.second } }
             override fun nudge(text: String) {}
@@ -829,7 +829,7 @@ class PhoneTest {
             val no = run("turn off dark mode", "no"); assertTrue("$no", no.first.contains("Power saving")); assertTrue("$no", no.second.contains("Power saving")); assertTrue(s.powerSaving() && s.isDark())
             // One of her AIs tries the same: also not without a yes.
             val saver = Taps({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }, Regex("(?i)use battery saver"))
-            Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n${s.readScreen()}\n"); assertTrue("$ai ${saver.told}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
+            Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n${s.readScreen()}\n"); assertTrue("$ai ${saver.told}\n${saver.seen}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
             val yes = run("turn off dark mode", "yes"); assertTrue("$yes", yes.first.contains("Power saving")); Thread.sleep(1000); assertFalse("$yes", s.powerSaving()); assertFalse("$yes", s.isDark())
             // Samsung's two pictures: "Light" isn't "already off".
             val page = android.content.Intent().setClassName("com.avenor.nova.test", "com.avenor.nova.FakeChat").putExtra("display", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
