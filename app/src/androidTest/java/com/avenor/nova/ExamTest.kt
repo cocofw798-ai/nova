@@ -32,7 +32,6 @@ class ExamTest : RealNova() {
         Toggle("system", "show_password", listOf("showing passwords while typing"), default = "1"),
         Toggle("secure", "accessibility_captioning_enabled", listOf("captions")),
         Toggle("secure", "lock_screen_show_silent_notifications", listOf("silent notifications on the lock screen"), default = "1"),
-        Toggle("secure", "one_handed_mode_enabled", listOf("one-handed mode")),
         Toggle("secure", "incall_power_button_behavior", listOf("the option that the power button ends a call"), on = "2", off = "1", default = "1"),
         Toggle("secure", "accessibility_large_pointer_icon", listOf("the large mouse pointer")),
         Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),

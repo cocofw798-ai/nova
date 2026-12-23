@@ -129,7 +129,7 @@ object Agent {
     private fun reply(text: String) {
         announceAs?.let { t -> announceAs = null; appCtx?.let { c -> runCatching { Nudges.notify(c, t, text.removePrefix("⚡ ")) } } }
         // "Step 3: The bridge is 802 metres long": the step number is her own bookkeeping.
-        val m = ChatMsg(false, text.replace(Regex("^Step \\d+:\\s+(?=\\S)"), ""))
+        val m = ChatMsg(false, text.replace(Regex("^Step \\d+:\\s+(?=\\S)"), "").replace(Regex("(?<=\\S)\\s*Your plan: \\d+/\\d+ steps (?:completed|done)\\.?"), ""))
         freshId.value = m.id
         messages.add(m)
         persist()
@@ -1720,7 +1720,8 @@ object Agent {
             scroll, press (back/home/notifications/quick_settings), note (write down a finding for the final answer),
             open_settings (jumps straight to a settings page: ${SettingsPages.NAMES}, app_notifications/app_info with an app name),
             whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen, set_slider (sliders like
-            brightness in one step), set_reminder ("remind me…" at a time), screen_time, apps_by_size (all apps, biggest first: for "which app
+            brightness in one step), set_reminder ("remind me…" at a time), list_add/list_show/list_done/list_remove (the assistant's own lists: shopping, to-do,
+            party, any list. Never another notes app unless the user names one), new_contact, find_contact, calendar_events, add_calendar_event, screen_time, apps_by_size (all apps, biggest first: for "which app
             takes the most space", "which apps could I delete").
 
             ${if (Samsung.isSamsung) Samsung.GUIDE else ""}

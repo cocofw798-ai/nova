@@ -1531,6 +1531,8 @@ class RemindersTest {
         val three = h("set the screen timeout to 1 minute, turn on color inversion and remind me in 2 hours to call the plumber")!!
         assertEquals(listOf(Smarts.Hand.ScreenTimeout("1 minute"), Smarts.Hand.Setting("color inversion", true)), three.take(2)); assertEquals("set_reminder", (three[2] as Smarts.Hand.Skill).name)
         for (t in listOf("turn on the tv", "I want pizza on friday", "is bold text on?", "make sure the oven is off", "turn on extra dim")) assertNull(t, h(t))
+        for (t in listOf("save Bram Ito in my contacts, number 0627172971", "new contact: Bram Ito, 0627172971", "add Bram Ito to my contacts with number 0627172971", "add a contact called Bram Ito with number 0627172971")) assertEquals(t, listOf(Smarts.Hand.Contact("Bram Ito", "0627172971")), h(t))
+        for (t in listOf("save 0627172971", "put 0627172971 on my list", "add Bram to the list", "text Bram 0627172971")) assertNull(t, h(t))
         for (t in listOf("I can't read anything on this phone, it's all so tiny", "it's all so tiny", "the text is way too small", "I can barely read this, the letters are too small", "everything is so small")) assertEquals(t, listOf(Smarts.Hand.TextSize(true)), h(t))
         for (t in listOf("my room is too small", "the icon is too small", "this picture is so small", "I can't read this photo it's too small")) assertNull(t, h(t))
         for (t in listOf("what was the third thing I asked you today, and did you really do it?", "what did I just ask", "did you really turn it off?", "what have you done for me today?")) assertTrue(t, Smarts.asksBack(t))

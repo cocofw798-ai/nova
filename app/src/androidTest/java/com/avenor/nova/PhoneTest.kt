@@ -731,7 +731,11 @@ class PhoneTest {
                 val now = read("settings get $key"); val ok = now == (if (want) on else off)
                 if (!r.startsWith("⚡")) log.appendText("  not by hand: " + ActivityLog.entries.takeLast(8).joinToString(" / ") { it.text.take(120) } + "\n")
                 log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "WRONG ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n")
-                if (!ok) { bad.add("$name=$now: $r"); log.appendText(s.readScreen() + "\n"); Thread.sleep(2500); runBlocking { s.screenshotJpeg() }?.let { File(log.parentFile, "k_settings_${name.takeLast(4)}_$want.jpg").writeBytes(android.util.Base64.decode(it, 0)) } }
+                if (!ok) { bad.add("$name=$now: $r"); log.appendText(s.readScreen() + "\n")
+                    fun dump(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int) { if (n == null || d > 25) return; val r = android.graphics.Rect().also { n.getBoundsInScreen(it) }; if (n.text != null || n.isCheckable) log.appendText("${" ".repeat(d)}${n.className?.toString()?.substringAfterLast('.')} '${n.text}' seen=${n.isVisibleToUser} ${r.toShortString()}\n"); for (i in 0 until n.childCount) { val c = n.getChild(i); if (c == null) log.appendText("${" ".repeat(d + 1)}(child $i missing)\n"); dump(c, d + 1) } }
+                    log.appendText("HER TREE\n"); dump(s.rootInActiveWindow, 0)
+                    log.appendText("THE TEST'S TREE\n"); dump(InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).rootInActiveWindow, 0)
+                    Thread.sleep(2500); runBlocking { s.screenshotJpeg() }?.let { File(log.parentFile, "k_settings_${name.takeLast(4)}_$want.jpg").writeBytes(android.util.Base64.decode(it, 0)) } }
             }
         }
         read("settings put system time_12_24 12"); read("settings put global auto_time_zone 1"); home(s)

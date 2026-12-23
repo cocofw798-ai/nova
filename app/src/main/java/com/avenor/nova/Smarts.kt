@@ -116,6 +116,9 @@ object Smarts {
     private val VOLUME = Regex("^(?:(?:set|turn|put|lower|raise|change) )?(?:the |my )?(?:media )?volume (?:up |down )?(?:to |at )(\\d{1,3}) ?(?:%|percent)?$")
     private val CONTACT = Regex("(?i)^(?:please )?(?:add|create|save|make)(?: a| the)?(?: new)? contact (?:called |named |for )?([\\p{L}][\\p{L}'. -]{0,40}?),? (?:with|and)?(?: the| their| phone| mobile)*(?: ?number)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
 
+    /** "Save Bram Ito in my contacts, number 06…", "new contact: Bram Ito, 06…". */
+    private val CONTACT2 = Regex("(?i)^(?:please )?(?:(?:add|save|put|store)\\s+(?=.{2,60} (?:in|to|as) )|(?:a )?new contact:? )([\\p{L}][\\p{L}'. -]{0,40}?)(?: (?:in|to) (?:my |the )?(?:phone )?contacts?| as (?:a )?(?:new )?contact)?,? ?(?:with |and )?(?:(?:the|their|phone|mobile) )*(?:number(?: is)?)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
+
     /**
      * The whole task as jobs she can do by hand, or null when any part needs thinking.
      * "Turn on dark mode and set the brightness to 30%" took 38s with her AIs, mostly waiting for them.
@@ -153,7 +156,7 @@ object Smarts {
 
     /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
     fun handParts(task: String): List<Pair<String, Hand>>? {
-        CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
+        (CONTACT.find(task.trim().trimEnd('.', '!')) ?: CONTACT2.find(task.trim().trimEnd('.', '!')))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ").replace("tap and click", "tap & click")
             .let { if (Regex("^(?:nova,? )?(?:can|could|will|would) you ").containsMatchIn(it)) it.trimEnd('?', ' ') else it }
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
