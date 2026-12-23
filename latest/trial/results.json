@@ -1,7 +1,7 @@
 [
  {
   "task": "turn on dark mode",
-  "secs": 8,
+  "secs": 9,
   "timedOut": false,
   "answer": "⚡ Turned Dark theme on."
  },
@@ -13,9 +13,9 @@
  },
  {
   "task": "open settings and tell me how much storage is used",
-  "secs": 14,
+  "secs": 13,
   "timedOut": false,
-  "answer": "You're using 2.9 GB out of 8.0 GB total — that's about 36% full."
+  "answer": "You're using **2.9 GB out of 8.0 GB** — that's about **36%** full."
  },
  {
   "task": "set a timer for 2 minutes",
@@ -25,9 +25,9 @@
  },
  {
   "task": "check settings and tell me which android version this phone has",
-  "secs": 16,
+  "secs": 45,
   "timedOut": false,
-  "answer": "Your phone is running Android 14."
+  "answer": "This phone is running **Android 14**."
  },
  {
   "task": "open chrome and search for the weather in amsterdam",
@@ -37,9 +37,9 @@
  },
  {
   "task": "find the battery percentage setting and turn it on",
-  "secs": 15,
+  "secs": 27,
   "timedOut": false,
-  "answer": "Battery percentage is now on — it'll show in your status bar."
+  "answer": "Battery percentage is now on — you'll see it in your status bar."
  },
  {
   "task": "add a contact called Exam Test with number 0612345678",
@@ -49,13 +49,13 @@
  },
  {
   "task": "open the clock app and tell me what alarms are set",
-  "secs": 29,
+  "secs": 18,
   "timedOut": false,
-  "answer": "The Alarms tab is already selected and both alarms are visible:\n\n- **8:30 AM** — Mon–Fri (off)\n- **9:00 AM** — Sun–Sat (off)\n\nThat's everything set in your Clock app. Want me to turn either one on?"
+  "answer": "Noted the alarms.\n\nYou have two alarms saved, but neither is turned on right now:\n\n- **8:30 AM** — Mon–Fri (off)\n- **9:00 AM** — Sat–Sun (off)\n\nWant me to switch one on?"
  },
  {
   "task": "open settings and turn off notifications for Chrome",
-  "secs": 6,
+  "secs": 7,
   "timedOut": false,
   "answer": "⚡ All Chrome notifications were already off."
  }

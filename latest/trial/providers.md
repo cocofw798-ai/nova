@@ -20,28 +20,28 @@ nvidia/nemotron-3.5-decision-8b tools → 404 404 page not found
 stepfun-ai/step-5-preview tools → -1 no answer (SocketTimeoutException)
 
 ### Speed with a real-sized step
-nvidia/nemotron-3.5-super-vl-120b-a12b: 2377ms ✓, 1967ms ✓
-qwen/qwen4-35b-a3b: 31312ms ✓, 31570ms ✓
-nvidia/nemotron-3.5-lightning-30b-a3b: 1369ms ✓, 3763ms ✓
-poolside/laguna-xs-2.1: 869ms ✓, 2584ms ✓
+nvidia/nemotron-3.5-super-vl-120b-a12b: 3624ms ✓, 2381ms ✓
+qwen/qwen4-35b-a3b: 39523ms ✓, 29953ms ✓
+nvidia/nemotron-3.5-lightning-30b-a3b: 1943ms ✓, 1851ms ✓
+poolside/laguna-xs-2.1: 1194ms ✓, 442ms ✓
 
 ### A plan, thinking vs. not
-nvidia/nemotron-3.5-super-vl-120b-a12b thinking: plan 18125ms ✗ (1024 tokens) · step 1829ms ✓ (120 tokens)
-nvidia/nemotron-3.5-super-vl-120b-a12b no thinking: plan 12903ms ✓ (1024 tokens) · step 728ms ✓ (23 tokens)
-qwen/qwen4-35b-a3b thinking: plan 38064ms ✓ (316 tokens) · step 38213ms ✗ (193 tokens)
-qwen/qwen4-35b-a3b no thinking: plan 24923ms ✓ (73 tokens) · step 22616ms ✗ (30 tokens)
-nvidia/nemotron-3.5-lightning-30b-a3b thinking: plan 16799ms ✗ (1024 tokens) · step 7629ms ✓ (258 tokens)
-nvidia/nemotron-3.5-lightning-30b-a3b no thinking: plan 5785ms ✓ (69 tokens) · step 387ms ✓ (24 tokens)
-poolside/laguna-xs-2.1 thinking: plan 1465ms ✓ (72 tokens) · step 1766ms ✓ (39 tokens)
-poolside/laguna-xs-2.1 no thinking: plan 15386ms ✓ (63 tokens) · step 838ms ✓ (42 tokens)
+nvidia/nemotron-3.5-super-vl-120b-a12b thinking: plan 34999ms ✗ (1024 tokens) · step 13098ms ✓ (142 tokens)
+nvidia/nemotron-3.5-super-vl-120b-a12b no thinking: plan 1224ms ✓ (51 tokens) · step 1298ms ✓ (23 tokens)
+qwen/qwen4-35b-a3b thinking: plan 32763ms ✓ (357 tokens) · step error -1 no answer (SocketTimeoutException)
+qwen/qwen4-35b-a3b no thinking: plan error -1 no answer (SocketTimeoutException) · step 36908ms ✗ (31 tokens)
+nvidia/nemotron-3.5-lightning-30b-a3b thinking: plan 13700ms ✗ (1024 tokens) · step 1905ms ✓ (149 tokens)
+nvidia/nemotron-3.5-lightning-30b-a3b no thinking: plan 906ms ✓ (65 tokens) · step 427ms ✓ (24 tokens)
+poolside/laguna-xs-2.1 thinking: plan 776ms ✓ (63 tokens) · step 636ms ✓ (39 tokens)
+poolside/laguna-xs-2.1 no thinking: plan 2399ms ✓ (63 tokens) · step 1062ms ✓ (39 tokens)
 
 ## OpenRouter
-models listed: 457 (402 say they use tools)
+models listed: 456 (402 say they use tools)
 picked: nvidia/nemotron-3.5-super-vl:free, z-ai/glm-5.3:free, nvidia/nemotron-3.5-lightning:free
-nvidia/nemotron-3.5-super-vl:free plain → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-nvidia/nemotron-3.5-super-vl:free tools → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-z-ai/glm-5.3:free plain → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-z-ai/glm-5.3:free tools → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-nvidia/nemotron-3.5-lightning:free plain → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
-nvidia/nemotron-3.5-lightning:free tools → 429 Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=api&utm_campaign=free_daily_limit
+nvidia/nemotron-3.5-super-vl:free plain → 200 ok
+nvidia/nemotron-3.5-super-vl:free tools → 200 ok, called the tool
+z-ai/glm-5.3:free plain → 429 Provider returned error
+z-ai/glm-5.3:free tools → 429 Provider returned error
+nvidia/nemotron-3.5-lightning:free plain → 200 ok
+nvidia/nemotron-3.5-lightning:free tools → 200 ok, called the tool
 

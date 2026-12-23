@@ -2,7 +2,7 @@
 
 Answer (6s): ⚡ Turned Dark theme off.
 
-Screens seen: 2
+Screens seen: 3
 
 ### Activity
 ```

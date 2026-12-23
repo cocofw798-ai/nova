@@ -1,1 +1,10 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: Clock (com.google.android.deskclock)
+[0] Text "Timer" @138,211
+[1] Image (More options) {tap,hold} @1027,211
+[2] Button (Add city) {tap} @540,1959
+[3] Box (Alarm) {tap} @108,2232
+[4] Box (Clock) {tap} @324,2232
+[5] Box (Timer) {selected} @540,2232
+[6] Box (Stopwatch) {tap} @756,2232
+[7] Box (Bedtime) {tap} @972,2232
+Screen size: 1080x2400

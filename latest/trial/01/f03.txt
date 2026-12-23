@@ -1,5 +1,5 @@
 Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1168
+[0] List {scroll↕} @540,1200
 [1] Box (Dark theme) @540,299
 [2] Button (Navigate up) {tap} @73,201
 [3] Text "Dark theme uses a black background to help keep your battery alive longer. Dark theme sche" @550,687

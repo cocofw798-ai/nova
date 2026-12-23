@@ -2,7 +2,7 @@
 
 Answer (3s): ⚡ Opened Google results for "the weather in amsterdam" in chrome.
 
-Screens seen: 2
+Screens seen: 3
 
 ### Activity
 ```

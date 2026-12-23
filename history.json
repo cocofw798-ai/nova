@@ -130,5 +130,71 @@
     "answer": "\u26a1 All Chrome notifications were already off."
    }
   ]
+ },
+ {
+  "day": "2026-12-23",
+  "version": "1.184",
+  "runs": [
+   {
+    "task": "turn on dark mode",
+    "secs": 9,
+    "ok": true,
+    "answer": "\u26a1 Turned Dark theme on."
+   },
+   {
+    "task": "turn off dark mode",
+    "secs": 6,
+    "ok": true,
+    "answer": "\u26a1 Turned Dark theme off."
+   },
+   {
+    "task": "open settings and tell me how much storage is used",
+    "secs": 13,
+    "ok": true,
+    "answer": "You're using **2.9 GB out of 8.0 GB** \u2014 that's about **36%** full."
+   },
+   {
+    "task": "set a timer for 2 minutes",
+    "secs": 2,
+    "ok": true,
+    "answer": "\u26a1 Timer started: 2 min."
+   },
+   {
+    "task": "check settings and tell me which android version this phone has",
+    "secs": 45,
+    "ok": true,
+    "answer": "This phone is running **Android 14**."
+   },
+   {
+    "task": "open chrome and search for the weather in amsterdam",
+    "secs": 3,
+    "ok": true,
+    "answer": "\u26a1 Opened Google results for \"the weather in amsterdam\" in chrome."
+   },
+   {
+    "task": "find the battery percentage setting and turn it on",
+    "secs": 27,
+    "ok": true,
+    "answer": "Battery percentage is now on \u2014 you'll see it in your status bar."
+   },
+   {
+    "task": "add a contact called Exam Test with number 0612345678",
+    "secs": 10,
+    "ok": true,
+    "answer": "\u26a1 Added Exam Test (0612345678) to your contacts."
+   },
+   {
+    "task": "open the clock app and tell me what alarms are set",
+    "secs": 18,
+    "ok": true,
+    "answer": "Noted the alarms.\n\nYou have two alarms saved, but neither is turned on right now:\n\n- **8:30 AM** \u2014 Mon\u2013Fri (off)\n- **9:00 AM** \u2014 Sat\u2013Sun (off)\n\nWant me to switch one on?"
+   },
+   {
+    "task": "open settings and turn off notifications for Chrome",
+    "secs": 7,
+    "ok": true,
+    "answer": "\u26a1 All Chrome notifications were already off."
+   }
+  ]
  }
 ]

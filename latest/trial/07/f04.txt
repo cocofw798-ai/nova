@@ -1,18 +1,1 @@
-Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1168
-[1] Box (Battery) @540,299
-[2] Button (Navigate up) {tap} @73,201
-[3] Text "100 %" @226,710
-[4] Slider for "100 %" {at 100%} @550,843
-[5] Text "Charged" @550,915
-[6] Box for "Battery usage" {tap} @540,1086
-[8] Text "View usage since last full charge" @331,1121
-[9] Box for "Battery Saver" {tap} @540,1292
-[11] Text "Off" @88,1327
-[12] Box for "Battery percentage" {tap} @540,1498
-[14] Text "Show battery percentage in status bar" @374,1533
-[15] Toggle for "Battery percentage" {unchecked} @965,1498
-[16] Box for "Battery widget" {tap} @540,1704
-[18] Text "Add to home screen to see battery levels for your devices" @533,1739
-[19] Text "Remaining battery life is approximate and can change based on usage" @550,2001
-Screen size: 1080x2400
+(The screen can't be read right now. Try waiting or pressing back.)
