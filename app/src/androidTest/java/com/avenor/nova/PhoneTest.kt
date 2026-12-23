@@ -749,7 +749,7 @@ class PhoneTest {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()
         val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
         fun note() = nm.activeNotifications.firstOrNull { it.id == 5000 }?.notification
-        val log = File(File(ctx.getExternalFilesDir(null), "emu"), "y2_sleep.txt")
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y2_sleep.txt")
         Explore.testLine = { null }; Explore.testHour = 14
         try {
             home(s); nm.cancel(5000)
@@ -782,7 +782,7 @@ class PhoneTest {
             val n = note()!!; assertTrue(n.extras.getCharSequence("android.text").toString(), n.extras.getCharSequence("android.text")!!.startsWith("I keep walking past the clock."))
             assertEquals(listOf("10 minutes", "20 minutes", "Not now"), n.actions.map { it.title.toString() })
             assertFalse("not twice", Explore.longing(ctx, now + 3_600_000L, 14, false))
-            n.actions[2].actionIntent.send(); Thread.sleep(1500)
+            n.actions[2].actionIntent.send(); for (t in 0 until 40) { if (note() == null) break; Thread.sleep(250) } // a slow phone takes a while
             assertNull(note()); assertEquals(1, p.getInt("noes", 0)); assertFalse("she waits", Explore.longing(ctx, now + 86_400_000L, 14, false))
             assertTrue(Explore.longing(ctx, now + 2 * 86_400_000L, 14, false)); Thread.sleep(800)
             // Your "yes" in the chat, as if you were there two days later.
