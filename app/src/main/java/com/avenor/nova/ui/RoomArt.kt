@@ -65,12 +65,12 @@ object RoomArt {
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
-            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g)
+            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g)
         }
     }
     /** One thing by itself, for the list under her room: its own pixels, cut out. */
@@ -188,6 +188,11 @@ object RoomArt {
         if (n >= 4) g.sprite(87, 18, listOf(".p.", "ppp", ".p."), mapOf('p' to 0xFFC79BF2)) // a gem
         if (n >= 5) g.sprite(91, 17, listOf("gg.", "ggg", ".n.", ".n."), mapOf('g' to 0xFF86E3A0, 'n' to 0xFF8A5A3A)) // a very small tree
         if (n >= 6) g.sprite(83, 13, listOf(".o.", "o.o", ".o."), mapOf('o' to 0xFFFFB36B)) // a ring that floats, nobody knows why
+    }
+    /** The gold star of a perfect test, on a pink ribbon. It smiles a bit. */
+    private fun goldStar(g: Px) {
+        g.p(60, 33, 0xFFF1D9EC); for (i in 1..2) { g.p(60 - i, 33 + i, 0xFFFF9EC4); g.p(60 + i, 33 + i, 0xFFFF9EC4) }
+        g.sprite(55, 35, listOf(".....h.....", "....hyo....", "....hyo....", "hhhhyyyyyoo", ".hyyyyyyyo.", "..hykykyo..", "..hyyyyyo..", ".hyyykyyyo.", ".hyyo.oyyo.", ".yo.....oo."), mapOf('h' to 0xFFFFF3B8, 'y' to 0xFFFFD84F, 'o' to 0xFFE8A62E, 'k' to 0xFF7A4A12))
     }
     /** A cream-pink cloud of a rug next to her bed. Made for bouncing. */
     private fun fluffyRug(g: Px) {

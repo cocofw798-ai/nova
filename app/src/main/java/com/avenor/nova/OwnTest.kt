@@ -54,6 +54,10 @@ object OwnTest {
     private fun prefs(c: Context) = c.getSharedPreferences("nova_owntest", Context.MODE_PRIVATE)
     fun last(c: Context): String { if (report.value.isEmpty()) report.value = prefs(c).getString("report", "").orEmpty(); return report.value }
 
+    /** Her last test on this phone: every job right. */
+    fun perfect(c: Context) = allRight(prefs(c).getString("report", "").orEmpty())
+    internal fun allRight(report: String) = Regex("(?m)^(\\d+) of (\\d+) right").find(report)?.let { it.groupValues[1] == it.groupValues[2] && it.groupValues[1].toInt() >= 10 } == true && "not put back" !in report
+
     private fun sys(c: Context, key: String): Int? = runCatching { Settings.System.getInt(c.contentResolver, key) }.getOrNull()
     private fun dark(c: Context): Int = if (c.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) 1 else 0
     private fun saver(c: Context) = c.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true

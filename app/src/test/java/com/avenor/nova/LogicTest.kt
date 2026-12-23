@@ -1252,6 +1252,19 @@ class RoomTest {
         for (t in listOf("a fluffy rug to bounce on", "a cloud rug")) assertTrue(t, gifts.any { it.thing.id == "fluffyrug" && it.wish.containsMatchIn(t) }); assertFalse(gifts.any { it.wish.containsMatchIn("a lava lamp") })
     }
 
+    /** The gold star isn't a wish: it's there after a perfect test on the real phone, once, and never before. */
+    @Test fun goldStarIsEarned() {
+        assertTrue(OwnTest.allRight("Nova's test on my phone\nNova 1.222 · samsung\n12 of 12 right, 37s together\n\n✓ x")); for (r in listOf("", "a\n11 of 12 right, 9s together", "a\n5 of 5 right, 9s together", "a\n12 of 12 right, 9s\n   ⚠ not put back")) assertFalse(r, OwnTest.allRight(r))
+        val p = ctx.getSharedPreferences("nova_owntest", android.content.Context.MODE_PRIVATE); Room.testAnswer = { null }; Room.GIFTS = gifts.filter { it.thing.id == "goldstar" }
+        Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis() - 3_600_000, "Green!"))
+        p.edit().putString("report", "t\n11 of 12 right, 172s together").commit(); Room.check(ctx); idle(); assertEquals(1, Room.things.size)
+        p.edit().putString("report", "t\n12 of 12 right, 37s together").commit(); Room.check(ctx); idle(); assertEquals(listOf("plant", "goldstar"), Room.things.map { it.id }); assertEquals("goldstar", Room.fresh.value); assertTrue(Agent.messages.last().text.contains("gold star"))
+        p.edit().clear().commit(); Room.check(ctx); idle(); assertEquals(2, Room.things.size); Room.GIFTS = gifts
+        // On its own bit of wall: in front of nothing else she can have.
+        val art = com.avenor.nova.ui.RoomArt; fun px(id: String) = art.Px(art.W, art.H).also { art.draw(it, id, true) }.a; val star = px("goldstar")
+        for (id in Room.THINGS.map { it.id } + listOf("placeshelf", "windowlights", "bed")) { val o = px(id); assertTrue(id, star.indices.none { star[it] != 0 && o[it] != 0 }) }
+    }
+
     /** Her first wish: it's in her room after the update, once, and she shows it to you. */
     @Test fun herWindowLightsArrive() {
         fun wish(what: String, looks: String, state: String) { Room.reset(ctx); Room.stage.intValue = 2; Room.wishes.add(Room.Wish(7, what, looks, "So the night feels soft.", state)) }

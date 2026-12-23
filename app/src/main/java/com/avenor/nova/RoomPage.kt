@@ -277,6 +277,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
                 glow(24f, 26f, 32f, Color(0xFFFFB866), 0.17f * on)
                 RoomArt.WINDOW_LIGHTS.forEachIndexed { i, (bx, by) -> glow(bx + .5f, by + .5f, 4.6f, RoomArt.WARM[i % 3].let { Color(it) }, (0.42f + 0.16f * sin(time * 0.9f + i * 0.8f)) * on) }
             }
+            if ("goldstar" in own) glow(60.5f, 40f, 15f, Color(0xFFFFD84F), (0.30f + 0.10f * sin(time * 1.1f)) * if (dark) 1f else 0.55f)
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
         }
         // On her fluffy rug she can't stand still.

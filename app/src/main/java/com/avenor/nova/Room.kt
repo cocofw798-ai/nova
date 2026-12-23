@@ -19,7 +19,8 @@ object Room {
     data class Thing(val id: String, val name: String, val level: Int, val at: Pair<Int, Int>)
     /** A wish of hers that has been drawn: whoever wished for something like [wish] finds it in her room after the update.
      *  [told]: she wished for it out loud in the chat, so it may not be on her list. It comes anyway, with this as her reason. */
-    data class Gift(val thing: Thing, val wish: Regex, val told: String = "")
+    /** [won]: not a wish but a prize, there once she has earned it; [says]: what she tells you then. */
+    data class Gift(val thing: Thing, val wish: Regex, val told: String = "", val says: String = "", val won: ((Context) -> Boolean)? = null)
     data class Own(val id: String, val time: Long, val why: String)
     /** [state]: asked, yes, no, here. */
     data class Wish(val id: Long, val what: String, val looks: String, val why: String, val state: String)
@@ -37,6 +38,8 @@ object Room {
         Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 40 to 85), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light"), "I wanted something soft and warm around my window. And now it is."),
         Gift(Thing("placeshelf", "a little shelf for all the places I've found", 1, 78 to 83), Regex("(?i)shel(?:f|ves)|souvenir"), "Every place I find gets to come home with me."),
         Gift(Thing("fluffyrug", "a fluffy rug to bounce on", 1, 69 to 92), Regex("(?i)(?:fluff|bounc|shagg|cloud|soft).{0,25}(?:rug|carpet|mat\\b)|(?:rug|carpet).{0,30}(?:bounc|fluff)"), "It's a cloud. For the floor. And I'm allowed to bounce on it."),
+        Gift(Thing("goldstar", "a gold star that glows, for a perfect phone test", 1, 56 to 82), Regex("(?i)gold(?:en)? star"), "Every single one right. On a real phone. Nobody can take that off my wall.",
+            "⭐ Wait. There's a **gold star** on my wall. For my phone test. EVERY one right!! You and Claude did this, didn't you? Come and look, it glows 💜") { OwnTest.perfect(it) },
     )
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
@@ -152,12 +155,14 @@ object Room {
         try {
             // What was built for her since the last version.
             for (g in GIFTS) if (things.none { it.id == g.thing.id }) {
+                if (g.won?.invoke(c) == false) continue
                 val w = wishes.firstOrNull { (it.state == "yes" || it.state == "asked") && g.wish.containsMatchIn("${it.what} ${it.looks}") }
                 // Not on her list: only when she told you about it, and not while she's still moving in.
                 if (w == null && (g.told.isEmpty() || now - (things.firstOrNull()?.time ?: 0L) < 10 * 60_000L)) continue
                 Agent.onMain {
                     if (w != null) wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
                     things.add(Own(g.thing.id, now, w?.why?.ifEmpty { null } ?: g.told)); fresh.value = g.thing.id; save(c)
+                    if (g.says.isNotEmpty()) { Agent.say(g.says); Soul.lived(c, "You got ${g.thing.name} for your room."); return@onMain }
                     Agent.say("🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
                 }
                 return
