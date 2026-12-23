@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -318,6 +319,8 @@ class ScreensTest {
         MainActivity.startSheet = "settings"
         rule.activityRule.scenario.recreate()
         shot("6_settings")
+        rule.onNodeWithText("Ask me now").performScrollTo()
+        shot("31_ask_to_explore")
     }
 
     /** Renders the real widget (the same RemoteViews the phone gets) on a fake home screen. */
