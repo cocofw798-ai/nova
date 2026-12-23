@@ -29,6 +29,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
 class ScreensTest {
+    // Before the app opens: no real exam results from the internet in the pictures.
+    private val offline = Unit.also { Exams.testFetch = { throw java.io.IOException("no internet in here") } }
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
     @Before fun data() {
