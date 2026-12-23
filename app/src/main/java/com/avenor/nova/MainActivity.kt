@@ -36,6 +36,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -1011,7 +1012,8 @@ private fun SettingsSheet(
         scrimColor = Color(0x99000000),
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 30.dp)) {
-            Text("Settings", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text)
+            // The title takes the first focus. It used to go to the Groq key: keyboard open, and a swipe over it typed into the key.
+            Text("Settings", fontFamily = Nova.Serif, fontSize = 36.sp, color = Nova.Text, modifier = Modifier.focusable())
             Spacer(Modifier.height(14.dp))
 
             Section("Brains", "Groq is the fast driver; Gemini is its eyes and expert. With both, Nova switches automatically when one runs out of free use.")

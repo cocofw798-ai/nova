@@ -739,9 +739,9 @@ class PhoneTest {
         val hidden = runTask("make sure the automatic time zone is off", Script(emptyList()), 40_000); log.appendText("$hidden\n"); home(s)
         val f = runBlocking { s.searchSettings("extra dim") }; Thread.sleep(1500); log.appendText("$f\n${s.readScreen()}\n")
         // (This practice phone has an empty search index: she has to say nothing came up, then.)
-        val found = Regex("(?i)\\[\\d+] \\w+(?: for)? \"extra dim\" (?!hint)").containsMatchIn(s.readScreen())
+        val found = Regex("(?i)\\[\\d+] \\w+(?: for)? \"extra dim\" (?!hint)").containsMatchIn(s.readScreen()); val then = s.readScreen()
         home(s)
-        assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue(f, f.startsWith("Searched") && found == !f.contains("nothing came up"))
+        assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue("$f\n$then", f.startsWith("Searched") && found == !f.contains("nothing came up"))
     }
 
     /** The real thing: phone unplugged, screen off, in Android's deepest sleep. Her own clock has to get through that. */
@@ -775,11 +775,13 @@ class PhoneTest {
         Explore.testLine = { null }
         try {
             home(s); nm.cancel(5000); Explore.plan(ctx, again = true)
+            // Arrow keys make Android hand out focus by itself, as after the other tests: the keyboard must not come up on the key.
+            shell("input keyevent KEYCODE_DPAD_DOWN"); Thread.sleep(500)
             MainActivity.startSheet = "settings"
             ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(4000)
             runBlocking {
                 for (t in 0 until 12) { if (s.readScreen().contains("\"Ask me now\"")) break; val m = ctx.resources.displayMetrics; shell("input swipe ${m.widthPixels / 2} ${m.heightPixels * 8 / 10} ${m.widthPixels / 2} ${m.heightPixels * 45 / 100} 400"); Thread.sleep(900) }
-                look(s, "y3_settings")
+                look(s, "y3_settings"); assertFalse("the keyboard is on the key", s.readScreen().contains("focused} @") && s.readScreen().contains("Groq API key"))
                 val t = s.readScreen(); assertTrue(t, t.contains("Next time:"))
                 val r = s.findAndClick("Ask me now", searchList = false); assertTrue(r, r.startsWith("Done"))
                 for (i in 0 until 60) { if (nm.activeNotifications.any { it.id == 5000 }) break; Thread.sleep(250) }
