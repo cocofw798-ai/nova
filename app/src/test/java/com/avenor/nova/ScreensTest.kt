@@ -169,6 +169,22 @@ class ScreensTest {
         shot("16_dream_page")
     }
 
+    /** What she got for her exam, and what the teacher thinks of it. */
+    @Test fun d5_reportCard() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fun j(task: String, p: Double, done: Double, saw: String, note: String, s: Int = 9) = Exams.Job(task, "", p, done, s, p < 0, saw, "", note, true)
+        val jobs = listOf(j("I want bold text on", 8.5, 1.0, "bold text: on", "Right. Slow. 30 seconds was plenty.", 45), j("start a party list with rice, honey, apples and pasta. Actually, swap honey for oats", 0.0, 0.0, "there's no party list", "\"Done!\" No. The phone says otherwise, and I believe the phone.", 12), j("whose call did I miss?", 10.0, 1.0, "it was Noor Dekker", "Correct and on time. Don't get used to praise.", 3))
+        fun e(day: String, g: Double, v: String, cl: Boolean) = Exams.Exam("$day-$cl", day, cl, "1.187", g, v, "I came here to complain and you made that hard. 2 of 3 really done. The party list was a lie. Claude would at least have admitted it.", jobs)
+        MainActivity.startTab = Tab.Exams
+        Exams.init(c); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        Exams.list.clear(); Exams.list.addAll(listOf(e("2026-12-22", 4.4, "Failed", false), e("2026-12-23", 6.2, "Passed", false), e("2026-12-24", 7.6, "Good", true)))
+        Exams.feelings["2026-12-24-true"] = "A 7.6! And he still found something to be rude about. Fine. The list thing was my fault, I'll look next time."
+        rule.activityRule.scenario.recreate()
+        shot("30_report_card")
+        rule.onNodeWithText("7.6").assertExists()
+        Exams.reset(c)
+    }
+
     @Test fun d4_habitOffer() {
         Agent.messages.clear()
         Agent.messages.add(ChatMsg(true, "Turn on dark mode"))

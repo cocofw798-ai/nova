@@ -717,6 +717,30 @@ class PhoneTest {
         } finally { Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
+    /** She asks for time to explore by herself: a notification with buttons. "Not now" makes her wait, "yes" in the chat sends her off. */
+    @Test fun y_asksByHerself() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val now = System.currentTimeMillis()
+        fun note() = nm.activeNotifications.firstOrNull { it.id == 5000 }?.notification
+        Explore.lockAfter = false; Explore.testLine = { "{\"say\":\"I keep walking past the clock. Can I peek inside?\"}" }
+        try {
+            home(s)
+            Explore.onlyPkgs = s.launchableApps().filter { it.value == "Clock" }.keys
+            assertFalse("while you use it", Explore.longing(ctx, now, 14, true)); assertFalse("at night", Explore.longing(ctx, now, 2, false))
+            assertTrue(Explore.longing(ctx, now, 14, false)); Thread.sleep(1500)
+            val n = note()!!; assertTrue(n.extras.getCharSequence("android.text").toString(), n.extras.getCharSequence("android.text")!!.startsWith("I keep walking past the clock."))
+            assertEquals(listOf("10 minutes", "20 minutes", "Not now"), n.actions.map { it.title.toString() })
+            assertFalse("not twice", Explore.longing(ctx, now + 3_600_000L, 14, false))
+            n.actions[2].actionIntent.send(); Thread.sleep(1500)
+            assertNull(note()); assertEquals(1, p.getInt("noes", 0)); assertFalse("she waits", Explore.longing(ctx, now + 86_400_000L, 14, false))
+            assertTrue(Explore.longing(ctx, now + 2 * 86_400_000L, 14, false)); Thread.sleep(800)
+            // Your "yes" in the chat, as if you were there two days later.
+            p.edit().putLong("waiting", System.currentTimeMillis()).commit()
+            val r = runTask("yes", Script(emptyList()), 200_000)
+            assertTrue(r, r.contains("explored") || r.contains("found nothing new")); assertEquals(0, p.getInt("noes", 0)); assertNull(note())
+        } finally { Explore.testLine = null; Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); p.edit().clear().commit(); home(s) }
+    }
+
     /** An app that hangs all the time: Nova waits for it in the background, so she still feels your touch at once. */
     @Test fun y_feelsYouInASlowApp() {
         val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_slow.txt"); log.writeText("")

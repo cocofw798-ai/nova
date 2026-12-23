@@ -519,11 +519,11 @@ object Nudges {
             AlarmManager.INTERVAL_HALF_HOUR, pi)
     }
 
-    fun notify(c: Context, title: String, text: String, id: Int = (System.currentTimeMillis() % 100000).toInt()) {
+    fun notify(c: Context, title: String, text: String, id: Int = (System.currentTimeMillis() % 100000).toInt(), tab: Tab? = null) {
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Nova messages", NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(c, 7, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        val open = PendingIntent.getActivity(c, if (tab == null) 7 else 700 + tab.ordinal, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { tab?.let { putExtra(MainActivity.EXTRA_TAB, it.name) } },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = (if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(c, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(c))
             .setSmallIcon(R.drawable.ic_tile).setContentTitle(title).setContentText(text)
@@ -623,6 +623,8 @@ class NudgeReceiver : BroadcastReceiver() {
         val r = goAsync()
         Thread {
             runCatching { if (intent.action != null) Dreams.schedule(ctx); Dreams.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Dream: ${it.message}") }
+            runCatching { Exams.check(ctx) }.onFailure { ActivityLog.log("warn", "Exam: ${it.message}") }
+            runCatching { Explore.longing(ctx) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
             runCatching { Nudges.check(ctx) }.onFailure { ActivityLog.log("warn", "Nudge: ${it.message}") }
             r.finish()
         }.start()

@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 /**
  * You put the phone down and lend it to her for a while: she opens apps, looks which pages they have, and puts them on
@@ -216,16 +217,75 @@ object Explore {
         val p = prefs(svc); val left = todo(svc, svc).size
         if (!mayAsk(System.currentTimeMillis(), p.getLong("asked", 0L), Agent.running.value, left)) return
         p.edit().putLong("asked", System.currentTimeMillis()).apply()
-        val nm = svc.getSystemService(NotificationManager::class.java)
+        ask(svc, "Not using your phone?", "Lend me your phone for a bit? $PROMISE")
+    }
+    private const val PROMISE = "I only look, and I lock the phone when I'm done. Touch the screen and I stop."
+
+    // ---------- Asking by herself ----------
+
+    /** When she may ask out of nowhere: by day, phone lying still, battery fine, a day after the last time. Every "no" makes her wait longer. */
+    internal fun mayLong(now: Long, last: Long, noes: Int, hour: Int, inUse: Boolean, busy: Boolean, battery: Int, charging: Boolean, left: Int) =
+        hour in 10..20 && !inUse && !busy && left > 0 && (charging || battery >= 40) && now - last > longWait(noes)
+    internal fun longWait(noes: Int) = (when { noes <= 0 -> 1L; noes == 1 -> 2L; noes == 2 -> 4L; else -> 7L }) * 86_400_000L - 4 * 3_600_000L
+
+    @Volatile internal var testLine: ((String) -> String?)? = null
+    /** From time to time ([NudgeReceiver]): she wants to go exploring, and says so herself. True when she asked. */
+    fun longing(c: Context, now: Long = System.currentTimeMillis(), hour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), inUse: Boolean = c.getSystemService(android.os.PowerManager::class.java).isInteractive): Boolean {
+        val svc = AgentService.instance ?: return false
+        if (!on(c) || !Nudges.on(c) || Focus.isOn(c)) return false
+        val p = prefs(c); val bat = Stats.battery(c); val left = todo(c, svc)
+        // Freshly installed: she lets you get used to her first.
+        if (!p.contains("asked")) { p.edit().putLong("asked", now).apply(); return false }
+        if (!mayLong(now, p.getLong("asked", 0L), p.getInt("noes", 0), hour, inUse, Agent.running.value, bat.percent, bat.charging, left.size)) return false
+        p.edit().putLong("asked", now).putLong("waiting", now).apply()
+        Agent.init(c); Diary.init(c)
+        val app = left.first().second
+        val line = wish(c, app, left.size)
+        ask(svc, "Can I go exploring?", "$line $PROMISE")
+        Agent.say("🧭 $line Say **yes** and put the phone down, or **no** and I'll wait a few days.")
+        ActivityLog.log("ai", "Asked for time to explore")
+        return true
+    }
+    /** In her own words; without an AI one of her usual lines. */
+    private fun wish(c: Context, app: String, many: Int): String {
+        val q = """You are Nova, a small, curious pixel creature living in the user's phone. You feel ${Diary.feeling().word}. You'd love some time to look around in their apps, so you know the way when they need you. You've never really looked inside $app${if (many > 1) " and ${many - 1} other apps" else ""}.
+            Write the one or two short sentences (max 160 characters in total) you send them to ask for it: playful, sweet, a little cheeky, never guilt-tripping, no names of people, no promises. Answer with JSON only: {"say":"..."}""".trimIndent()
+        val raw = testLine.let { t -> if (t != null) t(q) else runCatching { Agent.askText(Agent.configFrom(c), q) }.getOrNull() }
+        return runCatching { JSONObject(raw!!.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)).getString("say").replace(Regex("\\s+"), " ").trim().takeIf { it.length in 12..220 }!! }.getOrNull() ?: listOf(
+            "I've never really looked inside $app and it's bothering me. Can I have ten minutes?", "It's quiet and I'm curious. May I look around in $app?",
+            "I keep walking past $app. Can I peek inside for a bit?", "I'm a bit bored in my room. Lend me the phone for ten minutes? I want to see $app.").random()
+    }
+
+    private val YES = Regex("(?i)^(?:yes|yeah|yep|sure|ok(?:ay)?|go ahead|go|fine|alright|of course|you can|you may|go explore)(?: nova| you can| go ahead| please)?[.! ]*$")
+    private val NO = Regex("(?i)^(?:no|nope|nah|not now|not today|later|maybe later|no thanks?(?: you)?)(?: nova)?[.! ]*$")
+    /** Your answer in the chat to her last question. Null when it isn't one. */
+    fun answered(c: Context, said: String, now: Long = System.currentTimeMillis()): Boolean? {
+        if (now - prefs(c).getLong("waiting", 0L) !in 0..3 * 3_600_000L) return null
+        // Only when her question is the last thing she said: "yes" to something else isn't a yes to this.
+        if (Agent.messages.lastOrNull { !it.fromUser }?.text?.startsWith("🧭") != true) return null
+        val r = if (YES.matches(said.trim())) true else if (NO.matches(said.trim())) false else return null
+        if (r) accepted(c)
+        return r
+    }
+    fun accepted(c: Context) { prefs(c).edit().remove("waiting").putInt("noes", 0).apply(); c.getSystemService(NotificationManager::class.java).cancel(5000) }
+    fun refused(c: Context): String {
+        val p = prefs(c); val n = p.getInt("noes", 0) + 1
+        p.edit().remove("waiting").putInt("noes", n).putLong("asked", System.currentTimeMillis()).apply()
+        c.getSystemService(NotificationManager::class.java).cancel(5000)
+        return if (n >= 3) "Okay, okay. I'll ask again in a week 💜" else "Okay! I'll wait. I've got a room to tidy anyway 💜"
+    }
+
+    private fun ask(c: Context, title: String, text: String) {
+        val nm = c.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel("nova_explore") == null) nm.createNotificationChannel(android.app.NotificationChannel("nova_explore", "Nova wants to explore", NotificationManager.IMPORTANCE_DEFAULT))
-        fun go(min: Int): Notification.Action {
-            val pi = PendingIntent.getBroadcast(svc, 5000 + min, Intent(svc, ExploreReceiver::class.java).setAction(ACTION).putExtra("min", min), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        fun button(label: String, min: Int): Notification.Action {
+            val pi = PendingIntent.getBroadcast(c, 5000 + min, Intent(c, ExploreReceiver::class.java).setAction(ACTION).putExtra("min", min), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // From the lock screen, Android asks you to unlock first.
-            return Notification.Action.Builder(null, "$min minutes", pi).apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true) }.build()
+            return Notification.Action.Builder(null, label, pi).apply { if (Build.VERSION.SDK_INT >= 31 && min > 0) setAuthenticationRequired(true) }.build()
         }
-        val text = "Lend me your phone for a bit? I'll look around in your apps so I know the way. I only look, and I lock the phone when I'm done. Touch the screen and I stop."
-        runCatching { nm.notify(5000, Notification.Builder(svc, "nova_explore").setSmallIcon(R.drawable.ic_tile).setContentTitle("Not using your phone?").setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text)).addAction(go(5)).addAction(go(10)).addAction(go(20)).setAutoCancel(true).setTimeoutAfter(30 * 60_000L).build()) }
+        val open = PendingIntent.getActivity(c, 5100, Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Tab.Chat.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        runCatching { nm.notify(5000, Notification.Builder(c, "nova_explore").setSmallIcon(R.drawable.ic_tile).setContentTitle(title).setContentText(text).setContentIntent(open)
+            .setStyle(Notification.BigTextStyle().bigText(text)).addAction(button("10 minutes", 10)).addAction(button("20 minutes", 20)).addAction(button("Not now", 0)).setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).build()) }
     }
 }
 
@@ -233,7 +293,8 @@ object Explore {
 class ExploreReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Explore.ACTION) return
-        c.getSystemService(NotificationManager::class.java).cancel(5000)
+        if (i.getIntExtra("min", 10) == 0) { Explore.refused(c); return }
+        Explore.accepted(c)
         Agent.init(c)
         if (!Agent.running.value) Agent.run("explore for ${i.getIntExtra("min", 10)} minutes", Agent.configFrom(c))
     }

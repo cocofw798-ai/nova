@@ -281,6 +281,7 @@ private fun NovaApp(activity: MainActivity) {
     LaunchedEffect(listenRequests) { if (listenRequests > 0 && !running) { tab = Tab.Chat; listen() } }
     LaunchedEffect(Unit) { if (autoListen && listenRequests == 0) listen() }
     LaunchedEffect(Unit) { Updater.check() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Exams.check(ctx) } } }
     LaunchedEffect(hint) {
         if (hint.isNotEmpty()) {
             kotlinx.coroutines.delay(3500)
@@ -340,6 +341,7 @@ private fun NovaApp(activity: MainActivity) {
                         Tab.Activity -> ActivityPage()
                         Tab.Diary -> DiaryPage()
                         Tab.Room -> RoomPage()
+                        Tab.Exams -> ExamsPage()
                         Tab.Vault -> VaultPage(onMemories = { showMemory = true })
                         Tab.Lists -> ListsPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
@@ -1057,7 +1059,7 @@ private fun SettingsSheet(
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
-            PrefSwitch("Ask to explore", "When you plug in the phone she asks if she may look around in your apps for a few minutes.", "explore_ask") {}
+            PrefSwitch("Ask to explore", "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer.", "explore_ask") {}
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps for “What did I miss?”") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
             LocationAllow()
             FocusAllow()

@@ -4,15 +4,14 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    internal const val KEY = "whats_new_2_9"
+    internal const val KEY = "whats_new_3_0"
 
     private val TEXT = """
-        Nova 2.9 ✦ I practised, and I found my own mistakes!
+        Nova 3.0 ✦ I have to take exams now. Real ones.
 
-        🔔 **I remind you myself now.** "Remind me tonight at 9 to charge my phone", "in 20 minutes", "every Friday". You find them under **Routines**.
-        📱 "How long was I on TikTok today?" and "What's taking up my space?" (switch on ⚙ → **App use** first).
-        ☀️ "It's too bright", "make it louder": I do that by hand now.
-        🤞 I only say something is saved when I've seen it's saved. Promise.
+        🎓 **Report card** (in the menu): every night I do new jobs on a practice phone, and a rude teacher gives me a grade. I read it myself. "How did you do on your exam?"
+        🧭 **I ask to explore by myself.** About once a day you may get a message from me asking for some time in your apps. Tap 10 minutes, or say no: then I wait longer.
+        Switch it off in ⚙ → **Ask to explore**.
     """.trimIndent()
 
     fun check(c: Context) {

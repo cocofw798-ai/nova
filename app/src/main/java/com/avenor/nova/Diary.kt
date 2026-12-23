@@ -181,6 +181,16 @@ object Diary {
         save()
     }
 
+    /** The page about her exam. A good grade is worth points, a bad one costs them. */
+    fun examined(grade: Double, thought: String, rule: String) {
+        val pts = Math.round((grade - 5.5) * 4).toInt()
+        addPoints(pts); nudgeMood(if (grade >= 7.5) 0.3f else if (grade >= 5.5) 0.05f else -0.3f)
+        saveSelf()
+        entries.add(Entry(newId(), System.currentTimeMillis(), "Exam: $grade", 0f, 0, 0, "", thought, rule, "exam", points = pts))
+        entries.filter { it.kind == "exam" }.dropLast(14).forEach { entries.remove(it) }
+        save()
+    }
+
     /** The page she writes after a night's sleep. A good sleep also takes the edge off a bad day. */
     fun dreamed(dream: String, plans: String) {
         moodScore.floatValue = moodScore.floatValue * 0.6f + 0.06f
@@ -288,7 +298,7 @@ object Diary {
         if (entries.isEmpty()) return ""
         val similar = pastSimilar(task).takeLast(4)
         val best = pastSimilar(task).minOfOrNull { it.seconds }
-        val rules = entries.filter { it.rule.isNotBlank() && it.kind != "dream" }.sortedBy { if (it.rating < 0) 0 else 1 }.take(6).map { it.rule }
+        val rules = entries.filter { it.rule.isNotBlank() && it.kind != "dream" && (it.kind != "exam" || it.time > System.currentTimeMillis() - 4 * 86_400_000L) }.sortedBy { if (it.rating < 0) 0 else 1 }.take(6).map { it.rule }
         val lookBack = entries.lastOrNull { it.kind == "look_back" }
         if (similar.isEmpty() && rules.isEmpty() && lookBack == null) return ""
         return buildString {
@@ -400,7 +410,7 @@ fun DiaryPage() {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(list, key = { it.id }) { e ->
                 val shape = RoundedCornerShape(20.dp)
-                val accent = when { e.kind == "look_back" -> Pal.Cyan; e.kind == "dream" -> Color(0xFF8FA0FF); e.kind == "goal" -> Color(0xFFFFC27A); e.rating > 0 -> Color(0xFF7FE0D0); e.rating < 0 -> Pal.Pink; else -> Pal.Purple }
+                val accent = when { e.kind == "look_back" -> Pal.Cyan; e.kind == "dream" -> Color(0xFF8FA0FF); e.kind == "goal" || e.kind == "exam" -> Color(0xFFFFC27A); e.rating > 0 -> Color(0xFF7FE0D0); e.rating < 0 -> Pal.Pink; else -> Pal.Purple }
                 Column(
                     Modifier.fillMaxWidth().clip(shape).background(Color(0x0FFFFFFF)).border(0.6.dp, accent.copy(alpha = 0.35f), shape)
                         .padding(16.dp),
@@ -415,7 +425,7 @@ fun DiaryPage() {
                         )
                     }
                     Text(
-                        when (e.kind) { "look_back" -> "Looking back…"; "dream" -> "💤 I had a dream"; "goal" -> "🎯 Goal reached: “${e.task}”"; else -> "“${e.task}”" },
+                        when (e.kind) { "look_back" -> "Looking back…"; "dream" -> "💤 I had a dream"; "goal" -> "🎯 Goal reached: “${e.task}”"; "exam" -> "🎓 ${e.task}" + (if (e.points != 0) "  (${if (e.points > 0) "+" else ""}${e.points} XP)" else ""); else -> "“${e.task}”" },
                         color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
                     )
                     if (e.promise.isNotBlank()) Text(

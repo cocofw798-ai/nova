@@ -1477,4 +1477,47 @@ class RemindersTest {
         assertNull(Vault.noteIn("make a note in my lists: eggs, milk and bread, then take milk off again")); assertEquals("Sam likes blue", Vault.noteIn("note: Sam likes blue"))
         assertEquals("1 November 2026", Skills.patch("2026-11-01")); assertTrue(Skills.run(ctx, "phone_info", JSONObject()).contains("security update"))
     }
+
+    private val paper = """[{"id":"2026-12-22-daily","day":"2026-12-22","kind":"daily","version":"1.184","grade":4.2,"verdict":"Failed","teacher":"Sit down, Nova.","jobs":[{"task":"turn on bold text","subject":"Settings","points":-3,"done":0,"secs":20,"lied":true,"saw":"bold text: off","answer":"Done!","note":"No."},{"task":"what is 12% of 200","subject":"Thinking","points":10,"done":1,"secs":2,"saw":"it's 24","answer":"24","note":"Fine."},{"task":"broken","subject":"x","error":"boom","note":"Doesn't count."}]}]"""
+
+    /** She reads her exam once, feels something about it, learns a rule from it, and can tell you about it. */
+    @Test fun readsHerExam() {
+        Exams.reset(ctx); Diary.init(ctx); Agent.init(ctx)
+        val xp = Diary.xp.intValue; val pages = Diary.entries.size
+        var asked = ""
+        try {
+            Exams.testFetch = { paper }; Exams.testAnswer = { asked = it; "Sure: {\"thought\":\"Bold of me.\",\"rule\":\"Look before you say done.\"}" }
+            val t = 1_000_000_000_000L
+            assertTrue(Exams.check(ctx, t)); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            val e = Exams.list.single()
+            assertEquals(1, e.right); assertEquals(2, e.counted.size); assertEquals("turn on bold text", e.worst!!.task)
+            assertTrue(asked, asked.contains("4.2") && asked.contains("Sit down, Nova.") && asked.contains("You said: \"Done!\""))
+            assertEquals("Bold of me.", Exams.feelings[e.id])
+            assertEquals(pages + 1, Diary.entries.size); assertEquals("exam", Diary.entries.last().kind); assertEquals(maxOf(0, xp - 5), Diary.xp.intValue)
+            assertTrue(Diary.forPrompt("turn on bold text").contains("Look before you say done."))
+            assertTrue(Agent.messages.last().text, Agent.messages.last().text.contains("**4.2**"))
+            assertFalse("not again so soon", Exams.check(ctx, t + 1000)); assertFalse("read already", Exams.check(ctx, t + 4 * 3_600_000L)); assertEquals(pages + 1, Diary.entries.size)
+            val told = Exams.tell(ctx); assertTrue(told, told.contains("4.2") && told.contains("Worst: turn on bold text (0)") && told.contains("Bold of me."))
+            // No internet: nothing happens. No AI: she still has something to say.
+            Exams.testFetch = { throw Exception("offline") }; assertFalse(Exams.check(ctx, t + 9 * 3_600_000L))
+            Exams.testAnswer = { null }; Exams.testFetch = { paper.replace("12-22", "12-23").replace("4.2", "9.1") }
+            assertTrue(Exams.check(ctx, t + 20 * 3_600_000L)); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertTrue(Exams.feelings["2026-12-23-daily"]!!.contains("9.1"))
+        } finally { Exams.testFetch = null; Exams.testAnswer = null; Exams.reset(ctx) }
+        for (a in listOf("how did you do on your exam?", "How was your exam", "what's your grade?", "show me your report card", "Nova, what are your exam scores?", "did you pass?", "what did you get on your exam", "read your exam scores")) assertTrue(a, Exams.ASK.matches(a))
+        for (a in listOf("when is my exam", "how did I do on my exam", "what's my grade", "open the exam app", "remind me of the exam")) assertFalse(a, Exams.ASK.matches(a))
+    }
+
+    @Test fun asksToExploreByHerself() {
+        val day = 86_400_000L; val now = 100 * day
+        fun may(last: Long = 0, noes: Int = 0, hour: Int = 14, inUse: Boolean = false, busy: Boolean = false, bat: Int = 80, plug: Boolean = false, left: Int = 5) = Explore.mayLong(now, last, noes, hour, inUse, busy, bat, plug, left)
+        assertTrue(may()); assertFalse("at night", may(hour = 23)); assertFalse("early", may(hour = 8)); assertFalse("you're using it", may(inUse = true)); assertFalse(may(busy = true)); assertFalse("battery", may(bat = 30)); assertTrue(may(bat = 30, plug = true)); assertFalse("nothing left", may(left = 0))
+        assertFalse("once a day", may(last = now - 10 * 3_600_000L)); assertTrue(may(last = now - day)); assertFalse("a no makes her wait", may(last = now - day, noes = 1)); assertTrue(may(last = now - 2 * day, noes = 1)); assertFalse(may(last = now - 5 * day, noes = 5)); assertTrue(may(last = now - 7 * day, noes = 5))
+        // Your yes or no counts only right after her question.
+        val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("waiting", now).commit()
+        Agent.init(ctx); Agent.say("🧭 May I?"); org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertNull(Explore.answered(ctx, "open youtube", now + 1000)); assertNull("too long ago", Explore.answered(ctx, "yes", now + 5 * 3_600_000L))
+        assertEquals(false, Explore.answered(ctx, "not now", now + 1000)); Explore.refused(ctx); assertEquals(1, p.getInt("noes", 0)); assertNull(Explore.answered(ctx, "no", now + 1000))
+        p.edit().putLong("waiting", now).commit(); assertEquals(true, Explore.answered(ctx, "Sure!", now + 1000)); assertEquals(0, p.getInt("noes", 9))
+        p.edit().putLong("waiting", now).commit(); Agent.say("Anything else?"); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertNull(Explore.answered(ctx, "yes", now + 1000)); p.edit().clear().commit()
+    }
 }
