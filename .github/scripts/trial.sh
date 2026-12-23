@@ -8,7 +8,10 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 sleep 5
 # adb shell joins everything into one remote command line: quote each value for the phone's shell.
 q() { local v=${1//\'/\'\\\'\'}; printf "'%s'" "$v"; }
-CMD="am instrument -w -r -e class com.avenor.nova.TrialTest -e tasks $(q "$TASKS")"
+if [ -n "${EXAM:-}" ]; then
+  CMD="am instrument -w -r -e class com.avenor.nova.ExamTest -e day $(q "${EXAM_DAY:-$(date -u +%F)}")"
+  [ -n "${ONLY:-}" ] && CMD+=" -e only $(q "$ONLY")"
+else CMD="am instrument -w -r -e class com.avenor.nova.TrialTest -e tasks $(q "${TASKS:-}")"; fi
 [ -n "${GROQ_KEY:-}" ] && CMD+=" -e groq $(q "$GROQ_KEY")"
 [ -n "${GEMINI_KEY:-}" ] && CMD+=" -e gemini $(q "$GEMINI_KEY")"
 [ -n "${NVIDIA_KEY:-}" ] && CMD+=" -e nvidia $(q "$NVIDIA_KEY")"
@@ -21,7 +24,7 @@ python3 - <<'PY'
 import os, pathlib
 keys = [v for k in ("GROQ_KEY", "GEMINI_KEY", "NVIDIA_KEY", "OPENROUTER_KEY") if len(v := os.environ.get(k, "")) >= 8]
 for f in pathlib.Path("trial").rglob("*"):
-    if f.is_file() and f.suffix in (".txt", ".md"):
+    if f.is_file() and f.suffix in (".txt", ".md", ".json"):
         t = f.read_text(errors="ignore")
         if any(k in t for k in keys):
             for k in keys: t = t.replace(k, "***")

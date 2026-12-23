@@ -1,10 +1,17 @@
 name: Nova's daily exam
 
-# Every night: the same 10 everyday tasks on the test phone with her real AIs, and her speed kept in a history.
+# Every night: 12 other jobs on the test phone with her real AIs. The phone itself says whether they are done (ExamTest), and she gets a grade.
 on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      day:
+        description: "Which day's exam (2026-12-23); empty = today. The same day gives the same jobs."
+        default: ""
+      only:
+        description: "Only these jobs (1,5,12), to try something out: nothing is added to her history"
+        default: ""
 
 permissions:
   contents: write
@@ -16,7 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 70
     env:
-      TASKS: "turn on dark mode | turn off dark mode | open settings and tell me how much storage is used | set a timer for 2 minutes | check settings and tell me which android version this phone has | open chrome and search for the weather in amsterdam | find the battery percentage setting and turn it on | add a contact called Exam Test with number 0612345678 | open the clock app and tell me what alarms are set | open settings and turn off notifications for Chrome"
+      ONLY: ${{ inputs.only }}
+      EXAM_DAY: ${{ inputs.day }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -45,9 +53,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/scripts/trial.sh
+          script: EXAM=1 bash .github/scripts/trial.sh
       - name: Add to her history (exam-history branch)
-        if: always()
+        if: always() && inputs.only == ''
         run: |
           git fetch origin exam-history:exam-history 2>/dev/null && git worktree add hist exam-history || (mkdir -p hist && cd hist && git init -q && git checkout -q -b exam-history)
           VERSION="1.$(gh api repos/${{ github.repository }}/actions/workflows/build.yml/runs -q '.workflow_runs[0].run_number' 2>/dev/null || echo '?')" python3 .github/scripts/exam_history.py
@@ -58,3 +66,8 @@ jobs:
           git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:exam-history
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Only trying out (exam-try branch)
+        if: always() && inputs.only != ''
+        run: |
+          mkdir -p t && cp -r trial/* t/ && cd t && git init -q && git checkout -q -b exam-try && git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Try $(date -u +%FT%T)" && git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:exam-try

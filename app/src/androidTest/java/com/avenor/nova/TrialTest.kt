@@ -22,44 +22,11 @@ import java.io.File
  * Run by the "Nova tries tasks" workflow. Keys come from the repository's secrets and are never saved in the results.
  */
 @RunWith(AndroidJUnit4::class)
-class TrialTest {
-    private val inst get() = InstrumentationRegistry.getInstrumentation()
-    private val ctx: Context get() = inst.targetContext
-    private val args get() = InstrumentationRegistry.getArguments()
-
-    private fun shell(cmd: String) {
-        val ua = inst.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).bufferedReader().readText()
-    }
-
-    private fun svc(): AgentService = runBlocking {
-        repeat(60) {
-            AgentService.instance?.let { return@runBlocking it }
-            if (it == 2 || it == 20 || it == 40) {
-                shell("settings put secure enabled_accessibility_services null")
-                shell("settings put secure accessibility_enabled 0")
-                Thread.sleep(800)
-                shell("settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService")
-                shell("settings put secure accessibility_enabled 1")
-            }
-            delay(500)
-        }
-        throw IllegalStateException("Nova's phone control never connected")
-    }
-
+class TrialTest : RealNova() {
     @Test fun tryTasks() {
         val tasks = (args.getString("tasks") ?: "").split("|").map { it.trim() }.filter { it.isNotEmpty() }
         assumeTrue("no tasks given", tasks.isNotEmpty())
-        // Her keys, as if typed into Settings.
-        val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit()
-        args.getString("groq")?.takeIf { it.isNotBlank() }?.let { p.putString("groq_key", it) }
-        args.getString("gemini")?.takeIf { it.isNotBlank() }?.let { p.putString("key", it) }
-        for (id in listOf("nvidia", "openrouter", "sambanova")) args.getString(id)?.takeIf { it.isNotBlank() }?.let { p.putString("key_$id", it) }
-        p.commit()
-        Agent.offline = false
-        Agent.testBrain = null
-        Agent.testPlanner = null
-
+        keys()
         val s = svc()
         val out = File(ctx.getExternalFilesDir(null), "trial").apply { deleteRecursively(); mkdirs() }
         val summary = StringBuilder("# Nova tries tasks\n\n")
