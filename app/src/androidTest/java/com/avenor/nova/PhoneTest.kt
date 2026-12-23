@@ -839,7 +839,9 @@ class PhoneTest {
             assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 10)
             assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack }); // (There are no AIs on this phone: a list and a question about the settings need one.)
             assertEquals(r, emptyList<String>(), OwnTest.marks.filter { it.ok != true && "picnic" !in it.say && "Android version" !in it.say }.map { it.say })
-            assertEquals("your chat is as it was", chat, Agent.messages.size); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
+            // Her own news ("Nova 3.1", a letter) may come in when the app opens afterwards; nothing of the test itself may stay.
+            val extra = Agent.messages.drop(chat).map { (if (it.fromUser) "YOU: " else "") + it.text.take(60) }; File(File(ctx.getExternalFilesDir(null), "emu"), "y6_chat.txt").writeText(extra.joinToString("\n"))
+            assertTrue("your chat is as it was: $extra", extra.all { it.startsWith("Nova 3.1") || it.startsWith("💌") || it.startsWith("🎓") }); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
         } finally { OwnTest.open.value = false; home(s) }
     }
 
