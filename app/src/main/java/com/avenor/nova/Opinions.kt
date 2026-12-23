@@ -51,7 +51,7 @@ object Opinions {
     }
     /** Bad news. She makes no guesses about that, and it isn't sent to an AI either. */
     private val SERIOUS = Regex("(?i)\\b(hospital\\w*|ziekenhuis\\w*|dying|death|passed away|pass away|overleden|overlijden|dood|funeral|begrafenis|crematie|uitvaart|cancer|kanker|tumou?r|stroke|heart attack|hartaanval|hartinfarct|" +
-        "ambulance|surgery|operatie|coma|intensive care|icu|accident|ongeluk|ongeval|emergency|noodgeval|spoed|miscarriage|miskraam|suicid\\w*|zelfmoord|self.?harm|depress\\w*|kill (?:my|him|her|them)self|end it all|don'?t want to (?:live|be here)|diagnos\\w*|chemo\\w*|hospice|abuse\\w*|assault\\w*|police|politie|vet|dierenarts|arrested|help mij|(?<!battery )(?<!phone )(?<!car )(?<!laptop )(?<!wifi )died)\\b")
+        "ambulance|surgery|operatie|coma|intensive care|icu|accident|ongeluk|ongeval|emergency|noodgeval|spoed|miscarriage|miskraam|suicid\\w*|zelfmoord|self.?harm|depress\\w*|kill (?:my|him|her|them)self|end it all|don'?t want to (?:live|be here)|diagnos\\w*|chemo\\w*|hospice|abuse\\w*|assault\\w*|police|politie|(?:the|a|my|our) vet|dierenarts|arrested|help mij|(?<!battery )(?<!phone )(?<!car )(?<!laptop )(?<!wifi )died)\\b")
     internal fun serious(l: List<Msg>) = l.any { SERIOUS.containsMatchIn(it.text) }
     internal const val GENTLE = "This one sounds serious. Read it yourself first, I'll be quiet 💜"
     /** "Ok", "👍", "haha": there's nothing to think about that. */
@@ -151,6 +151,7 @@ object Opinions {
               From Jo, "my car broke down, can I borrow yours?": "Jo skipped the hello and went straight for your keys. Bold." Wrong: "I hope your car is fixed soon."
             - Take a side, notice the odd detail, or say what you'd do. If all you have is "sounds friendly" or "seems nice", leave "say" empty.
             - Something sad, serious or urgent (somebody or a pet is ill, hurt, worried, crying, lost something): one warm sentence, no jokes and nothing about yourself, and never guess how it will end or what is wrong with somebody. Something that smells like a scam (money, a link, hurry, a "new number"): say so plainly.
+            - Nothing about your human's body, weight or looks, also when the message is about that.
             - Never nasty about the person, their looks or their life, and don't stir up a quarrel. Don't write a reply for them. No links, numbers or codes.
             ${if (liked.isEmpty()) "" else "Your human liked it when you were: ${liked.joinToString(", ")}. "}${if (not.isEmpty()) "" else "They didn't like it when you were: ${not.joinToString(", ")}."}
             If there's really nothing to think about it ("ok", "👍"), leave "say" empty.
