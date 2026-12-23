@@ -1525,7 +1525,7 @@ class RemindersTest {
     @Test fun learnedFromTheExam() {
         fun h(t: String) = Smarts.handJobs(t)
         for ((t, w) in listOf("can you make sure the little notification dots on app icons is off?" to Smarts.Hand.Setting("little notification dots on app icons", false), "I want bold text on" to Smarts.Hand.Setting("bold text", true),
-            "find color inversion in the settings and switch it off" to Smarts.Hand.Setting("color inversion", false), "turn on the 24-hour clock" to Smarts.Hand.Setting("24-hour clock", true), "turn tap and click sounds off" to Smarts.Hand.Setting("tap and click sounds", false),
+            "find color inversion in the settings and switch it off" to Smarts.Hand.Setting("color inversion", false), "turn on the 24-hour clock" to Smarts.Hand.Setting("24-hour clock", true), "turn tap and click sounds off" to Smarts.Hand.Setting("tap & click sounds", false),
             "turn off the automatic time zone" to Smarts.Hand.Setting("automatic time zone", false), "I want the battery percentage in the status bar on" to Smarts.Hand.Setting("battery percentage in the status bar", true))) assertEquals(t, listOf(w), h(t))
         assertEquals(listOf(Smarts.Hand.Switch(Smarts.switchNames("auto rotate")!!, true)), h("can you make sure automatic screen rotation is on?")); assertEquals(1, h("make sure battery saver is off")!!.size)
         val three = h("set the screen timeout to 1 minute, turn on color inversion and remind me in 2 hours to call the plumber")!!

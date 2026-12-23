@@ -149,7 +149,7 @@ object Smarts {
     /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
     fun handParts(task: String): List<Pair<String, Hand>>? {
         CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
-        val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
+        val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ").replace("tap and click", "tap & click")
             .let { if (Regex("^(?:nova,? )?(?:can|could|will|would) you ").containsMatchIn(it)) it.trimEnd('?', ' ') else it }
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
             .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?(,? (and |then |to )|, )"), "")
