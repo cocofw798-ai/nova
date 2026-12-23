@@ -6,6 +6,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Process
 import android.os.storage.StorageManager
 import java.util.Calendar
@@ -25,16 +26,16 @@ object Usage {
     // ---------- Screen time ----------
 
     /** [kind] 1: this app came to the front, 0: it left, 2: the screen went off. */
-    data class E(val t: Long, val pkg: String, val kind: Int)
+    data class E(val t: Long, val pkg: String, val kind: Int, val page: String = "")
 
     /** Milliseconds in front of you per app, between [from] and [to]. */
     internal fun sum(events: List<E>, from: Long, to: Long): Map<String, Long> {
-        val out = HashMap<String, Long>(); var cur: String? = null; var since = from; var any = false
+        val out = HashMap<String, Long>(); var cur: String? = null; var page = ""; var since = from; var any = false
         fun close(t: Long) { cur?.let { out[it] = (out[it] ?: 0L) + (t - since).coerceAtLeast(0) }; cur = null }
         for (e in events) {
             when (e.kind) {
-                1 -> if (cur != e.pkg) { close(e.t); cur = e.pkg; since = e.t }
-                0 -> if (cur == e.pkg) close(e.t) else if (!any) { cur = e.pkg; since = from; close(e.t) } // was already open when the day began
+                1 -> { if (cur != e.pkg) { close(e.t); cur = e.pkg; since = e.t }; page = e.page }
+                0 -> if (cur == e.pkg) { if (page == e.page) close(e.t) /* else: another page of the same app is already in front */ } else if (!any) { cur = e.pkg; since = from; close(e.t) } // was already open when the day began
                 else -> close(e.t)
             }
             any = true
@@ -49,9 +50,10 @@ object Usage {
         while (q.hasNextEvent()) {
             q.getNextEvent(e)
             val k = when (e.eventType) { UsageEvents.Event.MOVE_TO_FOREGROUND -> 1; UsageEvents.Event.MOVE_TO_BACKGROUND -> 0; 16, 17, 26 -> 2 /* screen off, locked, phone off */; else -> continue }
-            l.add(E(e.timeStamp, e.packageName.orEmpty(), k))
+            l.add(E(e.timeStamp, e.packageName.orEmpty(), k, e.className.orEmpty()))
         }
-        val home = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }.toSet() + "com.android.systemui"
+        // Your home screen isn't an app. (Only the one you use: Android's Settings calls itself a home screen too, and wasn't counted.)
+        val home = setOf("com.android.systemui", c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName)
         return sum(l, from, to).filterKeys { it !in home }
     }
 

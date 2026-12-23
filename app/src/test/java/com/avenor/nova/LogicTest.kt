@@ -1436,6 +1436,8 @@ class RemindersTest {
     @Test fun countsScreenTime() {
         val e = listOf(Usage.E(1000, "a", 0), Usage.E(2000, "b", 1), Usage.E(5000, "b", 0), Usage.E(5000, "c", 1), Usage.E(9000, "", 2), Usage.E(20_000, "b", 1))
         assertEquals(mapOf("a" to 1000L, "b" to 3000L + 5000L, "c" to 4000L), Usage.sum(e, 0, 25_000))
+        // From one page of an app to the next: the old page leaving doesn't end your time in the app.
+        assertEquals(mapOf("a" to 9000L), Usage.sum(listOf(Usage.E(1000, "a", 1, "one"), Usage.E(2000, "a", 1, "two"), Usage.E(2100, "a", 0, "one"), Usage.E(10_000, "a", 0, "two")), 0, 20_000))
         listOf("how long was i on tiktok today", "how much time did i spend on instagram", "what's my screen time", "which app takes up the most space on my phone", "what's taking up my space",
             "how long have i been on my phone today", "which apps do i use the most").forEach { assertTrue(it, Usage.isAsk(it)) }
         listOf("how much did i spend on food today", "how long is the movie", "open screen time settings", "how much storage is left").forEach { assertFalse(it, Usage.isAsk(it)) }
