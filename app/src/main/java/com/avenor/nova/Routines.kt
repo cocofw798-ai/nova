@@ -228,7 +228,7 @@ object Routines {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r) }, 1200)
     }
 
-    private fun matchesDay(days: String, dow: Int): Boolean = when (days) {
+    internal fun matchesDay(days: String, dow: Int): Boolean = when (days) {
         "", "daily", "every day" -> true
         "weekdays" -> dow in Calendar.MONDAY..Calendar.FRIDAY
         "weekends" -> dow == Calendar.SATURDAY || dow == Calendar.SUNDAY
