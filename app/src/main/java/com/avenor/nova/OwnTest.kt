@@ -39,7 +39,7 @@ import kotlin.math.abs
  */
 object OwnTest {
     /** [check]: did it work, and what the phone says (null: this phone won't tell). [back]: true when it's as it was again. */
-    internal class Try(val say: String, val undo: Boolean, val opposite: String = "", val cleanup: () -> Unit = {}, val same: () -> Boolean = { true }, val check: (String) -> Pair<Boolean?, String>)
+    internal class Try(val say: String, val undo: Boolean, val opposite: () -> String = { "" }, val cleanup: () -> Unit = {}, val same: () -> Boolean = { true }, val check: (String) -> Pair<Boolean?, String>)
     data class Mark(val say: String, val ok: Boolean?, val secs: Int, val saw: String, val steps: List<String>, val putBack: Boolean)
 
     val open = mutableStateOf(false)
@@ -62,7 +62,7 @@ object OwnTest {
     internal fun tries(c: Context, apps: Collection<String>): List<Try> {
         fun flip(name: String, now: () -> Int?): Try {
             val was = now(); val on = was != 1
-            return Try("turn ${if (on) "on" else "off"} $name", true, "turn ${if (on) "off" else "on"} $name", same = { now() == was }) { val v = now(); (if (v == null || was == null) null else (v == 1) == on) to "$name is ${word(v)}" }
+            return Try("turn ${if (on) "on" else "off"} $name", true, { "turn ${if (on) "off" else "on"} $name" }, same = { now() == was }) { val v = now(); (if (v == null || was == null) null else (v == 1) == on) to "$name is ${word(v)}" }
         }
         val out = ArrayList<Try>()
         out.add(flip("dark mode") { dark(c) })
@@ -71,12 +71,12 @@ object OwnTest {
         out.add(flip("dial pad tones") { sys(c, Settings.System.DTMF_TONE_WHEN_DIALING) })
         val timeout = sys(c, Settings.System.SCREEN_OFF_TIMEOUT)
         Undo.timeout(c)?.let { words -> val (say, ms) = if (timeout == 120_000) "5 minutes" to 300_000 else "2 minutes" to 120_000
-            out.add(Try("set the screen timeout to $say", true, "set the screen timeout to $words", same = { sys(c, Settings.System.SCREEN_OFF_TIMEOUT) == timeout }) { val v = sys(c, Settings.System.SCREEN_OFF_TIMEOUT); (v == ms) to "the screen goes dark after ${(v ?: 0) / 1000}s" }) }
+            out.add(Try("set the screen timeout to $say", true, { "set the screen timeout to $words" }, same = { sys(c, Settings.System.SCREEN_OFF_TIMEOUT) == timeout }) { val v = sys(c, Settings.System.SCREEN_OFF_TIMEOUT); (v == ms) to "the screen goes dark after ${(v ?: 0) / 1000}s" }) }
         val bright = sys(c, Settings.System.SCREEN_BRIGHTNESS)
         // With adaptive brightness on, the phone keeps the old number whatever she does (seen on a real Samsung), so the slider itself is asked.
         var slid: Int? = null
         fun slider() = AgentService.instance?.sliderAt("brightness")
-        out.add(Try("set the brightness to 40%", true, same = { val n = slider(); val w = slid
+        out.add(Try("set the brightness to 40%", true, { slid?.let { "set the brightness to $it%" }.orEmpty() }, same = { val n = slider(); val w = slid
             if (n != null && w != null) abs(n - w) <= 3 else sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) != 1 && abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) {
             val n = slider(); slid = AgentService.instance?.sliderWas; val now = sys(c, Settings.System.SCREEN_BRIGHTNESS)
             if (n != null) (abs(n - 40) <= 5) to "the slider went from ${slid ?: "?"}% to $n%" else (if (now == bright) null else true) to "brightness went from $bright to $now (of 255), and I can't see the slider" })
@@ -155,8 +155,11 @@ object OwnTest {
         val steps = ActivityLog.entries.filter { it.time >= t0 }
         var back = t.same()
         if (t.undo && !back) {
-            ask(svc, "undo that", 60); delay(700); back = t.same()
-            if (!back && t.opposite.isNotEmpty()) { ask(svc, t.opposite, 60); delay(700); back = t.same() }
+            // A slow phone shows the change a moment later.
+            suspend fun settled(): Boolean { for (i in 0 until 8) { delay(700); if (t.same()) return true }; return false }
+            ask(svc, "undo that", 60); back = settled()
+            val other = t.opposite()
+            if (!back && other.isNotEmpty()) { ask(svc, other, 60); back = settled() }
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
