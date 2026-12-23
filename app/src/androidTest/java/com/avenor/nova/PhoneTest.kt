@@ -113,6 +113,11 @@ class PhoneTest {
         look(s, "c3_about")
         assertTrue(t, t.startsWith("Done"))
         assertTrue(s.readScreen().contains("Android version") || s.readScreen().contains("Model"))
+        // That page has a clock that ticks ("Up time"): at the end she must notice there's no more, not scroll on forever.
+        var turns = 0; var last = ""
+        while (turns++ < 12) { last = s.scroll(null, "down"); if ("no more" in last) break }
+        File(File(ctx.getExternalFilesDir(null), "emu"), "c4_end.txt").writeText("$turns scrolls: $last\n" + s.readScreen())
+        assertTrue("$turns: $last", "no more" in last)
         s.press("back"); delay(800)
         home(s)
     }

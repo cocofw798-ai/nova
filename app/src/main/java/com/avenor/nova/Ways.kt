@@ -41,6 +41,10 @@ object Ways {
      * test phone: she took it for one, stopped waiting for a slow page, and said she had arrived.) In a text box it does count.
      */
     fun same(a: String, b: String): Boolean = a == b || calm(a) == calm(b)
+    /** Nothing moved, except maybe a clock on the page ("Up time 05:32" on About phone: she took every tick for a new screen and kept scrolling at the end). */
+    fun still(a: String, b: String): Boolean = same(a, b) || calm(clockless(a)) == calm(clockless(b))
+    fun clockless(s: String) = s.replace(CLOCK, "0:00")
+    private val CLOCK = Regex("\\b\\d{1,3}(?::\\d{2}){1,2}\\b")
     private val FOCUS = Regex("(?:(?<=\\{)focused,|,focused| \\{focused\\})(?=[^{}]* @\\d+,\\d+$|[^{}]*\\} @\\d+,\\d+$)")
     private fun calm(s: String) = s.lines().map { l -> if ("focused" in l && !Regex("[{,]input[,}]").containsMatchIn(l)) l.replace(FOCUS, "") else l }
     private fun shows(screen: String, label: String) = label.trim().lowercase() in labels(screen)

@@ -37,7 +37,7 @@ object Skills {
     }
 
     val declarations: List<JSONObject> = listOf(
-        fn("phone_info", "Get the date, time, battery level and charging state."),
+        fn("phone_info", "The date and time, battery level and charging, the phone's model, its Android version and the date of its last security update."),
         fn("open_link", "Open a website or link in the browser.", mapOf("url" to prop("STRING", "Full URL")), listOf("url")),
         fn("web_search", "Search Google in the browser, in one step: use it for \"open Chrome and search for X\" too.", mapOf(
             "query" to prop("STRING", "Search terms"),

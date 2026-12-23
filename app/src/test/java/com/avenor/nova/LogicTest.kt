@@ -1445,6 +1445,15 @@ class RemindersTest {
         assertEquals("2 h 5 min", Usage.length(125 * 60_000L)); assertEquals("1.5 GB", Usage.mb(1_500_000_000)); assertEquals("20 MB", Usage.mb(20_400_000))
     }
 
+    @Test fun aTickingClockIsNoNewScreen() {
+        val a = "[1] Text \"Up time\" @10,20\n[2] Text \"05:32\" @10,60"
+        assertTrue(Ways.still(a, a.replace("05:32", "05:33")))
+        assertFalse("scrolled", Ways.still(a, a.replace("@10,60", "@10,40"))); assertFalse(Ways.still(a, a.replace("Up time", "Model")))
+        assertTrue(QuickCommands.tryExtras(ctx, QuickCommands.clean("When was my phone\u2019s last security update?"))!!.contains("last security update is from"))
+        assertTrue(QuickCommands.tryExtras(ctx, "which android version do i have")!!.startsWith("Android ")); assertTrue(QuickCommands.tryExtras(ctx, "how full is my battery")!!.contains("%"))
+        listOf("install the new security update", "what is android auto", "battery saver", "how much battery does tiktok use").forEach { assertNull(it, QuickCommands.tryExtras(ctx, it)) }
+    }
+
     @Test fun tooBrightTooLoud() {
         val j = Smarts.handJobs("It's way too bright and too loud in here")!!
         assertEquals(Smarts.Hand.Dim(false), j[0]); assertEquals(-30, (j[1] as Smarts.Hand.Skill).args.getInt("by"))

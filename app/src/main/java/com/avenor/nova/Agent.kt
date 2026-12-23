@@ -1469,13 +1469,13 @@ object Agent {
             // A tap the switch guard held back changed nothing on purpose: that's not being stuck.
             val acted = turn.calls.filter { c -> c.name in UI_TOOLS && results.none { it.first === c && it.second.startsWith("Not tapped") } }
             if (acted.isNotEmpty()) {
-                sameScreen = if (screen == lastScreen) sameScreen + 1 else 0
+                sameScreen = if (Ways.still(screen, lastScreen)) sameScreen + 1 else 0
                 // Scrolling a feed again and again is fine while the screen keeps changing, so scrolls count with the screen they led to.
                 // A move that finally worked (a slider set after "no slider here") isn't going in circles.
                 results.filter { (c, r) -> Regex("is now at|You switched|is now (on|off)").containsMatchIn(r) && c in acted }
                     .forEach { (c, _) -> val k = Smarts.actionKey(c.name, c.args); recentActions.removeAll { it == k } }
                 // With the name of the button: on the next screen the same number is another one ("Save", then "Edit").
-                acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + taps[it].orEmpty().let { l -> if (l.isEmpty()) "" else "\"$l\"" } + if (it.name == "scroll" || it.name == "swipe") "#${screen.hashCode()}" else "") }
+                acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + taps[it].orEmpty().let { l -> if (l.isEmpty()) "" else "\"$l\"" } + if (it.name == "scroll" || it.name == "swipe") "#${Ways.clockless(screen).hashCode()}" else "") }
                 while (recentActions.size > 8) recentActions.removeAt(0)
             }
             lastScreen = screen

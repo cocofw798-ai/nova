@@ -834,7 +834,7 @@ class AgentService : AccessibilityService() {
             }
             if (ok) {
                 kotlinx.coroutines.delay(600)
-                if (read() != before) return "Scrolled $dir."
+                if (!Ways.still(read(), before)) return "Scrolled $dir."
             }
         }
         // Real swipe. "down" = see what's below = finger moves up. Never on the keyboard:
@@ -852,7 +852,7 @@ class AgentService : AccessibilityService() {
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
-        return if (read() != before) "Swiped $dir." else "Swiped $dir, but the screen looks the same."
+        return if (!Ways.still(read(), before)) "Swiped $dir." else "Swiped $dir, but the screen looks the same: there's no more this way."
     }
 
     /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */

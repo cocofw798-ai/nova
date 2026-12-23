@@ -133,6 +133,12 @@ object QuickCommands {
         // What she noticed about when you ask what
         if (Habits.ASK.matches(t)) return Habits.describe(c)
         if (Habits.FORGET.matches(t)) return Habits.forgetAll(c)
+        // About the phone itself
+        if (Regex("^(when|what|which|how (old|recent)|is|do i have)\\b.*\\bsecurity (update|patch)\\b.*").matches(t) && !Regex("\\b(install|download|open|check for|new)\\b").containsMatchIn(t))
+            return "Your phone's last security update is from ${Skills.patch()}."
+        if (Regex("^(what|which) (android version|version of android|android)( (is|do i have|am i on|is this|does my phone have|is on).*| am i using.*)?$").matches(t)) return "Android ${android.os.Build.VERSION.RELEASE}."
+        if (Regex("^(how (full|charged) is|what'?s|what is|how is|how'?s) my (phone'?s )?battery( level| percentage| at)?( right now| now)?$|^how much (battery|charge) (do i have|is|have i got)?( left)?$|^battery( level| percentage)?$").matches(t))
+            return "Your battery is at ${Stats.battery(c).percent}%."
         // Music / video
         if (Regex("^pause( the)?( music| song| video| it| this)?$|^stop( the)? (music|song|video)$").matches(t)) return Media.act(c, "pause")
         if (Regex("^(play|resume|unpause)( the)?( music| song| video| it)?$").matches(t)) return Media.act(c, "play")
