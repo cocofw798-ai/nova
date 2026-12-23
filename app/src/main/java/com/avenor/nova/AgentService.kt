@@ -448,9 +448,11 @@ class AgentService : AccessibilityService() {
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
             settledScreen(maxMs = 1500)
             for (t in 0..4) {
-                flipOnScreen(row.labels, want)?.let { first ->
-                    // Some switches (inverted colors, bold text) redraw the whole phone: look once more when it has calmed down.
-                    val r = if (first.startsWith("Turned") || first.contains(" already ")) first else { kotlinx.coroutines.delay(1200); val again = flipOnScreen(row.labels, want).orEmpty(); if (again.contains(" already ")) "Turned" else again }
+                flipOnScreen(row.labels, want, titles = true)?.let { first ->
+                    // Some switches (inverted colors) redraw the whole phone: only look again when it has calmed down, no second tap.
+                    var r = first
+                    if (!first.startsWith("Turned") && !first.contains(" already ")) for (k in 0 until 8) { kotlinx.coroutines.delay(500); if (flipOnScreen(row.labels, want, titles = true, look = true) == "yes") { r = "Turned"; break } }
+                    if (r === first && !r.startsWith("Turned") && !r.contains(" already ")) ActivityLog.log("warn", "$name: $first")
                     return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break
@@ -484,7 +486,7 @@ class AgentService : AccessibilityService() {
     suspend fun setSwitch(text: String, want: Boolean): String = flipOnScreen(listOf(text.trim().lowercase()), want) ?: "Nothing called \"$text\" on screen."
 
     /** Finds a switch by name on the current screen and sets it. Null if it isn't on screen. */
-    private suspend fun flipOnScreen(names: List<String>, want: Boolean): String? {
+    private suspend fun flipOnScreen(names: List<String>, want: Boolean, titles: Boolean = false, look: Boolean = false): String? {
         val word = if (want) "on" else "off"
         fun label(n: AccessibilityNodeInfo) = ((n.text ?: n.contentDescription)?.toString() ?: "")
         fun checkable(n: AccessibilityNodeInfo, d: Int = 0): AccessibilityNodeInfo? {
@@ -498,6 +500,8 @@ class AgentService : AccessibilityService() {
             val st = ((if (android.os.Build.VERSION.SDK_INT >= 30) n.stateDescription else null)?.toString() ?: label(n)).lowercase()
             return when { Regex("\\bon\\b").containsMatchIn(st) -> true; Regex("\\boff\\b").containsMatchIn(st) -> false; else -> null }
         }
+        /** The first words in a row are its name; what's below ("Automatic time zone is off") only tells about it. */
+        fun title(n: AccessibilityNodeInfo): String { label(n).trim().ifEmpty { null }?.let { return it }; for (i in 0 until n.childCount) n.getChild(i)?.let { c -> title(c).ifEmpty { null }?.let { return it } }; return "" }
         fun rowOf(n: AccessibilityNodeInfo): AccessibilityNodeInfo? {
             var r: AccessibilityNodeInfo? = n
             var up = 0
@@ -513,6 +517,7 @@ class AgentService : AccessibilityService() {
             return nodes.mapNotNull { n ->
                 if (label(n).isBlank()) return@mapNotNull null
                 val row = rowOf(n) ?: return@mapNotNull null
+                if (titles && label(n).trim() != title(row)) return@mapNotNull null
                 // Judged by the tile/row's own name, not by words inside it ("Internet, Airplane mode" is the Internet tile).
                 val own = label(row).ifBlank { label(n) }.lowercase().trim()
                 val score = when { names.any { own.startsWith(it) } -> 0; names.any { own.contains(it) } -> 1; else -> return@mapNotNull null }
@@ -521,6 +526,7 @@ class AgentService : AccessibilityService() {
             }.minByOrNull { it.first }?.let { it.second to it.third }
         }
         val (name, row) = locate() ?: return null
+        if (look) return if (tileState(row) == want) "yes" else "no"
         val said = name.removePrefix("Use ").removePrefix("use ") // "Use Dark theme" is how the switch is called, not how people talk
         if (tileState(row) == want) return "$said ${if (said.endsWith("s") && !said.endsWith("ss")) "were" else "was"} already $word."
         val r = Rect().also { row.getBoundsInScreen(it) }
