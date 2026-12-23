@@ -168,6 +168,8 @@ object Teach {
             else -> {
                 Procedures.addTaught(c, task, learned)
                 lastTaught = task
+                Mishaps.solved(c, task) // she knows the right way now
+                Soul.lived(c, "You were stuck on something, your human showed you how, and you remembered it.")
                 ActivityLog.log("done", "Learned \"$task\" by watching: ${learned.joinToString(" → ")}")
                 Agent.say("Got it! I learned **$task** in ${learned.size} steps:\n" +
                     learned.mapIndexed { i, s -> "${i + 1}. $s" }.joinToString("\n") +

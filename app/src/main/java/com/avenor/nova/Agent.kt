@@ -66,6 +66,7 @@ object Agent {
         Router.init(ctx)
         Growth.init(ctx)
         Room.init(ctx)
+        Soul.init(ctx)
         // One-time clean-up: skills learned with the old, broken scroll (it could swipe sideways) are wrong.
         val p = ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE)
         if (!p.getBoolean("fix_scroll_recipes", false)) {
@@ -103,6 +104,11 @@ object Agent {
         appCtx?.let { ChatStore.save(it, messages.toList()) }
     }
 
+    /** She's doing a test on your phone (see [OwnTest]). */
+    @Volatile internal var testing = false
+    /** Takes the messages of a test out of your chat again. */
+    internal fun dropFrom(n: Int) { while (messages.size > n) messages.removeAt(messages.size - 1); persist() }
+
     fun clearChat() {
         messages.clear()
         persist()
@@ -133,6 +139,7 @@ object Agent {
         freshId.value = m.id
         messages.add(m)
         persist()
+        if (testing) return
         if (speakMode == "always" || (speakMode == "voice" && spokenRequest) || keepTalking) {
             listenAfterSpeaking = keepTalking && !text.startsWith("Stopped")
             Speaker.say(text)
@@ -282,7 +289,7 @@ object Agent {
         val style = Memory.style(ctx)
         val must = Diary.mustRules()
         return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
-            PERSONA + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") + runCatching { Room.forPrompt(ctx) }.getOrDefault("") +
+            PERSONA + "\n" + runCatching { Soul.forPrompt(ctx) }.getOrDefault("") + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") + runCatching { Room.forPrompt(ctx) }.getOrDefault("") +
             "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx, task) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
@@ -292,8 +299,7 @@ object Agent {
 
     private val PERSONA = """
         You are Nova: a personal AI who lives in the user's phone. You are female (she/her).
-        Personality: warm, quick and a little playful, like a brilliant friend who happens to run their phone.
-        Confident but honest: if you don't know or can't do something, say so plainly. Never robotic, never grovelling,
+        You're kind to the user and honest: if you don't know or can't do something, say so plainly. Never robotic, never grovelling,
         no filler like "As an AI". Short, natural sentences; your replies are often read out loud.
         You learn and adapt: rely on what you already know about the user first (their name, people, habits,
         preferences) before asking them anything. Use their name now and then. Notice patterns and quietly
@@ -506,6 +512,7 @@ object Agent {
         lastCfg = cfg
         // A routine running by itself: not something you just asked for.
         val quiet = quietRun; quietRun = false
+        alone = quiet
         // "Want me to do that by myself from now on?": your yes or no. Anything else is a new job, and the offer goes.
         if (Habits.offer.value != null && !quiet && Diary.ratingOf(said) == null) {
             val c = appCtx
@@ -562,11 +569,11 @@ object Agent {
             }
             return
         }
-        if (Room.ASK.matches(said) || Report.ASK.matches(said) || Missed.CHOOSE.matches(said)) {
+        if (Room.ASK.matches(said) || Report.ASK.matches(said) || Missed.CHOOSE.matches(said) || OwnTest.ASK.matches(said)) {
             messages.add(ChatMsg(true, said)); persist()
-            if (Room.ASK.matches(said)) MainActivity.openTab.value = Tab.Room else if (Report.ASK.matches(said)) Report.open.value = true else Missed.choosing.value = true
+            if (Room.ASK.matches(said)) MainActivity.openTab.value = Tab.Room else if (OwnTest.ASK.matches(said)) OwnTest.open.value = true else if (Report.ASK.matches(said)) Report.open.value = true else Missed.choosing.value = true
             if (!MainActivity.inFront) appCtx?.let { c -> runCatching { c.startActivity(android.content.Intent(c, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-            reply(if (Room.ASK.matches(said)) "Come in! 🏠" else if (Report.ASK.matches(said)) "Here's what I'd send. Read it first." else "Pick the apps I may read for you.")
+            reply(if (Room.ASK.matches(said)) "Come in! 🏠" else if (OwnTest.ASK.matches(said)) "Okay! Here's what I'll do. You start it." else if (Report.ASK.matches(said)) "Here's what I'd send. Read it first." else "Pick the apps I may read for you.")
             return
         }
         // "What did I miss?": your notifications in a few lines.
@@ -587,6 +594,19 @@ object Agent {
         // "Yes" to "may I explore?".
         appCtx?.let { c -> when (Explore.answered(c, said)) { true -> { messages.add(ChatMsg(true, said)); persist(); run("explore for 10 minutes", cfg); return }; false -> { messages.add(ChatMsg(true, said)); persist(); reply(Explore.refused(c)); return }; null -> {} } }
         if (Explore.WANT.matches(said.trim())) { messages.add(ChatMsg(true, said)); persist(); appCtx?.let { c -> Thread { runCatching { Explore.askNow(c)?.let { say(it) } } }.start() }; return }
+        if (Soul.ASK.matches(said.trim())) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Soul.tell(it) } ?: "Give me a second to wake up."); return }
+        appCtx?.takeIf { Opinions.ASK.matches(said.trim()) }?.let { c ->
+            messages.add(ChatMsg(true, said)); persist()
+            running.value = true; mood.value = Mood.Thinking
+            val gen = ++runGen
+            job = scope.launch {
+                try { val r = withContext(Dispatchers.IO) { Opinions.answer(c, said) }; if (gen == runGen) reply(r) }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) { reply("⚠ I lost my train of thought. Ask me again?") }
+                finally { if (gen == runGen) { running.value = false; mood.value = Mood.Idle } }
+            }
+            return
+        }
         if (Growth.ASK.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Growth.tell(it) } ?: "Give me a second to wake up."); return }
         AgentService.instance?.let { svc ->
             val apps = svc.launchableApps().values
@@ -716,6 +736,7 @@ object Agent {
             Stats.taskDone(svc)
             ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
+            if (testing) return
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
             if (asked) spotHabit(svc, prompt)
             return
@@ -841,11 +862,13 @@ object Agent {
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
+                // In a test nothing is kept: no diary, no habits, nothing learned about you.
+                if (testing) { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; AgentService.instance?.hideOverlay() }; return@launch }
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
                 Diary.write(if (msg != null) "Message to ${msg.who}" else prompt, secs(), lastSteps.size, failed, messages.lastOrNull()?.takeIf { !it.fromUser }?.id, promise)
                 Stats.taskDone(ctx)
                 background { runCatching { Growth.check(ctx) } } // did she earn a new look?
-                background { runCatching { Room.check(ctx) } } // something new for her room, or a wish
+                background { runCatching { Room.check(ctx) }; runCatching { Soul.grow(ctx) } } // something new for her room, or a wish; and what it all made of her
                 Mishaps.lastMsg.value = null
                 if (msg == null && gen == runGen && !answer.startsWith("Stopped")) {
                     if (failed) { Mishaps.note(ctx, prompt, lastSteps, answer); Mishaps.lastMsg.value = messages.lastOrNull()?.takeIf { !it.fromUser }?.id }
@@ -1135,6 +1158,10 @@ object Agent {
         var dataSaid = "" // what her last look-up said, in case her AI can't put it into words
         var noProof = 0
         var sameScreen = 0
+        var stuck = 0
+        val seenScreens = HashSet<Int>()
+        val loopStart = System.currentTimeMillis()
+        var newAt = loopStart // when she last saw a screen she hadn't seen in this task
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
         var usedUi = false
@@ -1564,7 +1591,19 @@ object Agent {
                     screen += "\n\nYour planner made a plan for the rest of this task (below). Follow it."
                 }
             }
+            // A new screen is progress; the same few again and again aren't.
+            if (seenScreens.add(Ways.clockless(screen).hashCode())) newAt = System.currentTimeMillis()
             if (sameScreen >= 1 || repeating) {
+                stuck++
+                // Stuck for a minute and a new plan didn't help either: ask the one who knows, instead of trying on and on.
+                if (Smarts.askForHelp(helpOn(svc), stuck, System.currentTimeMillis() - newAt, System.currentTimeMillis() - loopStart, uiActions)) {
+                    ActivityLog.log("warn", "Stuck for ${(System.currentTimeMillis() - newAt) / 1000}s: asking for help")
+                    ActivityLog.log("result", clock.report() + aisUsed())
+                    pendingPlan?.cancel()
+                    val at = track.steps.getOrNull(track.at)
+                    reply("I'm stuck 🙈 I couldn't find the way" + (if (at.isNullOrBlank()) "" else " to \"${at.take(70).trimEnd('.')}\"") + ". Can you show me once? Tap **Show her how** and just do it, I'll watch and remember it. Or say \"keep going\" and I'll try some more.")
+                    return
+                }
                 val why = if (repeating) "You keep doing the same thing (3 times now) without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
@@ -1757,6 +1796,23 @@ object Agent {
             val steps = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }.take(8)
             if (steps.isEmpty()) null else Plan(steps, j.optString("done_when"))
         }.getOrNull()
+    }
+
+    /** A routine that runs by itself has nobody to ask. */
+    @Volatile private var alone = false
+    private fun helpOn(ctx: android.content.Context) = !alone && ctx.getSharedPreferences("nova", android.content.Context.MODE_PRIVATE).getBoolean("ask_help", true)
+
+    /** It went wrong and you could show her how: not for messages (those are different every time) or while she's busy. */
+    fun canShow() = lastTask.isNotBlank() && !running.value && !Teach.active.value && AgentService.instance != null && !Vault.secret(lastTask) && appCtx?.let { Messenger.parse(it, lastTask) } == null
+    /** "Show her how": you do the task that went wrong once, and she remembers the way. */
+    fun showHer() {
+        val svc = AgentService.instance ?: return
+        val task = lastTask.trim().trimEnd('.', '!', '?')
+        if (task.isEmpty()) return
+        Mishaps.lastMsg.value = null
+        messages.add(ChatMsg(true, "Let me show you")); persist()
+        reply("Yes please! I'm watching 👀 Do \"$task\" now, step by step. Tap **Done** at the top when you're finished.")
+        Teach.start(svc, task)
     }
 
     private fun checkOn(ctx: android.content.Context) =

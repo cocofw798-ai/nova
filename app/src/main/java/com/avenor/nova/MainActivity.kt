@@ -102,6 +102,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_LISTEN = "listen"
         const val EXTRA_TAB = "tab"
+        /** Opens the page where you choose which apps she may read. */
+        const val EXTRA_CHOOSE = "choose_apps"
         /** A tab to switch to (from the widget's Lists button). */
         val openTab = mutableStateOf<Tab?>(null)
         /** True while Nova's own screen is in front. */
@@ -158,6 +160,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_CHOOSE, false) == true) { intent.removeExtra(EXTRA_CHOOSE); Missed.choosing.value = true }
         intent?.getStringExtra(EXTRA_TAB)?.let { t -> runCatching { Tab.valueOf(t) }.getOrNull()?.let { openTab.value = it } }
         val fromAssistant = intent?.getBooleanExtra(EXTRA_LISTEN, false) == true || intent?.action == Intent.ACTION_ASSIST
         if (fromAssistant) {
@@ -381,6 +384,7 @@ private fun NovaApp(activity: MainActivity) {
 
         if (showMemory) MemorySheet(onClose = { showMemory = false })
         if (Report.open.value) ReportSheet { Report.open.value = false }
+        if (OwnTest.open.value) OwnTestSheet { OwnTest.open.value = false }
         if (Missed.choosing.value) MissedSheet { Missed.choosing.value = false }
 
         if (showSettings) {
@@ -782,7 +786,10 @@ private fun Bubble(m: ChatMsg) {
                     }
                 }
                 // It went wrong: one tap makes a report without anything private in it.
-                if (Mishaps.lastMsg.value == m.id && n >= full.length) Row(Modifier.padding(top = 8.dp)) { QuietPill("Report a problem") { Report.open.value = true } }
+                if (Mishaps.lastMsg.value == m.id && n >= full.length) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (Agent.canShow()) PinkPill("Show her how") { Agent.showHer() }
+                    QuietPill("Report a problem") { Report.open.value = true }
+                }
                 // A habit she could take over: one tap for yes or no.
                 if (Habits.offerMsg.value == m.id && Habits.offer.value != null && n >= full.length) {
                     val c = LocalContext.current
@@ -1059,12 +1066,15 @@ private fun SettingsSheet(
             PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
             PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
             PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx); Explore.plan(ctx) }
+            PrefSwitch("Her opinion on messages", "A small notification with what she thinks of a message you got. Only for the apps you pick; one of her AIs reads those. Never banks, codes or locked people, and she never answers for you.", "opinions") { if (Missed.allowed(ctx).isEmpty() && Opinions.on(ctx)) Missed.choosing.value = true }
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
             var exploreSet by remember { mutableIntStateOf(0) }
             PrefSwitch("Ask to explore", "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer.", "explore_ask") { Explore.plan(ctx); exploreSet++ }
             ExploreAsk(exploreSet)
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps for “What did I miss?”") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps she may read") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { QuietPill("Test her on this phone") { OwnTest.open.value = true } }
+            PrefSwitch("Ask for help", "Stuck for about a minute? Then she asks you to show her once, instead of trying on and on. She remembers it.", "ask_help") {}
             LocationAllow()
             FocusAllow()
             PhotosAllow()

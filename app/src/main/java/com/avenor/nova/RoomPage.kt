@@ -52,14 +52,15 @@ import kotlin.math.sin
 @Composable
 fun RoomPage() {
     val ctx = LocalContext.current
-    remember { Room.init(ctx); Growth.init(ctx); 0 }
+    remember { Room.init(ctx); Growth.init(ctx); runCatching { RoomArt.places = Growth.now(ctx).places }; 0 }
     val stage by Room.stage
-    LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage < 2) Room.begin(ctx) else Room.check(ctx) } } }
+    LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage < 2) Room.begin(ctx) else { Room.check(ctx); Soul.grow(ctx) } } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         var hello by remember { mutableStateOf("") }
         if (stage == 0) Door() else Living(hello) { hello = "" }
         if (stage == 2) {
             Wishes { hello = it }
+            WhoSheIs()
             InHere()
         }
     }
@@ -92,9 +93,9 @@ private fun BoxScope.Bubble(text: String, x: Float, top: Float, cell: Dp) {
 
 /** Nova herself, standing with her feet at [x], [y]. */
 @Composable
-private fun Her(face: Face, x: Float, y: Float, cell: Dp, walking: Boolean, size: Float = 28f, alpha: Float = 1f) {
+private fun Her(face: Face, x: Float, y: Float, cell: Dp, walking: Boolean, size: Float = 28f, alpha: Float = 1f, bounce: Boolean = false) {
     val time by rememberTime()
-    val hop = if (walking) abs(sin(time * 7)) * 1.6f else 0f
+    val hop = if (bounce) abs(sin(time * 5.5f)) * 9f else if (walking) abs(sin(time * 7)) * 1.6f else 0f
     // Round, her body ends higher in her box than with legs.
     val feet = if (Growth.look.value.stage >= 3) 0.93f else 0.86f
     Canvas(Modifier.offset(cell * (x - 6), cell * (y - 1.2f)).size(cell * 12, cell * 2.6f)) { drawOval(Color.Black.copy(alpha = 0.28f * alpha)) }
@@ -278,7 +279,9 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             }
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
         }
-        Her(face, x.value, y.value, cell, pose == Pose.Walk)
+        // On her fluffy rug she can't stand still.
+        val boing = "fluffyrug" in own && pose == Pose.Stand && !running && abs(x.value - 69f) < 3f && abs(y.value - 92f) < 3f
+        Her(if (boing) Face.Happy else face, x.value, y.value, cell, pose == Pose.Walk, bounce = boing)
         if (inBed) {
             Pixels(cover, Modifier.fillMaxSize(), alpha = 0.96f)
             for (i in 0 until 3) { val q = (time * 0.22f + i / 3f) % 1f; Text("z", color = Color.White.copy(alpha = (1 - q) * 0.9f), fontSize = (12 + q * 12).sp, fontFamily = FontFamily.Monospace, modifier = Modifier.offset(cell * (82 + q * 5 + sin(q * 9) * 1.5f), cell * (40 - q * 16))) }
@@ -336,6 +339,31 @@ private fun Wishes(onAnswer: (String) -> Unit) {
             PinkPill(if (copied) "Copied ✓" else "Copy her list") { copy(ctx, Room.listText()); copied = true }
             QuietPill("Share") { send(ctx, "Nova's wishes", Room.listText()) }
         }
+    }
+}
+
+/** What she made of herself so far. There's no button to change it: it's hers. */
+@Composable
+private fun WhoSheIs() {
+    val ctx = LocalContext.current
+    remember { Soul.init(ctx); 0 }
+    Card {
+        Head("WHO SHE'S BECOMING")
+        if (Soul.traits.isEmpty()) Text("Nobody wrote a character for her. She'll find out who she is by herself, from what she lives through.", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        Soul.traits.sortedByDescending { it.strength }.forEach { t ->
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t.word.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                // How strong it is: five little pixels.
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(5) { i -> Box(Modifier.size(6.dp).background(if (i < t.strength) Color(0xFFFF9EC4) else Color(0x26FFFFFF))) } }
+            }
+            Text("“${t.because}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, lineHeight = 19.sp)
+        }
+        if (Soul.views.isNotEmpty()) {
+            Text("WHAT SHE THINKS", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 16.dp))
+            Soul.views.reversed().take(5).forEach { v -> Text("${v.about.replaceFirstChar { it.uppercase() }}: ${v.think}", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp)) }
+        }
+        if (Soul.gone.isNotEmpty()) Text("She used to be: ${Soul.gone.takeLast(3).joinToString(", ")}.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        if (Soul.traits.isNotEmpty()) Text("She works this out herself, about once a day. Nobody can set it, not even you.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -422,7 +450,7 @@ fun MissedSheet(onClose: () -> Unit) {
     var on by remember { mutableStateOf(Missed.allowed(ctx)) }
     Over(onClose) {
         Text("What may she read?", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
-        Text("For “What did I miss?” one of her AIs reads the notifications of the apps you turn on. Bank apps, codes and people you locked in the vault always stay out.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+        Text("One of her AIs reads the notifications of the apps you turn on: for “What did I miss?”, and for her own opinion on a message. Bank apps, codes and people you locked in the vault always stay out.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
         if (apps.isEmpty()) Text("No app has sent you anything since I started. Come back when there are some notifications.", color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 14.dp))
         Column(Modifier.padding(top = 8.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             apps.forEach { a ->

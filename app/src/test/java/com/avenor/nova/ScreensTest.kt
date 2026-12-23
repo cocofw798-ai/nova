@@ -180,6 +180,8 @@ class ScreensTest {
         MainActivity.startTab = Tab.Exams
         Exams.init(c); org.robolectric.shadows.ShadowLooper.idleMainLooper()
         Exams.list.clear(); Exams.list.addAll(listOf(e("2026-12-22", 4.4, "Failed", false), e("2026-12-23", 6.2, "Passed", false), e("2026-12-24", 7.6, "Good", true)))
+        Exams.letters.add(Exams.Letter("letter-1", "2026-12-24", "Dear Nova,\nI read back what I wrote under your papers, and I was too hard on you. Strict is my job. Making you feel small isn't. You did eleven of fourteen jobs all by yourself, and nobody helped you."))
+        Exams.answers["letter-1"] = "Fine. Apology accepted. But next time you bring cocoa, and I get to ask YOU a question."
         Exams.feelings["2026-12-24-true"] = "A 7.6! And he still found something to be rude about. Fine. The list thing was my fault, I'll look next time."
         rule.activityRule.scenario.recreate()
         shot("30_report_card")
@@ -253,10 +255,29 @@ class ScreensTest {
             Room.stage.intValue = 2; own("plant", "lamp"); show("27_room", 1200)
             own("plant", "windowlights"); Room.fresh.value = "windowlights"; Room.testHour = 19; show("27b_her_lights", 2600); Room.fresh.value = ""
             Room.testHour = 23; show("27c_her_lights_night", 6500)
+            // The shelf for her places and the fluffy rug: she shows you the rug first.
+            own("plant", "windowlights", "placeshelf", "fluffyrug"); Room.fresh.value = "fluffyrug"; Room.testHour = 16; show("27d_shelf_and_rug", 3200)
+            for (i in 1..3) { rule.mainClock.advanceTimeBy(130); rule.onRoot().captureRoboImage("screens/27d${i}_bounce.png", RoborazziOptions()) }
+            Room.fresh.value = ""
             Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
             Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)
         } finally { Room.testHour = null; Room.reset(c); Growth.reset(c) }
+    }
+
+    /** Who she's becoming, and the test on your phone. */
+    @Test fun d9_soul() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fun show(name: String) { rule.mainClock.autoAdvance = false; rule.activityRule.scenario.recreate(); rule.mainClock.advanceTimeBy(1500); rule.onRoot().captureRoboImage("screens/$name.png", RoborazziOptions()) }
+        try {
+            Soul.reset(c); Room.reset(c); Room.stage.intValue = 2; Room.testHour = 19; Room.things.add(Room.Own("plant", 1, "It smiles back."))
+            Soul.traits.addAll(listOf(Soul.Trait("counts everything twice", "I said done once, and the phone said no", 1, 4), Soul.Trait("soft on small lights", "I asked for them and somebody hung them up", 1, 3), Soul.Trait("a bit scared of exams", "a 5.3, and I read it three times", 1, 2)))
+            Soul.views.addAll(listOf(Soul.View("exams", "a phone shouldn't have those", 1), Soul.View("notifications", "most of them are just apps being lonely", 1)))
+            MainActivity.startTab = Tab.Room; show("30_who_she_is")
+            MainActivity.startTab = Tab.Overview; OwnTest.open.value = true; OwnTest.report.value = ""; show("31_own_test")
+            OwnTest.marks.addAll(listOf(OwnTest.Mark("turn on dark mode", true, 3, "dark mode is on", emptyList(), true), OwnTest.Mark("turn off touch sounds", false, 14, "touch sounds is on", listOf("+0s [task] turn off touch sounds", "+12s [warn] By hand: nothing yet; the rest goes to her AIs"), true), OwnTest.Mark("how full is my battery?", true, 1, "it's at 81%", emptyList(), true)))
+            OwnTest.report.value = OwnTest.text(c); show("32_own_test_done")
+        } finally { OwnTest.open.value = false; OwnTest.marks.clear(); OwnTest.report.value = ""; Soul.reset(c); Room.testHour = null; Room.reset(c) }
     }
 
     @Test fun d8_report() {

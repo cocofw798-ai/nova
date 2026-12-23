@@ -13,6 +13,10 @@ on:
         description: "Only these jobs (1,5,12), to try something out: nothing is added to her history"
         default: ""
 
+      homework:
+        description: "Only practise these older jobs (2026-12-23:4,2026-12-22:7), with only = 0"
+        default: ""
+
 permissions:
   contents: write
 
@@ -21,7 +25,7 @@ concurrency: trial
 jobs:
   exam:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 100
     env:
       ONLY: ${{ inputs.only }}
       EXAM_DAY: ${{ inputs.day }}
@@ -37,6 +41,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: What she still can't do (her homework)
+        env:
+          H: ${{ inputs.homework }}
+        run: |
+          if [ -z "$H" ] && [ -z "$ONLY" ]; then curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/exam-history/exams.json" -o exams.json && H=$(python3 .github/scripts/exam_history.py todo exams.json) || true; fi
+          echo "HOMEWORK=$H" | tee -a "$GITHUB_ENV"
       - name: Build
         run: ./gradlew assembleDebug assembleDebugAndroidTest -Pemu --stacktrace
       - name: Nova takes her exam

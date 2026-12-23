@@ -65,12 +65,12 @@ object RoomArt {
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "shelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "beanbag", "aquarium")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
-            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g)
+            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g)
         }
     }
     /** One thing by itself, for the list under her room: its own pixels, cut out. */
@@ -172,6 +172,29 @@ object RoomArt {
         g.box(66, 36, 24, 2, 0xFFB67B56, 0xFFDDA27A, 0xFF85553A); g.rect(68, 38, 1, 2, 0xFF85553A); g.rect(87, 38, 1, 2, 0xFF85553A)
         var x = 67; for ((i, c) in listOf(0xFFFF8FB8, 0xFF7FE3F0, 0xFFFFE27A, 0xFFB48CFF, 0xFF86E39A).withIndex()) { val h = 8 + (i * 5) % 4; g.rect(x, 36 - h, 2, h, c); g.rect(x, 36 - h + 2, 2, 1, mul(c, .7)); x += if (i == 3) 3 else 2 }
         g.ell(84.0, 32.5, 3.2, 3.2, 0xFF8AB8FF); g.rect(82, 35, 4, 1, 0xFFE9C98A); g.p(83, 31, 0xFF7BE0A0); g.p(84, 32, 0xFF7BE0A0); g.p(85, 33, 0xFF7BE0A0) // books and a globe
+    }
+    /** How many places she knows: every few of them bring one more souvenir home. */
+    @Volatile var places = 0
+    const val PER_SOUVENIR = 8
+    fun souvenirs() = (1 + places / PER_SOUVENIR).coerceIn(1, 6)
+    /** A little shelf high on the wall, with something from the places she found. */
+    private fun placeShelf(g: Px) {
+        g.rect(75, 21, 20, 1, 0xFFE8B48C); g.rect(75, 22, 20, 1, 0xFFB67B56); g.rect(77, 23, 1, 2, 0xFF85553A); g.rect(92, 23, 1, 2, 0xFF85553A)
+        for (x in 76 until 95) g.shade(x, 23, 0.86)
+        val n = souvenirs()
+        if (n >= 1) g.sprite(76, 18, listOf(".y.", "yyy", "y.y"), mapOf('y' to 0xFFFFE27A)) // a star that fell off a screen
+        if (n >= 2) g.sprite(80, 18, listOf("b..", "bbb", "bbb"), mapOf('b' to 0xFF7FE3F0)) // a tiny folder
+        if (n >= 3) g.sprite(84, 17, listOf("rr", "rr", ".w", ".w"), mapOf('r' to 0xFFFF7A9A, 'w' to 0xFFF1E4F4)) // a flag
+        if (n >= 4) g.sprite(87, 18, listOf(".p.", "ppp", ".p."), mapOf('p' to 0xFFC79BF2)) // a gem
+        if (n >= 5) g.sprite(91, 17, listOf("gg.", "ggg", ".n.", ".n."), mapOf('g' to 0xFF86E3A0, 'n' to 0xFF8A5A3A)) // a very small tree
+        if (n >= 6) g.sprite(83, 13, listOf(".o.", "o.o", ".o."), mapOf('o' to 0xFFFFB36B)) // a ring that floats, nobody knows why
+    }
+    /** A cream-pink cloud of a rug next to her bed. Made for bouncing. */
+    private fun fluffyRug(g: Px) {
+        for ((x, y, r) in listOf(Triple(57.0, 91.0, 3.6), Triple(62.0, 93.6, 4.0), Triple(69.0, 94.4, 4.2), Triple(76.0, 93.4, 4.0), Triple(80.5, 90.6, 3.4), Triple(76.0, 87.4, 3.6), Triple(69.0, 86.6, 3.8), Triple(62.0, 87.4, 3.6))) g.ell(x, y + 1.2, r + 0.6, r * 0.62 + 0.4, 0xFFB98AB4)
+        for ((x, y, r) in listOf(Triple(57.0, 91.0, 3.6), Triple(62.0, 93.6, 4.0), Triple(69.0, 94.4, 4.2), Triple(76.0, 93.4, 4.0), Triple(80.5, 90.6, 3.4), Triple(76.0, 87.4, 3.6), Triple(69.0, 86.6, 3.8), Triple(62.0, 87.4, 3.6))) g.ell(x, y, r, r * 0.62, 0xFFFFE3F2)
+        g.ell(69.0, 90.4, 13.0, 4.6, 0xFFFFF4FB)
+        for (i in 0 until 26) { val q = (i * 7919 + 131) % 997; val x = 58 + q % 23; val y = 87 + q / 23 % 8; g.p(x, y, 0xFFFFD3EA); g.p(x + 1, y - 1, 0xFFFFFFFF) } // tufts
     }
     private fun beanbag(g: Px) {
         g.ell(13.0, 95.5, 12.0, 3.0, 0xFF5A3048); g.ell(13.0, 90.0, 11.5, 7.0, 0xFF3FB8C4); g.ell(12.0, 85.5, 8.0, 6.0, 0xFF58D3DC); g.ell(13.5, 85.0, 5.4, 3.2, 0xFF3AA6B4); g.ell(9.0, 83.0, 2.6, 1.6, 0xFFA6F3F5)

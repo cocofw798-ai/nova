@@ -122,6 +122,7 @@ object Growth {
                 look.value = after; small = n.level
                 picks.add(Pick(System.currentTimeMillis(), n.level, after.stage, said.joinToString(" and "), why))
                 save(c)
+                Soul.lived(c, (if (up != null) "You grew up a stage and chose " else "You changed ") + said.joinToString(" and ") + ".")
                 ActivityLog.log("ai", "Growing up: ${STAGES[after.stage].name}, ${said.joinToString(", ")}")
                 Agent.say((if (up != null) "✨ **I grew up a bit!** I'm level ${n.level} and reached \"${up.name}\", so I got to choose. " else "✨ Level ${n.level}! I got to change one small thing. ") +
                     "I picked ${said.joinToString(" and ")}." + (if (why.isEmpty()) "" else " $why") + " Look at me 💜")

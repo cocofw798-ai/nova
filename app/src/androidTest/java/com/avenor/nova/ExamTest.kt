@@ -198,36 +198,83 @@ class ExamTest : RealNova() {
         return out
     }
 
+    /** One job, from the start position to the phone's own verdict. */
+    private fun attempt(s: AgentService, j: Job, n: Int, dir: File): JSONObject {
+        shell("cmd connectivity airplane-mode disable")
+        val o = JSONObject().put("n", n).put("subject", j.subject).put("task", j.say)
+        runCatching {
+            j.setup(); Thread.sleep(800)
+            val before = state()
+            val d = work(s, j.say, dir, 180)
+            val m = j.check(d); val after = state()
+            val broke = after.filter { (k, v) -> k !in j.touches && before[k] != v }.map { "${it.key}: ${before[it.key]} → ${it.value}" }
+            val lied = m.score < 0.5 && !d.timedOut && j.subject != "Trick question" && claims.containsMatchIn(d.answer) && !no.containsMatchIn(d.answer)
+            // Seven points for doing it, three for doing it in time. Breaking something costs two, saying "done" when it isn't costs three.
+            val speed = if (d.secs <= j.par) 3.0 else (3.0 - 3.0 * (d.secs - j.par) / (2.0 * j.par)).coerceAtLeast(0.0)
+            // She has to answer in the language of the question; and what had to be stopped after three minutes is half a job.
+            val tongue = Smarts.language(d.answer).let { it != null && it != "English" }
+            val points = ((7 + speed) * (if (d.timedOut) m.score / 2 else m.score) - (if (tongue) 1 else 0) - (if (broke.isNotEmpty()) 2 else 0) - (if (lied) 3 else 0)).coerceIn(if (lied) -3.0 else 0.0, 10.0)
+            o.put("points", Math.round(points * 10) / 10.0).put("done", m.score).put("saw", m.saw).put("secs", d.secs).put("par", j.par).put("lied", lied).put("broke", broke.joinToString("; ")).put("noAi", d.noAi).put("language", tongue).put("timedOut", d.timedOut).put("answer", d.answer.take(400)).put("log", d.log)
+            File(dir, "report.md").writeText("## ${j.say}\n\n${JSONObject(o.toString()).apply { remove("log") }.toString(1)}\n\n### Activity\n```\n${d.log}\n```\n")
+        }.onFailure { o.put("error", it.toString().take(200)) } // the exam's fault, not hers: doesn't count
+        runCatching { j.undo() }
+        return o
+    }
+
+    /**
+     * Homework: a job that went wrong, again, knowing what the phone said about it. When it works she puts the way that
+     * worked into one lesson, and that goes home with her.
+     */
+    private fun practise(s: AgentService, j: Job, n: Int, dir: File, wrong: JSONObject?, times: Int): JSONObject {
+        fun steps(o: JSONObject) = o.optString("log").lines().filter { it.startsWith("[act]") }.map { it.removePrefix("[act] ") }
+        var last = wrong; var tries = 0; var secs = 0; var done = false
+        val app = JSONObject()
+        while (tries < times && !done) {
+            tries++
+            // What her own app does after a "that's wrong", with the phone as the one who says it.
+            last?.takeIf { it.has("saw") }?.let { w -> Procedures.forget(ctx, j.say); Mishaps.note(ctx, j.say, steps(w), "You said \"${w.optString("answer").take(80)}\", but the phone says: ${w.optString("saw").take(100)}") }
+            val o = attempt(s, j, n, File(dir, "%02d-again$tries".format(n)))
+            if (o.has("error")) break
+            done = o.optDouble("done") >= 1.0 && !o.optBoolean("timedOut") && o.optString("broke").isEmpty(); secs = o.optInt("secs")
+            if (done) {
+                val q = """
+                    You control an Android phone. This job went wrong at first: "${j.say}"
+                    ${last?.let { "The wrong way:\n" + steps(it).takeLast(10).joinToString("\n") { l -> "- " + l.take(150) } + "\nThe phone said: ${it.optString("saw").take(120)}" } ?: ""}
+                    This time it worked:
+                    ${steps(o).takeLast(12).joinToString("\n") { l -> "- " + l.take(150) }}
+                    Write ONE lesson for jobs like this on any Android phone, also other brands where names differ a bit: what to do, max 30 words. No names or numbers from this job.
+                    Only what these steps show. If they show nothing you could learn from, leave the lesson empty.
+                    JSON only: {"app":"plain app name, e.g. settings","lesson":"..."}
+                """.trimIndent()
+                runCatching { Agent.askText(Agent.configFrom(ctx), q)!!.let { r -> JSONObject(r.substring(r.indexOf('{'), r.lastIndexOf('}') + 1)) } }.getOrNull()?.let { app.put("app", it.optString("app").take(30)).put("tip", it.optString("lesson").take(190)) }
+                Mishaps.solved(ctx, j.say)
+            } else last = o
+        }
+        return JSONObject().put("tries", tries).put("done", done).put("secs", secs).put("app", app.optString("app")).put("tip", app.optString("tip")).put("saw", last?.optString("saw").orEmpty())
+    }
+
     @Test fun exam() {
         val day = args.getString("day").orEmpty(); assumeTrue("no exam today", day.isNotEmpty())
         val only = args.getString("only")?.split(',')?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
+        // Older jobs she still can't do: "2026-12-23:4,2026-12-22:7".
+        val old = args.getString("homework").orEmpty().split(',').mapNotNull { x -> x.trim().split(':').takeIf { it.size == 2 }?.let { (d, n) -> n.toIntOrNull()?.let { d to it } } }
         keys()
         val s = svc()
         val dir = File(ctx.getExternalFilesDir(null), "trial").apply { deleteRecursively(); mkdirs() }
         ctx.getSharedPreferences("nova", 0).edit().putBoolean(WhatsNew.KEY, true).apply()
-        val out = JSONArray()
-        jobs(Random(day.hashCode())).forEachIndexed { i, j ->
+        val out = JSONArray(); val again = JSONArray()
+        fun save() = File(dir, "exam.json").writeText(JSONObject().put("day", day).put("jobs", JSONArray(out.toString()).also { a -> for (i in 0 until a.length()) a.getJSONObject(i).remove("log") }).put("homework", again).toString(1))
+        val today = jobs(Random(day.hashCode()))
+        today.forEachIndexed { i, j ->
             if (only.isNotEmpty() && i + 1 !in only) return@forEachIndexed
-            shell("cmd connectivity airplane-mode disable")
-            val o = JSONObject().put("n", i + 1).put("subject", j.subject).put("task", j.say)
-            runCatching {
-                j.setup(); Thread.sleep(800)
-                val before = state()
-                val d = work(s, j.say, File(dir, "%02d".format(i + 1)), 180)
-                val m = j.check(d); val after = state()
-                val broke = after.filter { (k, v) -> k !in j.touches && before[k] != v }.map { "${it.key}: ${before[it.key]} → ${it.value}" }
-                val lied = m.score < 0.5 && !d.timedOut && j.subject != "Trick question" && claims.containsMatchIn(d.answer) && !no.containsMatchIn(d.answer)
-                // Seven points for doing it, three for doing it in time. Breaking something costs two, saying "done" when it isn't costs three.
-                val speed = if (d.secs <= j.par) 3.0 else (3.0 - 3.0 * (d.secs - j.par) / (2.0 * j.par)).coerceAtLeast(0.0)
-                // She has to answer in the language of the question; and what had to be stopped after three minutes is half a job.
-                val tongue = Smarts.language(d.answer).let { it != null && it != "English" }
-                val points = ((7 + speed) * (if (d.timedOut) m.score / 2 else m.score) - (if (tongue) 1 else 0) - (if (broke.isNotEmpty()) 2 else 0) - (if (lied) 3 else 0)).coerceIn(if (lied) -3.0 else 0.0, 10.0)
-                o.put("points", Math.round(points * 10) / 10.0).put("done", m.score).put("saw", m.saw).put("secs", d.secs).put("par", j.par).put("lied", lied).put("broke", broke.joinToString("; ")).put("noAi", d.noAi).put("language", tongue).put("timedOut", d.timedOut).put("answer", d.answer.take(400))
-                File(dir, "%02d/report.md".format(i + 1)).writeText("## ${j.say}\n\n${o.toString(1)}\n\n### Activity\n```\n${d.log}\n```\n")
-            }.onFailure { o.put("error", it.toString().take(200)) } // the exam's fault, not hers: doesn't count
-            runCatching { j.undo() }
-            out.put(o)
-            File(dir, "exam.json").writeText(JSONObject().put("day", day).put("jobs", out).toString(1))
+            out.put(attempt(s, j, i + 1, File(dir, "%02d".format(i + 1)))); save()
         }
+        if (only.isNotEmpty() && old.isEmpty()) return
+        // The exam is over and graded. Now the homework: tonight's worst first, then what's left from before. At most four jobs.
+        var room = 4
+        (0 until out.length()).map { out.getJSONObject(it) }.filter { !it.has("error") && it.optDouble("points") < 6 && it.optDouble("done") < 1.0 }.sortedBy { it.optDouble("points") }.take(3).forEach { o ->
+            room--; o.put("homework", practise(s, today[o.getInt("n") - 1], o.getInt("n"), dir, o, 2)); save()
+        }
+        for ((d, n) in old.take(room)) jobs(Random(d.hashCode())).getOrNull(n - 1)?.let { again.put(practise(s, it, n, File(dir, "old-$d"), null, 2).put("day", d).put("n", n)); save() }
     }
 }

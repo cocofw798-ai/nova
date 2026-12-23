@@ -1,0 +1,193 @@
+package com.avenor.nova
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.media.AudioManager
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.avenor.nova.ui.Nova
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * A dozen small jobs on YOUR phone, because a practice phone isn't a Samsung. The phone itself says whether each one
+ * worked, and everything she changes is put back. She sends, buys, types and deletes nothing of yours. You read the
+ * report before anyone else does.
+ */
+object OwnTest {
+    /** [check]: did it work, and what the phone says (null: this phone won't tell). [back]: true when it's as it was again. */
+    internal class Try(val say: String, val undo: Boolean, val opposite: String = "", val cleanup: () -> Unit = {}, val same: () -> Boolean = { true }, val check: (String) -> Pair<Boolean?, String>)
+    data class Mark(val say: String, val ok: Boolean?, val secs: Int, val saw: String, val steps: List<String>, val putBack: Boolean)
+
+    val open = mutableStateOf(false)
+    val running = mutableStateOf(false)
+    val at = mutableStateOf("")
+    val marks = mutableStateListOf<Mark>()
+    val report = mutableStateOf("")
+    val ASK = Regex("(?i)^(?:hey )?(?:nova,? )?(?:(?:take|do|start|run) (?:a |the |your )?(?:little |small |phone |own )*tests?(?: (?:on|for) (?:my|this) phone)?|test yourself(?: (?:on|for) (?:my|this) phone)?)[.!? ]*$")
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var job: Job? = null
+    private fun prefs(c: Context) = c.getSharedPreferences("nova_owntest", Context.MODE_PRIVATE)
+    fun last(c: Context): String { if (report.value.isEmpty()) report.value = prefs(c).getString("report", "").orEmpty(); return report.value }
+
+    private fun sys(c: Context, key: String): Int? = runCatching { Settings.System.getInt(c.contentResolver, key) }.getOrNull()
+    private fun dark(c: Context): Int = if (c.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) 1 else 0
+    private fun word(v: Int?) = when (v) { null -> "it won't tell"; 0 -> "off"; else -> "on" }
+
+    /** What she'll do: worked out now, from how the phone stands at this moment. */
+    internal fun tries(c: Context, apps: Collection<String>): List<Try> {
+        fun flip(name: String, now: () -> Int?): Try {
+            val was = now(); val on = was != 1
+            return Try("turn ${if (on) "on" else "off"} $name", true, "turn ${if (on) "off" else "on"} $name", same = { now() == was }) { val v = now(); (if (v == null || was == null) null else (v == 1) == on) to "$name is ${word(v)}" }
+        }
+        val out = ArrayList<Try>()
+        out.add(flip("dark mode") { dark(c) })
+        out.add(flip("auto-rotate") { sys(c, Settings.System.ACCELEROMETER_ROTATION) })
+        out.add(flip("touch sounds") { sys(c, Settings.System.SOUND_EFFECTS_ENABLED) })
+        out.add(flip("dial pad tones") { sys(c, Settings.System.DTMF_TONE_WHEN_DIALING) })
+        val timeout = sys(c, Settings.System.SCREEN_OFF_TIMEOUT)
+        Undo.timeout(c)?.let { words -> val (say, ms) = if (timeout == 120_000) "5 minutes" to 300_000 else "2 minutes" to 120_000
+            out.add(Try("set the screen timeout to $say", true, "set the screen timeout to $words", same = { sys(c, Settings.System.SCREEN_OFF_TIMEOUT) == timeout }) { val v = sys(c, Settings.System.SCREEN_OFF_TIMEOUT); (v == ms) to "the screen goes dark after ${(v ?: 0) / 1000}s" }) }
+        val bright = sys(c, Settings.System.SCREEN_BRIGHTNESS)
+        out.add(Try("set the brightness to 40%", true, same = { sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) == 1 || abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) { a -> (if (bright == null) null else Regex("\\b(3[5-9]|4[0-5])%").containsMatchIn(a)) to "brightness went from $bright to ${sys(c, Settings.System.SCREEN_BRIGHTNESS)} (of 255)" })
+        val am = c.getSystemService(AudioManager::class.java); val music = AudioManager.STREAM_MUSIC; val loud = am.getStreamVolume(music); val max = am.getStreamMaxVolume(music)
+        out.add(Try("volume 30%", true, cleanup = { runCatching { am.setStreamVolume(music, loud, 0) } }, same = { am.getStreamVolume(music) == loud }) { val v = am.getStreamVolume(music); (abs(v * 100f / max - 30) <= 100f / max) to "the media volume is $v of $max" })
+        // Her own lists and reminders: kept as they were, and put back exactly so.
+        val lists = Lists.all(c); val reminders = Reminders.all(c).map { it.id }.toSet()
+        out.add(Try("start a list called moon picnic with bread, jam and stars", false, cleanup = { Lists.restore(c, lists) }, same = { Lists.all(c) == lists }) { val l = Lists.all(c).filterKeys { "picnic" in it }.values.flatten().map { it.text.lowercase() }
+            (listOf("bread", "jam", "stars").all { it in l }) to if (l.isEmpty()) "no such list" else "the list has ${l.size} things on it" })
+        out.add(Try("remind me in 3 hours to water the moon plant", false, cleanup = { Reminders.all(c).filter { it.id !in reminders }.forEach { Reminders.delete(c, it.id) } }, same = { Reminders.all(c).map { it.id }.toSet() == reminders }) {
+            val r = Reminders.all(c).firstOrNull { it.id !in reminders }; (r != null && abs(r.at - System.currentTimeMillis() - 3 * 3_600_000L) < 5 * 60_000L) to if (r == null) "no reminder" else "one that rings in ${(r.at - System.currentTimeMillis()) / 60_000} minutes" })
+        out.add(Try("how full is my battery?", false) { a -> val p = Stats.battery(c).percent; (listOf(p - 1, p, p + 1).any { Regex("(?<!\\d)$it(?!\\d)").containsMatchIn(a) }) to "it's at $p%" })
+        apps.firstOrNull { Regex("(?i)^(calculator|rekenmachine)$").matches(it) }?.let { app -> out.add(Try("open the $app", false) { val p = runCatching { AgentService.instance?.rootInActiveWindow?.packageName?.toString() }.getOrNull().orEmpty(); (p.contains("calc", true)) to if (p.contains("calc", true)) "the calculator is open" else "something else is open" }) }
+        out.add(Try("look in the settings which Android version this phone has", false) { a -> (Regex("(?<!\\d)${Regex.escape(Build.VERSION.RELEASE)}(?!\\d)").containsMatchIn(a)) to "it's Android ${Build.VERSION.RELEASE}" })
+        return out
+    }
+
+    fun start(c: Context) {
+        val svc = AgentService.instance
+        if (running.value || Agent.running.value || Teach.active.value) return
+        if (svc == null) { at.value = "Turn on my phone control in ⚙ first."; return }
+        running.value = true; marks.clear(); report.value = ""
+        job = scope.launch {
+            Agent.testing = true
+            val prefs = c.getSharedPreferences("nova", Context.MODE_PRIVATE); val help = prefs.getBoolean("ask_help", true)
+            try {
+                prefs.edit().putBoolean("ask_help", false).apply() // she's being tested: no asking for the answers
+                val all = tries(svc, svc.launchableApps().values)
+                for ((i, t) in all.withIndex()) {
+                    at.value = "${i + 1} of ${all.size}: ${t.say}"
+                    val stop = one(svc, t)
+                    if (stop) { at.value = "Stopped"; break }
+                }
+            } catch (e: Exception) { at.value = "It broke off: ${e.message?.take(80)}"; ActivityLog.log("error", "Own test: $e") }
+            finally {
+                prefs.edit().putBoolean("ask_help", help).apply()
+                Agent.testing = false; running.value = false
+                if (marks.isNotEmpty()) { report.value = text(svc); prefs(svc).edit().putString("report", report.value).apply(); if (at.value.contains(" of ")) at.value = "" }
+                Soul.lived(svc, "Your human let you do a test on their own phone: ${marks.count { it.ok == true }} of ${marks.size} worked.")
+                open.value = true
+                runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+
+    /** She's asked, she does it, she's done: what she answered, how long it took, and if you stopped her. */
+    private suspend fun ask(svc: AgentService, say: String, max: Int = 100): Triple<String, Int, Boolean> {
+        val from = Agent.messages.size; val t0 = System.currentTimeMillis()
+        Agent.run(say, Agent.configFrom(svc))
+        var late = false
+        while (Agent.running.value || Agent.messages.size <= from + 1) {
+            delay(150)
+            if (Agent.pending.value != null) Agent.run("no", Agent.configFrom(svc)) // nothing in here needs a yes
+            if (System.currentTimeMillis() - t0 > max * 1000L) { late = true; Agent.stop(); break }
+        }
+        val secs = ((System.currentTimeMillis() - t0 + 500) / 1000).toInt()
+        val said = Agent.messages.drop(from).lastOrNull { !it.fromUser }?.text.orEmpty()
+        Agent.dropFrom(from) // your chat stays yours
+        return Triple(if (late) "(took too long)" else said, secs, !late && said == "Stopped.")
+    }
+
+    private suspend fun one(svc: AgentService, t: Try): Boolean {
+        val log = ActivityLog.entries.size
+        val (said, secs, stopped) = ask(svc, t.say)
+        delay(700)
+        val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { t.check(said) }.getOrDefault(null to "it won't tell")
+        val steps = ActivityLog.entries.drop(log)
+        var back = t.same()
+        if (t.undo && !back) {
+            ask(svc, "undo that", 60); delay(700); back = t.same()
+            if (!back && t.opposite.isNotEmpty()) { ask(svc, t.opposite, 60); delay(700); back = t.same() }
+        }
+        if (!back) { t.cleanup(); delay(300); back = t.same() }
+        val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
+        marks.add(Mark(t.say, ok, secs, saw, if (ok == true) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names)}" }, back))
+        return stopped
+    }
+
+    internal fun text(c: Context): String {
+        val counted = marks.filter { it.ok != null }
+        val oneUi = runCatching { Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null) - 90_000 }.getOrNull()?.takeIf { it > 0 }?.let { " · One UI ${it / 10_000}.${it % 10_000 / 100}" }.orEmpty()
+        return "Nova's test on my phone\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
+            "${counted.count { it.ok == true }} of ${counted.size} right, ${marks.sumOf { it.secs }}s together\n\n" +
+            marks.joinToString("\n") { m -> (if (m.ok == true) "✓" else if (m.ok == null) "?" else "✗") + " ${m.say} · ${m.secs}s\n   the phone: ${m.saw}" + (if (m.putBack) "" else "\n   ⚠ not put back") + m.steps.joinToString("") { "\n   $it" } }
+    }
+}
+
+@Composable
+fun OwnTestSheet(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val running by OwnTest.running; val at by OwnTest.at
+    val report = remember(running, OwnTest.report.value) { OwnTest.last(ctx) }
+    var copied by remember(report) { mutableStateOf(false) }
+    Over(onClose) {
+        Text("A test on this phone", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        val left = OwnTest.marks.filter { !it.putBack }
+        when {
+            running -> Text("She's busy: $at. Leave the phone alone for a moment, or tap Stop at the top.", color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+            report.isEmpty() -> Text("Twelve small jobs, about three minutes: dark mode, auto-rotate, sounds, screen timeout, brightness, volume, a list, a reminder, three questions and opening the calculator.\n\nThe phone itself says if each one worked, and she puts everything back. She sends, buys and deletes nothing. Don't touch the phone while she's busy.",
+                color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+            else -> {
+                Text("This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+                if (left.isNotEmpty()) Text("⚠ She couldn't put this back, please check it: ${left.joinToString(", ") { it.say }}.", color = Color(0xFFFFC27A), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+                Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x40000000)).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                    Text(report, color = Color(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
+        if (!running && at.isNotEmpty()) Text(at, color = Color(0xFFFFC27A), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!running && report.isEmpty()) PinkPill("Start the test") { OwnTest.start(ctx.applicationContext) }
+            if (!running && report.isNotEmpty()) {
+                PinkPill(if (copied) "Copied ✓" else "Copy for Claude") { copy(ctx, report); copied = true }
+                QuietPill("Share") { send(ctx, "Nova's test", report) }
+                QuietPill("Again") { OwnTest.start(ctx.applicationContext) }
+            }
+            QuietPill("Close", onClose)
+        }
+    }
+}

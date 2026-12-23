@@ -11,6 +11,7 @@ q() { local v=${1//\'/\'\\\'\'}; printf "'%s'" "$v"; }
 if [ -n "${EXAM:-}" ]; then
   CMD="am instrument -w -r -e class com.avenor.nova.ExamTest -e day $(q "${EXAM_DAY:-$(date -u +%F)}")"
   [ -n "${ONLY:-}" ] && CMD+=" -e only $(q "$ONLY")"
+  [ -n "${HOMEWORK:-}" ] && CMD+=" -e homework $(q "$HOMEWORK")"
 else CMD="am instrument -w -r -e class com.avenor.nova.TrialTest -e tasks $(q "${TASKS:-}")"; fi
 [ -n "${GROQ_KEY:-}" ] && CMD+=" -e groq $(q "$GROQ_KEY")"
 [ -n "${GEMINI_KEY:-}" ] && CMD+=" -e gemini $(q "$GEMINI_KEY")"

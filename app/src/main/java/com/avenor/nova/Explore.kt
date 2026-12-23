@@ -351,6 +351,7 @@ object Explore {
         val p = prefs(c); val n = p.getInt("noes", 0) + 1
         p.edit().remove("waiting").putInt("noes", n).putLong("asked", System.currentTimeMillis()).putLong("longed", System.currentTimeMillis()).commit(); plan(c, again = true)
         c.getSystemService(NotificationManager::class.java).cancel(5000)
+        Soul.lived(c, "You asked if you could go exploring, and heard no.")
         return if (n >= 3) "Okay, okay. I'll ask again in a week 💜" else "Okay! I'll wait. I've got a room to tidy anyway 💜"
     }
 

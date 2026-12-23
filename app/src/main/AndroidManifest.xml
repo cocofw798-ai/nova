@@ -133,6 +133,8 @@
         </receiver>
         <!-- "10 minutes" on "May I explore?" -->
         <receiver android:name=".ExploreReceiver" android:exported="false" />
+        <!-- "Haha, true" or "Not this" under what she thinks of a message -->
+        <receiver android:name=".OpinionReceiver" android:exported="false" />
         <!-- Home screen widget -->
         <receiver
             android:name=".NovaWidget"

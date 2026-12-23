@@ -190,6 +190,8 @@ object Lists {
         file(c).writeText(j.toString())
         Agent.onMain { version.intValue++ }
     }
+    /** Exactly as it was before (after a test). */
+    internal fun restore(c: Context, m: Map<String, List<Item>>) = save(c, m)
     private fun key(name: String) = name.trim().lowercase().removeSuffix(" list").ifBlank { "todo" }
     private fun find(m: Map<String, List<Item>>, name: String) = key(name).let { k -> m.keys.firstOrNull { it == k } ?: m.keys.firstOrNull { it.contains(k) || k.contains(it) } }
 
@@ -624,6 +626,7 @@ class NudgeReceiver : BroadcastReceiver() {
         Thread {
             runCatching { if (intent.action != null) Dreams.schedule(ctx); Dreams.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Dream: ${it.message}") }
             runCatching { Exams.check(ctx) }.onFailure { ActivityLog.log("warn", "Exam: ${it.message}") }
+            runCatching { Agent.init(ctx); Soul.grow(ctx) }.onFailure { ActivityLog.log("warn", "Who she is: ${it.message}") }
             runCatching { Explore.plan(ctx) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
             runCatching { Nudges.check(ctx) }.onFailure { ActivityLog.log("warn", "Nudge: ${it.message}") }
             r.finish()

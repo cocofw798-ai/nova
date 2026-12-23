@@ -46,6 +46,7 @@ abstract class RealNova {
         args.getString("groq")?.takeIf { it.isNotBlank() }?.let { p.putString("groq_key", it) }
         args.getString("gemini")?.takeIf { it.isNotBlank() }?.let { p.putString("key", it) }
         for (id in listOf("nvidia", "openrouter", "sambanova")) args.getString(id)?.takeIf { it.isNotBlank() }?.let { p.putString("key_$id", it) }
+        p.putBoolean("ask_help", false) // nobody is here to show her
         p.commit()
         Agent.offline = false
         Agent.testBrain = null

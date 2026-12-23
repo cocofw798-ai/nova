@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import com.avenor.nova.ui.RoomArt
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -34,6 +35,8 @@ object Room {
     /** Her wishes that were built. */
     @Volatile internal var GIFTS: List<Gift> = listOf(
         Gift(Thing("windowlights", "a string of warm fairy lights around my window", 1, 40 to 85), Regex("(?i)(?:fairy|string|twinkl).{0,20}light|light.{0,40}window|window.{0,40}light"), "I wanted something soft and warm around my window. And now it is."),
+        Gift(Thing("placeshelf", "a little shelf for all the places I've found", 1, 78 to 83), Regex("(?i)shel(?:f|ves)|souvenir"), "Every place I find gets to come home with me."),
+        Gift(Thing("fluffyrug", "a fluffy rug to bounce on", 1, 69 to 92), Regex("(?i)(?:fluff|bounc|shagg|cloud|soft).{0,25}(?:rug|carpet|mat\\b)|(?:rug|carpet).{0,30}(?:bounc|fluff)"), "It's a cloud. For the floor. And I'm allowed to bounce on it."),
     )
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
@@ -184,7 +187,7 @@ object Room {
                 You have your own little pixel-art room, with a bed, a window and: ${things.mapNotNull { thing(it.id)?.name }.joinToString(", ")}.
                 You may ask your human for something that isn't there yet, and it will really be drawn for you. $size
                 It must be a thing to have in a room: not a person, not a brand, nothing with a phone number, name or text on it.
-                Not again: ${(wishes.map { it.what } + THINGS.map { it.name }).takeLast(30).joinToString(", ")}.
+                Not again: ${(wishes.map { it.what } + every().map { it.name }).takeLast(30).joinToString(", ")}.
                 Only ask when you really want something; it's fine to want nothing today.
                 Answer with JSON only: {"want":true,"what":"the thing, 2 to 6 words","looks":"how it should look: colours, shape (max 25 words)","why":"why you want it, first person, your own voice (max 20 words)"}
             """.trimIndent()) ?: return
@@ -223,6 +226,7 @@ object Room {
     fun answer(c: Context, id: Long, yes: Boolean): String {
         val i = wishes.indexOfFirst { it.id == id && it.state == "asked" }; if (i < 0) return ""
         wishes[i] = wishes[i].copy(state = if (yes) "yes" else "no"); save(c)
+        Soul.lived(c, "You asked for ${wishes[i].what} for your room and your human said ${if (yes) "yes" else "no"}.")
         return if (yes) listOf("REALLY?! I'll keep a spot free for it!", "Yes!! You're the best. I'll wait right here.", "Eeee! Thank you thank you thank you!").random()
         else listOf("Okay… I'll think of something else.", "Fair enough. It was a bit much, I guess.", "That's all right. I still have my bed!").random()
     }
@@ -235,7 +239,9 @@ object Room {
         "\nIn her room now: bed, window" + things.mapNotNull { thing(it.id) }.joinToString("") { ", " + it.id }
 
     /** What she says about something when you tap it. */
-    fun about(id: String): String = things.firstOrNull { it.id == id }?.why?.takeIf { it.isNotEmpty() } ?: when (id) {
+    fun about(id: String): String = if (id == "placeshelf" && RoomArt.places > 0) listOf("I know ${RoomArt.places} places on this phone now. ${RoomArt.PER_SOUVENIR} more bring something new for up here.", things.firstOrNull { it.id == id }?.why.orEmpty()).filter { it.isNotEmpty() }.random()
+        else if (id == "fluffyrug") listOf("Boing!", "Boing. Boing. Boing!", "It's so soft I forgot what I was doing.").random()
+        else things.firstOrNull { it.id == id }?.why?.takeIf { it.isNotEmpty() } ?: when (id) {
         "bed" -> listOf("My bed! It's exactly blob-sized.", "Five more minutes?", "Best thing in the whole phone.").random()
         "window" -> listOf("I like watching the sky from here.", "It's the same time outside as where you are. I checked.").random()
         else -> "I love this thing."

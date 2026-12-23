@@ -380,6 +380,13 @@ object Smarts {
     private val JUST_OPEN = Regex("(?i)^(?:hey )?(?:nova,? )?(?:please )?(?:open|go to|show me) (?:the |my )?(.+?)(?: (?:page|tab|screen))? (?:on|in) (?:the |my )?([^,]+?)(?: app)?[.! ]*$")
 
     /** One step, as she remembers it: with the name of the button, not only its number (numbers mean nothing on the next screen). */
+    /**
+     * Time to ask you instead of trying on and on: about a minute without getting anywhere, and a new plan didn't help.
+     * [stuck]: how often she noticed it. [still]: ms since she last saw a new screen. [total]: ms on this task.
+     */
+    fun askForHelp(on: Boolean, stuck: Int, still: Long, total: Long, actions: Int) =
+        on && actions >= 3 && (stuck >= 2 && still >= 35_000 && total >= 60_000 || stuck >= 4 && total >= 90_000)
+
     fun step(tool: String, args: Any, result: String) = "$tool($args) → ${result.take(150)}"
 
     /**
