@@ -320,9 +320,31 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text("Routines", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
-            "Things Nova does by herself at a time, or when you say a phrase. Just ask her to make one.",
+            "Things Nova does by herself at a time, or when you say a phrase, and what she'll remind you of. Just ask her.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
         )
+        val rv by Reminders.version
+        val reminders = remember(rv) { Reminders.all(ctx) }
+        if (reminders.isNotEmpty()) {
+            Label("Reminders")
+            Spacer(Modifier.height(8.dp))
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 14.dp), padding = 16.dp) {
+                reminders.forEachIndexed { i, r ->
+                    if (i > 0) Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(Nova.Border))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(r.text, color = Nova.Text, fontSize = 15.sp, lineHeight = 20.sp)
+                            Text(Reminders.words(r).replaceFirstChar { it.uppercase() }, color = Nova.Pink, fontSize = 12.sp)
+                        }
+                        Box(
+                            Modifier.padding(start = 10.dp).clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                                .clickable { Reminders.delete(ctx, r.id) }.padding(horizontal = 14.dp, vertical = 7.dp),
+                        ) { Text("Delete", color = Nova.Danger, fontSize = 12.sp) }
+                    }
+                }
+            }
+            if (list.isNotEmpty()) { Label("Routines"); Spacer(Modifier.height(8.dp)) }
+        }
         list.forEach { r ->
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

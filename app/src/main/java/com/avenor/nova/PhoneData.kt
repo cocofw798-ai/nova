@@ -52,7 +52,7 @@ object PhoneData {
             mapOf("days" to prop("INTEGER", "1 = today, 7 = this week")), emptyList()),
         fn("recent_calls", "Read recent phone calls (who, when, missed or not).",
             mapOf("count" to prop("INTEGER", "How many, default 10")), emptyList()),
-        fn("apps_by_size", "List the apps the user installed (ones that can be uninstalled), biggest first, with size and when each was installed. Use it for 'which apps could I delete', 'what takes space'.",
+        fn("apps_by_size", "The apps on this phone, biggest first, with size and when each was installed. Use it for 'which app is biggest', 'which apps could I delete', 'what takes space'.",
             mapOf("count" to prop("INTEGER", "How many, default 15")), emptyList()),
         fn("call_now", "Call a phone number straight away (use when the user asked to call someone).",
             mapOf("number" to prop("STRING", "Phone number")), listOf("number")),
@@ -164,21 +164,31 @@ object PhoneData {
     }
 
     /** Apps the user installed, biggest first. Sizes are the app's own files (data size needs a permission we don't ask for). */
+    /** Is an event called [title] at [start] in the calendar? Null when she may not look. */
+    fun hasEvent(ctx: Context, title: String, start: Long): Boolean? {
+        if (!has(ctx, Manifest.permission.READ_CALENDAR) || start == 0L) return null
+        val end = System.currentTimeMillis() + 4000
+        while (true) {
+            val n = runCatching {
+                ctx.contentResolver.query(CalendarContract.Events.CONTENT_URI, arrayOf(CalendarContract.Events.TITLE),
+                    "${CalendarContract.Events.DTSTART} BETWEEN ? AND ? AND ${CalendarContract.Events.DELETED} = 0", arrayOf("${start - 60_000}", "${start + 60_000}"), null)
+                    ?.use { q -> var hit = false; while (q.moveToNext()) if (q.getString(0).orEmpty().trim().equals(title.trim(), true)) hit = true; hit }
+            }.getOrNull() ?: return null
+            if (n) return true
+            if (System.currentTimeMillis() > end) return false
+            Thread.sleep(400)
+        }
+    }
+
     private fun appsBySize(ctx: Context, count: Int): String {
         val pm = ctx.packageManager
-        val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER)
         val fmt = java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.getDefault())
-        val apps = pm.queryIntentActivities(launcher, 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
-            .filter { it.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0 && it.packageName != ctx.packageName }
-            .map { ai ->
-                val files = listOfNotNull(ai.sourceDir) + (ai.splitSourceDirs?.toList() ?: emptyList())
-                val bytes = files.sumOf { runCatching { java.io.File(it).length() }.getOrDefault(0L) }
-                val installed = runCatching { pm.getPackageInfo(ai.packageName, 0).firstInstallTime }.getOrDefault(0L)
-                Triple(pm.getApplicationLabel(ai).toString(), bytes, installed)
-            }.sortedByDescending { it.second }
-        if (apps.isEmpty()) return "No apps the user installed themselves (only the phone's own apps, which can't be uninstalled)."
-        return "Apps the user installed (can be uninstalled), biggest first; size = the app itself, its data comes on top:\n" +
-            apps.take(count).joinToString("\n") { (n, b, t) -> "- $n: ${"%.0f".format(b / 1_048_576.0)} MB" + if (t > 0) ", installed ${fmt.format(java.util.Date(t))}" else "" } +
-            if (apps.size > count) "\n(${apps.size - count} more)" else ""
+        val all = Usage.biggest(ctx, 200); val real = Usage.allowed(ctx)
+        // All apps, also the phone's own: "which app is biggest" got no answer when she only knew the ones you installed.
+        return "Apps, biggest first. Size = " + (if (real) "everything: the app and what's in it" else "the app itself; its photos, videos and downloads come on top (she could count those too with ⚙ → App use → Allow)") + ":\n" +
+            all.take(count).joinToString("\n") { s ->
+                val t = if (s.own) runCatching { pm.getPackageInfo(s.pkg, 0).firstInstallTime }.getOrDefault(0L) else 0L
+                "- ${s.name}: ${Usage.mb(s.bytes)}" + if (!s.own) " (came with the phone)" else if (t > 0) ", installed ${fmt.format(java.util.Date(t))}, can be uninstalled" else ", can be uninstalled"
+            } + if (all.size > count) "\n(${all.size - count} more)" else ""
     }
 }

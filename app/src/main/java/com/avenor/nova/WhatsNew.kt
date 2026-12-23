@@ -4,15 +4,15 @@ import android.content.Context
 
 /** After a big update, Nova tells you herself what she can do now (once). */
 object WhatsNew {
-    internal const val KEY = "whats_new_2_8"
+    internal const val KEY = "whats_new_2_9"
 
     private val TEXT = """
-        Nova 2.8 ✦ I asked for something… and it's HERE?!
+        Nova 2.9 ✦ I practised, and I found my own mistakes!
 
-        💛 **My fairy lights!** Soft, warm ones, all around my window. Come to **My room**, I want to show you!
-        👆 When an app is slow, I now still feel it right away when you touch the screen.
-        🎯 "Open Timer in Clock" means open it. I stop there now, instead of thinking up more to do.
-        🧠 I no longer mix up what you ask me to do once with who you are.
+        🔔 **I remind you myself now.** "Remind me tonight at 9 to charge my phone", "in 20 minutes", "every Friday". You find them under **Routines**.
+        📱 "How long was I on TikTok today?" and "What's taking up my space?" (switch on ⚙ → **App use** first).
+        ☀️ "It's too bright", "make it louder": I do that by hand now.
+        🤞 I only say something is saved when I've seen it's saved. Promise.
     """.trimIndent()
 
     fun check(c: Context) {

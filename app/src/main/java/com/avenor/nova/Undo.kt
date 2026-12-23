@@ -17,7 +17,7 @@ object Undo {
     /** Something else happened since (one of her AIs did a job): the old list no longer fits. */
     fun clear() { last = null }
     private val LOOKS = setOf("open", "open_app", "open_settings", "scroll", "press", "web_search", "note", "confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait",
-        "recent_notifications", "phone_info", "look_at_photo", "focus_status", "list_show", "list_place_reminders")
+        "recent_notifications", "phone_info", "look_at_photo", "focus_status", "list_show", "list_place_reminders", "list_reminders", "screen_time", "apps_by_size")
     /** Did this step ("click({...}) → …" or "from memory: open Clock") maybe change something, or did she only look? */
     fun changes(step: String) = step.removePrefix("from memory: ").takeWhile { it.isLetter() || it == '_' } !in LOOKS
 
@@ -43,6 +43,8 @@ object Undo {
             }
             "ringer_mode" -> when (am.ringerMode) { AudioManager.RINGER_MODE_SILENT -> "silent"; AudioManager.RINGER_MODE_VIBRATE -> "vibrate"; else -> "normal" }
                 .let { "set the sound mode to $it" to Smarts.Hand.Skill("ringer_mode", JSONObject().put("mode", it)) }
+            // It gets its number here, so undo takes away exactly this one.
+            "set_reminder" -> Reminders.newId(c).let { a.put("id", it); "delete the reminder" to Smarts.Hand.Skill("delete_reminder", JSONObject().put("id", it)) }
             "flashlight" -> a.optBoolean("on").let { "turn ${if (it) "off" else "on"} flashlight" to Smarts.Hand.Skill("flashlight", JSONObject().put("on", !it)) }
             else -> null
         }

@@ -661,16 +661,13 @@ class SpeedRoundTest {
         assertEquals("set_alarm", a.first); assertEquals(7, a.second.getInt("hour")); assertEquals(30, a.second.getInt("minute"))
         assertEquals(19, QuickCommands.timeJob("set an alarm for 7 in the evening")!!.second.getInt("hour"))
         assertEquals(18, QuickCommands.timeJob("wake me up at 6pm")!!.second.getInt("hour"))
-        val r = QuickCommands.timeJob("remind me to call mum at 6pm")!!
-        assertEquals(18, r.second.getInt("hour")); assertEquals("Call mum", r.second.getString("label"))
-        val r2 = QuickCommands.timeJob("set a reminder to call mum at 6pm")!!
-        assertEquals("Call mum", r2.second.getString("label"))
+        val w = QuickCommands.timeJob("wake me up at 7 every weekday")!!
+        assertEquals("weekdays", w.second.getString("repeat")); assertEquals(7, w.second.getInt("hour"))
+        assertEquals("daily", QuickCommands.timeJob("set an alarm for 6:45 every day")!!.second.getString("repeat"))
+        assertEquals("friday", QuickCommands.timeJob("wake me up every friday at 8")!!.second.getString("repeat"))
         // Found on the test phone: at 6am "7:30 tomorrow" rang today. The AI handles what the clock app can't.
         assertEquals("tomorrow", QuickCommands.timeJob("set an alarm for 7:30 tomorrow morning", at(6, 0))!!.second.getString("day"))
         assertNull(QuickCommands.timeJob("remind me to call mum at 6pm today", at(20, 0)))
-        assertNull(QuickCommands.timeJob("remind me to call mum on friday at 6pm"))
-        assertNull(QuickCommands.timeJob("remind me to take my pills every day at 6pm"))
-        assertNull(QuickCommands.timeJob("remind me to call mum at 5")) // am or pm?
         assertNull(QuickCommands.timeJob("set a timer for 5 minutes to boil eggs and then open youtube"))
         assertEquals(0, QuickCommands.timeJob("set an alarm for 12 tonight", at(20, 0))!!.second.getInt("hour"))
         assertNull(QuickCommands.timeJob("set an alarm for 25:00"))
@@ -744,7 +741,7 @@ class RecheckTest {
         assertEquals("turn off battery saver", Smarts.handParts("turn off dark mode, then battery saver")!![1].first)
         // Anything that needs thinking stays with her AIs, whole.
         listOf("open youtube and turn on dark mode", "set the brightness to 30% if it's dark outside", "turn off wifi and bluetooth", "brightness to 400%",
-            "make it brighter", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }
+            "it's too dark in here", "open settings", "dark mode", "add a contact", "").forEach { assertNull(it, Smarts.handJobs(it)) }
     }
 
     @Test fun anOptionInTheListIsNotChosen() {
@@ -1375,5 +1372,97 @@ class RoomTest {
         assertTrue(Missed.text(ctx, cfg, "what did I miss?", now + 60_000).startsWith("Nothing at all"))
         Missed.testAnswer = { null }; assertTrue(Missed.text(ctx, cfg, "what did I miss on ZapChat?", now + 60_000).contains("ZapChat 1"))
         assertFalse(Notifications.summary().contains("paid 12")); assertTrue(Notifications.summary().contains("are you coming"))
+    }
+}
+
+/** Reminders, screen time and honest answers (Nova 2.9). */
+@RunWith(RobolectricTestRunner::class)
+class RemindersTest {
+    private val ctx: Context get() = ApplicationProvider.getApplicationContext()
+    /** Wednesday 23 December 2026. */
+    private fun at(h: Int, m: Int = 0) = java.util.Calendar.getInstance().apply { set(2026, 11, 23, h, m, 0); set(java.util.Calendar.MILLISECOND, 0) }
+    private fun p(s: String, now: java.util.Calendar = at(14)) = Reminders.parse(s, now)?.let { "${it.text} | ${java.text.SimpleDateFormat("dd HH:mm", java.util.Locale.US).format(java.util.Date(it.at))} | ${it.days}" }
+
+    @Test fun understandsWhen() {
+        assertEquals("Charge my phone | 23 21:00 | ", p("Remind me tonight at 9 to charge my phone."))
+        assertEquals("Call mum | 23 18:00 | ", p("remind me to call mum at 6pm")); assertEquals("Call mum | 23 18:00 | ", p("Hey Nova, can you set a reminder to call mum at 6pm please?"))
+        assertEquals("Check the oven | 23 14:20 | ", p("remind me in 20 minutes to check the oven")); assertEquals("Check the oven | 23 14:30 | ", p("remind me to check the oven in half an hour"))
+        assertEquals("Leave | 23 15:00 | ", p("in an hour remind me to leave"))
+        assertEquals("Buy milk | 24 09:00 | ", p("remind me tomorrow to buy milk")); assertEquals("Buy milk | 24 09:00 | ", p("remind me to buy milk tomorrow morning"))
+        assertEquals("Pay rent | 25 09:00 | ", p("remind me on friday to pay rent")); assertEquals("Pay rent | 25 15:00 | ", p("remind me friday at 3 to pay rent"))
+        assertEquals("Call mum | 30 10:00 | ", p("remind me to call mum on wednesday at 10am")) // ten has passed today: next week
+        assertEquals("Take my pills | 24 09:00 | daily", p("remind me every day at 9 to take my pills")); assertEquals("Take my pills | 23 21:00 | daily", p("remind me to take my pills every evening at 9"))
+        assertEquals("Take out the trash | 27 20:00 | sun", p("every sunday at 8pm remind me to take out the trash"))
+        assertEquals("Call mum | 23 17:00 | ", p("remind me to call mum at 5")); assertEquals("Call mum | 24 17:00 | ", p("remind me to call mum at 5", at(18)))
+        assertEquals("Lock the door | 24 00:00 | ", p("remind me at midnight to lock the door")); assertEquals("Drink water | 24 02:00 | ", p("remind me tonight at 2 to drink water", at(23)))
+        assertEquals("Eat | 23 22:30 | ", p("remind me to eat tonight", at(21, 30)))
+        assertEquals("Eggs and milk | 23 18:00 | ", p("remind me about eggs and milk at 18:00"))
+        assertEquals("Renew it | 06 09:00 | ", p("remind me in 2 weeks at 9 to renew it"))
+    }
+
+    @Test fun leavesTheRestToHerAi() {
+        listOf("remind me to call mum at 6pm today" to 20, "remind me to call mum" to 14, "remind me to buy tickets for tonight" to 14, "remind me when I get home to call mum" to 14,
+            "wake me up at 7" to 14, "what did you remind me of" to 14, "remind me later" to 14, "remind me at 25:00 to eat" to 14, "remind me today to eat" to 14).forEach { (s, h) -> assertNull(s, p(s, at(h))) }
+        assertNull(QuickCommands.timeJob("remind me at 9pm to call mum and set the volume to 20%"))
+        val two = Smarts.handParts("Wake me up at 7 every weekday and remind me tonight at 11:59pm to text Aliza")!!.map { it.second as Smarts.Hand.Skill }
+        assertEquals(listOf("set_alarm", "set_reminder"), two.map { it.name }); assertEquals("Text Aliza", two[1].args.getString("text")); assertEquals("weekdays", two[0].args.getString("repeat"))
+    }
+
+    @Test fun keepsAndRings() {
+        Reminders.reset(ctx); Agent.messages.clear(); Agent.init(ctx)
+        val now = System.currentTimeMillis()
+        assertTrue(Reminders.add(ctx, JSONObject().put("text", "charge my phone").put("ms", now + 3_600_000 * 30)).startsWith("Reminder set: Charge my phone, "))
+        assertTrue(Reminders.add(ctx, JSONObject().put("text", "Pills").put("ms", now + 60_000).put("repeat", "daily")).contains("every day at"))
+        assertTrue(Reminders.add(ctx, JSONObject().put("text", "Old").put("at", "2020-01-01 10:00")).startsWith("Not set"))
+        assertEquals(Vault.NO_SECRETS, Reminders.add(ctx, JSONObject().put("text", "my password is hunter2").put("in_minutes", 5)))
+        assertEquals(2, Reminders.all(ctx).size); assertEquals(2, Reminders.all(ctx).map { it.id }.toSet().size)
+        // It rings: a notification and a line in the chat, and a daily one comes back tomorrow.
+        val pills = Reminders.all(ctx).first { it.text == "Pills" }; Reminders.ring(ctx, pills.id)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        val nm = org.robolectric.Shadows.shadowOf(ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+        assertTrue(nm.allNotifications.any { it.extras.getString("android.title") == "⏰ Pills" }); assertEquals("⏰ Pills", Agent.messages.last().text)
+        assertTrue(Reminders.all(ctx).first { it.text == "Pills" }.at > now + 3_600_000)
+        Reminders.got(ctx, "done", pills.id, "Pills", 0); assertTrue(nm.allNotifications.none { it.extras.getString("android.title") == "⏰ Pills" })
+        Reminders.got(ctx, "snooze", 5, "Tea", 10); assertEquals("in 10 minutes", Reminders.words(Reminders.all(ctx).first { it.text == "Tea" }).substringBefore(" ("))
+        // Asking about them, and away again.
+        assertTrue(Reminders.byHand(ctx, "what are my reminders")!!.contains("Tea")); assertNull(Reminders.byHand(ctx, "remind me"))
+        assertEquals("Deleted the reminder: Tea.", Reminders.byHand(ctx, "cancel the reminder about tea")); assertEquals("Deleted 2 reminders.", Reminders.byHand(ctx, "delete all my reminders"))
+        // Undo takes away exactly the new one.
+        val a = JSONObject().put("text", "Cake").put("in_minutes", 9); val back = Undo.before(ctx, "set_reminder", a)!!; Reminders.add(ctx, a)
+        val h = back.second as Smarts.Hand.Skill; assertEquals("Deleted the reminder: Cake.", Skills.run(ctx, h.name, h.args)); assertTrue(Reminders.all(ctx).isEmpty())
+    }
+
+    @Test fun countsScreenTime() {
+        val e = listOf(Usage.E(1000, "a", 0), Usage.E(2000, "b", 1), Usage.E(5000, "b", 0), Usage.E(5000, "c", 1), Usage.E(9000, "", 2), Usage.E(20_000, "b", 1))
+        assertEquals(mapOf("a" to 1000L, "b" to 3000L + 5000L, "c" to 4000L), Usage.sum(e, 0, 25_000))
+        listOf("how long was i on tiktok today", "how much time did i spend on instagram", "what's my screen time", "which app takes up the most space on my phone", "what's taking up my space",
+            "how long have i been on my phone today", "which apps do i use the most").forEach { assertTrue(it, Usage.isAsk(it)) }
+        listOf("how much did i spend on food today", "how long is the movie", "open screen time settings", "how much storage is left").forEach { assertFalse(it, Usage.isAsk(it)) }
+        assertNull(Usage.answer(ctx, "how long was i on zzqqy today"))
+        assertEquals("2 h 5 min", Usage.length(125 * 60_000L)); assertEquals("1.5 GB", Usage.mb(1_500_000_000)); assertEquals("20 MB", Usage.mb(20_400_000))
+    }
+
+    @Test fun tooBrightTooLoud() {
+        val j = Smarts.handJobs("It's way too bright and too loud in here")!!
+        assertEquals(Smarts.Hand.Dim(false), j[0]); assertEquals(-30, (j[1] as Smarts.Hand.Skill).args.getInt("by"))
+        assertEquals(listOf(Smarts.Hand.Dim(true)), Smarts.handJobs("make it brighter")); assertEquals(25, (Smarts.handJobs("turn up the volume")!![0] as Smarts.Hand.Skill).args.getInt("by"))
+        assertEquals(listOf(Smarts.Hand.Dim(false)), Smarts.handJobs("lower the brightness")); assertNull(Smarts.handJobs("this color is too bright for my living room wall"))
+        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        Skills.run(ctx, "volume", JSONObject().put("percent", 60)); val was = am.getStreamVolume(3)
+        Skills.run(ctx, "volume", JSONObject().put("by", -30)); assertTrue(am.getStreamVolume(3) < was)
+        repeat(5) { Skills.run(ctx, "volume", JSONObject().put("by", -30)) }; assertTrue("never silent by itself", am.getStreamVolume(3) > 0)
+    }
+
+    @Test fun honestEndings() {
+        assertTrue(Smarts.noAnswer("which app takes up the most space on my phone", "Done.")); assertFalse(Smarts.noAnswer("which app is biggest", "Chrome, 200 MB."))
+        assertFalse(Smarts.noAnswer("add milk to my shopping list", "Done."))
+        assertTrue(Smarts.onlyAsks("open the clock app and tell me what alarms are set"))
+        assertTrue(Smarts.notMissing("selecting the Alarms tab", "open the clock app and tell me what alarms are set", emptyList()))
+        assertFalse(Smarts.notMissing("the alarm times", "tell me what alarms are set", emptyList())); assertFalse(Smarts.notMissing("opening the Clock app", "open the clock and add an alarm", emptyList()))
+        assertTrue(Smarts.notMissing("Brightness level at 15%", "too bright", listOf("set_slider({}) → Brightness is now at 14%")))
+        val filled = "add_calendar_event({}) → The event is filled in on screen but NOT saved yet. Tap Save"
+        assertTrue(Agent.unsaved(listOf(filled))); assertFalse(Agent.unsaved(listOf(filled, "find_and_click({\"text\":\"Save\"}) → Done"))); assertFalse(Agent.unsaved(listOf("add_calendar_event({}) → Added \"Dentist\"")))
+        assertNull(Vault.noteIn("make a note in my lists: eggs, milk and bread, then take milk off again")); assertEquals("Sam likes blue", Vault.noteIn("note: Sam likes blue"))
+        assertEquals("1 November 2026", Skills.patch("2026-11-01")); assertTrue(Skills.run(ctx, "phone_info", JSONObject()).contains("security update"))
     }
 }

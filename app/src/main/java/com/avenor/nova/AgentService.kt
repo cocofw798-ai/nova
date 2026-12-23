@@ -46,6 +46,7 @@ class AgentService : AccessibilityService() {
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
+        runCatching { Reminders.schedule(applicationContext) }
         // Routines that came up while the phone was locked run as soon as it's unlocked.
         runCatching {
             val f = android.content.IntentFilter(Intent.ACTION_USER_PRESENT)

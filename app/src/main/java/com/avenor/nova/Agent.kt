@@ -315,6 +315,9 @@ object Agent {
         - Mobile data, Wi-Fi, Bluetooth etc. are toggled via press(quick_settings) then tapping the tile.
         - Use the shortcut skills (set_alarm, whatsapp_message, navigate, flashlight, volume…) whenever they fit:
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
+        - "Remind me…" with a time: set_reminder. set_alarm is for waking up, add_calendar_event for appointments.
+          Never say something is set, saved or added unless the tool's answer or the screen says so.
+        - A question gets an answer: say what you found (names, numbers), never just "Done".
         - When the user tells you something worth keeping (a name, number, preference, habit), save it with remember.
           If they ask what you know about them, answer from your memory.
         - "This", "here", "what's on my screen", "summarize this", "reply to this": they mean the screen
@@ -714,15 +717,17 @@ object Agent {
         val switchNames = Smarts.switchNames(prompt)
         val hand = undo?.back ?: Smarts.handParts(prompt)
         val msg = if (hand != null || wantsUndo) null else goOn?.second ?: Messenger.parse(svc, prompt)
+        // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
+        val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && Usage.isAsk(it) }
         // What she does by hand needs no AI, so no key either.
-        if (cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
+        if (counts == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && hand == null && msg == null && way == null) {
+        if (!online(svc) && counts == null && hand == null && msg == null && way == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -752,6 +757,14 @@ object Agent {
                     ActivityLog.log("result", "⚡ no AI needed")
                     reply("⚡ $r")
                     return@launch
+                }
+                if (counts != null) {
+                    setStatus(svc, "counting")
+                    withContext(Dispatchers.IO) { runCatching { Usage.answer(svc, counts) }.getOrNull() }?.let {
+                        ActivityLog.log("done", "Counted on the phone"); ActivityLog.log("result", "⚡ no AI needed")
+                        reply(it); return@launch
+                    }
+                    if (cfg.drivers.isEmpty()) { reply("I need an AI for that one. Add a free key in ⚙ Settings (Groq or Gemini are easiest)."); return@launch }
                 }
                 var handNote = ""
                 var rest = prompt
@@ -877,6 +890,17 @@ object Agent {
                     val at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
                     if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
                 }
+                is Smarts.Hand.Dim -> {
+                    setStatus(svc, "setting the brightness")
+                    svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
+                    var was = svc.sliderAt("brightness")
+                    // Android keeps it one tap further, behind "Brightness level".
+                    if (was == null && svc.findAndClick("Brightness level", searchList = false).startsWith("Done")) for (t in 0 until 8) { delay(300); was = svc.sliderAt("brightness"); if (was != null) break }
+                    val to = was?.let { if (j.up) minOf(100, it + 25) else minOf(it, maxOf(5, it - 30)) }
+                    if (was != null && was == to) "The brightness is already as ${if (j.up) "high" else "low"} as I'd put it ($was%)."
+                    else to?.let { svc.setSlider(null, it, "brightness") }?.let { Regex("is now at (\\d+)%").find(it) }?.groupValues?.get(1)?.toIntOrNull()
+                        ?.takeIf { (it > was!!) == j.up && it != was }?.let { "Brightness is at $it% now (it was $was%)." }
+                }
                 is Smarts.Hand.Brief -> {
                     setStatus(svc, "making your brief")
                     withContext(Dispatchers.IO) { Brief.text(svc) }
@@ -934,7 +958,7 @@ object Agent {
             when (j) {
                 is Smarts.Hand.Switch -> Undo.switch(j.names, j.on, r)
                 is Smarts.Hand.AppNotifications -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} notifications for ${j.app}" to j.copy(on = !j.on) else null
-                is Smarts.Hand.Brightness -> svc.sliderWas?.let { "set the brightness to $it%" to Smarts.Hand.Brightness(it) }
+                is Smarts.Hand.Brightness, is Smarts.Hand.Dim -> svc.sliderWas?.let { "set the brightness to $it%" to Smarts.Hand.Brightness(it) }
                 is Smarts.Hand.TextSize -> "make the text ${if (j.bigger) "smaller" else "bigger"}" to Smarts.Hand.TextSize(!j.bigger)
                 is Smarts.Hand.ScreenTimeout -> timeoutWas?.takeIf { it != j.option }?.let { "set the screen timeout to $it" to Smarts.Hand.ScreenTimeout(it) }
                 is Smarts.Hand.Skill -> { Undo.stays(j.name)?.let { stays.add(it) }; wayBack }
@@ -1084,6 +1108,8 @@ object Agent {
         var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
         // A question answered straight from the phone's own data (apps, calendar, calls…) needs no screen check.
         var dataAnswered = false
+        var dataSaid = "" // what her last look-up said, in case her AI can't put it into words
+        var noProof = 0
         var sameScreen = 0
         val recentActions = ArrayList<String>()
         var lastAutoLook = -10
@@ -1210,6 +1236,25 @@ object Agent {
                 reply("I couldn't get \"$opt\" selected. It's on your screen now, one tap away.")
                 return
             }
+            // An event she filled in but didn't save is never "added", and "Done." is no answer to a question.
+            if (ending) {
+                val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
+                val open = unsaved(progress); val empty = !open && Smarts.noAnswer(prompt, said)
+                if (open || empty) {
+                    ActivityLog.log("warn", if (open) "Said done, but the event isn't saved" else "\"${said.trim().take(20)}\" is no answer to a question")
+                    if (noProof++ < 1) {
+                        val m = if (open) "Not finished: the calendar event is filled in but NOT saved. Tap Save now, look if the form is gone, then finish."
+                            else "Not finished: the user asked a question. Answer it in your finish message with what you found (names, numbers). If you don't know yet, look first."
+                        if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
+                        continue
+                    }
+                    if (open || Smarts.isQuestion(prompt)) {
+                    pendingPlan?.cancel(); ActivityLog.log("result", clock.report() + aisUsed())
+                    reply(if (open) "The event is filled in on your screen, but it isn't saved yet. Tap Save and it's in." else dataSaid.ifEmpty { "I looked, but I couldn't find a clear answer. What I found is on your screen now." })
+                    return
+                    }
+                }
+            }
             // Ending by just answering gets the same checks as finish (it used to skip them).
             if (turn.calls.isEmpty() && finishRejects < 2) {
                 val said = turn.text.replace(PROMISE, "").trim()
@@ -1294,7 +1339,7 @@ object Agent {
                         val switchWas = if (call.name == "click") svc.switchState(call.args.optInt("id", -1)) else null
                         val switchLabel = if (switchWas != null) svc.label(call.args.optInt("id", -1)) else ""
                         var r = clock.time("doing") { execute(svc, call.name, call.args) }
-                        if (call.name in Smarts.DATA_TOOLS && r.length > 20 && !Regex("(?i)^(couldn'?t|no permission|i need|allow)").containsMatchIn(r)) dataAnswered = true
+                        if (call.name in Smarts.DATA_TOOLS && r.length > 20 && !Regex("(?i)^(couldn'?t|no permission|i need|allow)").containsMatchIn(r)) { dataAnswered = true; dataSaid = r.take(600) }
                         // Not in the element list (icons often have no label): find it with her eyes instead.
                         if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
                             cfg.geminiKey.isNotBlank() && isUp("gemini")) {
@@ -1429,7 +1474,8 @@ object Agent {
                 // A move that finally worked (a slider set after "no slider here") isn't going in circles.
                 results.filter { (c, r) -> Regex("is now at|You switched|is now (on|off)").containsMatchIn(r) && c in acted }
                     .forEach { (c, _) -> val k = Smarts.actionKey(c.name, c.args); recentActions.removeAll { it == k } }
-                acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + if (it.name == "scroll" || it.name == "swipe") "#${screen.hashCode()}" else "") }
+                // With the name of the button: on the next screen the same number is another one ("Save", then "Edit").
+                acted.forEach { recentActions.add(Smarts.actionKey(it.name, it.args) + taps[it].orEmpty().let { l -> if (l.isEmpty()) "" else "\"$l\"" } + if (it.name == "scroll" || it.name == "swipe") "#${screen.hashCode()}" else "") }
                 while (recentActions.size > 8) recentActions.removeAt(0)
             }
             lastScreen = screen
@@ -1646,7 +1692,8 @@ object Agent {
             scroll, press (back/home/notifications/quick_settings), note (write down a finding for the final answer),
             open_settings (jumps straight to a settings page: ${SettingsPages.NAMES}, app_notifications/app_info with an app name),
             whatsapp_message, navigate, set_alarm, set_timer, web_search, look_up, look_at_screen, set_slider (sliders like
-            brightness in one step), apps_by_size (the apps the user installed, biggest first: for "which apps could I delete").
+            brightness in one step), set_reminder ("remind me…" at a time), screen_time, apps_by_size (all apps, biggest first: for "which app
+            takes the most space", "which apps could I delete").
 
             ${if (Samsung.isSamsung) Samsung.GUIDE else ""}
 
@@ -1704,6 +1751,7 @@ object Agent {
             Judge only what the user literally asked for; never add a next step they didn't mention ("open Timer" is done
             when the timer page is open: no time has to be set).
             Sliders snap to steps: a value within 3 of what was asked (29% for 30%) counts as done.
+            "missing" is a result or a piece of information the user asked for, never a way to get there (a tab, a page, a tap).
             done = false only when something the user asked for clearly hasn't happened yet.""" else ""}
             ${if (doneWhen.isNotBlank()) "The task counts as done when: $doneWhen" else ""}
             ${if (planned.isEmpty()) "" else "The assistant's plan:\n" + planned.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n")}
@@ -1755,6 +1803,7 @@ object Agent {
             // Finishing: only "not done" when it can name what's missing (found on the test phone: it said
             // "the results are showing… not done" for finished tasks, again and again).
             val missing = j.optString("missing").trim().takeUnless { Regex("(?i)^(none|nothing|n/?a|-|null|\"\")?\\.?$").matches(it) }.orEmpty()
+                .let { if (it.isNotEmpty() && Smarts.notMissing(it, task, steps)) { ActivityLog.log("info", "Not really missing: $it"); "" } else it }
             // …and only "done" with something on screen that shows it (found: "notifications are already off" without ever seeing them).
             val proof = j.optString("proof").trim().takeUnless { Regex("(?i)^(none|nothing|n/?a|-|null)?\\.?$").matches(it) }.orEmpty()
             val done = if (finishing) missing.isEmpty() && (proof.isNotEmpty() || j.optBoolean("done", false)) else j.optBoolean("done", false)
@@ -1906,12 +1955,36 @@ object Agent {
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))
-        "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100), a.optString("name"))
+        "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100), a.optString("name")).let { r ->
+            // The brightness isn't on this screen: she knows which page has it.
+            if (!r.startsWith("There") || !a.optString("name").contains("bright", true)) r else {
+                svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
+                svc.setSlider(null, a.optInt("percent", 100), "brightness")
+            }
+        }
+        "add_calendar_event" -> addEvent(svc, a)
         "wait" -> { delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong()); "Waited." }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         "open_settings" -> svc.arrive { Skills.run(svc, name, a) }
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
+
+    private const val UNSAVED = "NOT saved yet"
+    /** Fills in the event, saves it, and only says "Added" when it's really in there. (She once said so while the form was still open.) */
+    private suspend fun addEvent(svc: AgentService, a: JSONObject): String {
+        val r = svc.arrive { Skills.run(svc, "add_calendar_event", a) }
+        if (UNSAVED !in r) return r
+        val title = a.optString("title"); val not = "The event is filled in on screen but $UNSAVED. Tap Save, and check that the form is gone, before you say it's added."
+        val save = Regex("\"Save\"|\\(Save\\)")
+        if (svc.waitFor(7000) { it.contains(title, true) && save.containsMatchIn(it) } == null) return not
+        svc.findAndClick("Save", searchList = false)
+        if (svc.waitFor(6000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) return not
+        val start = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).parse(a.optString("start"))!!.time }.getOrDefault(0L)
+        if (withContext(Dispatchers.IO) { PhoneData.hasEvent(svc, title, start) } == false) return "$not (It isn't in the calendar yet: maybe the app asks something first. Look at the screen.)"
+        return "Added \"$title\" to your calendar: ${java.text.SimpleDateFormat("EEEE d MMMM, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(start))}."
+    }
+    /** The last thing she did was fill in an event, and nobody tapped Save since. */
+    internal fun unsaved(steps: List<String>): Boolean = steps.indexOfLast { it.startsWith("add_calendar_event(") && UNSAVED in it }.let { i -> i >= 0 && steps.drop(i + 1).none { Regex("^(click|find_and_click|tap|press)\\(").containsMatchIn(it) && !FAILED.containsMatchIn(it) } }
 
     private const val TELL_USER = "Not sent. Tell the user exactly this: "
     /** Her AI worded or picked the message; the sending itself goes by hand through the vault. */
@@ -2050,6 +2123,8 @@ object Agent {
         "scroll" -> "scrolling"
         "wait" -> "waiting"
         "set_alarm" -> "setting an alarm"
+        "set_reminder" -> "setting a reminder"
+        "add_calendar_event" -> "adding it to your calendar"
         "remember" -> "remembering"
         "navigate" -> "starting directions"
         "press" -> "pressing ${a.optString("key")}"

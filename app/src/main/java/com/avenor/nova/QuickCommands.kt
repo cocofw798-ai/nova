@@ -12,8 +12,8 @@ object QuickCommands {
         "^(hey |hi |ok |okay )?(nova[,!]? )?(can you |can u |could you |would you |pls |please )?(please )?",
     )
 
-    private fun clean(input: String): String =
-        input.lowercase().trim().trimEnd('.', '!', '?').replace(Regex("\\s+"), " ")
+    internal fun clean(input: String): String =
+        input.lowercase().replace('’', '\'').trim().trimEnd('.', '!', '?').replace(Regex("\\s+"), " ")
             .let { fillers.replace(it, "") }
             .removeSuffix(" please").removeSuffix(" pls").trim()
 
@@ -22,14 +22,23 @@ object QuickCommands {
     private val AND = Regex("\\b(and|then|another)\\b|,")
     private val ALARM = Regex("^(?:set (?:an |a |the |my )?alarm|alarm|wake me(?: up)?)(?: (?:for|at))? (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm|a\\.m|p\\.m)?(?: (tomorrow|today|tonight))?(?: (?:in the )?(morning|evening|afternoon|night))?$LABEL$")
     private val TIMER = Regex("^(?:set |start )?(?:a |the |an )?(?:timer (?:for )?(\\d+) ?(s|sec|secs|seconds?|m|min|mins|minutes?|h|hrs?|hours?)|(\\d+) ?(s|sec|second|m|min|minute|h|hour)s? timer)$LABEL$")
-    private val REMIND = Regex("^(?:remind me|set (?:a |an )?reminder) (?:to |about )?(.{2,40}?) (?:at|for) (\\d{1,2})(?:[:.](\\d{2}))? ?(am|pm)?(?: (tomorrow|today|tonight))?$")
+    /** "wake me up at 7 every weekday": the repeat, wherever it stands. */
+    private val REPEAT = Regex(" (?:(?:every|each) ?(day|morning|weekday|weekend|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|(?:on |in the )?(weekdays|weekends)|(daily))\b")
 
     /**
      * "set an alarm for 7:30 tomorrow morning", "set a timer for 5 minutes called pasta", "remind me to call mum at 6pm":
      * the skill and its arguments, done right away with no AI. Found on the test phone: a named timer took 44-70s
      * through the AI though the timer itself was set in the first second.
      */
-    fun timeJob(t: String, now: java.util.Calendar = java.util.Calendar.getInstance()): Pair<String, JSONObject>? {
+    fun timeJob(t0: String, now: java.util.Calendar = java.util.Calendar.getInstance(), said: String = t0): Pair<String, JSONObject>? {
+        // Reminders are hers: any day, and every day too. In the user's own capitals ("Aliza"), when they're at hand.
+        Reminders.parse(t0, now)?.takeIf { !Smarts.multiStep(it.text) }?.let { r ->
+            val at = said.indexOf(r.text, ignoreCase = true)
+            return "set_reminder" to Reminders.args(if (at < 0) r else r.copy(text = said.substring(at, at + r.text.length).replaceFirstChar { it.uppercase() }))
+        }
+        val rep = if (Regex("^(wake me|set (an |a |the |my )?alarm|alarm)\\b").containsMatchIn(t0)) REPEAT.find(t0) else null
+        val t = if (rep == null) t0 else t0.removeRange(rep.range)
+        val repeat = rep?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }?.let { when (it) { "day", "morning", "daily" -> "daily"; "weekday" -> "weekdays"; "weekend" -> "weekends"; else -> it } }
         // Other days, repeats, or a second job in the same sentence: the AI reads those.
         if (OTHER_DAY.containsMatchIn(t) || Smarts.multiStep(t)) return null
         fun hour(h0: Int, ampm: String, part: String): Int? {
@@ -52,9 +61,9 @@ object QuickCommands {
             val g = m.groupValues
             val h = hour(g[1].toInt(), g[3], g[5].ifEmpty { g[4] }) ?: return null
             val min = g[2].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
-            if ((g[4] != "tomorrow" && !rightDay(h, min, g[4])) || AND.containsMatchIn(g[6])) return null
+            if (repeat != null && g[4].isNotEmpty() || (g[4] != "tomorrow" && !rightDay(h, min, g[4])) || AND.containsMatchIn(g[6])) return null
             return "set_alarm" to JSONObject().put("hour", h).put("minute", min).apply {
-                if (g[4] == "tomorrow") put("day", "tomorrow")
+                if (repeat != null) put("repeat", repeat) else if (g[4] == "tomorrow") put("day", "tomorrow")
                 if (g[6].isNotBlank()) put("label", g[6].trim()) }
         }
         TIMER.find(t)?.let { m ->
@@ -64,16 +73,6 @@ object QuickCommands {
             val secs = when (unit.first()) { 'h' -> n * 3600; 'm' -> n * 60; else -> n }
             if (secs !in 1..86_400 || AND.containsMatchIn(g[5])) return null
             return "set_timer" to JSONObject().put("seconds", secs).apply { if (g[5].isNotBlank()) put("label", g[5].trim()) }
-        }
-        REMIND.find(t)?.let { m ->
-            val g = m.groupValues
-            val h = hour(g[2].toInt(), g[4], g[5]) ?: return null
-            val min = g[3].ifEmpty { "0" }.toInt().takeIf { it < 60 } ?: return null
-            // "at 5" without am/pm could be either: a wrong guess means a missed reminder.
-            if (g[4].isEmpty() && g[2].toInt() in 1..12 && g[5] != "tonight") return null
-            if (g[5] != "tomorrow" && !rightDay(h, min, g[5])) return null
-            return "set_alarm" to JSONObject().put("hour", h).put("minute", min).put("label", g[1].trim().replaceFirstChar { it.uppercase() })
-                .apply { if (g[5] == "tomorrow") put("day", "tomorrow") }
         }
         return null
     }
@@ -92,7 +91,8 @@ object QuickCommands {
         }
 
         // Alarms, timers and reminders, with an optional name ("called pasta", "to call mum")
-        timeJob(t)?.let { (name, args) -> return skill(svc, name, args) }
+        timeJob(t, said = input)?.let { (name, args) -> return skill(svc, name, args) }
+        Reminders.byHand(svc, t)?.let { return it }
 
         // Volume: "volume 50", "set volume to 30%", "mute"
         Regex("^(set |turn )?(the )?volume (to |at )?(\\d{1,3}) ?%?$").find(t)?.let {

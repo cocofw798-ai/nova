@@ -33,7 +33,7 @@ object Brief {
     data class Parts(
         val hi: String, val weather: String? = null, val events: List<String>? = null, val messages: List<Pair<String, Int>> = emptyList(),
         val since: String = "", val missed: List<String> = emptyList(), val todo: List<String> = emptyList(), val alarm: String? = null,
-        val battery: Int? = null, val tip: String? = null, val dream: String? = null,
+        val battery: Int? = null, val tip: String? = null, val dream: String? = null, val reminders: List<String> = emptyList(),
     )
 
     /** Everything in words; leaves out what isn't there. */
@@ -47,6 +47,7 @@ object Brief {
             if (p.messages.size > 5) " and ${p.messages.size - 5} more" else "")
         if (p.missed.isNotEmpty()) add("📞 Missed call${if (p.missed.size == 1) "" else "s"}: " + p.missed.distinct().take(4).joinToString(", "))
         if (p.todo.isNotEmpty()) add("✅ To do: " + p.todo.take(3).joinToString(", ") + if (p.todo.size > 3) " and ${p.todo.size - 3} more" else "")
+        if (p.reminders.isNotEmpty()) add("🔔 I'll remind you: " + p.reminders.take(4).joinToString(", ") + if (p.reminders.size > 4) " and ${p.reminders.size - 4} more" else "")
         p.alarm?.let { add("⏰ Next alarm: $it") }
         p.battery?.takeIf { it <= 30 }?.let { add("🔋 Battery is at $it%, charge me soon") }
         p.dream?.let { add(it) }
@@ -69,6 +70,7 @@ object Brief {
             since = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(since)),
             missed = runCatching { missed(c, since) }.getOrDefault(emptyList()),
             todo = runCatching { Lists.all(c).entries.firstOrNull { it.key in setOf("todo", "to do", "to-do") }?.value?.filter { !it.done }?.map { it.text } }.getOrNull().orEmpty(),
+            reminders = runCatching { Reminders.today(c) }.getOrDefault(emptyList()),
             alarm = nextAlarm(c),
             battery = runCatching { Stats.battery(c).percent }.getOrNull(),
             dream = if (Dreams.lastNight(c) && Calendar.getInstance().get(Calendar.HOUR_OF_DAY) in 4..11)

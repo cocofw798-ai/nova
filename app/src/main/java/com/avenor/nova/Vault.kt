@@ -403,6 +403,8 @@ object Vault {
 
     private val NOTE = Regex("(?i)^(?:hey )?(?:nova,? )?(?:please )?(?:(?:make|take|save|add|new|write)(?: (?:this|a|down a|down this))?(?: new)? note(?: that| about| to self)?|note(?: to self| down)?|(?:save|put|write)(?: this| down)? (?:in|to) (?:the|my|your) vault)\\s*[:,]?\\s+(.+)$", RegexOption.DOT_MATCHES_ALL)
     fun noteIn(said: String): String? = NOTE.find(said.trim())?.groupValues?.get(1)?.trim()?.replace(Regex("(?i)^that "), "")?.takeIf { it.length > 3 }
+        // "A note in my lists: eggs, then take milk off again" is a job for her lists, not a page.
+        ?.takeIf { !Regex("(?i)^(?:in|on|to|for) (?:my |the |a )?(?:\\p{L}+ )?lists?\\b").containsMatchIn(it) && !Regex("(?i)[,.;]? (?:and )?then (?:take|remove|delete|add|open|set|send|remind|tick|cross)\\b").containsMatchIn(it) }
 
     fun addNote(c: Context, text: String): String {
         if (secret(text)) return NO_SECRETS

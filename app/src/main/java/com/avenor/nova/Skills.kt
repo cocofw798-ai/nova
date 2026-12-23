@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+import android.os.Build
 import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,6 +53,15 @@ object Skills {
         fn("email", "Open an email draft.", mapOf(
             "to" to prop("STRING", "Address"), "subject" to prop("STRING", "Subject"), "body" to prop("STRING", "Body"),
         ), listOf("to")),
+        fn("set_reminder", "Remind the user of something: you send them a notification at that time. Use this for every \"remind me…\" with a time (not the calendar, not an alarm).", mapOf(
+            "text" to prop("STRING", "What to remind them of, short, e.g. \"Charge my phone\""),
+            "at" to prop("STRING", "When, format yyyy-MM-dd HH:mm (24 hours)"),
+            "in_minutes" to prop("INTEGER", "Instead of at: this many minutes from now"),
+            "repeat" to prop("STRING", "Only if they want it again and again: daily, weekdays, weekends, or days like \"monday,friday\""),
+        ), listOf("text")),
+        fn("list_reminders", "The reminders that are set, with their times."),
+        fn("delete_reminder", "Delete a reminder.", mapOf("about" to prop("STRING", "A word from it, \"last\", or \"all\"")), listOf("about")),
+        fn("screen_time", "How long the user was in each app.", mapOf("days" to prop("INTEGER", "1 = today, 7 = the last week")), emptyList()),
         fn("set_alarm", "Set an alarm. It rings once at the next time the clock shows that time, or every week on the days in repeat.", mapOf(
             "hour" to prop("INTEGER", "0-23"), "minute" to prop("INTEGER", "0-59"), "label" to prop("STRING", "Optional label"),
             "day" to prop("STRING", "today, tomorrow or a weekday like friday, if the user said so (for a date use add_calendar_event)"),
@@ -60,7 +70,7 @@ object Skills {
         fn("set_timer", "Start a countdown timer.", mapOf(
             "seconds" to prop("INTEGER", "Length in seconds"), "label" to prop("STRING", "Optional label"),
         ), listOf("seconds")),
-        fn("add_calendar_event", "Open a new calendar event, filled in.", mapOf(
+        fn("add_calendar_event", "Put an event in the calendar (fills it in and saves it). For \"remind me\" use set_reminder.", mapOf(
             "title" to prop("STRING", "Title"),
             "start" to prop("STRING", "Start, format yyyy-MM-dd HH:mm"),
             "minutes" to prop("INTEGER", "Length in minutes, default 60"),
@@ -153,7 +163,8 @@ object Skills {
                 val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
                 val now = SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.getDefault()).format(Date())
                 "Now: $now. Battery: ${Stats.battery(ctx).percent}%" +
-                    if (bm.isCharging) " (charging)." else "."
+                    (if (bm.isCharging) " (charging)." else ".") +
+                    " Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, last security update: ${patch()}."
             }
             "open_link" -> {
                 var url = a.optString("url")
@@ -230,7 +241,7 @@ object Skills {
                     .putExtra(CalendarContract.Events.EVENT_LOCATION, a.optString("location"))
                     .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
                     .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end))
-                "Calendar event opened. Tap Save on screen to save it."
+                "The event is filled in but NOT saved yet. Tap Save on screen."
             }
             "search_in_app" -> searchInApp(ctx, a.optString("app"), a.optString("query"))
             "navigate" -> {
@@ -247,6 +258,11 @@ object Skills {
             "volume" -> {
                 val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                // "Too loud": this much more or less than now; softer never means silent.
+                if (a.has("by")) {
+                    val was = Undo.volumePercent(am.getStreamVolume(AudioManager.STREAM_MUSIC), max); val by = a.optInt("by")
+                    a.put("percent", if (by < 0) minOf(was, maxOf(10, was + by)) else minOf(100, was + by))
+                }
                 am.setStreamVolume(AudioManager.STREAM_MUSIC, (a.optInt("percent").coerceIn(0, 100) * max) / 100, AudioManager.FLAG_SHOW_UI)
                 "Volume set to ${a.optInt("percent")}%."
             }
@@ -293,11 +309,19 @@ object Skills {
                 val page = Vault.find(ctx, a.optString("about"))?.takeIf { it.type != Vault.Type.App }?.also { Vault.delete(ctx, it.id) }
                 "Removed ${Memory.remove(ctx, a.optString("about"))} fact(s)." + if (page != null) " ${page.name}'s page is out of the vault too." else ""
             }
+            "set_reminder" -> Reminders.add(ctx, a)
+            "list_reminders" -> Reminders.describe(ctx)
+            "delete_reminder" -> Reminders.delete(ctx, a)
+            "screen_time" -> Usage.tool(ctx, a.optInt("days", 1))
             "recent_notifications" -> Notifications.summary()
             "reply_to_message" -> Notifications.reply(ctx, a.optString("to"), a.optString("text"))
             else -> "Unknown skill."
         }
     }.getOrElse { "That didn't work: ${it.message}" }
+
+    /** "2026-11-01" → "1 November 2026". */
+    internal fun patch(p: String = Build.VERSION.SECURITY_PATCH): String =
+        runCatching { SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(p)!!) }.getOrDefault(p)
 
     private fun start(ctx: Context, i: Intent) {
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

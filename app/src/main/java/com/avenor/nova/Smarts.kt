@@ -5,7 +5,7 @@ package com.avenor.nova
  */
 object Smarts {
     /** Tools that read the phone's own data: their answer is the proof. */
-    val DATA_TOOLS = setOf("apps_by_size", "calendar_events", "recent_calls", "find_contact", "phone_info", "recent_notifications", "list_show", "focus_status", "list_routines")
+    val DATA_TOOLS = setOf("apps_by_size", "calendar_events", "recent_calls", "find_contact", "phone_info", "recent_notifications", "list_show", "focus_status", "list_routines", "list_reminders", "screen_time")
 
     /** The user asked a question (wants information back), not for something to be done. */
     fun isQuestion(task: String) = task.trim().endsWith("?") ||
@@ -28,7 +28,20 @@ object Smarts {
 
     private val CHANGES = Regex("(?i)\\b(turn|switch|set|change|make|enable|disable|add|delete|remove|send|create|put|choose|select|pick|increase|decrease|raise|lower)\\b")
     /** Only wants to know something, nothing changed: then a fact read off the screen is proof enough. */
-    fun onlyAsks(task: String) = wantsAnswer(task) && !CHANGES.containsMatchIn(task)
+    fun onlyAsks(task: String) = wantsAnswer(task) && !CHANGES.containsMatchIn(task.replace(Regex("(?i)\\b(?:are|is|was|were|have|has|got|i'?ve)(?: \\w+)? set\\b"), "")) // "what alarms are set" changes nothing
+
+    /** "Done." to a question tells you nothing. */
+    fun noAnswer(task: String, said: String) = onlyAsks(task) && Regex("(?i)^\\W*(?:(?:all |it'?s |i'?m |task )?(?:done|ok|okay|finished|completed?|ready|sure))?\\W*$").matches(said)
+
+    /**
+     * What her checker calls missing, but isn't: a slider that stands on its closest step ("15%" asked, 14% is what the
+     * phone allows), or a way of getting there ("selecting the Alarms tab") when all you wanted was an answer.
+     */
+    fun notMissing(missing: String, task: String, steps: List<String>): Boolean {
+        val want = Regex("(\\d{1,3}) ?%").find(missing)?.groupValues?.get(1)?.toInt()
+        val at = steps.mapNotNull { Regex("is now at (\\d+)%").find(it)?.groupValues?.get(1)?.toInt() }
+        return want != null && at.any { kotlin.math.abs(it - want) <= 5 } || onlyAsks(task) && Regex("(?i)^\\W*(?:the )?(?:select|open|tapp|click|switch|navigat|scroll|view|go)(?:ing|ion|ped|ed)\\b").containsMatchIn(missing)
+    }
 
     private val UNCHOSEN = Regex("^\\[\\d+] .*?(?:for \"([^\"]+)\"|\"([^\"]+)\"|\\(([^)]+)\\)).*\\{[^}]*\\bunchecked\\b")
     /**
@@ -59,7 +72,9 @@ object Smarts {
         object Brief : Hand()
         data class OpenApp(val name: String) : Hand()
         /** Works with the screen off or locked: nothing to open or tap. */
-        val screenless: Boolean get() = this is Brief || (this is Skill && name in setOf("volume", "flashlight", "ringer_mode"))
+        val screenless: Boolean get() = this is Brief || (this is Skill && name in setOf("volume", "flashlight", "ringer_mode", "set_reminder"))
+        /** The screen a good step brighter or darker than it is now. */
+        data class Dim(val up: Boolean) : Hand()
         data class ScreenTimeout(val option: String) : Hand()
         data class TextSize(val bigger: Boolean) : Hand()
         data class AppNotifications(val app: String, val on: Boolean) : Hand()
@@ -77,6 +92,25 @@ object Smarts {
     private val SW3 = Regex("^(enable|disable) $SWITCH_WORDS$")
     private val SW4 = Regex("^$SWITCH_WORDS$")
     private val BRIGHT = Regex("^(?:(?:set|turn|put|lower|raise|reduce|increase|change|make) )?(?:the |my )?(?:screen )?brightness (?:up |down )?(?:to |at )?(?:(\\d{1,3}) ?(?:%|percent)?|(full|max|maximum|half))$")
+    private const val IT = "(?:it'?s |it is |this is |that'?s |(?:the|my) (?:screen|phone|music|volume|sound|video|song|brightness) is )?"
+    private val MUCH = "(?:way |much |far |a (?:bit|little) |so )?"
+    private val TOO = Regex("^$IT${MUCH}too (bright|dark|dim|loud|quiet|soft)(?: (?:in )?here)?(?: now| for me)?$")
+    private val MORE = Regex("^(?:(?:make|turn|set) (?:it|this|the (?:screen|music|volume|sound|phone|video)) )?(?:a (?:bit|little) |much )?(louder|quieter|softer|brighter|darker|dimmer)$")
+    private val UPDOWN = Regex("^(?:turn |put )?(?:the |my )?(?:screen )?(volume|brightness|music|sound) (up|down)(?: a (?:bit|little))?$|^turn (up|down) (?:the |my )?(?:screen )?(volume|brightness|music|sound)(?: a (?:bit|little))?$|^(increase|raise|lower|decrease|reduce) (?:the |my )?(?:screen )?(volume|brightness|sound)(?: a (?:bit|little))?$")
+    /** "Too bright", "make it louder", "turn the volume down": a step up or down from where it is now. */
+    private fun nudge(p: String): Hand? {
+        val w = TOO.find(p)?.let { it.groupValues[1] }
+        if (w == "dark" && "here" in p) return null // the room, or the screen? her AI asks
+        val more = MORE.find(p)?.groupValues?.get(1)
+        val ud = UPDOWN.find(p)?.groupValues?.drop(1)?.filter { it.isNotEmpty() }
+        val (light, up) = when {
+            w != null -> (w in setOf("bright", "dark", "dim")) to (w in setOf("dark", "dim", "quiet", "soft"))
+            more != null -> (more in setOf("brighter", "darker", "dimmer")) to (more in setOf("louder", "brighter"))
+            ud != null -> ("brightness" in ud) to ud.any { it in setOf("up", "increase", "raise") }
+            else -> return null
+        }
+        return if (light) Hand.Dim(up) else Hand.Skill("volume", org.json.JSONObject().put("by", if (up) 25 else -30))
+    }
     private val VOLUME = Regex("^(?:(?:set|turn|put|lower|raise|change) )?(?:the |my )?(?:media )?volume (?:up |down )?(?:to |at )(\\d{1,3}) ?(?:%|percent)?$")
     private val CONTACT = Regex("(?i)^(?:please )?(?:add|create|save|make)(?: a| the)?(?: new)? contact (?:called |named |for )?([\\p{L}][\\p{L}'. -]{0,40}?),? (?:with|and)?(?: the| their| phone| mobile)*(?: ?number)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
 
@@ -133,17 +167,17 @@ object Smarts {
                 val pct = m.groupValues[1].toInt()
                 if (pct > 100) return null
                 out.add(p to Hand.Skill("volume", org.json.JSONObject().put("percent", pct)))
-            } ?: QuickCommands.timeJob(p)?.let { (n, a) -> out.add(p to Hand.Skill(n, a)) } ?: return null
+            } ?: nudge(p)?.let { out.add(p to it) } ?: QuickCommands.timeJob(p, said = task)?.let { (n, a) -> out.add(p to Hand.Skill(n, a)) } ?: return null
         }
         return out
     }
 
     /** Shortcuts that finish a one-job task by themselves: their answer goes straight to the user. */
     val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
-        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place", "send_message")
+        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place", "send_message", "set_reminder", "delete_reminder", "add_calendar_event")
 
     /** What those shortcuts say when it clearly worked. Anything else goes back to the AI. */
-    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Sent to |Flashlight o|Sound mode:|Copied\\.)")
+    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Sent to |Flashlight o|Sound mode:|Copied\\.|Reminder set|Deleted (the|\\d+) reminder|That reminder is already gone)")
 
     private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
@@ -361,7 +395,9 @@ object ToolPick {
         Regex("(?i)\\b(call|ring|phone|text|sms|message|messages|whatsapp|email|e-mail|mail|reply|contact|contacts|number|mum|mom|dad|tell|dm|ask|write|send|let|girlfriend|boyfriend|wife|husband|partner|friend|sister|brother|boss)\\b") to
             setOf("send_message", "call_number", "draft_sms", "whatsapp_message", "email", "reply_to_message", "recent_notifications", "find_contact", "new_contact", "recent_calls", "call_now"),
         Regex("(?i)\\b(alarm|timer|wake|remind|reminder|calendar|event|meeting|appointment|schedule|day|today|tomorrow|week)\\b") to
-            setOf("set_alarm", "set_timer", "add_calendar_event", "calendar_events", "create_routine", "place_reminder"),
+            setOf("set_reminder", "list_reminders", "delete_reminder", "set_alarm", "set_timer", "add_calendar_event", "calendar_events", "create_routine", "place_reminder"),
+        Regex("(?i)\\b(screen ?time|how long|how much time|most used|use most|used most|usage)\\b") to setOf("screen_time"),
+        Regex("(?i)\\b(update|updated|security|model|samsung)\\b") to setOf("phone_info", "open_settings"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to
             setOf("create_routine", "list_routines", "delete_routine"),
         Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone|android|version|notifications?|timeout|font|text|dark|language|keyboard|location|hotspot|airplane|flight|disturb|privacy|security|default)\\b") to
@@ -377,7 +413,7 @@ object ToolPick {
         Regex("(?i)\\b(notification|notifications|unread|who texted|who messaged|missed)\\b") to
             setOf("recent_notifications", "reply_to_message", "recent_calls"),
         Regex("(?i)\\b(copy|clipboard|share|paste)\\b") to setOf("copy_text", "share_text", "share_photo"),
-        Regex("(?i)\\b(delete|uninstall|remove|unused|space|storage|free up|apps installed|installed apps|biggest|largest)\\b") to setOf("apps_by_size", "open_settings"),
+        Regex("(?i)\\b(delete|uninstall|remove|unused|space|storage|free up|apps installed|installed apps|big|biggest|largest|room)\\b") to setOf("apps_by_size", "open_settings"),
         Regex("(?i)\\b(forget|remember|know about me|memory)\\b") to setOf("remember", "forget"),
     )
 

@@ -1120,6 +1120,13 @@ private fun SettingsSheet(
             if (!dataOk) PinkPill("Allow") { dataPerms.launch(PhoneData.PERMISSIONS) }
 
             Spacer(Modifier.height(22.dp))
+            var useOk by remember { mutableStateOf(Usage.allowed(ctx)) }
+            val useAsk = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { useOk = Usage.allowed(ctx) }
+            Section("App use", if (useOk) "On: ask \"how long was I on TikTok today?\" or \"what's taking up my space?\". Counted on your phone. Only for a bigger question do the app names and minutes go to her AI."
+                else "Optional. For \"how long was I on TikTok today?\" and the real size of your apps. She only sees minutes and sizes, never what you do in an app. Tap Allow, find Nova in the list, switch it on.")
+            if (!useOk) PinkPill("Allow") { runCatching { useAsk.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) } }
+
+            Spacer(Modifier.height(22.dp))
             Section("What Nova asks first", "Everything else she just does. Switch one off and she'll do it without asking.")
             Agent.ASK_KINDS.forEach { (kind, label) ->
                 var on by remember { mutableStateOf(Agent.asksAbout(ctx, kind)) }

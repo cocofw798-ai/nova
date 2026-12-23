@@ -310,6 +310,52 @@ class PhoneTest {
         home(s)
     }
 
+    /** "Remind me in 1 minute": it really rings, "In 10 min" sets it again, and undo takes it away. No AI. */
+    @Test fun k_reminderRings() {
+        val s = svc(); home(s)
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val script = Script(emptyList())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Reminders.reset(ctx) }
+        val said = runTask("Remind me in 1 minute to drink water", script)
+        assertTrue(said, said.startsWith("⚡ Reminder set: Drink water, in 1 minute")); val t0 = System.currentTimeMillis()
+        shell("dumpsys deviceidle force-idle") // a phone that has been lying still
+        fun note() = nm.activeNotifications.firstOrNull { it.notification.extras.getString("android.title") == "⏰ Drink water" }
+        var late = 0L
+        runBlocking { for (t in 0 until 180) { if (note() != null) break; delay(500) } }; late = System.currentTimeMillis() - t0
+        shell("dumpsys deviceidle unforce")
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_reminder.txt").writeText("$said\nrang after $late ms\n" + shell("dumpsys alarm").lines().filter { "avenor" in it }.take(12).joinToString("\n"))
+        assertNotNull("it never rang", note()); assertTrue("$late ms", late in 50_000..75_000)
+        look(s, "k_reminder")
+        note()!!.notification.actions[1].actionIntent.send()
+        runBlocking { for (t in 0 until 20) { if (note() == null && Reminders.all(ctx).isNotEmpty()) break; delay(300) } }
+        assertNull(note()); assertEquals(listOf("Drink water"), Reminders.all(ctx).map { it.text }); assertTrue(Reminders.words(Reminders.all(ctx)[0]).startsWith("in 10 minutes"))
+        runTask("delete all my reminders", script).let { assertTrue(it, "Deleted" in it) }
+        runTask("remind me tomorrow at 9 to buy milk", script); assertEquals(1, Reminders.all(ctx).size)
+        runTask("undo", script).let { assertTrue(it, "Put back" in it) }; assertTrue(Reminders.all(ctx).isEmpty()); assertTrue(script.seen.isEmpty())
+    }
+
+    /** "Too bright and too loud" by hand; screen time counted on the phone; an event is only "added" when it's in the calendar. */
+    @Test fun k_stepsCountsAndEvents() {
+        val s = svc(); home(s); val script = Script(emptyList()); val log = StringBuilder()
+        runTask("set the brightness to 80% and set the volume to 80%", script).let { assertTrue(it, it.startsWith("⚡")) }; home(s)
+        val t0 = System.currentTimeMillis()
+        val r = runTask("it's way too bright and too loud in here", script); log.append("$r (${System.currentTimeMillis() - t0} ms)\n")
+        assertTrue(r, Regex("Brightness is at (4\\d|5\\d)% now").containsMatchIn(r) && "Volume set to" in r); assertTrue(script.seen.isEmpty()); home(s)
+        shell("appops set com.avenor.nova GET_USAGE_STATS allow")
+        runBlocking { freshSettings(s); delay(4000) }; home(s)
+        for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); assertTrue("$q → $a", Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)) }
+        assertTrue(script.seen.isEmpty())
+        // A calendar on the phone itself (the test phone has no account).
+        shell("content insert --uri content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=nova&account_type=LOCAL --bind account_name:s:nova --bind account_type:s:LOCAL --bind name:s:nova --bind calendar_displayName:s:nova --bind calendar_access_level:i:700 --bind ownerAccount:s:nova --bind visible:i:1 --bind sync_events:i:1")
+        val day = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() + 2 * 86_400_000L))
+        val ev = Script(listOf(Turn(listOf(call("add_calendar_event", "title" to "Dentist", "start" to "$day 15:00")), ""), Turn(listOf(call("finish", "message" to "Added the dentist to your calendar!")), ""), Turn(listOf(call("finish", "message" to "Added the dentist to your calendar!")), "")))
+        val a = runTask("put the dentist in my calendar in two days at 3pm", ev, 90_000); look(s, "k_event")
+        val start = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).parse("$day 15:00")!!.time; val there = PhoneData.hasEvent(ctx, "Dentist", start)
+        log.append("event: $a | in the calendar: $there\n" + ev.seen.joinToString("\n---\n")); File(File(ctx.getExternalFilesDir(null), "emu"), "k_steps.txt").writeText(log.toString())
+        assertTrue("said \"$a\", in the calendar: $there", if (there == true) a.startsWith("Added") else "isn't saved" in a)
+        home(s)
+    }
+
     @Test fun l_followsAPlanAcrossAppsAndKeepsNotes() {
         val s = svc()
         home(s)
