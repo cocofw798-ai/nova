@@ -744,6 +744,30 @@ class PhoneTest {
         assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue(f, f.startsWith("Searched") && found == !f.contains("nothing came up"))
     }
 
+    /** The real thing: phone unplugged, screen off, in Android's deepest sleep. Her own clock has to get through that. */
+    @Test fun y2_asksWhileThePhoneSleeps() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        fun note() = nm.activeNotifications.firstOrNull { it.id == 5000 }?.notification
+        val log = File(File(ctx.getExternalFilesDir(null), "emu"), "y2_sleep.txt")
+        Explore.testLine = { null }; Explore.testHour = 14
+        try {
+            home(s); nm.cancel(5000)
+            Explore.onlyPkgs = s.launchableApps().filter { it.value == "Clock" }.keys
+            shell("dumpsys battery unplug"); shell("input keyevent KEYCODE_SLEEP"); Thread.sleep(3000)
+            val idle = shell("dumpsys deviceidle force-idle").trim()
+            Explore.plan(ctx, at = System.currentTimeMillis() + 15_000)
+            val t0 = System.currentTimeMillis(); while (note() == null && System.currentTimeMillis() - t0 < 90_000) Thread.sleep(500)
+            val state = shell("dumpsys deviceidle get deep").trim(); val awake = ctx.getSystemService(android.os.PowerManager::class.java).isInteractive
+            log.writeText("$idle\nstate afterwards: $state, screen on: $awake\nafter ${(System.currentTimeMillis() - t0) / 1000}s: ${note()?.extras?.getCharSequence("android.text")}\nnext: ${java.util.Date(p.getLong("next", 0L))}\n")
+            assertEquals("really asleep", "IDLE", state); assertFalse(awake)
+            assertNotNull("she never asked", note()); assertTrue("and set her clock for tomorrow", p.getLong("next", 0L) > t0 + 12 * 3_600_000L)
+        } finally {
+            shell("dumpsys deviceidle unforce"); shell("dumpsys battery reset"); shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard"); Thread.sleep(1500)
+            Explore.testLine = null; Explore.testHour = null; Explore.onlyPkgs = null; nm.cancel(5000); p.edit().clear().commit(); home(s)
+        }
+    }
+
     /** She asks for time to explore by herself: a notification with buttons. "Not now" makes her wait, "yes" in the chat sends her off. */
     @Test fun y_asksByHerself() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()

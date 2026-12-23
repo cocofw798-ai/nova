@@ -1056,10 +1056,12 @@ private fun SettingsSheet(
             }
             PrefSwitch("Conversation mode", "After she answers out loud, she listens again. Say \"bye\" to stop.", "conversation") {}
             PrefSwitch("Check every step", "After each tap she looks at the screen and checks it's right. Smarter, a little slower.", "check_steps") {}
-            PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx) }
+            PrefSwitch("Nova messages you first", "Good morning, low battery, a meeting coming up", "proactive") { Nudges.schedule(ctx); Explore.plan(ctx) }
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
-            PrefSwitch("Ask to explore", "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer.", "explore_ask") {}
+            var exploreSet by remember { mutableIntStateOf(0) }
+            PrefSwitch("Ask to explore", "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer.", "explore_ask") { Explore.plan(ctx); exploreSet++ }
+            ExploreAsk(exploreSet)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps for “What did I miss?”") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
             LocationAllow()
             FocusAllow()
@@ -1196,6 +1198,29 @@ private fun SettingsSheet(
             Spacer(Modifier.height(18.dp))
             Text("Made by Avenor Digital Studios", color = Nova.Faint, fontSize = 12.sp)
         }
+    }
+}
+
+/** When she'll ask to explore, what's in the way, and a button to hear it right now. */
+@Composable
+private fun ExploreAsk(changed: Int) {
+    val ctx = LocalContext.current
+    var look by remember { mutableIntStateOf(0) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) look++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    var said by remember { mutableStateOf<String?>(null) }
+    val (text, fix) = remember(look, changed) { Explore.outlook(ctx) }
+    Text(said ?: "🧭 $text", color = if (fix) Nova.Pink else Nova.Muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 6.dp))
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        QuietPill("Ask me now") {
+            said = "One moment, she's thinking about how to ask…"
+            Thread { val r = runCatching { Explore.askNow(ctx.applicationContext) }.getOrElse { "That didn't work. Try again in a minute." }; Agent.onMain { said = r ?: "She asked! Look at your notifications."; look++ } }.start()
+        }
+        if (fix) QuietPill("Fix it") { runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) } }
     }
 }
 

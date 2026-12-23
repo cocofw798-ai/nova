@@ -98,7 +98,7 @@ class TrialTest : RealNova() {
                     inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)) }
                     withContext(Dispatchers.IO) {
                         Exams.reset(ctx); Exams.check(ctx); delay(500)
-                        ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().putLong("asked", 1L).commit()
+                        ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().putLong("asked", 1L).putLong("longed", 1L).commit()
                         val asked = Explore.longing(ctx, System.currentTimeMillis(), 14, false); delay(500)
                         val said = Agent.messages.drop(msgStart + 1).joinToString(" // ") { it.text }
                         inst.runOnMainSync { Agent.say("asked=$asked // $said // ${Diary.entries.lastOrNull { it.kind == "exam" }?.rule}") }

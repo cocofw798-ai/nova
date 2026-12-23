@@ -624,7 +624,7 @@ class NudgeReceiver : BroadcastReceiver() {
         Thread {
             runCatching { if (intent.action != null) Dreams.schedule(ctx); Dreams.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Dream: ${it.message}") }
             runCatching { Exams.check(ctx) }.onFailure { ActivityLog.log("warn", "Exam: ${it.message}") }
-            runCatching { Explore.longing(ctx) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
+            runCatching { Explore.plan(ctx) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
             runCatching { Nudges.check(ctx) }.onFailure { ActivityLog.log("warn", "Nudge: ${it.message}") }
             r.finish()
         }.start()

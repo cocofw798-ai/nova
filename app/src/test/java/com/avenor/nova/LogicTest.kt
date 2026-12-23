@@ -1512,10 +1512,16 @@ class RemindersTest {
         fun may(last: Long = 0, noes: Int = 0, hour: Int = 14, inUse: Boolean = false, busy: Boolean = false, bat: Int = 80, plug: Boolean = false, left: Int = 5) = Explore.mayLong(now, last, noes, hour, inUse, busy, bat, plug, left)
         assertTrue(may()); assertFalse("at night", may(hour = 23)); assertFalse("early", may(hour = 8)); assertFalse("you're using it", may(inUse = true)); assertFalse(may(busy = true)); assertFalse("battery", may(bat = 30)); assertTrue(may(bat = 30, plug = true)); assertFalse("nothing left", may(left = 0))
         assertFalse("once a day", may(last = now - 10 * 3_600_000L)); assertTrue(may(last = now - day)); assertFalse("a no makes her wait", may(last = now - day, noes = 1)); assertTrue(may(last = now - 2 * day, noes = 1)); assertFalse(may(last = now - 5 * day, noes = 5)); assertTrue(may(last = now - 7 * day, noes = 5))
+        // Her clock: never at night, never too early, and later after every no.
+        val cal = java.util.Calendar.getInstance(); fun hourOf(t: Long) = cal.apply { timeInMillis = t }.get(java.util.Calendar.HOUR_OF_DAY)
+        for (h in 0 until 72) { val n = now + h * 3_600_000L; for (no in 0..3) { val t = Explore.nextTry(n, n, no); assertTrue("$h/$no", hourOf(t) in 10..20 && t - n >= Explore.longWait(no) && t - n < Explore.longWait(no) + 25 * 3_600_000L) } }
+        assertTrue("overdue: soon, but by day", Explore.nextTry(now, 0, 0) - now < 24 * 3_600_000L)
+        for (t in listOf("do you want to explore?", "Nova, wanna explore", "want to go exploring?", "ask me to explore")) assertTrue(t, Explore.WANT.matches(t))
+        for (t in listOf("explore", "do you want to explore the history of Rome", "want to watch a film")) assertFalse(t, Explore.WANT.matches(t))
         // Your yes or no counts only right after her question.
         val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("waiting", now).commit()
         Agent.init(ctx); Agent.say("🧭 May I?"); org.robolectric.shadows.ShadowLooper.idleMainLooper()
-        assertNull(Explore.answered(ctx, "open youtube", now + 1000)); assertNull("too long ago", Explore.answered(ctx, "yes", now + 5 * 3_600_000L))
+        assertNull(Explore.answered(ctx, "open youtube", now + 1000)); assertNull("too long ago", Explore.answered(ctx, "yes", now + 9 * 3_600_000L))
         assertEquals(false, Explore.answered(ctx, "not now", now + 1000)); Explore.refused(ctx); assertEquals(1, p.getInt("noes", 0)); assertNull(Explore.answered(ctx, "no", now + 1000))
         p.edit().putLong("waiting", now).commit(); assertEquals(true, Explore.answered(ctx, "Sure!", now + 1000)); assertEquals(0, p.getInt("noes", 9))
         p.edit().putLong("waiting", now).commit(); Agent.say("Anything else?"); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertNull(Explore.answered(ctx, "yes", now + 1000)); p.edit().clear().commit()

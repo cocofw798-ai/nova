@@ -81,6 +81,8 @@ object Explore {
     /** Looks around for [w].minutes. What she says afterwards. */
     suspend fun run(svc: AgentService, w: Want): String {
         val km = svc.getSystemService(KeyguardManager::class.java)
+        // "10 minutes" tapped on the lock screen: the lock needs a moment to go away.
+        for (t in 0 until 10) { if (!km.isKeyguardLocked) break; delay(400) }
         if (km.isKeyguardLocked) return "Your phone is locked. Unlock it, tell me to explore, and put it down 💜"
         val bat = Stats.battery(svc)
         if (bat.percent in 1..15 && !bat.charging) return "Your battery is at ${bat.percent}%. Plug me in first, then I'll explore."
@@ -229,28 +231,105 @@ object Explore {
     internal fun longWait(noes: Int) = (when { noes <= 0 -> 1L; noes == 1 -> 2L; noes == 2 -> 4L; else -> 7L }) * 86_400_000L - 4 * 3_600_000L
 
     @Volatile internal var testLine: ((String) -> String?)? = null
-    /** From time to time ([NudgeReceiver]): she wants to go exploring, and says so herself. True when she asked. */
+    /** From time to time ([ring]): she wants to go exploring, and says so herself. True when she asked. */
     fun longing(c: Context, now: Long = System.currentTimeMillis(), hour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), inUse: Boolean = c.getSystemService(android.os.PowerManager::class.java).isInteractive): Boolean {
         val svc = AgentService.instance ?: return false
         if (!on(c) || !Nudges.on(c) || Focus.isOn(c)) return false
         val p = prefs(c); val bat = Stats.battery(c); val left = todo(c, svc)
         // Freshly installed: she lets you get used to her first.
-        if (!p.contains("asked")) { p.edit().putLong("asked", now).apply(); return false }
-        if (!mayLong(now, p.getLong("asked", 0L), p.getInt("noes", 0), hour, inUse, Agent.running.value, bat.percent, bat.charging, left.size)) return false
-        p.edit().putLong("asked", now).putLong("waiting", now).apply()
+        if (longed(c, now) == now) return false
+        // Asking at the charger has its own clock: it only keeps her quiet for a few hours, or you'd never hear from her.
+        if (now - p.getLong("asked", 0L) < 3 * 3_600_000L) return false
+        if (!mayLong(now, longed(c, now), p.getInt("noes", 0), hour, inUse, Agent.running.value, bat.percent, bat.charging, left.size)) return false
+        question(c, svc, left, now)
+        return true
+    }
+    /** When she last asked by herself. (Older versions had one clock for everything.) */
+    private fun longed(c: Context, now: Long): Long = prefs(c).let { p -> if (!p.contains("longed")) p.edit().putLong("longed", p.getLong("asked", now)).commit(); p.getLong("longed", now) }
+    private fun question(c: Context, svc: AgentService, left: List<Pair<String, String>>, now: Long = System.currentTimeMillis()) {
+        prefs(c).edit().putLong("asked", now).putLong("longed", now).putLong("waiting", now).putInt("blocked", 0).commit()
         Agent.init(c); Diary.init(c)
-        val app = left.first().second
-        val line = wish(c, app, left.size)
+        val line = wish(c, left.first().second, left.size)
         ask(svc, "Can I go exploring?", "$line $PROMISE")
         Agent.say("🧭 $line Say **yes** and put the phone down, or **no** and I'll wait a few days.")
         ActivityLog.log("ai", "Asked for time to explore")
-        return true
+    }
+
+    // ---------- Her own alarm clock ----------
+    // A phone lying still is asleep, and an ordinary timer sleeps along: it only went off once you picked the phone up, and
+    // then she kept quiet because you were using it. So this one wakes the phone for a moment.
+
+    const val TRY = "com.avenor.nova.EXPLORE_TRY"
+    /** The next moment she may ask: once she has waited long enough, by day, and not every day at the same time. */
+    internal fun nextTry(now: Long, last: Long, noes: Int): Long {
+        val due = last + longWait(noes)
+        val t = java.util.Calendar.getInstance().apply { timeInMillis = maxOf(now + 30 * 60_000L, due) }
+        val h = t.get(java.util.Calendar.HOUR_OF_DAY)
+        if (h in 10..20) return t.timeInMillis
+        if (h > 20) t.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        val spread = t.get(java.util.Calendar.DAY_OF_YEAR) * 97 % 360 // somewhere between 10:00 and 16:00
+        t.set(java.util.Calendar.HOUR_OF_DAY, 10 + spread / 60); t.set(java.util.Calendar.MINUTE, spread % 60); t.set(java.util.Calendar.SECOND, 0)
+        return t.timeInMillis
+    }
+    /** Sets the clock. [again]: work out a new time; otherwise the time that was set stays. */
+    fun plan(c: Context, again: Boolean = false, at: Long? = null) {
+        val am = c.getSystemService(android.app.AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(c, 5200, Intent(c, ExploreReceiver::class.java).setAction(TRY), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (!on(c) || !Nudges.on(c)) { am.cancel(pi); return }
+        val now = System.currentTimeMillis(); val p = prefs(c); val set = p.getLong("next", 0L)
+        val t = at ?: if (!again && set > now) set else nextTry(now, longed(c, now), p.getInt("noes", 0))
+        p.edit().putLong("next", t).apply()
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) runCatching { am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, t, pi) }.onSuccess { return }
+        am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, t, pi)
+    }
+    @Volatile internal var testHour: Int? = null
+    /** Her clock went off. In use? She tries again in half an hour; after two hours of that she asks anyway, quietly in your notifications. */
+    internal fun ring(c: Context) {
+        val p = prefs(c); val used = c.getSystemService(android.os.PowerManager::class.java).isInteractive; val n = p.getInt("blocked", 0)
+        val asked = longing(c, hour = testHour ?: java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), inUse = used && n < 4)
+        if (!asked && used) p.edit().putInt("blocked", n + 1).commit()
+        plan(c, again = true)
+    }
+
+    /** "Do you want to explore?", or the button in the settings: she asks right now. What stops her, or null when she asked. */
+    fun askNow(c: Context): String? {
+        val svc = AgentService.instance ?: return "Let me use your phone first: Home → Turn on."
+        val left = todo(c, svc).ifEmpty { return SEEN }
+        if (Agent.running.value) return "I'm still busy with something. In a minute!"
+        question(c, svc, left); plan(c, again = true)
+        return hidden(c)
+    }
+    val WANT = Regex("(?i)^(?:hey )?(?:nova,? )?(?:(?:do|would) you (?:want|like|wanna)(?: to)?|(?:you )?wanna|(?:you )?want to|ask me (?:if you (?:can|may)|to)) (?:go )?explor(?:e|ing)(?: now| my phone| my apps| a bit)?[?.! ]*$")
+    private const val SEEN = "I've looked at all your apps in the last two weeks. I'll ask again when there's something new to see."
+    /** Android keeps her messages from you, or keeps her asleep. */
+    private fun hidden(c: Context): String? {
+        val nm = c.getSystemService(NotificationManager::class.java)
+        return if (!nm.areNotificationsEnabled() || nm.getNotificationChannel("nova_explore")?.importance == NotificationManager.IMPORTANCE_NONE) "Your phone hides my notifications, so you only see me ask in the chat."
+        else if (Build.VERSION.SDK_INT >= 28 && c.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted) "Your phone puts me to sleep. Tap Fix it → Battery → Unrestricted." else null
+    }
+    /** For the settings: when she'll ask, or what's in the way. The second one is true when a phone setting is the problem. */
+    fun outlook(c: Context): Pair<String, Boolean> {
+        val svc = AgentService.instance ?: return "She can't ask yet: let her use your phone first (Home → Turn on)." to false
+        if (!on(c)) return "Off: she won't ask." to false
+        hidden(c)?.let { return it to true }
+        if (!Nudges.on(c)) return "\"Nova messages you first\" is off, so she only asks at the charger." to false
+        if (todo(c, svc).isEmpty()) return SEEN to false
+        val t = prefs(c).getLong("next", 0L); val now = System.currentTimeMillis()
+        if (t <= now) return "She'll ask soon." to false
+        val day = if (android.text.format.DateUtils.isToday(t)) "today" else if (android.text.format.DateUtils.isToday(t - 86_400_000L)) "tomorrow" else java.text.SimpleDateFormat("EEEE", java.util.Locale.ENGLISH).format(t)
+        return "Next time: $day around ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.ENGLISH).format(t)}." to false
+    }
+    /** Android gives her only a moment while the phone sleeps: no answer in 12 seconds, then one of her usual lines. */
+    private fun inTime(f: () -> String?): String? {
+        val a = java.util.concurrent.atomic.AtomicReference<String?>()
+        Thread { a.set(runCatching(f).getOrNull()) }.apply { isDaemon = true; start(); join(12_000) }
+        return a.get()
     }
     /** In her own words; without an AI one of her usual lines. */
     private fun wish(c: Context, app: String, many: Int): String {
         val q = """You are Nova, a small, curious pixel creature living in the user's phone. You feel ${Diary.feeling().word}. You'd love some time to look around in their apps, so you know the way when they need you. You've never really looked inside $app${if (many > 1) " and ${many - 1} other apps" else ""}.
             Write the one or two short sentences (max 160 characters in total) you send them to ask for it: playful, sweet, a little cheeky, never guilt-tripping, no names of people, no promises. Answer with JSON only: {"say":"..."}""".trimIndent()
-        val raw = testLine.let { t -> if (t != null) t(q) else runCatching { Agent.askText(Agent.configFrom(c), q) }.getOrNull() }
+        val raw = testLine.let { t -> if (t != null) t(q) else inTime { Agent.askText(Agent.configFrom(c), q) } }
         return runCatching { JSONObject(raw!!.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)).getString("say").replace(Regex("\\s+"), " ").trim().takeIf { it.length in 12..220 }!! }.getOrNull() ?: listOf(
             "I've never really looked inside $app and it's bothering me. Can I have ten minutes?", "It's quiet and I'm curious. May I look around in $app?",
             "I keep walking past $app. Can I peek inside for a bit?", "I'm a bit bored in my room. Lend me the phone for ten minutes? I want to see $app.").random()
@@ -260,7 +339,7 @@ object Explore {
     private val NO = Regex("(?i)^(?:no|nope|nah|not now|not today|later|maybe later|no thanks?(?: you)?)(?: nova)?[.! ]*$")
     /** Your answer in the chat to her last question. Null when it isn't one. */
     fun answered(c: Context, said: String, now: Long = System.currentTimeMillis()): Boolean? {
-        if (now - prefs(c).getLong("waiting", 0L) !in 0..3 * 3_600_000L) return null
+        if (now - prefs(c).getLong("waiting", 0L) !in 0..8 * 3_600_000L) return null
         // Only when her question is the last thing she said: "yes" to something else isn't a yes to this.
         if (Agent.messages.lastOrNull { !it.fromUser }?.text?.startsWith("🧭") != true) return null
         val r = if (YES.matches(said.trim())) true else if (NO.matches(said.trim())) false else return null
@@ -270,7 +349,7 @@ object Explore {
     fun accepted(c: Context) { prefs(c).edit().remove("waiting").putInt("noes", 0).apply(); c.getSystemService(NotificationManager::class.java).cancel(5000) }
     fun refused(c: Context): String {
         val p = prefs(c); val n = p.getInt("noes", 0) + 1
-        p.edit().remove("waiting").putInt("noes", n).putLong("asked", System.currentTimeMillis()).apply()
+        p.edit().remove("waiting").putInt("noes", n).putLong("asked", System.currentTimeMillis()).putLong("longed", System.currentTimeMillis()).commit(); plan(c, again = true)
         c.getSystemService(NotificationManager::class.java).cancel(5000)
         return if (n >= 3) "Okay, okay. I'll ask again in a week 💜" else "Okay! I'll wait. I've got a room to tidy anyway 💜"
     }
@@ -285,13 +364,23 @@ object Explore {
         }
         val open = PendingIntent.getActivity(c, 5100, Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, Tab.Chat.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         runCatching { nm.notify(5000, Notification.Builder(c, "nova_explore").setSmallIcon(R.drawable.ic_tile).setContentTitle(title).setContentText(text).setContentIntent(open)
-            .setStyle(Notification.BigTextStyle().bigText(text)).addAction(button("10 minutes", 10)).addAction(button("20 minutes", 20)).addAction(button("Not now", 0)).setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).build()) }
+            .setStyle(Notification.BigTextStyle().bigText(text)).addAction(button("10 minutes", 10)).addAction(button("20 minutes", 20)).addAction(button("Not now", 0)).setAutoCancel(true).setTimeoutAfter(8 * 3_600_000L).build()) }
     }
 }
 
 /** "10 minutes", tapped on the notification. */
 class ExploreReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
+        if (i.action == Explore.TRY) {
+            val r = goAsync()
+            Thread {
+                // Just restarted by the phone? Then she needs a moment to be there.
+                for (t in 0 until 20) { if (AgentService.instance != null) break; Thread.sleep(500) }
+                runCatching { Explore.ring(c.applicationContext) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
+                r.finish()
+            }.start()
+            return
+        }
         if (i.action != Explore.ACTION) return
         if (i.getIntExtra("min", 10) == 0) { Explore.refused(c); return }
         Explore.accepted(c)

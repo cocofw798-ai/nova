@@ -42,6 +42,7 @@ class AgentService : AccessibilityService() {
         Nudges.schedule(this)
         Dreams.schedule(this)
         Explore.loud(this)
+        runCatching { Explore.plan(this) }
         runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED)) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)

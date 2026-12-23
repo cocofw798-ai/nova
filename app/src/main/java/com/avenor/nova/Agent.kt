@@ -586,6 +586,7 @@ object Agent {
         if (Exams.ASK.matches(said.trim())) { messages.add(ChatMsg(true, said)); persist(); appCtx?.let { c -> if (Regex("(?i)\\b(show|open)\\b").containsMatchIn(said)) MainActivity.openTab.value = Tab.Exams; reply(Exams.tell(c)) }; return }
         // "Yes" to "may I explore?".
         appCtx?.let { c -> when (Explore.answered(c, said)) { true -> { messages.add(ChatMsg(true, said)); persist(); run("explore for 10 minutes", cfg); return }; false -> { messages.add(ChatMsg(true, said)); persist(); reply(Explore.refused(c)); return }; null -> {} } }
+        if (Explore.WANT.matches(said.trim())) { messages.add(ChatMsg(true, said)); persist(); appCtx?.let { c -> Thread { runCatching { Explore.askNow(c)?.let { say(it) } } }.start() }; return }
         if (Growth.ASK.matches(said)) { messages.add(ChatMsg(true, said)); persist(); reply(appCtx?.let { Growth.tell(it) } ?: "Give me a second to wake up."); return }
         AgentService.instance?.let { svc ->
             val apps = svc.launchableApps().values
