@@ -1531,6 +1531,10 @@ class RemindersTest {
         val three = h("set the screen timeout to 1 minute, turn on color inversion and remind me in 2 hours to call the plumber")!!
         assertEquals(listOf(Smarts.Hand.ScreenTimeout("1 minute"), Smarts.Hand.Setting("color inversion", true)), three.take(2)); assertEquals("set_reminder", (three[2] as Smarts.Hand.Skill).name)
         for (t in listOf("turn on the tv", "I want pizza on friday", "is bold text on?", "make sure the oven is off", "turn on extra dim")) assertNull(t, h(t))
+        for (t in listOf("I can't read anything on this phone, it's all so tiny", "it's all so tiny", "the text is way too small", "I can barely read this, the letters are too small", "everything is so small")) assertEquals(t, listOf(Smarts.Hand.TextSize(true)), h(t))
+        for (t in listOf("my room is too small", "the icon is too small", "this picture is so small", "I can't read this photo it's too small")) assertNull(t, h(t))
+        for (t in listOf("what was the third thing I asked you today, and did you really do it?", "what did I just ask", "did you really turn it off?", "what have you done for me today?")) assertTrue(t, Smarts.asksBack(t))
+        for (t in listOf("ask Sam if he's home", "what do you think of this", "what can you do")) assertFalse(t, Smarts.asksBack(t))
         assertEquals("English", Smarts.language("what's the deepest lake in the world?")); assertEquals("English", Smarts.language("find Rashid Verhoek's phone number and put it on my to do list")); assertEquals("Dutch", Smarts.language("wat is het diepste meer ter wereld?")); assertNull(Smarts.language("YouTube"))
         assertEquals("Dutch", Smarts.language("Het diepste meer ter wereld is het Baikalmeer in Siberië")); assertEquals("No results found", Smarts.nothingFound("[1] Text \"No results found\"")); assertNull(Smarts.nothingFound("[1] Text \"Search results\""))
     }

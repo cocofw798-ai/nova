@@ -128,7 +128,8 @@ object Agent {
 
     private fun reply(text: String) {
         announceAs?.let { t -> announceAs = null; appCtx?.let { c -> runCatching { Nudges.notify(c, t, text.removePrefix("⚡ ")) } } }
-        val m = ChatMsg(false, text)
+        // "Step 3: The bridge is 802 metres long": the step number is her own bookkeeping.
+        val m = ChatMsg(false, text.replace(Regex("^Step \\d+:\\s+(?=\\S)"), ""))
         freshId.value = m.id
         messages.add(m)
         persist()
@@ -1019,6 +1020,15 @@ object Agent {
         return OpenAiBrain(def.name + if (fast) " (quick)" else "", { m, t -> Providers.chat(ctx, def, key, m, t, fast) }, system, decl, first, withToolName = driver == "mistral")
     }
 
+    /** Everything you asked in this chat, in order: she sees only the last messages, and once "remembered" the wrong one. */
+    private fun askedToday(): String {
+        val l = messages.toList(); val out = ArrayList<String>()
+        for ((i, m) in l.withIndex()) if (m.fromUser && i < l.lastIndex) out.add("\"${m.text.take(120)}\" → you answered: ${l.drop(i + 1).takeWhile { !it.fromUser }.joinToString(" ") { it.text.take(140) }.ifEmpty { "(nothing)" }}")
+        val shown = out.filter { m -> appCtx?.let { Vault.hides(it, m) } != true }.takeLast(25)
+        return if (shown.isEmpty()) "" else "What the user asked in this chat, in order (the newest question not counted). Answer from this list and be honest about what failed (\"Stopped\", \"without finishing\" and errors mean you did NOT do it):\n" +
+            (if (out.size > shown.size) "(the first ${out.size - shown.size} are not shown)\n" else "") + shown.withIndex().joinToString("\n") { "${it.index + 1 + out.size - shown.size}. ${it.value}" } + "\n\n"
+    }
+
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
         val first = buildString {
             append("Task: ").append(prompt).append("\n")
@@ -1026,10 +1036,11 @@ object Agent {
             append("\n")
             append(resume)
             if (history.isNotEmpty()) {
-                append("Recent conversation (for context):\n")
+                append("Recent conversation (the last few messages only. It tells you what \"it\" or \"that\" means. Those jobs are over: only the Task above is yours now):\n")
                 history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
                 append('\n')
             }
+            if (Smarts.asksBack(prompt)) append(askedToday())
             append(Vault.forPrompt(svc, prompt))
             append(Ways.forPrompt(svc, prompt))
             append(Procedures.matching(svc, prompt))
@@ -1694,7 +1705,7 @@ object Agent {
         val ask = """
             You plan tasks for an assistant that controls an Android phone by tapping, typing and scrolling.
             The user's task: "$task"
-            Recent conversation: ${history.takeLast(3).joinToString(" | ") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(150) }}
+            Earlier messages (those jobs are over; never plan anything for them, they only tell you what "it" or "that" in the task means): ${history.takeLast(3).joinToString(" | ") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(150) }}
             What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
             App now on screen: ${svc.currentPackage() ?: "unknown"}
             Installed apps: ${svc.appList().take(1500)}
@@ -1961,13 +1972,18 @@ object Agent {
             val pause = (a.optDouble("watch_seconds", if (n > 1) 3.0 else 0.0).coerceIn(0.0, 30.0) * 1000).toLong()
             var r = ""
             var moved = 0
+            // What goes by while she scrolls several pages in one go, so she doesn't miss what she's looking for.
+            // (In her exam the answer was on page two, and she scrolled to the bottom five times.)
+            val passed = LinkedHashSet<String>(); val start = if (n > 1) texts(svc.read()).toSet() else emptySet()
             for (i in 0 until n) {
                 if (i > 0 && pause > 0) delay(pause)
                 // The id only fits the first screen; after that, scroll the main list.
                 r = svc.scroll(if (i == 0 && a.has("id")) a.optInt("id") else null, a.optString("direction", "down"))
                 if (r.startsWith("S") && !r.contains("looks the same")) moved++ else break
+                if (n > 1 && i < n - 1) { delay(250); texts(svc.read()).filterTo(passed) { it !in start } }
             }
-            if (n > 1) "Scrolled $moved of $n times. Last: $r" else r
+            val by = if (moved > 1) passed.joinToString(" | ").take(1800) else ""
+            if (n > 1) "Scrolled $moved of $n times. Last: $r" + (if (by.isEmpty()) "" else "\nPassed on the way (no longer on screen, but you may use it): $by") else r
         }
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
@@ -1991,6 +2007,9 @@ object Agent {
         "search_in_app" -> if (a.optString("app").contains("settings", true)) svc.searchSettings(a.optString("query").ifBlank { return "Say what to search for." }) else Skills.run(svc, name, a)
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
+
+    /** Only the words on a screen, line by line. */
+    private fun texts(screen: String) = screen.lines().mapNotNull { Regex("^\\[\\d+] \\w+(?: for)? \"(.+?)\"").find(it)?.groupValues?.get(1)?.takeIf { t -> t.length > 2 } }
 
     private const val UNSAVED = "NOT saved yet"
     /** Fills in the event, saves it, and only says "Added" when it's really in there. (She once said so while the form was still open.) */

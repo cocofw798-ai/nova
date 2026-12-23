@@ -730,7 +730,7 @@ class PhoneTest {
                 val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)
                 val now = read("settings get $key"); val ok = now == (if (want) on else off)
                 log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "WRONG ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n")
-                if (!ok) { bad.add("$name=$now: $r"); log.appendText(s.readScreen() + "\n") }
+                if (!ok) { bad.add("$name=$now: $r"); log.appendText(s.readScreen() + "\n"); runBlocking { s.screenshotJpeg() }?.let { File(log.parentFile, "k_settings_${name.takeLast(4)}_$want.jpg").writeBytes(android.util.Base64.decode(it, 0)) } }
             }
         }
         read("settings put system time_12_24 12"); read("settings put global auto_time_zone 1"); home(s)

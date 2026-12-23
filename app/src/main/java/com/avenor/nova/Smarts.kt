@@ -142,6 +142,11 @@ object Smarts {
     private val EN = "the what's what who which when where how why is are my me you your to and of on off for it i do does did can could turn set tell make find open show with from this that please".split(' ').toSet()
     private val NL = "de het een wat wie welke waar hoe waarom zijn mijn mij jij je jouw naar en van aan uit voor ik doe doet kan kun zet vertel maak zoek laat zien met dit dat niet wordt heb ook geen graag even".split(' ').toSet()
 
+    /** Asks about earlier questions or whether something was really done. */
+    fun asksBack(s: String) = BACK.containsMatchIn(s)
+    private val BACK = Regex("(?i)\\b(i|we) (?:just |already )?(?:asked|told|said)\\b|\\bdid i (?:just )?(?:ask|say|tell)\\b|\\b(?:what|which).{0,30}\\byou (?:do|done|did|get done)\\b.{0,20}\\b(?:today|so far|for me)\\b|\\bdid you (?:really|actually)\\b")
+    private val TINY = Regex("^(?:i can'?t (?:read|see)|i can (?:hardly|barely) (?:read|see)|(?:everything|the (?:text|letters|font)|it|this)(?:'s| is| are)).{0,60}\\b(?:tiny|too small|so small|way too small)\\b[^,]{0,25}$")
+
     /** The app itself says it found nothing: that's an answer, not a reason to search again. */
     fun nothingFound(screen: String): String? = NOTHING.find(screen)?.value
     private val NOTHING = Regex("(?i)\\b(no (?:search )?results(?: found)?(?: for [^\"\\n]{1,40})?|nothing found|no matches(?: found)?|no messages found|didn't match any|geen resultaten(?: gevonden)?)\\b")
@@ -155,6 +160,8 @@ object Smarts {
             .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?(,? (and |then |to )|, )"), "")
             .let(::plainSwitch)
         TIMEOUT.find(t)?.let { return listOf(task to timeout(it)) }
+        // "I can't read anything on this phone, it's all so tiny": bigger text. (In her exam that took her 30 steps and a bridge.)
+        if (TINY.matches(t.replace(",", "")) && !Regex("\\b(photo|picture|image|video|room|house|button|icon)s?\\b").containsMatchIn(t)) return listOf(task to Hand.TextSize(true))
         val parts = t.split(Regex("\\s*(?:,\\s*(?:and then |and |then )?|\\band then\\b|\\band also\\b|\\band\\b|\\bthen\\b)\\s*")).filter { it.isNotBlank() }
         if (parts.isEmpty() || parts.size > 5) return null
         val out = ArrayList<Pair<String, Hand>>()
