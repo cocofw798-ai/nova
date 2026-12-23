@@ -1033,7 +1033,7 @@ object Agent {
         val first = buildString {
             append("Task: ").append(prompt).append("\n")
             Smarts.language(prompt)?.let { append("(The user wrote this in ").append(it).append(": every word you say to them is in ").append(it).append(", whatever language names or other texts are in.)\n") }
-            if (Smarts.ownList(prompt)) append("(Lists are your own: list_add, list_show, list_done, list_remove. Not the calendar, not a notes app.)\n")
+            if (Smarts.ownList(prompt)) append("(Lists are your own: list_add, list_show, list_done, list_remove. Not the calendar, not a notes app." + (if (Smarts.secondThought(prompt)) " The user changes their mind in this message: only the final version goes on the list." else "") + ")\n")
             append("\n")
             append(resume)
             if (history.isNotEmpty()) {
@@ -1447,7 +1447,7 @@ object Agent {
             }
             // A one-job task done by a shortcut ("set a timer called pasta", "add milk to my list"): the shortcut's
             // own answer is the answer. Found on the test phone: asking her AI to say so took 40-70s more.
-            if (finishMsg == null && !usedUi && turn.calls.size == 1 && turn.calls[0].name in Smarts.ONE_SHOT && !Smarts.multiStep(prompt)) {
+            if (finishMsg == null && !usedUi && turn.calls.size == 1 && turn.calls[0].name in Smarts.ONE_SHOT && !Smarts.multiStep(prompt) && !Smarts.secondThought(prompt)) {
                 val r = results.firstOrNull()?.second.orEmpty()
                 // Only clear successes; and an alarm for a certain day gets a second look (was it the right day?).
                 val dayNamed = turn.calls[0].name == "set_alarm" && Regex("(?i)\\b(today|tonight|tomorrow)\\b").containsMatchIn(prompt) && !turn.calls[0].args.has("day") ||

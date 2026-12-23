@@ -724,7 +724,7 @@ class PhoneTest {
         val bad = ArrayList<String>()
         for ((name, key, on, off) in listOf(listOf("the battery percentage", "system status_bar_show_battery_percent", "1", "0"), listOf("tap and click sounds", "system sound_effects_enabled", "1", "0"), listOf("dial pad tones", "system dtmf_tone", "1", "0"),
             listOf("color inversion", "secure accessibility_display_inversion_enabled", "1", "0"), listOf("color correction", "secure accessibility_display_daltonizer_enabled", "1", "0"), listOf("bold text", "secure font_weight_adjustment", "300", "0"),
-            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
+            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("adaptive battery", "global adaptive_battery_management_enabled", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
             for (want in listOf(true, false)) {
                 read("settings put $key ${if (want) off else on}"); home(s)
                 val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)

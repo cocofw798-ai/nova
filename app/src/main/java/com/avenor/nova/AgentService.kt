@@ -447,6 +447,7 @@ class AgentService : AccessibilityService() {
             val opened = arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
             settledScreen(maxMs = 1500)
+            var unfolded = false
             for (t in 0..4) {
                 flipOnScreen(row.labels, want, titles = true)?.let { first ->
                     // Some switches (inverted colors) redraw the whole phone: only look again when it has calmed down, no second tap.
@@ -459,6 +460,7 @@ class AgentService : AccessibilityService() {
                     }
                     if (r === first && !r.startsWith("Turned") && !r.contains(" already ")) ActivityLog.log("warn", "$name: $first")
                     return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
+                if (row.unfold.isNotEmpty() && !unfolded && findAndClick(row.unfold, searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break
                 settledScreen(null, 1200, before = was)
@@ -484,7 +486,7 @@ class AgentService : AccessibilityService() {
         if (!r.startsWith("Typed")) return r
         // The results take a moment, the first time even a few seconds.
         val q = query.trim().lowercase().split(' ').filter { it.length > 2 }
-        val got = waitFor(6000) { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && q.any { l.lowercase().contains(it) } } }
+        val got = waitFor(6000) { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && !Smarts.nothingFound(l) && q.any { l.lowercase().contains(it) } } }
         if (got == null) return "Searched the settings for \"$query\", but nothing came up. Try other words once, or open the page with open_settings."
         return "Searched the settings for \"$query\". Tap the result that fits; if nothing fits, search once more with other words."
     }

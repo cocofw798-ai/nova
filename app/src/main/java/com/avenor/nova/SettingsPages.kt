@@ -51,7 +51,7 @@ object SettingsPages {
         "languages" to "language", "keyboards" to "keyboard",
     )
     /** A switch in Settings: the pages it may be on (Android, Samsung) and what its row is called there. */
-    class Row(val said: Regex, val pages: List<String>, val labels: List<String>, val hidden: String = "")
+    class Row(val said: Regex, val pages: List<String>, val labels: List<String>, val hidden: String = "", val unfold: String = "")
     private fun row(said: String, pages: String, vararg labels: String) = Row(Regex("^(?:the |my )?(?:$said)$"), pages.split(' '), labels.toList())
     private val ROWS = listOf(
         row("battery (?:percentage|percent|level)(?: (?:in|on) (?:the |my )?(?:status bar|screen|top))?", "battery notifications", "battery percentage", "show battery percentage"),
@@ -60,6 +60,8 @@ object SettingsPages {
         row("screen lock(?:ing)? sounds?", "sound", "screen locking sound", "screen lock/unlock"),
         row("(?:color|colour)s? inversion|inverted (?:colors|colours)", "color_inversion accessibility", "use color inversion", "use colour inversion", "color inversion", "colour inversion"),
         row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),
+        // Its switch only shows once you tap its name.
+        Row(Regex("^(?:the |my )?adaptive battery$"), listOf("battery_saver", "battery"), listOf("use adaptive battery", "adaptive battery"), unfold = "Adaptive battery"),
         row("bold (?:text|font|letters)", "text_size display", "bold text", "bold font"),
         row("(?:little |small )?(?:notification|app icon) (?:dots?|badges?)(?: on (?:the |my )?app icons?)?", "notifications", "notification dot on app icon", "notification dots", "app icon badges"),
         // Android 14 keeps these two from every assistant app (they're not in what it lets her read), so she opens the page and says so.

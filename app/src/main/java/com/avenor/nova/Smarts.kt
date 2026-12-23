@@ -235,6 +235,9 @@ object Smarts {
 
     private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
+    /** "Actually, swap cheese for pasta": what was said first isn't what's wanted, so one shortcut isn't the end of it. */
+    fun secondThought(task: String) = Regex("(?i)\\b(actually|instead|swap|scratch that|on second thought|no wait|wait,|never ?mind|i mean|or rather|make that)\\b").containsMatchIn(task)
+
     /** The task asks for more than one job ("set a timer and tell me the weather"). */
     fun multiStep(task: String) = MULTI_STEP.containsMatchIn(task)
 

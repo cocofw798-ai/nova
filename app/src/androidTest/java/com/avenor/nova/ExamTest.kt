@@ -30,12 +30,11 @@ class ExamTest : RealNova() {
     /** Not one of these is a job she knows by heart: she has to find them in Settings herself. */
     private val deep = listOf(
         Toggle("system", "show_password", listOf("showing passwords while typing"), default = "1"),
-        Toggle("secure", "accessibility_captioning_enabled", listOf("captions")),
+        Toggle("secure", "accessibility_captioning_enabled", listOf("captions under Caption preferences")),
         Toggle("secure", "lock_screen_show_silent_notifications", listOf("silent notifications on the lock screen"), default = "1"),
         Toggle("secure", "incall_power_button_behavior", listOf("the option that the power button ends a call"), on = "2", off = "1", default = "1"),
         Toggle("secure", "accessibility_large_pointer_icon", listOf("the large mouse pointer")),
         Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),
-        Toggle("global", "adaptive_battery_management_enabled", listOf("adaptive battery"), default = "1"),
     )
     private val toggles = listOf(
         Toggle("system", "accelerometer_rotation", listOf("auto-rotate", "automatic screen rotation")),
@@ -47,6 +46,7 @@ class ExamTest : RealNova() {
         Toggle("secure", "font_weight_adjustment", listOf("bold text"), on = "300"),
         Toggle("secure", "notification_badging", listOf("notification dots", "the little notification dots on app icons"), default = "1"),
         Toggle("system", "time_12_24", listOf("the 24-hour clock"), on = "24", off = "12"),
+        Toggle("global", "adaptive_battery_management_enabled", listOf("adaptive battery"), default = "1"),
         Toggle("global", "low_power", listOf("battery saver")),
     )
     private fun Toggle.now() = shell("settings get $space $key").trim().let { if (it == "null" || it.isEmpty()) default else it }
