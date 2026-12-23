@@ -181,7 +181,7 @@ class ScreensTest {
         Exams.feelings["2026-12-24-true"] = "A 7.6! And he still found something to be rude about. Fine. The list thing was my fault, I'll look next time."
         rule.activityRule.scenario.recreate()
         shot("30_report_card")
-        rule.onNodeWithText("7.6").assertExists()
+        rule.onNodeWithText("7.6! And", substring = true).assertExists()
         Exams.reset(c)
     }
 
