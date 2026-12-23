@@ -224,7 +224,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             }
         }
         if (running) { // at work: nothing to see here but a busy blob
-            if ("desk" in own) walk(28f, 78f) else walk(46f, 84f)
+            if ("desk" in own) walk(28f, 78f) else if ("hourglass" in own) walk(30f, 79f) else walk(46f, 84f)
             says = "Working on something for you…"; awaitCancellation()
         }
         if (asleep || night.value >= 23 || night.value < 6) { if (pose != Pose.Bed) { if (poke > 0) delay(4000); bed() }; awaitCancellation() }
@@ -276,6 +276,12 @@ private fun Living(hello: String, onSaid: () -> Unit) {
                 val on = if (dark) 1f else 0.45f
                 glow(24f, 26f, 32f, Color(0xFFFFB866), 0.17f * on)
                 RoomArt.WINDOW_LIGHTS.forEachIndexed { i, (bx, by) -> glow(bx + .5f, by + .5f, 4.6f, RoomArt.WARM[i % 3].let { Color(it) }, (0.42f + 0.16f * sin(time * 0.9f + i * 0.8f)) * on) }
+            }
+            // Her hourglass: a grain at a time, and quicker while she works.
+            if ("hourglass" in own) {
+                glow(30.5f, 32f, 13f, Color(0xFFFF9E3D), (0.34f + 0.08f * sin(time * 0.8f)) * if (dark) 1f else 0.6f)
+                val (gx, from, to) = RoomArt.GRAIN; val q = (time * if (running) 1.6f else 0.7f) % 1f
+                drawRect(Color(0xFFFFD98A), Offset(gx * c, (from + (q * (to - from + 1)).toInt()) * c), androidx.compose.ui.geometry.Size(c, c))
             }
             if ("goldstar" in own) glow(60.5f, 40f, 15f, Color(0xFFFFD84F), (0.30f + 0.10f * sin(time * 1.1f)) * if (dark) 1f else 0.55f)
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }

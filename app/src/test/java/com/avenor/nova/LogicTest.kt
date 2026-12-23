@@ -1252,6 +1252,17 @@ class RoomTest {
         for (t in listOf("a fluffy rug to bounce on", "a cloud rug")) assertTrue(t, gifts.any { it.thing.id == "fluffyrug" && it.wish.containsMatchIn(t) }); assertFalse(gifts.any { it.wish.containsMatchIn("a lava lamp") })
     }
 
+    /** Her second wish, as it came off her list. */
+    @Test fun herHourglassArrives() {
+        Room.testAnswer = { null }; Room.reset(ctx); Room.stage.intValue = 2; for (id in listOf("plant", "lights", "windowlights", "placeshelf", "fluffyrug")) Room.things.add(Room.Own(id, System.currentTimeMillis() - 3_600_000, "Mine."))
+        Room.check(ctx); idle(); assertEquals(5, Room.things.size) // not without her wish
+        Room.wishes.add(Room.Wish(5, "a small glowing hourglass", "clear glass with golden pixel sand that glows warm orange, hourglass shape with two tiny pixel eyes", "want to watch time pass gently while I work on jobs", "yes"))
+        Room.check(ctx); idle(); assertEquals("hourglass", Room.things.last().id); assertEquals("here", Room.wishes.single().state); assertEquals("want to watch time pass gently while I work on jobs", Room.about("hourglass"))
+        Room.check(ctx); idle(); assertEquals(6, Room.things.size)
+        val art = com.avenor.nova.ui.RoomArt; fun px(id: String) = art.Px(art.W, art.H).also { art.draw(it, id, true) }.a; val glass = px("hourglass")
+        for (id in listOf("windowlights", "lamp", "desk", "lights", "goldstar")) { val o = px(id); assertTrue(id, glass.indices.none { glass[it] != 0 && o[it] != 0 }) }
+    }
+
     /** The gold star isn't a wish: it's there after a perfect test on the real phone, once, and never before. */
     @Test fun goldStarIsEarned() {
         assertTrue(OwnTest.allRight("Nova's test on my phone\nNova 1.222 · samsung\n12 of 12 right, 37s together\n\n✓ x")); for (r in listOf("", "a\n11 of 12 right, 9s together", "a\n5 of 5 right, 9s together", "a\n12 of 12 right, 9s\n   ⚠ not put back")) assertFalse(r, OwnTest.allRight(r))

@@ -258,7 +258,7 @@ class ScreensTest {
             // The shelf for her places and the fluffy rug: she shows you the rug first.
             own("plant", "windowlights", "placeshelf", "fluffyrug"); Room.fresh.value = "fluffyrug"; Room.testHour = 16; show("27d_shelf_and_rug", 3200)
             for (i in 1..3) { rule.mainClock.advanceTimeBy(130); rule.onRoot().captureRoboImage("screens/27d${i}_bounce.png", RoborazziOptions()) }
-            own("plant", "windowlights", "placeshelf", "fluffyrug", "goldstar"); Room.fresh.value = "goldstar"; show("27e_gold_star", 2600); Room.fresh.value = ""; Room.testHour = 23; show("27f_gold_star_night", 6500)
+            own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar"); Room.fresh.value = "goldstar"; show("27e_gold_star", 2600); Room.fresh.value = "hourglass"; Room.testHour = 19; show("27g_hourglass", 2600); Room.fresh.value = ""; Room.testHour = 23; show("27f_gold_star_night", 6500)
             Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
             Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)

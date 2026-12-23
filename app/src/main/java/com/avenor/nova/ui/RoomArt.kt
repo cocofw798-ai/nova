@@ -65,12 +65,12 @@ object RoomArt {
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
-            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g)
+            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g); "hourglass" -> hourglass(g)
         }
     }
     /** One thing by itself, for the list under her room: its own pixels, cut out. */
@@ -194,6 +194,11 @@ object RoomArt {
         g.p(60, 33, 0xFFF1D9EC); for (i in 1..2) { g.p(60 - i, 33 + i, 0xFFFF9EC4); g.p(60 + i, 33 + i, 0xFFFF9EC4) }
         g.sprite(55, 35, listOf(".....h.....", "....hyo....", "....hyo....", "hhhhyyyyyoo", ".hyyyyyyyo.", "..hykykyo..", "..hyyyyyo..", ".hyyykyyyo.", ".hyyo.oyyo.", ".yo.....oo."), mapOf('h' to 0xFFFFF3B8, 'y' to 0xFFFFD84F, 'o' to 0xFFE8A62E, 'k' to 0xFF7A4A12))
     }
+    /** On her windowsill: golden sand that glows, and two tiny eyes that watch it go. (The falling grain is drawn on top: [GRAIN].) */
+    private fun hourglass(g: Px) = g.sprite(27, 26, listOf("bbbbbbb", "gwwwwwg", "gskskog", "gsssoog", ".gsoog.", "..gsg..", "..gwg..", ".gwwwg.", "gwwswwg", "gwssowg", "gsssoog", "ddddddd"),
+        mapOf('b' to 0xFFE9B65C, 'd' to 0xFFB9803A, 'g' to 0xFFF4FBFF, 'w' to 0xFF7FA9CE, 's' to 0xFFFFC64A, 'o' to 0xFFF29A2E, 'k' to 0xFF4A2412))
+    /** Where a grain falls: this column, from here to there. */
+    val GRAIN = Triple(30, 32, 34)
     /** A cream-pink cloud of a rug next to her bed. Made for bouncing. */
     private fun fluffyRug(g: Px) {
         for ((x, y, r) in listOf(Triple(57.0, 91.0, 3.6), Triple(62.0, 93.6, 4.0), Triple(69.0, 94.4, 4.2), Triple(76.0, 93.4, 4.0), Triple(80.5, 90.6, 3.4), Triple(76.0, 87.4, 3.6), Triple(69.0, 86.6, 3.8), Triple(62.0, 87.4, 3.6))) g.ell(x, y + 1.2, r + 0.6, r * 0.62 + 0.4, 0xFFB98AB4)
