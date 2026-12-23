@@ -1,7 +1,10 @@
-Current app: Chrome (com.android.chrome)
-[0] List {scroll↔} @540,1232
-[1] Text "Welcome to Chrome" @540,1030
-[2] Button "Add account to device" {tap} @540,1967
-[3] Button "Use without an account" {tap} @540,2093
-[4] Text "By continuing, you agree to the Terms of Service. To help improve the app, Chrome sends us" @540,2231
+Current app: Contacts (com.google.android.contacts)
+[0] Box {tap} @540,1232
+[1] Text "Add to contacts" @199,1258
+[2] Button "Save" {tap} @974,1259
+[3] Field "Bram" hint:"First name" {tap,hold,input} @535,1510
+[4] Field "Ito" hint:"Last name" {tap,hold,input} @535,1695
+[5] Field "0634597304" hint:"Phone" {tap,hold,input} @535,1901
+[6] Spinner "Mobile" (Mobile Phone) hint:"Label" {tap,hold,input} @361,2086
+[7] Button (Show dropdown menu) {tap,unchecked} @523,2086
 Screen size: 1080x2400

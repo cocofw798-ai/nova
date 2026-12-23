@@ -1,0 +1,9 @@
+Current app: Messages (com.google.android.apps.messaging)
+[0] Field "Search places" {tap} @540,212
+[1] Button (More Options) {tap} @116,212
+[2] Text "Search places" @343,212
+[3] Box (Sign in) {tap} @964,212
+[4] List (Conversation list) @540,1200
+[5] Text "Once you start a new conversation, you’ll see it listed here" @540,1530
+[6] Button "Start chat" {tap} @845,2200
+Screen size: 1080x2400

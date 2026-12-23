@@ -1,3 +1,3 @@
-Current app: Chrome (com.android.chrome)
-[0] Text "Welcome to Chrome" @540,1043
+Current app: Contacts (com.google.android.contacts)
+(no readable elements)
 Screen size: 1080x2400

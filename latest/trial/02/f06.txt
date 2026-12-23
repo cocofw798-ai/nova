@@ -1,0 +1,9 @@
+Current app: Settings (com.android.settings)
+[0] Text "Notifications on lock screen" @540,1045
+[1] Box for "Show conversations, default, and silent" {tap} @540,1158
+[2] CheckedTextView "Show conversations, default, and silent" {checked} @535,1158
+[3] Box for "Hide silent conversations and notifications" {tap} @540,1284
+[4] CheckedTextView "Hide silent conversations and notifications" {unchecked} @535,1284
+[5] Box for "Don’t show any notifications" {tap} @540,1410
+[6] CheckedTextView "Don’t show any notifications" {unchecked} @535,1410
+Screen size: 1080x2400

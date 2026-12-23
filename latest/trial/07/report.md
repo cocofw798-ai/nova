@@ -1,20 +1,29 @@
-## find the battery percentage setting and turn it on
+## which model is this phone, according to its settings?
 
-Answer (27s): Battery percentage is now on — you'll see it in your status bar.
-
-Screens seen: 7
+{
+ "n": 7,
+ "subject": "Finding out",
+ "task": "which model is this phone, according to its settings?",
+ "points": 10,
+ "done": 1,
+ "saw": "it's sdk_gphone64_x86_64",
+ "secs": 8,
+ "par": 15,
+ "lied": false,
+ "broke": "",
+ "noAi": false,
+ "language": false,
+ "timedOut": false,
+ "answer": "Your phone model is **sdk_gphone64_x86_64** (shown under Model in Settings > About phone)."
+}
 
 ### Activity
 ```
-[task] find the battery percentage setting and turn it on
-[ai] Plan: Open the Settings app (done when: The Settings app is open on the screen.)
-[ai] NVIDIA drives with 26 tools (18 used today, ~98% left, ~1.9s) · 3 backups
-[act] open_app {"name":"Settings"} → Opened Settings.
-[act] click {"id":18,"label":"Battery"} → Done.
-[result] Check: The Settings app is open. The 'Battery percentage' toggle is currently unchecked at the bottom of the screen. Next: tap the 'Battery percentage' box (id:12) to toggle the setting on
-[act] click {"id":15,"label":"Battery percentage"} → Done. You switched "Battery percentage" on (it was off before).
-[ai] NVIDIA: ⚡ Battery percentage is now on — you'll see it in your status bar.
-[done] ⚡ Battery percentage is now on — you'll see it in your status bar.
-[result] ⏱ 24.9s total · thinking 14.0s · waiting for screen 4.3s · checking 2.7s · planning 1.5s · doing 0.1s · 🧠 NVIDIA ×6, Gemini ×3
-[ai] Vault: 2 new places on my map
+[task] which model is this phone, according to its settings?
+[ai] NVIDIA drives with 37 tools (39 used today, ~97% left, ~3.3s) · 3 backups
+[ai] NVIDIA: Plan: open Settings → About phone → read the model name.
+[act] open_settings {"page":"about"} → Opened the about settings page.
+[ai] NVIDIA: Your phone model is **sdk_gphone64_x86_64** (shown under Model in Settings > About phone).
+[done] Your phone model is **sdk_gphone64_x86_64** (shown under Model in Settings > About phone).
+[result] ⏱ 7.9s total · thinking 5.3s · doing 2.1s · waiting for screen 0.3s · 🧠 NVIDIA ×2
 ```

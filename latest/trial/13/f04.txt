@@ -1,0 +1,21 @@
+Current app: Calendar (com.google.android.calendar)
+[0] Button (Show Calendar List and Settings drawer) {tap} @84,211
+[1] Box (December, Show date picker) {tap} @414,211
+[2] Text "December" @296,211
+[3] Button (Search) {tap} @742,211
+[4] Button (Jump to Today) {tap} @869,211
+[5] Box (Signed in as exam Account and settings.) {tap} @1006,211
+[6] Box (Wednesday 23 December 2026, Open Day View) @84,417
+[7] Box (Party list, Response: Not responded, 11:00 AM – 12:00 PM) @603,446
+[8] Box (Thursday 24 December 2026, Open Day View) @84,668
+[9] Box (Swimming lesson, Response: Not responded, 4:00 PM – 5:00 PM) @603,725
+[10] Box (Haircut, Response: Not responded, 4:30 PM – 5:30 PM) @603,1024
+[11] Box (Dec 27, 2026 – Jan 2, 2027) @624,1262
+[12] Box (January 2027) @540,1558
+[13] Box (Jan 3 – 9, 2027) @624,1854
+[14] Box (Jan 10 – 16, 2027) @624,1941
+[15] Box (Jan 17 – 23, 2027) @624,2028
+[16] Box (Jan 24 – 30, 2027) @624,2115
+[17] Box (Jan 31 – Feb 6, 2027) @624,2202
+[18] Button (Create new event) {tap} @964,2221
+Screen size: 1080x2400

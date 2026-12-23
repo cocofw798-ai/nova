@@ -1,0 +1,3 @@
+Current app: Calendar (com.google.android.calendar)
+(no readable elements)
+Screen size: 1080x2400

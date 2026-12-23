@@ -1,0 +1,6 @@
+Current app: Messages (com.google.android.apps.messaging)
+[0] Button (Go back) {tap} @116,212
+[1] Field "party" hint:"Search messages" {tap,hold,input,focused} @545,212
+[2] Button (Clear search) {tap} @975,212
+[3] Text "No results found" @540,1200
+Screen size: 1080x2400
