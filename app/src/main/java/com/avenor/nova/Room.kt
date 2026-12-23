@@ -39,7 +39,7 @@ object Room {
         Gift(Thing("placeshelf", "a little shelf for all the places I've found", 1, 78 to 83), Regex("(?i)shel(?:f|ves)|souvenir"), "Every place I find gets to come home with me."),
         Gift(Thing("fluffyrug", "a fluffy rug to bounce on", 1, 69 to 92), Regex("(?i)(?:fluff|bounc|shagg|cloud|soft).{0,25}(?:rug|carpet|mat\\b)|(?:rug|carpet).{0,30}(?:bounc|fluff)"), "It's a cloud. For the floor. And I'm allowed to bounce on it."),
         Gift(Thing("hourglass", "a small glowing hourglass", 1, 30 to 78), Regex("(?i)hour ?glass|sand ?(?:clock|timer|glass)")),
-        Gift(Thing("goldstar", "a gold star that glows, for a perfect phone test", 1, 56 to 82), Regex("(?i)gold(?:en)? star"), "Every single one right. On a real phone. Nobody can take that off my wall.",
+        Gift(Thing("goldstar", "a gold star that glows, for a perfect phone test", 1, 56 to 91), Regex("(?i)gold(?:en)? star"), "Every single one right. On a real phone. Nobody can take that off my wall.",
             "⭐ Wait. There's a **gold star** on my wall. For my phone test. EVERY one right!! You and Claude did this, didn't you? Come and look, it glows 💜") { OwnTest.perfect(it) },
     )
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
