@@ -701,6 +701,16 @@ class AgentService : AccessibilityService() {
         return (0 until n.childCount).firstNotNullOfOrNull { i -> n.getChild(i)?.let { find(it, 1) } }?.isChecked
     }
 
+    /** The state of the switch a tap on this would flip: a tap on a name lands on its whole row (see [click]). */
+    fun tapSwitch(id: Int): Boolean? {
+        switchState(id)?.let { return it }
+        var row = node(id) ?: return null
+        for (up in 0 until 4) { if (row.isClickable) break; row = row.parent ?: return null }
+        if (!row.isClickable || row.isScrollable) return null
+        fun find(x: AccessibilityNodeInfo, d: Int): AccessibilityNodeInfo? = if (x.isCheckable) x else if (d >= 3) null else (0 until x.childCount).firstNotNullOfOrNull { i -> x.getChild(i)?.let { find(it, d + 1) } }
+        return find(row, 0)?.isChecked
+    }
+
     /** The visible label of an element from the last screen (used to remember steps). */
     fun label(id: Int): String {
         val n = node(id) ?: return "#$id"

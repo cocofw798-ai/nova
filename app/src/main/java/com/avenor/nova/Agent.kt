@@ -1369,7 +1369,7 @@ object Agent {
                 // "Hide silent notifications" is upside down: silent notifications off means that switch on.
                 val want = Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
                 // Another big setting is in the way: that one is the user's to decide.
-                val tapped = when { screenMoved -> null; call.name == "click" -> call.args.optInt("id", -1).let { id -> svc.switchState(id)?.let { Triple(svc.label(id), it, lastScreen.substringBefore("[$id] ")) } }
+                val tapped = when { screenMoved -> null; call.name == "click" -> call.args.optInt("id", -1).let { id -> svc.tapSwitch(id)?.let { Triple(svc.label(id), it, lastScreen.substringBefore("[$id] ")) } }
                     call.name == "find_and_click" -> call.args.optString("text").let { t -> if (Smarts.sideSwitch(t, "", prompt) == null) null else svc.switchCalled(t)?.let { Triple(t, it, "") } }; else -> null }
                 val side = tapped?.let { Smarts.sideSwitch(it.first, it.third, prompt) }?.takeIf { it !in sidesOk }
                 val sideNo = side?.let { s ->

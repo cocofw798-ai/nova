@@ -824,12 +824,12 @@ class PhoneTest {
             override fun nudge(text: String) {}
         }
         try {
-            shell("dumpsys battery unplug"); shell("cmd uimode night yes"); Thread.sleep(1500); shell("cmd power set-mode 1"); Thread.sleep(2000)
+            shell("dumpsys battery unplug"); shell("cmd uimode night yes"); Thread.sleep(1500); for (t in 0 until 10) { shell("dumpsys battery unplug"); shell("cmd power set-mode 1"); Thread.sleep(1500); if (s.powerSaving() && s.isDark()) break }
             assertTrue("this phone can save power", s.powerSaving()); assertTrue(s.isDark())
             val no = run("turn off dark mode", "no"); assertTrue("$no", no.first.contains("Power saving")); assertTrue("$no", no.second.contains("Power saving")); assertTrue(s.powerSaving() && s.isDark())
             // One of her AIs tries the same: also not without a yes.
             val saver = Taps({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }, Regex("(?i)use battery saver"))
-            Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n"); assertTrue("$ai ${saver.told}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
+            Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n${s.readScreen()}\n"); assertTrue("$ai ${saver.told}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
             val yes = run("turn off dark mode", "yes"); assertTrue("$yes", yes.first.contains("Power saving")); Thread.sleep(1000); assertFalse("$yes", s.powerSaving()); assertFalse("$yes", s.isDark())
             // Samsung's two pictures: "Light" isn't "already off".
             val page = android.content.Intent().setClassName("com.avenor.nova.test", "com.avenor.nova.FakeChat").putExtra("display", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
