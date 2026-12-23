@@ -56,7 +56,7 @@ object SettingsPages {
     private val ROWS = listOf(
         row("battery (?:percentage|percent|level)(?: (?:in|on) (?:the |my )?(?:status bar|screen|top))?", "battery notifications", "battery percentage", "show battery percentage"),
         row("(?:tap|touch)(?: (?:and|&) click)? sounds?", "sound", "tap & click sounds", "tap and click sounds", "touch sounds", "touch interactions"),
-        row("(?:dial ?pad|keypad|dialing|dialling) (?:tones?|sounds?)", "sound", "dial pad tones", "dialing keypad"),
+        row("(?:dial ?pad|keypad|dialing|dialling) (?:tones?|sounds?)", "sound", "dial pad tones", "dialing keypad", "dialling keypad"),
         row("screen lock(?:ing)? sounds?", "sound", "screen locking sound", "screen lock/unlock"),
         row("(?:color|colour)s? inversion|inverted (?:colors|colours)", "color_inversion accessibility", "use color inversion", "use colour inversion", "color inversion", "colour inversion"),
         row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),

@@ -1667,6 +1667,19 @@ class RemindersTest {
     }
 
     /** The test on your own phone: what she does is put back, and she knows the sentence. */
+    /** From a report of a real S23 FE: "Light" is the way to dark mode off, and Power saving isn't hers to turn off on the way. */
+    @Test fun leavesOtherSettingsAlone() {
+        assertTrue(Smarts.upsideDown("Light", "turn off dark mode")); assertTrue(Smarts.upsideDown("Dark", "turn on light mode")); assertFalse(Smarts.upsideDown("Dark", "turn off dark mode")); assertFalse(Smarts.upsideDown("Light", "turn off the light sensor")); assertFalse(Smarts.upsideDown("Lighting effects", "turn off dark mode"))
+        val page = "Current app: Settings\n[0] Button (Navigate up)\n[1] Text \"Power saving\"\n"
+        assertEquals("Power saving", Smarts.sideSwitch("On", page, "turn off dark mode")); assertEquals("Power saving", Smarts.sideSwitch("Use Battery Saver", "", "turn off dark mode")); assertEquals("Airplane mode", Smarts.sideSwitch("Airplane mode", "", "turn on bluetooth")); assertEquals("Wi-Fi", Smarts.sideSwitch("Use Wi\u2011Fi", "", "set the brightness to 40%"))
+        for ((l, task) in listOf("Power saving" to "turn off power saving", "On" to "make my battery last longer", "Do not disturb" to "make my phone quiet tonight", "Wi-Fi" to "why is my internet slow", "Dark" to "turn off dark mode", "Bluetooth" to "connect my headphones")) assertNull("$l / $task", Smarts.sideSwitch(l, page, task))
+        assertNull(Smarts.sideSwitch("Dialling keypad", page, "turn off dial pad tones"))
+        val bad = listOf("open settings page \"dark_mode\"", "open settings page \"battery_saver\"", "switch \"On\" off", "open settings page \"dark_mode\"", "switch \"Light\" on")
+        assertTrue(Smarts.sideSteps("turn off dark mode", bad)); assertFalse(Smarts.sideSteps("turn off power saving", bad.take(3))); assertFalse(Smarts.sideSteps("turn off dark mode", listOf(bad[0], bad[4])))
+        Procedures.add(ctx, "turn off dark mode", bad); assertNull(Procedures.replayable(ctx, "turn off dark mode"))
+        assertTrue("dialling keypad" in SettingsPages.row("dial pad tones")!!.labels)
+    }
+
     @Test fun ownTest() {
         for (s in listOf("take a test on my phone", "do the little phone test", "test yourself on my phone", "Test yourself")) assertTrue(s, OwnTest.ASK.matches(s))
         for (s in listOf("test my internet speed", "how did your test go", "take a photo of my phone")) assertFalse(s, OwnTest.ASK.matches(s))

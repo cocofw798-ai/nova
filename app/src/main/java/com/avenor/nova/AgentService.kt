@@ -193,7 +193,7 @@ class AgentService : AccessibilityService() {
         // Samsung's Display page has a brightness slider AND a "Font size" row: never take that slider for this one.
         val other = Regex("(?i)bright|volume|zoom|contrast")
         fun said(n: AccessibilityNodeInfo) = (n.text ?: n.contentDescription)?.toString().orEmpty()
-        return all.singleOrNull()?.takeIf { !other.containsMatchIn(lbl(it)) && nodes.any { n -> said(n).contains(name, true) } && nodes.none { n -> said(n).contains("brightness", true) } }
+        return all.singleOrNull()?.takeIf { !other.containsMatchIn(lbl(it)) && nodes.any { n -> said(n).contains(name, true) } && (name.equals("brightness", true) || nodes.none { n -> said(n).contains("brightness", true) }) }
     }
 
     /** One notch up or down, the way a screen reader does it. */
@@ -425,7 +425,16 @@ class AgentService : AccessibilityService() {
         return r ?: "I couldn't find that switch."
     }
 
-    private fun isDark() = applicationContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+    /** Power saving (battery saver) is on. On many phones it holds dark mode on. */
+    internal fun powerSaving() = getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
+
+    /** One of several to choose from (a radio button): picking it never turns anything off. */
+    fun isChoice(id: Int): Boolean {
+        fun radio(x: AccessibilityNodeInfo, d: Int): Boolean = x.className?.contains("RadioButton") == true || (d < 3 && (0 until x.childCount).any { i -> x.getChild(i)?.let { radio(it, d + 1) } == true })
+        return node(id)?.let { radio(it, 0) } == true
+    }
+
+    internal fun isDark() = applicationContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
 
     /**
      * On a Samsung dark mode isn't a switch: the Display page shows two pictures, "Light" and "Dark", and you pick one.

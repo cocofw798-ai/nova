@@ -150,8 +150,39 @@ object Smarts {
     private val BACK = Regex("(?i)\\b(i|we) (?:just |already )?(?:asked|told|said)\\b|\\bdid i (?:just )?(?:ask|say|tell)\\b|\\b(?:what|which).{0,30}\\byou (?:do|done|did|get done)\\b.{0,20}\\b(?:today|so far|for me)\\b|\\bdid you (?:really|actually)\\b")
     private val TINY = Regex("^(?:i can'?t (?:read|see)|i can (?:hardly|barely) (?:read|see)|(?:everything|the (?:text|letters|font)|it|this)(?:'s| is| are)).{0,60}\\b(?:tiny|too small|so small|way too small)\\b[^,]{0,25}$")
 
+    /** Big settings she never changes on the way to something else without asking: what they're called, and the words in a task that make them part of it. */
+    private val SIDES = listOf(
+        Triple("Power saving", Regex("(?i)\\b(?:power|battery)[ _-]?(?:saving|saver)"), Regex("(?i)batter|power|saver|saving|charge|last longer")),
+        Triple("Airplane mode", Regex("(?i)\\b(?:airplane|aeroplane|flight)(?:[ _-]?mode)?\\b"), Regex("(?i)plane|flight|fly|offline")),
+        Triple("Do not disturb", Regex("(?i)\\bdo[ _-]not[ _-]disturb"), Regex("(?i)disturb|\\bdnd\\b|quiet|silen|sleep|\\bbed|focus|notif|peace|night|mute|meeting|work|movie|cinema|interrupt")),
+        Triple("Location", Regex("(?i)^(?:use )?location\\b"), Regex("(?i)locat|\\bgps\\b|where|\\bmaps?\\b|navig|find|track|weather|near")),
+        Triple("Wi-Fi", Regex("(?i)\\bwi[-\u2010\u2011 ]?fi\\b"), Regex("(?i)wi[-\u2010\u2011 ]?fi|internet|online|offline|network|connect|data")),
+        Triple("Mobile data", Regex("(?i)\\bmobile[ _]data\\b"), Regex("(?i)data|internet|online|offline|network|connect")),
+        Triple("Bluetooth", Regex("(?i)\\bbluetooth\\b"), Regex("(?i)bluetooth|headphone|earbud|buds|speaker|connect|pair|\\bcar\\b|watch")),
+    )
+    /**
+     * The big setting behind the switch [label] when [task] never mentioned it, or null. A main switch is often just called "On": then the page ([above] it) says what it is.
+     * (On a real phone, asked for dark mode off, she turned Power saving off because it was in the way.)
+     */
+    fun sideSwitch(label: String, above: String, task: String): String? {
+        val l = label.trim()
+        val name = if (Regex("(?i)^(?:on|off)\\b").containsMatchIn(l)) above else l
+        return SIDES.firstOrNull { it.second.containsMatchIn(name) }?.takeIf { !it.third.containsMatchIn(task) }?.first
+    }
+    /** Learned steps that flip such a setting on the way: never to be repeated. */
+    fun sideSteps(task: String, steps: List<String>): Boolean {
+        var page = ""
+        return steps.any { s ->
+            if (s.startsWith("open settings page ")) page = s.substringAfter('"').substringBefore('"')
+            s.startsWith("switch \"") && sideSwitch(s.substringAfter('"').substringBeforeLast('"'), page, task) != null
+        }
+    }
+
     /** A switch that turns something off when it's on: "Hide silent notifications" for "turn off silent notifications". */
     fun upsideDown(label: String, task: String): Boolean {
+        // Samsung has no dark mode switch but two choices: dark mode off means "Light" on. (On a real S23 FE she was told 8 times that "Light" was already off.)
+        if (Regex("(?i)^light(?: mode| theme)?(?:,.*)?$").matches(label.trim()) && Regex("(?i)\\bdark\\b").containsMatchIn(task)) return true
+        if (Regex("(?i)^dark(?: mode| theme)?(?:,.*)?$").matches(label.trim()) && Regex("(?i)\\blight (?:mode|theme)\\b").containsMatchIn(task)) return true
         val w = Regex("(?i)^(?:always )?(hide|mute|block|disable|silence|pause|stop|don'?t|do not(?! disturb)|remove|skip|avoid|prevent)\\b").find(label.trim())?.groupValues?.get(1)?.lowercase() ?: return false
         return !Regex("(?i)\\b${Regex.escape(w)}").containsMatchIn(task)
     }

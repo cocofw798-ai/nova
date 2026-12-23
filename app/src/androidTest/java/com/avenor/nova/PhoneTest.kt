@@ -805,6 +805,40 @@ class PhoneTest {
         } finally { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat"); Thread.sleep(1000); home(s) }
     }
 
+    /** Power saving is in the way: she asks, a no leaves it alone, and "Light" may be tapped to turn dark mode off. */
+    @Test fun y4_asksBeforeOtherSettings() {
+        val s = svc(); home(s); val inst = InstrumentationRegistry.getInstrumentation(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y4_side.txt").apply { writeText("") }
+        fun run(say: String, answer: String): Pair<String, String> {
+            val before = Agent.messages.size; var asked = ""
+            inst.runOnMainSync { Agent.run(say, AiConfig("test", Groq.AUTO, "", "")) }
+            for (t in 0 until 240) { Agent.pending.value?.let { p -> asked = p.question; inst.runOnMainSync { Agent.run(answer, AiConfig("test", Groq.AUTO, "", "")) }; Thread.sleep(500) }; if (!Agent.running.value && Agent.messages.size > before + 1) break; Thread.sleep(250) }
+            return (asked to Agent.messages.last { !it.fromUser }.text).also { log.appendText("$say / $answer: $it\n") }
+        }
+        // Taps the first thing called [what] on [open]'s page, then stops with what it was told.
+        class Taps(val open: () -> Unit, val what: Regex) : Brain {
+            override val name = "Taps"; private var i = 0; var told = ""
+            override fun next(): Turn { i++; if (i == 1) { open(); Thread.sleep(2500); return Turn(listOf(call("wait", "seconds" to 1)), "") }
+                if (i == 2) { val id = s.readScreen().lines().firstOrNull { what.containsMatchIn(it) }?.let { Regex("\\[(\\d+)]").find(it)?.groupValues?.get(1)?.toInt() } ?: -1; return Turn(listOf(call("click", "id" to id)), "") }
+                return Turn(emptyList(), "I looked at it and stopped there.") }
+            override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) { if (i == 2) told = results.joinToString { it.second } }
+            override fun nudge(text: String) {}
+        }
+        try {
+            shell("dumpsys battery unplug"); shell("cmd uimode night yes"); Thread.sleep(1500); shell("cmd power set-mode 1"); Thread.sleep(2000)
+            assertTrue("this phone can save power", s.powerSaving()); assertTrue(s.isDark())
+            val no = run("turn off dark mode", "no"); assertTrue("$no", no.first.contains("Power saving")); assertTrue("$no", no.second.contains("Power saving")); assertTrue(s.powerSaving() && s.isDark())
+            // One of her AIs tries the same: also not without a yes.
+            val saver = Taps({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }, Regex("(?i)use battery saver"))
+            Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n"); assertTrue("$ai ${saver.told}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
+            val yes = run("turn off dark mode", "yes"); assertTrue("$yes", yes.first.contains("Power saving")); Thread.sleep(1000); assertFalse("$yes", s.powerSaving()); assertFalse("$yes", s.isDark())
+            // Samsung's two pictures: "Light" isn't "already off".
+            val page = android.content.Intent().setClassName("com.avenor.nova.test", "com.avenor.nova.FakeChat").putExtra("display", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            runBlocking { s.lightOrDark(true, android.content.Intent(page)) { s.readScreen().contains("NOW DARK") } }
+            val light = Taps({ ctx.startActivity(page) }, Regex("\"Light\"")); Agent.testBrain = { light }
+            run("on this page with two pictures, turn off dark mode and tell me what it says", "no"); log.appendText("${light.told}\n${s.readScreen()}\n"); assertFalse(light.told, light.told.contains("Not tapped")); assertTrue(light.told, s.readScreen().contains("NOW LIGHT"))
+        } finally { Agent.testBrain = null; inst.runOnMainSync { if (Agent.running.value) Agent.stop() }; shell("cmd power set-mode 0"); shell("dumpsys battery reset"); shell("cmd uimode night no"); Mishaps.reset(ctx); home(s) }
+    }
+
     /** Getting nowhere for a minute: she stops and asks you to show her, and one tap starts her watching. */
     @Test fun y5_asksForHelp() {
         val s = svc(); home(s)

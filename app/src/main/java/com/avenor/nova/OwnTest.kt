@@ -56,6 +56,8 @@ object OwnTest {
 
     private fun sys(c: Context, key: String): Int? = runCatching { Settings.System.getInt(c.contentResolver, key) }.getOrNull()
     private fun dark(c: Context): Int = if (c.applicationContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES) 1 else 0
+    private fun saver(c: Context) = c.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
+    private var saverWas = false
     private fun word(v: Int?) = when (v) { null -> "it won't tell"; 0 -> "off"; else -> "on" }
 
     /** What she'll do: worked out now, from how the phone stands at this moment. */
@@ -65,7 +67,9 @@ object OwnTest {
             return Try("turn ${if (on) "on" else "off"} $name", true, { "turn ${if (on) "off" else "on"} $name" }, same = { now() == was }) { val v = now(); (if (v == null || was == null) null else (v == 1) == on) to "$name is ${word(v)}" }
         }
         val out = ArrayList<Try>()
-        out.add(flip("dark mode") { dark(c) })
+        // Power saving can hold dark mode on, and in here she may not turn that off.
+        val saving = saver(c)
+        out.add(flip("dark mode") { dark(c) }.let { t -> if (!saving || dark(c) != 1) t else Try(t.say, true, t.opposite, same = t.same) { a -> t.check(a).let { r -> if (r.first == true) r else null to "Power saving is on and keeps dark mode on, so this one doesn't count" } } })
         out.add(flip("auto-rotate") { sys(c, Settings.System.ACCELEROMETER_ROTATION) })
         out.add(flip("touch sounds") { sys(c, Settings.System.SOUND_EFFECTS_ENABLED) })
         out.add(flip("dial pad tones") { sys(c, Settings.System.DTMF_TONE_WHEN_DIALING) })
@@ -77,9 +81,9 @@ object OwnTest {
         var slid: Int? = null
         fun slider() = AgentService.instance?.sliderAt("brightness")
         out.add(Try("set the brightness to 40%", true, { slid?.let { "set the brightness to $it%" }.orEmpty() }, same = { val n = slider(); val w = slid
-            if (n != null && w != null) abs(n - w) <= 3 else sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) != 1 && abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) {
+            if (w != null) n != null && abs(n - w) <= 3 else sys(c, Settings.System.SCREEN_BRIGHTNESS_MODE) != 1 && abs((sys(c, Settings.System.SCREEN_BRIGHTNESS) ?: 0) - (bright ?: 0)) <= 6 }) {
             val n = slider(); slid = AgentService.instance?.sliderWas; val now = sys(c, Settings.System.SCREEN_BRIGHTNESS)
-            if (n != null) (abs(n - 40) <= 5) to "the slider went from ${slid ?: "?"}% to $n%" else (if (now == bright) null else true) to "brightness went from $bright to $now (of 255), and I can't see the slider" })
+            if (n != null) (abs(n - 40) <= 5) to "the slider went from ${slid ?: "?"}% to $n%" else (if (now == bright) null else true) to "brightness went from $bright to $now (of 255), and I can't see the slider (it was at ${slid ?: "?"}%)" })
         val am = c.getSystemService(AudioManager::class.java); val music = AudioManager.STREAM_MUSIC; val loud = am.getStreamVolume(music); val max = am.getStreamMaxVolume(music)
         out.add(Try("volume 30%", true, cleanup = { runCatching { am.setStreamVolume(music, loud, 0) } }, same = { am.getStreamVolume(music) == loud }) { val v = am.getStreamVolume(music); (abs(v * 100f / max - 30) <= 100f / max) to "the media volume is $v of $max" })
         // Her own lists and reminders: kept as they were, and put back exactly so.
@@ -98,7 +102,7 @@ object OwnTest {
         val svc = AgentService.instance
         if (running.value || Agent.running.value || Teach.active.value) return
         if (svc == null) { at.value = "Turn on my phone control in ⚙ first."; return }
-        running.value = true; marks.clear(); report.value = ""
+        running.value = true; marks.clear(); report.value = ""; saverWas = saver(c)
         job = scope.launch {
             Agent.testing = true
             val prefs = c.getSharedPreferences("nova", Context.MODE_PRIVATE); val help = prefs.getBoolean("ask_help", true)
@@ -139,7 +143,7 @@ object OwnTest {
     }
 
     /** In here the jobs are the test's own, so their words may stay, and what Android and Samsung call things in their settings. (The first report said "turn off […]", and that helps nobody.) */
-    private val PHONE = ("hand auto rotate rotation portrait landscape touch dial dialing pad keypad tone tones interaction interactions system control vibration sounds pictures mode modes theme dark light adaptive brightness slider timeout seconds minutes " +
+    private val PHONE = ("hand auto rotate rotation portrait landscape touch dial dialing dialling power saving saver picked checked unchecked pad keypad tone tones interaction interactions system control vibration sounds pictures mode modes theme dark light adaptive brightness slider timeout seconds minutes " +
         "comfort shield schedule scheduled sunset sunrise motion smoothness easy style wallpaper navigation bar status quick panel tile tiles connections device care routines advanced features general management software information " +
         "calculator charging ringtone earpiece lock wifi confirm confirmed option options choice radio offline safe already turned").split(' ').toSet()
     internal fun words(say: String): Set<String> = PHONE + say.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
@@ -171,7 +175,7 @@ object OwnTest {
         val counted = marks.filter { it.ok != null }
         val oneUi = runCatching { Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null) - 90_000 }.getOrNull()?.takeIf { it > 0 }?.let { " · One UI ${it / 10_000}.${it % 10_000 / 100}" }.orEmpty()
         return "Nova's test on my phone\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
-            "${counted.count { it.ok == true }} of ${counted.size} right, ${marks.sumOf { it.secs }}s together\n\n" +
+            "${counted.count { it.ok == true }} of ${counted.size} right, ${marks.sumOf { it.secs }}s together\n" + (if (saver(c) == saverWas) "" else "⚠ Power saving was ${if (saverWas) "on" else "off"} before and is ${if (saverWas) "off" else "on"} now\n") + "\n" +
             marks.joinToString("\n") { m -> (if (m.ok == true) "✓" else if (m.ok == null) "?" else "✗") + " ${m.say} · ${m.secs}s\n   the phone: ${m.saw}" + (if (m.putBack) "" else "\n   ⚠ not put back") + m.steps.joinToString("") { "\n   $it" } }
     }
 }

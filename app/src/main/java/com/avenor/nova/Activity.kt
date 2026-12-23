@@ -195,7 +195,7 @@ object Procedures {
     }
 
     fun add(c: Context, task: String, steps: List<String>) {
-        if (steps.isEmpty() || Undo.ASK.matches(task)) return // "undo" means something else every time
+        if (steps.isEmpty() || Undo.ASK.matches(task) || Smarts.sideSteps(task, steps)) return // "undo" means something else every time
         synchronized(this) {
             val l = load(c)
             val old = l.firstOrNull { taskKey(it.task) == taskKey(task) }

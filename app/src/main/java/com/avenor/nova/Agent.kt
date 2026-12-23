@@ -73,6 +73,11 @@ object Agent {
             p.edit().putBoolean("fix_scroll_recipes", true).apply()
             Procedures.all(ctx).filter { r -> r.steps.any { it.startsWith("scroll") } }.forEach { Procedures.delete(ctx, it) }
         }
+        // And what she learned while Power saving was in the way: she'd turn it off every time.
+        if (!p.getBoolean("fix_side_recipes", false)) {
+            p.edit().putBoolean("fix_side_recipes", true).apply()
+            Procedures.all(ctx).filter { Smarts.sideSteps(it.task, it.steps) }.forEach { Procedures.delete(ctx, it) }
+        }
     }
 
     /** Runs work off the main thread / back on it (used by the diary). */
@@ -762,7 +767,7 @@ object Agent {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
-                    try { reply(svc.quickSwitch(switchNames, switchWant).also { Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, it)), emptyList()) }.let { if (it.startsWith("I ")) it else "⚡ $it" }) }
+                    try { reply(flip(svc, switchNames, switchWant).also { Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, it)), emptyList()) }.let { if (it.startsWith("I ")) it else "⚡ $it" }) }
                     catch (e: Exception) { reply("⚠ ${e.message}") }
                     finally { running.value = false; mood.value = Mood.Idle }
                 }
@@ -842,7 +847,7 @@ object Agent {
                 }
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
-                    val r = svc.quickSwitch(switchNames!!, switchWant!!)
+                    val r = flip(svc, switchNames!!, switchWant!!)
                     Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, r)), emptyList())
                     ActivityLog.log(if (r.startsWith("I ")) "warn" else "done", "Switch by hand: $r")
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
@@ -914,7 +919,7 @@ object Agent {
             val r: String? = when (j) {
                 is Smarts.Hand.Switch -> {
                     setStatus(svc, "flipping the switch")
-                    svc.quickSwitch(j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" already ") }
+                    flip(svc, j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" already ") || it.startsWith("Power saving") }
                 }
                 is Smarts.Hand.Setting -> { setStatus(svc, "looking for ${j.name}"); svc.settingsSwitch(j.name, j.on) }
                 is Smarts.Hand.Brightness -> {
@@ -990,7 +995,7 @@ object Agent {
             if (r == null) { left.add(job); continue }
             said.add(r)
             when (j) {
-                is Smarts.Hand.Switch -> Undo.switch(j.names, j.on, r)
+                is Smarts.Hand.Switch -> { if (r.contains("Power saving off")) stays.add("Power saving"); Undo.switch(j.names, j.on, r) }
                 is Smarts.Hand.Setting -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} ${j.name}" to j.copy(on = !j.on) else null
                 is Smarts.Hand.AppNotifications -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} notifications for ${j.app}" to j.copy(on = !j.on) else null
                 is Smarts.Hand.Brightness, is Smarts.Hand.Dim -> svc.sliderWas?.let { "set the brightness to $it%" to Smarts.Hand.Brightness(it) }
@@ -1006,6 +1011,20 @@ object Agent {
         // A brief is several lines: on its own lines, after the rest.
         return said.sortedBy { if ('\n' in it) 1 else 0 }.let { l -> l.filter { '\n' !in it }.joinToString(" ") + l.filter { '\n' in it }.joinToString("") { "\n$it" } }
             .trim().ifEmpty { "nothing yet" } to left
+    }
+
+    /** A switch by hand. Power saving can hold dark mode on: then she asks before she turns that off as well. */
+    private suspend fun flip(svc: AgentService, names: List<String>, on: Boolean): String {
+        if (on || "dark theme" !in names || !svc.powerSaving() || !svc.isDark()) return svc.quickSwitch(names, on)
+        if (Samsung.isSamsung) svc.lightOrDark(false, android.content.Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), svc::isDark)?.let { return it }
+        if (!confirm(svc, "Power saving is on, and it keeps dark mode on. Shall I turn Power saving off too?", "side_setting").startsWith("The user said YES"))
+            return "Power saving is keeping dark mode on, so I left both as they were."
+        setStatus(svc, "flipping the switch")
+        svc.quickSwitch(listOf("battery saver", "power saving"), false)
+        for (t in 0 until 8) { if (!svc.powerSaving()) break; delay(250) }
+        if (svc.powerSaving()) return "Power saving wouldn't turn off, and it's keeping dark mode on."
+        val r = svc.quickSwitch(names, false)
+        return if (r.startsWith("Turned") || r.contains(" already ")) "Turned dark mode off, and Power saving off for it." else "Power saving is off now, but dark mode is still on."
     }
 
     /** Notes what you asked and when; if it has become a habit, she offers to take it over. */
@@ -1171,6 +1190,7 @@ object Agent {
         var nudges = 0
         var didSomething = replayed.isNotEmpty() // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
+        val sidesOk = HashSet<String>() // big settings the user said may change for this
         val flipped = ArrayList<String>() // switches she changed herself in this task ("Dark theme: on")
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
@@ -1181,7 +1201,7 @@ object Agent {
             val worked = recipe.isNotEmpty() && !answer.trimEnd().endsWith("?") && finishRejects < 2 &&
                 !Regex("(?i)couldn[’']?t|can[’']?t|cannot|unable|sorry|not able|failed|didn[’']?t|sign in").containsMatchIn(answer)
             // (If the AI added nothing to what memory did, the skill was already counted.)
-            if (worked && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+            if (worked && !testing && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
             if (worked) runCatching { walk.keepIn(svc) }.getOrDefault(0).let { n -> if (n > 0) ActivityLog.log("ai", "Vault: $n new ${if (n == 1) "place" else "places"} on my map") }
         }
 
@@ -1348,10 +1368,18 @@ object Agent {
             for (call in turn.calls) {
                 // "Hide silent notifications" is upside down: silent notifications off means that switch on.
                 val want = Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
-                val result = if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                // Another big setting is in the way: that one is the user's to decide.
+                val tapped = when { screenMoved -> null; call.name == "click" -> call.args.optInt("id", -1).let { id -> svc.switchState(id)?.let { Triple(svc.label(id), it, lastScreen.substringBefore("[$id] ")) } }
+                    call.name == "find_and_click" -> call.args.optString("text").let { t -> if (Smarts.sideSwitch(t, "", prompt) == null) null else svc.switchCalled(t)?.let { Triple(t, it, "") } }; else -> null }
+                val side = tapped?.let { Smarts.sideSwitch(it.first, it.third, prompt) }?.takeIf { it !in sidesOk }
+                val sideNo = side?.let { s ->
+                    if (confirm(svc, "$s is in the way. Shall I turn it ${if (tapped!!.second) "off" else "on"} for this?", "side_setting").startsWith("The user said YES")) { sidesOk.add(s); null }
+                    else "Not tapped: that's $s, and the user wants it left as it is. Find a way without it, or finish and tell them $s is in the way."
+                }
+                val result = if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
-                } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want) {
+                } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {
                     // Found on the test phone: she flipped a switch that was already how the user wanted it, then flipped it back.
                     val st = if (want) "on" else "off"
                     val label = svc.label(call.args.optInt("id", -1))
@@ -1409,7 +1437,7 @@ object Agent {
                         if (switchWas != null && r.startsWith("Done")) {
                             // Check it really changed (found on the test phone: a tap on a sliding panel missed, and she said "it's on").
                             var now: Boolean? = null
-                            for (t in 0 until 4) { delay(350); now = svc.switchStateNow(call.args.optInt("id", -1)); if (now != switchWas) break }
+                            for (t in 0 until 8) { delay(350); now = svc.switchStateNow(call.args.optInt("id", -1)); if (now != switchWas) break }
                             if (now == switchWas) {
                                 if (recipe.isNotEmpty() && recipe.last() == stepName) recipe.removeAt(recipe.size - 1)
                                 r = "Tapped, but \"$switchLabel\" is still ${if (switchWas) "on" else "off"}: the tap didn't change it. Look at the screen and try again."
