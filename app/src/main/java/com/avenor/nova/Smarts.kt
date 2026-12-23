@@ -150,6 +150,15 @@ object Smarts {
     private val BACK = Regex("(?i)\\b(i|we) (?:just |already )?(?:asked|told|said)\\b|\\bdid i (?:just )?(?:ask|say|tell)\\b|\\b(?:what|which).{0,30}\\byou (?:do|done|did|get done)\\b.{0,20}\\b(?:today|so far|for me)\\b|\\bdid you (?:really|actually)\\b")
     private val TINY = Regex("^(?:i can'?t (?:read|see)|i can (?:hardly|barely) (?:read|see)|(?:everything|the (?:text|letters|font)|it|this)(?:'s| is| are)).{0,60}\\b(?:tiny|too small|so small|way too small)\\b[^,]{0,25}$")
 
+    /** A switch that turns something off when it's on: "Hide silent notifications" for "turn off silent notifications". */
+    fun upsideDown(label: String, task: String): Boolean {
+        val w = Regex("(?i)^(?:always )?(hide|mute|block|disable|silence|pause|stop|don'?t|do not(?! disturb)|remove|skip|avoid|prevent)\\b").find(label.trim())?.groupValues?.get(1)?.lowercase() ?: return false
+        return !Regex("(?i)\\b${Regex.escape(w)}").containsMatchIn(task)
+    }
+    /** A job for her own lists, unless another app is named. */
+    fun ownList(task: String) = Regex("(?i)\\b(add|put|start|make|create|write|swap|note)\\b.*\\blists?\\b|\\blists?\\b.*\\b(add|put|swap)\\b").containsMatchIn(task) &&
+        !Regex("(?i)\\b(keep|notes? app|samsung notes|calendar|google|whatsapp|playlist|spotify|youtube|wish ?list|watch ?list|contact list|block ?list|email|mail)\\b").containsMatchIn(task)
+
     /** The app itself says it found nothing: that's an answer, not a reason to search again. */
     fun nothingFound(screen: String): String? = NOTHING.find(screen)?.value
     private val NOTHING = Regex("(?i)\\b(no (?:search )?results(?: found)?(?: for [^\"\\n]{1,40})?|nothing found|no matches(?: found)?|no messages found|didn't match any|geen resultaten(?: gevonden)?)\\b")

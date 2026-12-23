@@ -738,9 +738,10 @@ class PhoneTest {
         read("settings put system time_12_24 12"); home(s)
         val hidden = runTask("make sure the automatic time zone is off", Script(emptyList()), 40_000); log.appendText("$hidden\n"); home(s)
         val f = runBlocking { s.searchSettings("extra dim") }; Thread.sleep(1500); log.appendText("$f\n${s.readScreen()}\n")
-        val found = s.readScreen().contains("Extra dim")
+        // (This practice phone has an empty search index: she has to say nothing came up, then.)
+        val found = Regex("(?i)\\[\\d+] \\w+(?: for)? \"extra dim\" (?!hint)").containsMatchIn(s.readScreen())
         home(s)
-        assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue(f, f.startsWith("Searched") && found)
+        assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue(f, f.startsWith("Searched") && found == !f.contains("nothing came up"))
     }
 
     /** She asks for time to explore by herself: a notification with buttons. "Not now" makes her wait, "yes" in the chat sends her off. */

@@ -1033,6 +1033,7 @@ object Agent {
         val first = buildString {
             append("Task: ").append(prompt).append("\n")
             Smarts.language(prompt)?.let { append("(The user wrote this in ").append(it).append(": every word you say to them is in ").append(it).append(", whatever language names or other texts are in.)\n") }
+            if (Smarts.ownList(prompt)) append("(Lists are your own: list_add, list_show, list_done, list_remove. Not the calendar, not a notes app.)\n")
             append("\n")
             append(resume)
             if (history.isNotEmpty()) {
@@ -1315,7 +1316,8 @@ object Agent {
             var sayNow: String? = null
             var screenMoved = false
             for (call in turn.calls) {
-                val want = Smarts.wantsSwitch(prompt)
+                // "Hide silent notifications" is upside down: silent notifications off means that switch on.
+                val want = Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
                 val result = if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
@@ -1325,7 +1327,7 @@ object Agent {
                     val label = svc.label(call.args.optInt("id", -1))
                     if (flipped.any { it.startsWith("$label:") })
                         "Not tapped: it's $st now because you turned it $st a moment ago. If it's the right switch, the task is done: tell the user you turned it $st."
-                    else "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st."
+                    else "Not tapped: that switch is already $st, which is what the user wants. If it's the right switch, the task is done: tell the user it was already $st." + if (Smarts.upsideDown(label, prompt)) " (Mind the name: \"$label\" $st is what they mean.)" else ""
                 } else if ((call.name == "type_text" || (call.name == "click" && svc.editable(call.args.optInt("id", -1)))) &&
                     Smarts.signInWall(lastScreen) && !Smarts.wantsSignIn(prompt)) {
                     // Found on the test phone: Calendar wanted a Google sign-in and she kept tapping the email field.
@@ -1676,6 +1678,7 @@ object Agent {
     /** A real multi-step job (worth a plan and checks), not a one-tap thing. */
     internal fun isComplex(task: String): Boolean {
         val words = task.trim().split(Regex("\\s+")).size
+        if (Smarts.ownList(task)) return false // her own lists take one tool, no plan (she once planned a calendar event for a party list)
         return worthPlanning(task) && words >= 4 && MULTI.containsMatchIn(task)
     }
 

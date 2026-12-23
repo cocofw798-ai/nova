@@ -163,6 +163,12 @@ object QuickCommands {
             val items = it.groupValues[2].replace(Regex(",? and "), ", ")
             return Lists.add(c, list, items)
         }
+        // "Make a party list with rice, honey and apples". (With a second thought in it, her AI sorts that out.)
+        Regex("^(?:start|make|create|begin)(?: me)? (?:a |my |the )?(?:new )?([\\p{L} ]{2,20}?) list (?:with|of|:) ?(.+)$").find(t)?.let {
+            val rest = it.groupValues[2]
+            if (Regex("[.;!?]|\\b(actually|instead|but|then|except|without|send|swap|remind)\\b").containsMatchIn(rest) || !Smarts.ownList(t)) return null
+            return Lists.add(c, it.groupValues[1].trim(), rest.replace(Regex(",? and "), ", "))
+        }
         Regex("^(show|read|what'?s on|whats on|what is on) (me )?(my |the )?(.+?) list$").find(t)?.let {
             return Lists.show(c, it.groupValues[4])
         }
