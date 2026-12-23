@@ -82,14 +82,14 @@ object Report {
     private val READS = Regex("^(?:recent_notifications|read_screen|look_at_screen|look_at_photo|copy_text|calendar_events|find_contact|list_show|web_search|open_link)\\b")
 
     /** One line of her log, made safe. [talk]: the job is about messages, notes, mail or something she read out. */
-    internal fun line(e: ActivityLog.Entry, talk: Boolean, apps: Collection<String>, names: Collection<String>): String {
+    internal fun line(e: ActivityLog.Entry, talk: Boolean, apps: Collection<String>, names: Collection<String>, more: Set<String> = emptySet()): String {
         var t = e.text.take(400)
         if (e.kind == "act") {
             if (READS.containsMatchIn(t)) return t.substringBefore(' ').substringBefore('{') + " → […]"
             if (!BUTTONS.containsMatchIn(t) && !t.startsWith("by hand") && !t.startsWith("looked at")) t = t.replace(Regex("\"(?:[^\"\\\\]|\\\\.)*\"(?!\\s*:)|“[^”]*”"), "\u0002").replace(Regex("\"[^\"]*$"), "\u0002").let { if (it.contains("→")) it.substringBefore("→") + "→ " + scrub(it.substringAfter("→"), apps, names, FEW) else it }
         }
         if (t.startsWith("Auto look") || t.startsWith("Found \"")) return t.substringBefore(' ') + " […]"
-        return scrub(t.replace("\u0002", "\u0001"), apps, names, if (talk || e.kind == "done") FEW else WORDS)
+        return scrub(t.replace("\u0002", "\u0001"), apps, names, if (more.isNotEmpty()) WORDS + more else if (talk || e.kind == "done") FEW else WORDS)
     }
 
     /** Only ordinary words and app names stay; whatever else was there becomes […]. */

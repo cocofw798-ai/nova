@@ -836,8 +836,9 @@ class PhoneTest {
             repeat(560) { if (OwnTest.running.value) Thread.sleep(500) }
             Thread.sleep(2500); look(s, "y6_own_test"); assertTrue("the report is on top, not behind the settings", s.readScreen().contains("Copy for Claude"))
             val r = OwnTest.report.value; File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y6.txt").writeText(r)
-            assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 11)
-            assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack }); assertTrue(r, OwnTest.marks.count { it.ok == true } >= 9)
+            assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 10)
+            assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack }); // (There are no AIs on this phone: a list and a question about the settings need one.)
+            assertEquals(r, emptyList<String>(), OwnTest.marks.filter { it.ok != true && "picnic" !in it.say && "Android version" !in it.say }.map { it.say })
             assertEquals("your chat is as it was", chat, Agent.messages.size); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
         } finally { OwnTest.open.value = false; home(s) }
     }

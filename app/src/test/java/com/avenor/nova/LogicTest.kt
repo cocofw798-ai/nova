@@ -1677,6 +1677,9 @@ class RemindersTest {
         val r = l.first { "moon plant" in it.say }; Reminders.add(ctx, JSONObject().put("text", "water the moon plant").put("in_minutes", 180)); assertEquals(true, r.check("").first); r.cleanup(); assertTrue(r.same())
         assertEquals(true, l.first { "Android version" in it.say }.check("It's Android ${android.os.Build.VERSION.RELEASE}.").first); assertEquals(false, l.first { "Android version" in it.say }.check("No idea").first)
         OwnTest.marks.clear(); OwnTest.marks.add(OwnTest.Mark("volume 30%", true, 2, "the media volume is 5 of 15", emptyList(), true)); OwnTest.marks.add(OwnTest.Mark("dark", false, 9, "off", listOf("+1s [act] tap"), false))
+        fun said(kind: String, x: String) = Report.line(ActivityLog.Entry(0, kind, x), false, listOf("Settings"), listOf("Sam"), OwnTest.words("turn off auto-rotate"))
+        assertEquals("by hand: turn off auto-rotate → Turned auto rotate off.", said("act", "by hand: turn off auto-rotate → Turned auto rotate off.")); assertEquals("Done by hand: turn off dark mode.", said("done", "Done by hand: turn off dark mode."))
+        assertFalse(said("act", "find_and_click {\"text\":\"Sam Fletcher\"}").let { "Sam" in it || "Fletcher" in it })
         val t = OwnTest.text(ctx); assertTrue(t, t.contains("1 of 2 right, 11s") && t.contains("not put back")); OwnTest.marks.clear()
     }
 

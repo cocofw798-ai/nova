@@ -138,6 +138,12 @@ object OwnTest {
         return Triple(if (late) "(took too long)" else said, secs, !late && said == "Stopped.")
     }
 
+    /** In here the jobs are the test's own, so their words may stay, and what Android and Samsung call things in their settings. (The first report said "turn off […]", and that helps nobody.) */
+    private val PHONE = ("hand auto rotate rotation portrait landscape touch dial dialing pad keypad tone tones interaction interactions system control vibration sounds pictures mode modes theme dark light adaptive brightness slider timeout seconds minutes " +
+        "comfort shield schedule scheduled sunset sunrise motion smoothness easy style wallpaper navigation bar status quick panel tile tiles connections device care routines advanced features general management software information " +
+        "calculator charging ringtone earpiece lock wifi confirm confirmed option options choice radio offline safe already turned").split(' ').toSet()
+    internal fun words(say: String): Set<String> = PHONE + say.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
     /** From here on it's worth knowing what took so long, also when it worked. */
     private const val SLOW = 10
 
@@ -154,7 +160,7 @@ object OwnTest {
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
-        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names)}" }, back))
+        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names, words(t.say))}" }, back))
         return stopped
     }
 
