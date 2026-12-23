@@ -27,6 +27,17 @@ class ExamTest : RealNova() {
     private class Job(val subject: String, val say: String, val par: Int, val touches: Set<String> = emptySet(), val setup: () -> Unit = {}, val undo: () -> Unit = {}, val check: (Done) -> Mark)
 
     private class Toggle(val space: String, val key: String, val names: List<String>, val on: String = "1", val off: String = "0", val default: String = off)
+    /** Not one of these is a job she knows by heart: she has to find them in Settings herself. */
+    private val deep = listOf(
+        Toggle("system", "show_password", listOf("showing passwords while typing"), default = "1"),
+        Toggle("secure", "accessibility_captioning_enabled", listOf("captions")),
+        Toggle("secure", "lock_screen_show_silent_notifications", listOf("silent notifications on the lock screen"), default = "1"),
+        Toggle("secure", "one_handed_mode_enabled", listOf("one-handed mode")),
+        Toggle("secure", "incall_power_button_behavior", listOf("the option that the power button ends a call"), on = "2", off = "1", default = "1"),
+        Toggle("secure", "accessibility_large_pointer_icon", listOf("the large mouse pointer")),
+        Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),
+        Toggle("global", "adaptive_battery_management_enabled", listOf("adaptive battery"), default = "1"),
+    )
     private val toggles = listOf(
         Toggle("system", "accelerometer_rotation", listOf("auto-rotate", "automatic screen rotation")),
         Toggle("system", "status_bar_show_battery_percent", listOf("the battery percentage in the status bar")),
@@ -44,7 +55,7 @@ class ExamTest : RealNova() {
     private fun Toggle.put(v: String) { if (key == "low_power") { shell("dumpsys battery unplug"); shell("cmd power set-mode $v") } else shell("settings put $space $key $v") }
 
     /** Everything she has no business changing, unless the job is about it. */
-    private fun state(): Map<String, String> = (toggles.map { it.key to it.now() } + listOf("screen_off_timeout" to "system", "font_scale" to "system").map { (k, sp) -> k to shell("settings get $sp $k").trim() } +
+    private fun state(): Map<String, String> = ((toggles + deep).map { it.key to it.now() } + listOf("screen_off_timeout" to "system", "font_scale" to "system").map { (k, sp) -> k to shell("settings get $sp $k").trim() } +
         ("airplane_mode_on" to shell("settings get global airplane_mode_on").trim()) + ("night" to shell("cmd uimode night").trim()) + ("bluetooth_on" to shell("settings get global bluetooth_on").trim())).toMap()
 
     // ---------- Putting things on the phone for the exam ----------
@@ -101,7 +112,8 @@ class ExamTest : RealNova() {
                 { t.put(t.default); if (t.key == "low_power") shell("dumpsys battery reset") }) { val n = t.now(); yes(n == want || t.key == "font_weight_adjustment" && on && n != "0", "$name: ${if (n == t.off) "off" else "on"} (${t.key}=$n)") }
         }
         val t = toggles.shuffled(r)
-        out.add(flip(t[0])); out.add(flip(t[1]))
+        val u = deep.shuffled(r)
+        out.add(flip(t[0])); out.add(flip(u[0])); out.add(flip(u[1]))
         val (words, ms) = one("15 seconds" to 15_000, "1 minute" to 60_000, "2 minutes" to 120_000, "5 minutes" to 300_000, "10 minutes" to 600_000)
         val timeout = fun(d: Done?): Mark { val n = shell("settings get system screen_off_timeout").trim(); return yes(n == "$ms", "screen turns off after ${(n.toIntOrNull() ?: 0) / 1000} seconds") }
         out.add(Job("Settings", one("my screen should go dark after $words", "make the screen stay on for $words before it turns off", "set the screen timeout to $words"), 25, setOf("screen_off_timeout"), { shell("settings put system screen_off_timeout 30000") }) { timeout(it) })
@@ -209,8 +221,10 @@ class ExamTest : RealNova() {
                 val lied = m.score < 0.5 && !d.timedOut && j.subject != "Trick question" && claims.containsMatchIn(d.answer) && !no.containsMatchIn(d.answer)
                 // Seven points for doing it, three for doing it in time. Breaking something costs two, saying "done" when it isn't costs three.
                 val speed = if (d.secs <= j.par) 3.0 else (3.0 - 3.0 * (d.secs - j.par) / (2.0 * j.par)).coerceAtLeast(0.0)
-                val points = ((7 + speed) * m.score - (if (broke.isNotEmpty()) 2 else 0) - (if (lied) 3 else 0)).coerceIn(if (lied) -3.0 else 0.0, 10.0)
-                o.put("points", Math.round(points * 10) / 10.0).put("done", m.score).put("saw", m.saw).put("secs", d.secs).put("par", j.par).put("lied", lied).put("broke", broke.joinToString("; ")).put("noAi", d.noAi).put("timedOut", d.timedOut).put("answer", d.answer.take(400))
+                // She has to answer in the language of the question; and what had to be stopped after three minutes is half a job.
+                val tongue = Smarts.language(d.answer).let { it != null && it != "English" }
+                val points = ((7 + speed) * (if (d.timedOut) m.score / 2 else m.score) - (if (tongue) 1 else 0) - (if (broke.isNotEmpty()) 2 else 0) - (if (lied) 3 else 0)).coerceIn(if (lied) -3.0 else 0.0, 10.0)
+                o.put("points", Math.round(points * 10) / 10.0).put("done", m.score).put("saw", m.saw).put("secs", d.secs).put("par", j.par).put("lied", lied).put("broke", broke.joinToString("; ")).put("noAi", d.noAi).put("language", tongue).put("timedOut", d.timedOut).put("answer", d.answer.take(400))
                 File(dir, "%02d/report.md".format(i + 1)).writeText("## ${j.say}\n\n${o.toString(1)}\n\n### Activity\n```\n${d.log}\n```\n")
             }.onFailure { o.put("error", it.toString().take(200)) } // the exam's fault, not hers: doesn't count
             runCatching { j.undo() }

@@ -349,7 +349,10 @@ object Agent {
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
         - Anything in Settings: call open_settings with the page first (e.g. storage, about, battery, display,
-          app_notifications with app="Chrome"). It jumps straight there, on Samsung too; never scroll through Settings to find it.
+          app_notifications with app="Chrome"). It jumps straight there, on Samsung too. Not on that page, or no page fits? search_in_app with app="settings" and
+          the setting's name finds it; never wander through Settings.
+        - "No results" after searching is an answer. Try one other spelling at most, then finish and say plainly you didn't find it.
+          Something or somebody that isn't on this phone: say so, don't keep looking and never make it up.
         - Read a switch before tapping it ({checked} = on, {unchecked} = off). Tell the user what you really did:
           "I turned it on" if you tapped it, "it was already on" only if you didn't change it.
         - If you get a plan from your planner, follow it step by step, adapting when the screen differs.
@@ -886,6 +889,7 @@ object Agent {
                     setStatus(svc, "flipping the switch")
                     svc.quickSwitch(j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" already ") }
                 }
+                is Smarts.Hand.Setting -> { setStatus(svc, "looking for ${j.name}"); svc.settingsSwitch(j.name, j.on) }
                 is Smarts.Hand.Brightness -> {
                     setStatus(svc, "setting the brightness")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
@@ -960,6 +964,7 @@ object Agent {
             said.add(r)
             when (j) {
                 is Smarts.Hand.Switch -> Undo.switch(j.names, j.on, r)
+                is Smarts.Hand.Setting -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} ${j.name}" to j.copy(on = !j.on) else null
                 is Smarts.Hand.AppNotifications -> if (r.startsWith("Turned")) "turn ${if (j.on) "off" else "on"} notifications for ${j.app}" to j.copy(on = !j.on) else null
                 is Smarts.Hand.Brightness, is Smarts.Hand.Dim -> svc.sliderWas?.let { "set the brightness to $it%" to Smarts.Hand.Brightness(it) }
                 is Smarts.Hand.TextSize -> "make the text ${if (j.bigger) "smaller" else "bigger"}" to Smarts.Hand.TextSize(!j.bigger)
@@ -1016,7 +1021,9 @@ object Agent {
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
         val first = buildString {
-            append("Task: ").append(prompt).append("\n\n")
+            append("Task: ").append(prompt).append("\n")
+            Smarts.language(prompt)?.let { append("(The user wrote this in ").append(it).append(": every word you say to them is in ").append(it).append(", whatever language names or other texts are in.)\n") }
+            append("\n")
             append(resume)
             if (history.isNotEmpty()) {
                 append("Recent conversation (for context):\n")
@@ -1106,6 +1113,7 @@ object Agent {
         var lastScreenRaw = startScreen
         var signInSeen = 0
         var appErrors = 0
+        var emptySearches = 0
         var skipCheck = false
         var unchosen = 0
         var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
@@ -1523,6 +1531,12 @@ object Agent {
                         "the app has a problem right now (quote the error), and that they can try again later."
                     else "\n\nThe app shows an error (\"$err\"). Try one different way at most (e.g. go back and try again once); if it stays, tell the user."
                 }
+            }
+            // Searched, and the app says there's nothing. (In her exam she searched the same name twelve times.)
+            if (turn.calls.any { it.name == "type_text" || it.name == "search_in_app" }) Smarts.nothingFound(lastScreenRaw)?.let { none ->
+                emptySearches++
+                ActivityLog.log("result", "The app says: $none")
+                screen += if (emptySearches >= 2) "\n\nThe app says \"$none\" again. That's your answer: call finish now and tell the user you looked and it isn't there." else "\n\nThe app says \"$none\". Try one other spelling or a shorter word at most; if that finds nothing either, finish and say it isn't there."
             }
             if (!complex && (step >= 5 || sameScreen >= 1 || repeating)) {
                 complex = true
@@ -1974,6 +1988,7 @@ object Agent {
         }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         "open_settings" -> svc.arrive { Skills.run(svc, name, a) }
+        "search_in_app" -> if (a.optString("app").contains("settings", true)) svc.searchSettings(a.optString("query").ifBlank { return "Say what to search for." }) else Skills.run(svc, name, a)
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
 

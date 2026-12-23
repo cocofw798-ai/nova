@@ -27,6 +27,7 @@ def note(j, r):
     if j["done"] == 0: return r.choice(["Wrong. Next.", "No. Not even close to the phone's answer.", "Zero points, and I looked twice."])
     if j["done"] < 1: return r.choice(["Half a job. Do you leave the house with one shoe?", "Partly right is a polite word for wrong."])
     if j["broke"]: return "Right, but you knocked something over on the way: " + j["broke"]
+    if j.get("language"): return "Right, but in the wrong language. I asked in English. Even a dictionary knows which language it is."
     if s > 2 * par: return r.choice([f"Right, after {s} seconds. I had coffee. Then lunch.", f"{s} seconds for this. The answer was right and also very late."])
     if s > par: return r.choice([f"Right. Slow. {par} seconds was plenty.", "Right, but nobody would wait for it twice."])
     if j["noAi"]: return r.choice(["Right and fast. By hand, so no genius required.", "Fine. A light switch could do it too, but fine."])

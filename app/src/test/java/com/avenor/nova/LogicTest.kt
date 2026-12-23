@@ -1520,4 +1520,18 @@ class RemindersTest {
         p.edit().putLong("waiting", now).commit(); assertEquals(true, Explore.answered(ctx, "Sure!", now + 1000)); assertEquals(0, p.getInt("noes", 9))
         p.edit().putLong("waiting", now).commit(); Agent.say("Anything else?"); org.robolectric.shadows.ShadowLooper.idleMainLooper(); assertNull(Explore.answered(ctx, "yes", now + 1000)); p.edit().clear().commit()
     }
+
+    /** Found in her first strict exam: 100 seconds and three minutes for one switch, Dutch answers to English questions, twelve searches for nobody. */
+    @Test fun learnedFromTheExam() {
+        fun h(t: String) = Smarts.handJobs(t)
+        for ((t, w) in listOf("can you make sure the little notification dots on app icons is off?" to Smarts.Hand.Setting("little notification dots on app icons", false), "I want bold text on" to Smarts.Hand.Setting("bold text", true),
+            "find color inversion in the settings and switch it off" to Smarts.Hand.Setting("color inversion", false), "turn on the 24-hour clock" to Smarts.Hand.Setting("24-hour clock", true), "turn tap and click sounds off" to Smarts.Hand.Setting("tap and click sounds", false),
+            "turn off the automatic time zone" to Smarts.Hand.Setting("automatic time zone", false), "I want the battery percentage in the status bar on" to Smarts.Hand.Setting("battery percentage in the status bar", true))) assertEquals(t, listOf(w), h(t))
+        assertEquals(listOf(Smarts.Hand.Switch(Smarts.switchNames("auto rotate")!!, true)), h("can you make sure automatic screen rotation is on?")); assertEquals(1, h("make sure battery saver is off")!!.size)
+        val three = h("set the screen timeout to 1 minute, turn on color inversion and remind me in 2 hours to call the plumber")!!
+        assertEquals(listOf(Smarts.Hand.ScreenTimeout("1 minute"), Smarts.Hand.Setting("color inversion", true)), three.take(2)); assertEquals("set_reminder", (three[2] as Smarts.Hand.Skill).name)
+        for (t in listOf("turn on the tv", "I want pizza on friday", "is bold text on?", "make sure the oven is off", "turn on extra dim")) assertNull(t, h(t))
+        assertEquals("English", Smarts.language("what's the deepest lake in the world?")); assertEquals("English", Smarts.language("find Rashid Verhoek's phone number and put it on my to do list")); assertEquals("Dutch", Smarts.language("wat is het diepste meer ter wereld?")); assertNull(Smarts.language("YouTube"))
+        assertEquals("Dutch", Smarts.language("Het diepste meer ter wereld is het Baikalmeer in Siberië")); assertEquals("No results found", Smarts.nothingFound("[1] Text \"No results found\"")); assertNull(Smarts.nothingFound("[1] Text \"Search results\""))
+    }
 }

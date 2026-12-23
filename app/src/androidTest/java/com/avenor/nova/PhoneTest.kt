@@ -717,6 +717,29 @@ class PhoneTest {
         } finally { Explore.lockAfter = true; Explore.onlyPkgs = null; Agent.stop(); Vault.reset(ctx); home(s) }
     }
 
+    /** Switches deep in Settings, by hand: the phone itself says whether they flipped. And Settings' own search. */
+    @Test fun k_settingsByName() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_settings.txt"); log.writeText("")
+        fun read(cmd: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)).bufferedReader().readText().trim()
+        val bad = ArrayList<String>()
+        for ((name, key, on, off) in listOf(listOf("the battery percentage", "system status_bar_show_battery_percent", "1", "0"), listOf("tap and click sounds", "system sound_effects_enabled", "1", "0"), listOf("dial pad tones", "system dtmf_tone", "1", "0"),
+            listOf("color inversion", "secure accessibility_display_inversion_enabled", "1", "0"), listOf("color correction", "secure accessibility_display_daltonizer_enabled", "1", "0"), listOf("bold text", "secure font_weight_adjustment", "300", "0"),
+            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("the automatic time zone", "global auto_time_zone", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
+            for (want in listOf(true, false)) {
+                read("settings put $key ${if (want) off else on}"); home(s)
+                val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)
+                val now = read("settings get $key"); val ok = now == (if (want) on else off)
+                log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "WRONG ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n")
+                if (!ok) bad.add("$name=$now: $r")
+            }
+        }
+        read("settings put system time_12_24 12"); read("settings put global auto_time_zone 1"); home(s)
+        val f = runBlocking { s.searchSettings("extra dim") }; Thread.sleep(1500); log.appendText("$f\n${s.readScreen()}\n")
+        val found = s.readScreen().contains("Extra dim")
+        home(s)
+        assertTrue("$bad", bad.isEmpty()); assertTrue(f, f.startsWith("Searched") && found)
+    }
+
     /** She asks for time to explore by herself: a notification with buttons. "Not now" makes her wait, "yes" in the chat sends her off. */
     @Test fun y_asksByHerself() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()

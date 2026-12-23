@@ -66,6 +66,8 @@ object Smarts {
     sealed class Hand {
         data class Switch(val names: List<String>, val on: Boolean) : Hand()
         data class Brightness(val percent: Int) : Hand()
+        /** A switch somewhere in Settings (see [SettingsPages.row]). */
+        data class Setting(val name: String, val on: Boolean) : Hand()
         data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
         data class Contact(val name: String, val phone: String) : Hand()
         /** Weather, calendar, messages (see [com.avenor.nova.Brief]). */
@@ -86,7 +88,7 @@ object Smarts {
     private val NOTIF1 = Regex("^(?:turn|switch) (on|off) (?:the |all )?notifications (?:for|from|of) (?:the )?([\\p{L}\\p{N} ]{2,30}?)(?: app)?$")
     private val NOTIF2 = Regex("^(?:turn|switch) (on|off) (?:the |all )?([\\p{L}\\p{N}]{2,20}) notifications$")
 
-    private val SWITCH_WORDS = "(?:the |my )?(dark (?:mode|theme)|airplane mode|aeroplane mode|flight mode|bluetooth|wi-?fi|flashlight|torch|do not disturb|dnd|location|gps|hotspot|auto[- ]?rotate|battery saver|power saving(?: mode)?|mobile data)"
+    private val SWITCH_WORDS = "(?:the |my )?(dark (?:mode|theme)|airplane mode|aeroplane mode|flight mode|bluetooth|wi-?fi|flashlight|torch|do not disturb|dnd|location|gps|hotspot|auto[- ]?rotate(?: screen)?|auto(?:matic)?[- ](?:screen )?rotation|battery saver|power saving(?: mode)?|mobile data)"
     private val SW1 = Regex("^(?:turn|switch|put|set) (on|off) $SWITCH_WORDS$")
     private val SW2 = Regex("^(?:turn |switch |put |set )?$SWITCH_WORDS (?:to )?(on|off)$")
     private val SW3 = Regex("^(enable|disable) $SWITCH_WORDS$")
@@ -120,17 +122,39 @@ object Smarts {
      */
     fun handJobs(task: String): List<Hand>? = handParts(task)?.map { it.second }
 
+    private fun timeout(m: MatchResult): Hand {
+        val n = m.groupValues[1].toInt()
+        val unit = if (m.groupValues[2].startsWith("s")) "second" else "minute"
+        return Hand.ScreenTimeout("$n $unit" + if (n == 1) "" else "s") // as the phone writes it: "2 minutes"
+    }
+    private val ONOFF = Regex("^(?:turn|switch|put|set) (on|off) (.+)$|^(?:turn|switch|put|set) (.+?) (on|off)$")
+    private val SURE = Regex("^(?:please )?(?:make sure|see to it|ensure)(?: that)? (.+?) (?:is|are|gets?) (?:turned |switched )?(on|off)\\??$|^i(?: want| need|'d like| would like) (.+?) (?:turned |switched )?(on|off)$|" +
+        "^(?:find|look for|look up|go to) (.+?)(?: (?:in|on) (?:the |my )?(?:phone )?settings)?,? and (?:turn|switch|put) (?:it|them|that) (on|off)$")
+    /** "Make sure bold text is on", "I want bold text on", "find bold text in the settings and switch it on": all the same job. */
+    internal fun plainSwitch(t: String): String = SURE.find(t)?.groupValues?.drop(1)?.filter { it.isNotEmpty() }?.takeIf { it.size == 2 && !Regex("\\b(and|then)\\b(?! click)|,").containsMatchIn(it[0]) }?.let { "turn ${it[1]} ${it[0]}" } ?: t
+
+    /** The language of a message, when it's clear: she answers in the same one. (In her exam she answered English questions in Dutch.) */
+    fun language(s: String): String? {
+        val w = s.lowercase().split(Regex("[^\\p{L}']+"))
+        val en = w.count { it in EN }; val nl = w.count { it in NL }
+        return if (en >= 1 && en > nl) "English" else if (nl >= 1 && nl > en) "Dutch" else null
+    }
+    private val EN = "the what's what who which when where how why is are my me you your to and of on off for it i do does did can could turn set tell make find open show with from this that please".split(' ').toSet()
+    private val NL = "de het een wat wie welke waar hoe waarom zijn mijn mij jij je jouw naar en van aan uit voor ik doe doet kan kun zet vertel maak zoek laat zien met dit dat niet wordt heb ook geen graag even".split(' ').toSet()
+
+    /** The app itself says it found nothing: that's an answer, not a reason to search again. */
+    fun nothingFound(screen: String): String? = NOTHING.find(screen)?.value
+    private val NOTHING = Regex("(?i)\\b(no (?:search )?results(?: found)?(?: for [^\"\\n]{1,40})?|nothing found|no matches(?: found)?|no messages found|didn't match any|geen resultaten(?: gevonden)?)\\b")
+
     /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
     fun handParts(task: String): List<Pair<String, Hand>>? {
         CONTACT.find(task.trim().trimEnd('.', '!'))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ")
+            .let { if (Regex("^(?:nova,? )?(?:can|could|will|would) you ").containsMatchIn(it)) it.trimEnd('?', ' ') else it }
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
             .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?(,? (and |then |to )|, )"), "")
-        TIMEOUT.find(t)?.let { m ->
-            val n = m.groupValues[1].toInt()
-            val unit = if (m.groupValues[2].startsWith("s")) "second" else "minute"
-            return listOf(task to Hand.ScreenTimeout("$n $unit" + if (n == 1) "" else "s")) // as the phone writes it: "2 minutes"
-        }
+            .let(::plainSwitch)
+        TIMEOUT.find(t)?.let { return listOf(task to timeout(it)) }
         val parts = t.split(Regex("\\s*(?:,\\s*(?:and then |and |then )?|\\band then\\b|\\band also\\b|\\band\\b|\\bthen\\b)\\s*")).filter { it.isNotBlank() }
         if (parts.isEmpty() || parts.size > 5) return null
         val out = ArrayList<Pair<String, Hand>>()
@@ -141,14 +165,25 @@ object Smarts {
                 ?: SW3.find(p)?.let { it.groupValues[2] to (it.groupValues[1] == "enable") }
                 ?: SW4.find(p)?.let { m -> last?.let { m.groupValues[1] to it } }
             if (sw != null) {
-                val names = switchNames(sw.first.replace("wifi", "wi-fi").replace(Regex("auto[- ]?rotate"), "auto rotate")) ?: return null
+                val names = switchNames(sw.first.replace("wifi", "wi-fi").replace(Regex("auto[- ]?rotate|auto(?:matic)?[- ](?:screen )?rotation|screen rotation"), "auto rotate")) ?: return null
                 val cutsOff = (names.contains("airplane") && sw.second) || (!sw.second && (names.contains("wifi") || names.contains("mobile data")))
                 if (cutsOff && parts.size > 1) return null // going offline halfway a list: the AI plans that (and asks)
                 last = sw.second
                 out.add("turn ${if (sw.second) "on" else "off"} ${sw.first}" to if (names.contains("flashlight")) Hand.Skill("flashlight", org.json.JSONObject().put("on", sw.second)) else Hand.Switch(names, sw.second))
                 continue
             }
+            // "Turn on color inversion": a switch somewhere in Settings.
+            val m = ONOFF.find(p)
+            val what = m?.let { (it.groupValues[2] + it.groupValues[3]).removePrefix("the ").removePrefix("my ") }.orEmpty()
+            if (m != null && SettingsPages.row(what) != null) {
+                val on = (m.groupValues[1] + m.groupValues[4]) == "on"
+                last = on
+                out.add("turn ${if (on) "on" else "off"} $what" to Hand.Setting(what, on))
+                continue
+            }
             last = null
+            val tm = TIMEOUT.find(p)
+            if (tm != null) { out.add(p to timeout(tm)); continue }
             if (com.avenor.nova.Brief.ASK.matches(p)) { out.add(p to Hand.Brief); continue }
             val ringer = RINGER.find(p)
             if (ringer != null) { out.add(p to Hand.Skill("ringer_mode", org.json.JSONObject().put("mode", ringer.groupValues[1]))); continue }

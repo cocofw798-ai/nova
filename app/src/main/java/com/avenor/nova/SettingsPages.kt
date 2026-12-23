@@ -20,7 +20,10 @@ object SettingsPages {
         "screen_timeout" to Settings.ACTION_DISPLAY_SETTINGS,
         "sound" to Settings.ACTION_SOUND_SETTINGS,
         "do_not_disturb" to "android.settings.ZEN_MODE_SETTINGS",
-        "notifications" to "android.settings.ALL_APPS_NOTIFICATION_SETTINGS",
+        "notifications" to "android.settings.NOTIFICATION_SETTINGS",
+        "app_notifications" to "android.settings.ALL_APPS_NOTIFICATION_SETTINGS",
+        "color_inversion" to "android.settings.COLOR_INVERSION_SETTINGS",
+        "color_correction" to "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS",
         "battery" to android.content.Intent.ACTION_POWER_USAGE_SUMMARY,
         "battery_saver" to Settings.ACTION_BATTERY_SAVER_SETTINGS,
         "storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
@@ -47,6 +50,23 @@ object SettingsPages {
         "applications" to "apps", "gps" to "location", "lock_screen" to "security", "date" to "date_time", "time" to "date_time",
         "languages" to "language", "keyboards" to "keyboard",
     )
+    /** A switch in Settings: the pages it may be on (Android, Samsung) and what its row is called there. */
+    class Row(val said: Regex, val pages: List<String>, val labels: List<String>)
+    private fun row(said: String, pages: String, vararg labels: String) = Row(Regex("^(?:the |my )?(?:$said)$"), pages.split(' '), labels.toList())
+    private val ROWS = listOf(
+        row("battery (?:percentage|percent|level)(?: (?:in|on) (?:the |my )?(?:status bar|screen|top))?", "battery notifications", "battery percentage", "show battery percentage"),
+        row("(?:tap|touch)(?: (?:and|&) click)? sounds?", "sound", "tap & click sounds", "tap and click sounds", "touch sounds", "touch interactions"),
+        row("(?:dial ?pad|keypad|dialing|dialling) (?:tones?|sounds?)", "sound", "dial pad tones", "dialing keypad"),
+        row("screen lock(?:ing)? sounds?", "sound", "screen locking sound", "screen lock/unlock"),
+        row("(?:color|colour)s? inversion|inverted (?:colors|colours)", "color_inversion accessibility", "use color inversion", "use colour inversion", "color inversion", "colour inversion"),
+        row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),
+        row("bold (?:text|font|letters)", "text_size display", "bold text", "bold font"),
+        row("(?:little |small )?(?:notification|app icon) (?:dots?|badges?)(?: on (?:the |my )?app icons?)?", "notifications", "notification dot on app icon", "notification dots", "app icon badges"),
+        row("automatic time ?zone|(?:the )?time ?zone (?:automatically|by itself)", "date_time", "set time zone automatically", "set automatically", "automatic time zone"),
+        row("(?:24|twenty[- ]four)[- ]hours? (?:clock|format|time)", "date_time", "use 24-hour format", "24-hour"),
+        row("(?:high contrast text|high contrast fonts?)", "text_size accessibility", "high contrast text", "high contrast fonts"),
+    )
+    fun row(said: String): Row? = ROWS.firstOrNull { it.said.matches(said.trim().replace('\u2011', '-')) }
     val NAMES: String get() = PAGES.keys.joinToString(", ")
 
     fun action(page: String): String? {

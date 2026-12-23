@@ -77,8 +77,8 @@ object Skills {
             "location" to prop("STRING", "Optional location"),
         ), listOf("title", "start")),
         fn("search_in_app", "Jump straight to search results inside an app, in one step (no tapping the search box). " +
-            "Apps: youtube, spotify, play_store, maps, tiktok, google, youtube_music.", mapOf(
-            "app" to prop("STRING", "youtube | spotify | play_store | maps | tiktok | google | youtube_music"),
+            "Apps: settings, youtube, spotify, play_store, maps, tiktok, google, youtube_music.", mapOf(
+            "app" to prop("STRING", "settings | youtube | spotify | play_store | maps | tiktok | google | youtube_music"),
             "query" to prop("STRING", "What to search for"),
         ), listOf("app", "query")),
                 fn("navigate", "Start Google Maps directions to a place.", mapOf("destination" to prop("STRING", "Address or place")), listOf("destination")),
@@ -292,6 +292,7 @@ object Skills {
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 val shown = if (SettingsPages.action(page) != null || appPkg != null) page.replace('_', ' ') else "main"
                 if (runCatching { start(ctx, intent) }.isSuccess) "Opened the $shown settings page."
+                else if (page.startsWith("notification") && runCatching { start(ctx, Intent("android.settings.ALL_APPS_NOTIFICATION_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess) "Opened the app notifications settings page."
                 else if (page != "display" && SettingsPages.action(page) == SettingsPages.action("text_size")) { start(ctx, Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)); "Opened the display settings page." }
                 else { start(ctx, Intent(Settings.ACTION_SETTINGS)); "That page doesn't exist on this phone; opened the main settings." }
             }

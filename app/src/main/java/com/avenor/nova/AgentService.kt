@@ -440,6 +440,38 @@ class AgentService : AccessibilityService() {
         return find(row, 0)?.isChecked
     }
 
+    /** A switch somewhere in Settings, by hand: its page, then down the list until it's there. Null when this phone has it elsewhere. */
+    suspend fun settingsSwitch(name: String, want: Boolean): String? {
+        val row = SettingsPages.row(name) ?: return null
+        for (page in row.pages) {
+            val opened = arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }
+            if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
+            settledScreen(maxMs = 1500)
+            for (t in 0..4) {
+                flipOnScreen(row.labels, want)?.let { r -> return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
+                val was = read()
+                if (!scroll(null, "down").startsWith("Swiped down.")) break
+                settledScreen(null, 1200, before = was)
+            }
+        }
+        return null
+    }
+
+    /** Settings' own search: finds what no shortcut goes to. */
+    suspend fun searchSettings(query: String): String {
+        val field: (String) -> Boolean = { s -> Regex("\\{[^}\\n]*\\binput\\b").containsMatchIn(s) }
+        var ok = runCatching { startActivity(Intent("android.settings.APP_SEARCH_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess && waitFor(3500, field) != null
+        if (!ok) {
+            arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", "main")) }
+            ok = findAndClick("Search", searchList = false).startsWith("Done") && waitFor(3500, field) != null
+        }
+        if (!ok) return "Settings has no search I can use here. Open the page with open_settings instead."
+        val r = type(null, query, false)
+        if (!r.startsWith("Typed")) return r
+        kotlinx.coroutines.delay(900)
+        return "Searched the settings for \"$query\". Tap the result that fits; if nothing fits, search once more with other words."
+    }
+
     /** The first of [names] that's a switch on this screen, set to [want]. Null if none is. */
     suspend fun setSwitchNamed(names: List<String>, want: Boolean): String? = flipOnScreen(names.map { it.lowercase() }, want)
 
