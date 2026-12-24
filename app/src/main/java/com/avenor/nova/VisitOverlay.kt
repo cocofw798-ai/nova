@@ -144,7 +144,7 @@ object VisitOverlay {
                 // Half of her is still behind the edge.
                 NovaBlob(Face.Rest, Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
                 Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
-            } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xF52E1734), Color(0xF51A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Face.Rest, Modifier.size(76.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f, fill = false)) {
