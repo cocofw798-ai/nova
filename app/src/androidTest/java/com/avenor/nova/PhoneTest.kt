@@ -898,7 +898,7 @@ class PhoneTest {
             Visits.come(ctx, visit("two")); assertTrue(until(20_000) { VisitOverlay.isOpen }); assertTrue("ten seconds first", System.currentTimeMillis() - left > 8500); Thread.sleep(1500)
             edge().let { shell("input swipe ${it.left + (90 * dens).toInt()} ${it.centerY()} ${it.left + 2} ${it.centerY()} 200") }; assertTrue("swiped away", until(5000) { !VisitOverlay.isOpen }); assertEquals(listOf("yes one"), ends); assertEquals(emptyList<String>(), Visits.waiting())
             Visits.leftAt = -Visits.GAP; Visits.come(ctx, visit("three")); assertTrue(until(20_000) { VisitOverlay.isOpen })
-            runTask("volume 40%", Script(emptyList())); assertTrue("a job sends her off", until(3000) { !VisitOverlay.isOpen }); assertEquals(listOf("three"), Visits.waiting())
+            runTask("open settings and look at the display page", Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "Display")), "")))); assertTrue("a job sends her off", until(3000) { !VisitOverlay.isOpen }); assertEquals(listOf("three"), Visits.waiting())
         } finally { p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); Visits.reset(ctx); home(s) }
     }
 
@@ -912,7 +912,7 @@ class PhoneTest {
             // The battery of a practice phone may be "low": that offer has had its turn today.
             ctx.getSharedPreferences("nova_moments", Context.MODE_PRIVATE).edit().putInt("no battery", 2).putInt("no night", 2).commit()
             for (d in 1..3) Moments.note(ctx, Moments.Ev("com.android.settings", "rotate", to, "", now - d * 86_400_000L))
-            runBlocking { freshSettings(s) }; assertTrue("she offers it (${Visits.blocked(s)}, ${Visits.waiting()})", until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500)
+            runBlocking { freshSettings(s) }; assertTrue("she offers it (${Visits.blocked(s)}, ${Visits.waiting()}, in ${Moments.where()}, ${Moments.events(ctx).size} seen, ${rot()} to $to)", until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500)
             val dens = ctx.resources.displayMetrics.density; over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_4_help")
             over(s, "Yes")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }
             assertTrue("done", until(30_000) { rot() == to }); assertTrue(until(15_000) { !Agent.running.value }); Thread.sleep(2500); look(s, "y8_5_after")

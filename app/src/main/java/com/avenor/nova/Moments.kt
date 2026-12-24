@@ -55,12 +55,19 @@ object Moments {
 
     private fun home(c: Context) = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
 
+    private suspend fun inFront(svc: AgentService) = kotlinx.coroutines.withContext(Dispatchers.Default) { svc.currentPackage() }
+    /** For the tests: which app she thinks you're in. */
+    internal fun where() = front?.pkg
     /** Another window came up. Opened an app just now? Then she may have something for you there. */
     fun onApp(svc: AgentService, pkg: String) {
         if (!on(svc) || Agent.testing) return
         if (pkg == front?.pkg || pkg == svc.packageName) return
         val label = svc.launchableApps()[pkg]
-        if (label == null) { if (pkg == home(svc)) { front = null; watch?.cancel() }; return } // a keyboard, the notification shade: you're still in the app
+        if (label == null) {
+            // The home screen sometimes speaks up a moment after you left it: look whether it's really in front.
+            if (pkg == home(svc)) scope.launch { delay(600); if (inFront(svc) == pkg) { front = null; watch?.cancel() } }
+            return // a keyboard, the notification shade: you're still in the app
+        }
         if (Explore.off(label, pkg)) { front = null; watch?.cancel(); return }
         val now = System.currentTimeMillis()
         front = App(pkg, label, now)
@@ -68,7 +75,7 @@ object Moments {
         if (Agent.running.value || now < quietUntil) return
         watch = scope.launch {
             delay(2500)
-            if (front?.pkg != pkg || Agent.running.value) return@launch
+            if (front?.pkg != pkg || Agent.running.value || inFront(svc) != pkg) return@launch
             offer(svc, pkg, label, now)?.let { come(svc, it, pkg) }
         }
     }
