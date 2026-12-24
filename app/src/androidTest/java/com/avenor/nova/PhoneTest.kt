@@ -915,8 +915,8 @@ class PhoneTest {
             ctx.getSharedPreferences("nova_moments", Context.MODE_PRIVATE).edit().putInt("no battery", 2).putInt("no night", 2).commit()
             for (d in 1..3) Moments.note(ctx, Moments.Ev("com.android.settings", "rotate", to, "", now - d * 86_400_000L))
             runBlocking { freshSettings(s) }; assertTrue("she offers it (${Visits.blocked(s)}, ${Visits.waiting()}, in ${Moments.where()}, ${Moments.events(ctx).size} seen, ${rot()} to $to)", until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500)
-            val dens = ctx.resources.displayMetrics.density; over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_4_help")
-            over(s, "Yes")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }
+            val dens = ctx.resources.displayMetrics.density; val seen = until(5000) { over(s, "Nova is here") != null }; look(s, "y8_4a_peek"); assertTrue("there (${VisitOverlay.step.value}, open ${VisitOverlay.isOpen}, ${s.windows.map { it.title }}): " + ActivityLog.entries.takeLast(5).joinToString { it.text }, seen); over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_4_help")
+            assertTrue("her card", until(5000) { over(s, "Yes") != null }); over(s, "Yes")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }
             assertTrue("done", until(30_000) { rot() == to }); assertTrue(until(15_000) { !Agent.running.value }); Thread.sleep(2500); look(s, "y8_5_after")
             assertEquals("back where you were", "com.android.settings", s.currentPackage()); assertEquals("she doesn't count as you", 3, Moments.events(ctx).size)
         } finally { p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Moments.forgetAll(ctx); if (rot() != was) runTask("turn ${if (was == 1) "on" else "off"} auto-rotate", Script(emptyList())); home(s) }
