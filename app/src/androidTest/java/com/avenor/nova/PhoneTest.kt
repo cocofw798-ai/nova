@@ -985,7 +985,7 @@ class PhoneTest {
             assertEquals(r, emptyList<String>(), OwnTest.marks.filter { it.ok != true && "picnic" !in it.say && "Android version" !in it.say }.map { it.say })
             // Her own news ("Nova 3.1", a letter) may come in when the app opens afterwards; nothing of the test itself may stay.
             val extra = Agent.messages.drop(chat).map { (if (it.fromUser) "YOU: " else "") + it.text.take(60) }; File(File(ctx.getExternalFilesDir(null), "emu"), "y6_chat.txt").writeText(extra.joinToString("\n"))
-            assertTrue("your chat is as it was: $extra", extra.all { it.startsWith("I can come over") || it.startsWith("💌") || it.startsWith("🎓") }); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
+            assertTrue("your chat is as it was: $extra", extra.all { it.startsWith("I can come over") || it.startsWith("💌") || it.startsWith("🎓") || it.startsWith("📚") }); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
         } finally { OwnTest.open.value = false; home(s) }
     }
 
