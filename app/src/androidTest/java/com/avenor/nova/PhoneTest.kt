@@ -948,10 +948,10 @@ class PhoneTest {
                 home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); Thread.sleep(1500)
                 if (how.startsWith("bar")) { on.runOnMainSync { s.showOverlay("searching") }; Thread.sleep(700) }
                 var r = ""
-                runBlocking(Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
-                    if (how.startsWith("bar") && i == 1) { val pic = "/sdcard/Android/data/com.avenor.nova/files/emu/y9_under_${times}_${WorkOverlay.settleMs}.png"; kotlinx.coroutines.withContext(Dispatchers.IO) { shell("screencap -p $pic") } }
+                runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
+                    if (how.startsWith("bar") && i == 1) { val pic = "/sdcard/Android/data/com.avenor.nova/files/emu/y9_under_${times}_${WorkOverlay.settleMs}.png"; kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { shell("screencap -p $pic") } }
                     told.append("$how $i: window ${WorkOverlay.where()} covers=${WorkOverlay.covers(980f, 274f)} ")
-                    if (how.startsWith("finger")) kotlinx.coroutines.withContext(Dispatchers.IO) { shell("input tap 980 274") } else r = s.click(id("Search")); delay(1000) }
+                    if (how.startsWith("finger")) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { shell("input tap 980 274") } else r = s.click(id("Search")); delay(1000) }
                 val w = word(s.readScreen()); if ("after 1 taps" in w) hits[how] = (hits[how] ?: 0) + 1
                 told.append("-> $r | $w\n"); on.runOnMainSync { s.hideOverlay() }
             }
