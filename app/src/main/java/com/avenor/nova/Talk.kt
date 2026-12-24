@@ -46,6 +46,8 @@ object Talk {
     private val WRONG = Regex("(?i)^\\s*(?:(?:no+|nope|wrong)[,.! ]+\\S.*|(?:nova,? )?(?:the other (?:one|\\w+)|not (?:that|this)\\b.*|(?:that'?s|that is|it'?s|this is) (?:not|the wrong)\\b.*|wrong (?:one|\\w+)|i (?:said|meant|asked)\\b.*|(?:the )?(?:first|second|third|fourth|last|next|top|bottom) one))[.!? ]*$")
     /** "No, the other one": about the job she just did, and it has to be done again, better. */
     fun wrong(said: String) = WRONG.matches(said) && !POLITE.matches(said)
+    /** "Make it 8 instead" after an alarm, a timer or a reminder: the old one has to go, or it rings too. */
+    fun another(said: String, last: String): Boolean = NUMBER.find(said)?.let { it.groupValues[2].isNotEmpty() || it.groupValues[5].isNotBlank() } == true && Regex("(?i)\\b(alarms?|timers?|remind\\w*|wake me|wekker|appointment|event|meeting)\\b").containsMatchIn(last.substringBefore(MARK)) && last.any { it.isDigit() }
     /** "No, open Spotify" is simply a new job. */
     fun afterNo(said: String) = said.replace(Regex("(?i)^\\s*(?:(?:no+|nope|wrong|wait|sorry|actually|i said|i meant)[,.! ]+)+"), "").trim()
 
@@ -66,7 +68,7 @@ object Talk {
     fun fixNote(last: String, steps: List<String>, answer: String, said: String) =
         "The user says your last job isn't right yet.\n" + did(last, steps, answer) +
             "What they say about it now: \"${said.trim().take(200)}\"\nDo that same job again with this put right. Work out what they mean from what you picked last time: never pick that same one again. " +
-            "Look at the screen first, maybe you only need to go one step back. If you set or made something that no longer fits (an alarm, a reminder, a setting), put that away too, or tell them it's still there. " +
+            "Look at the screen first, maybe you only need to go one step back. If you set or made something that no longer fits (an alarm, a timer, a reminder, a setting), change or delete that one (alarms and timers: in the Clock app), so there's only one left. If that doesn't work, say in your answer that the old one is still there. " +
             "Never send the same message to the same person twice. If they're just talking and there's nothing to redo, simply answer.\n\n"
 
     private val POINTS = Regex("(?i)\\b(it|its|that|this|there|them|those|these|same|one|ones|him|her|he|she|they|instead|also|too|another|else)\\b")

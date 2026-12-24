@@ -698,7 +698,7 @@ object Agent {
         val talks = goOn == null && !carryOn && tryTaught == null && routine == null && lastTask.isNotEmpty() && ago < Talk.FRESH && !Undo.ASK.matches(said) && !Smarts.WHY.containsMatchIn(said)
         val whole = if (talks) Talk.whole(said, lastTask) else null
         val plainNo = if (talks && whole == null) Talk.afterNo(said).takeIf { it.isNotEmpty() && it != said.trim() && (Smarts.handParts(it) != null || Regex("(?i)^open \\w+$").matches(it)) } else null
-        val fix = talks && whole == null && plainNo == null && Talk.wrong(said)
+        val fix = talks && whole == null && plainNo == null && (Talk.wrong(said) || Talk.another(said, lastTask))
         val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else whole ?: plainNo ?: if (fix) Talk.corrected(lastTask, said) else tryTaught ?: routine?.task ?: said
         if (whole != null || fix) ActivityLog.log("ai", "About the job before: $prompt")
         // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
