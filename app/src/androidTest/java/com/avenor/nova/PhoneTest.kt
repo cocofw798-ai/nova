@@ -941,22 +941,28 @@ class PhoneTest {
         val s = svc()
         fun id(l: String) = Regex("\\[(\\d+)][^\\n]*\"$l\"").findAll(s.readScreen()).lastOrNull()?.groupValues?.get(1)?.toInt() ?: throw AssertionError("no $l on: " + s.readScreen())
         try {
-            var hits = 0
-            for (i in 1..5) {
-                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); Thread.sleep(1800)
-                InstrumentationRegistry.getInstrumentation().runOnMainSync { s.showOverlay("searching") }; Thread.sleep(900)
-                runBlocking { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
-                    if (i == 1) look(s, "y9_1_under"); val r = s.click(id("Search")); assertTrue(r, r.startsWith("Done")); delay(900) }
-                if (s.readScreen().contains("RESULTS FOR red panda after 1 taps")) hits++
-                InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }
+            val on = InstrumentationRegistry.getInstrumentation(); val told = StringBuilder(); val hits = HashMap<String, Int>()
+            fun word(x: String) = Regex("RESULTS FOR red panda after \\d+ taps").find(x)?.value ?: "still typing"
+            for ((how, times) in listOf("finger, no bar" to 1, "no bar" to 2, "bar, no wait" to 4, "bar" to 4)) for (i in 1..times) {
+                WorkOverlay.settleMs = if (how == "bar, no wait") 0L else 140L
+                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); Thread.sleep(1500)
+                if (how.startsWith("bar")) { on.runOnMainSync { s.showOverlay("searching") }; Thread.sleep(700) }
+                var r = ""
+                runBlocking(Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
+                    if (how.startsWith("bar") && i == 1) { val pic = "/sdcard/Android/data/com.avenor.nova/files/emu/y9_under_${times}_${WorkOverlay.settleMs}.png"; kotlinx.coroutines.withContext(Dispatchers.IO) { shell("screencap -p $pic") } }
+                    told.append("$how $i: window ${WorkOverlay.where()} covers=${WorkOverlay.covers(980f, 274f)} ")
+                    if (how.startsWith("finger")) kotlinx.coroutines.withContext(Dispatchers.IO) { shell("input tap 980 274") } else r = s.click(id("Search")); delay(1000) }
+                val w = word(s.readScreen()); if ("after 1 taps" in w) hits[how] = (hits[how] ?: 0) + 1
+                told.append("-> $r | $w\n"); on.runOnMainSync { s.hideOverlay() }
             }
-            assertEquals("taps that arrived, of 5", 5, hits)
+            File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_told.txt").writeText("$hits\n$told")
+            assertEquals("$hits\n$told", 4, hits["bar"] ?: 0)
             // The next video in a feed that fills the screen, and she says that's what it is.
             home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos"); Thread.sleep(1500)
             val next = runBlocking { s.scroll(null, "down") }; assertTrue(next, next.contains("The next one fills the screen")); assertTrue(s.readScreen().contains("Video 2 by"))
             runBlocking { s.arrive { Skills.run(s, "open_settings", org.json.JSONObject().put("page", "display")) } }
             val list = runBlocking { s.scroll(null, "down") }; assertTrue(list, !list.contains("The next one"))
-        } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }; home(s) }
+        } finally { WorkOverlay.settleMs = 140L; InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }; home(s) }
     }
 
     /** The test on your own phone, on this one: the jobs she does by hand work, and all of it is put back. */

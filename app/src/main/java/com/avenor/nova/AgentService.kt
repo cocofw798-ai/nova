@@ -1035,7 +1035,7 @@ class AgentService : AccessibilityService() {
         WorkOverlay.passThrough(this, true)
         // Android needs a moment to really let touches through. Without it a button right under her own bar never felt
         // her finger (found on a real phone: TikTok's search button).
-        if (WorkOverlay.covers(x1, y1)) kotlinx.coroutines.delay(140)
+        if (WorkOverlay.covers(x1, y1)) kotlinx.coroutines.delay(WorkOverlay.settleMs)
         val from = android.os.SystemClock.uptimeMillis()
         WorkOverlay.ownTouch(from, from + ms + 3000)
         try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 400); WorkOverlay.passThrough(this, false) }

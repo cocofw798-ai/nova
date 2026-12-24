@@ -139,6 +139,10 @@ object WorkOverlay {
         runCatching { svc.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
     }
 
+    /** For the tests: how long her finger waits before it goes through her own window, and where that window is. */
+    internal var settleMs = 140L
+    internal fun where(): String = island?.let { v -> val at = IntArray(2).also { v.getLocationOnScreen(it) }; "${at[0]},${at[1]} ${v.width}x${v.height} vis=${v.visibility} attached=${v.isAttachedToWindow} flags=${islandLp?.flags}" } ?: "no window"
+
     /** Is this spot under her own window? */
     fun covers(x: Float, y: Float): Boolean {
         val v = island ?: return false
