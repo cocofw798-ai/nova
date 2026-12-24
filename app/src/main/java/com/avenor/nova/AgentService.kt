@@ -384,12 +384,18 @@ class AgentService : AccessibilityService() {
         val search = !long && Smarts.searchButton(fullLabel(n)) && !n.isEditable
         val was = if (search) read() else ""
         if (!gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60)) return "Couldn't tap it."
-        // A search button that didn't react, with the words already typed: the keyboard's own search key does the same.
-        if (search && waitFor(1200) { !Ways.still(it, was) } == null) {
-            val box = focusedInput()
-            if (box != null && !box.isPassword && !box.text.isNullOrBlank() && !box.isShowingHintText && pressEnter().startsWith("Pressed")) return "Done (the button didn't react, so I used the keyboard's search key)."
+        if (!search) return "Done (tapped its position)."
+        // Did the search start? Not while the words, the cursor and the button are all still there. Then once more, and
+        // then the keyboard's own search key, which does the same.
+        fun typing() = focusedInput()?.let { it.isFocused && !it.isPassword && !it.text.isNullOrBlank() && !it.isShowingHintText } ?: false
+        suspend fun started() = waitFor(1500) { !Ways.still(it, was) && !(typing() && nodes.any { b -> Smarts.searchButton(fullLabel(b)) && !b.isEditable }) } != null
+        if (!typing() || started()) return "Done (tapped its position)."
+        nodes.firstOrNull { Smarts.searchButton(fullLabel(it)) && !it.isEditable }?.let { b ->
+            b.getBoundsInScreen(r)
+            if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), 90) && started()) return "Done (tapped its position, the second time it worked)."
         }
-        return "Done (tapped its position)."
+        if (typing() && pressEnter().startsWith("Pressed") && started()) return "Done (the button didn't react, so I used the keyboard's search key)."
+        return "Tapped it twice and pressed the keyboard's search key, but the search didn't start. Try a suggestion under the search box instead."
     }
 
     /**

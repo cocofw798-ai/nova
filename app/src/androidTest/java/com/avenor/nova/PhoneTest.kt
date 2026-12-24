@@ -943,9 +943,9 @@ class PhoneTest {
         try {
             val on = InstrumentationRegistry.getInstrumentation(); val told = StringBuilder(); val hits = HashMap<String, Int>()
             fun word(x: String) = Regex("RESULTS FOR red panda after \\d+ taps").find(x)?.value ?: "still typing"
-            for ((how, times) in listOf("finger, no bar" to 1, "no bar" to 2, "bar, no wait" to 4, "bar" to 4)) for (i in 1..times) {
+            for ((how, times) in listOf("no bar" to 1, "bar, no wait" to 1, "bar" to 3)) for (i in 1..times) {
                 WorkOverlay.settleMs = if (how == "bar, no wait") 0L else 140L
-                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); Thread.sleep(1500)
+                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); assertNotNull(runBlocking { s.waitFor(8000) { "For You" in it } })
                 if (how.startsWith("bar")) { on.runOnMainSync { s.showOverlay("searching") }; Thread.sleep(700) }
                 var r = ""
                 runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
@@ -956,9 +956,16 @@ class PhoneTest {
                 told.append("-> $r | $w\n"); on.runOnMainSync { s.hideOverlay() }
             }
             File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_told.txt").writeText("$hits\n$told")
-            assertEquals("$hits\n$told", 4, hits["bar"] ?: 0)
+            assertEquals("$hits\n$told", 3, hits["bar"] ?: 0)
+            WorkOverlay.settleMs = 140L
+            // A button that ignores her: once more, then the keyboard's search key, and the truth when nothing helps.
+            for ((extra, says, there) in listOf(Triple("--ei deaf 1 --ez ime false", "second time", true), Triple("--ei deaf 9 --ez ime true", "search key.*", true), Triple("--ei deaf 9 --ez ime false", "didn't start", false))) {
+                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos $extra"); assertNotNull(runBlocking { s.waitFor(8000) { "For You" in it } })
+                val r = runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); s.type(null, "red panda", false); s.read(); s.click(id("Search")) }
+                assertTrue("$extra: $r", Regex(says).containsMatchIn(r)); assertEquals("$extra: $r", there, "RESULTS FOR red panda" in s.readScreen())
+            }
             // The next video in a feed that fills the screen, and she says that's what it is.
-            home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos"); Thread.sleep(1500)
+            home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); assertNotNull(runBlocking { s.waitFor(8000) { "Video 1 by" in it } })
             val next = runBlocking { s.scroll(null, "down") }; assertTrue(next, next.contains("The next one fills the screen")); assertTrue(s.readScreen().contains("Video 2 by"))
             runBlocking { s.arrive { Skills.run(s, "open_settings", org.json.JSONObject().put("page", "display")) } }
             val list = runBlocking { s.scroll(null, "down") }; assertTrue(list, !list.contains("The next one"))

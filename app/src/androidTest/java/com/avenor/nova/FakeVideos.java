@@ -19,12 +19,14 @@ public class FakeVideos extends Activity {
     /** Tests: does the keyboard's search key work here? */
     private static boolean ime = true;
     private static int taps = 0;
+    /** Tests: this many taps on the search button do nothing. */
+    private static int deaf = 0;
     private int video = 1, page = 0;
     private float downY;
 
     @Override protected void onCreate(Bundle b) { super.onCreate(b); show(getIntent()); }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); show(i); }
-    private void show(Intent i) { if (i.hasExtra("ime")) ime = i.getBooleanExtra("ime", true); video = 1; taps = 0; feed(); }
+    private void show(Intent i) { if (i.hasExtra("ime")) ime = i.getBooleanExtra("ime", true); deaf = i.getIntExtra("deaf", 0); video = 1; taps = 0; feed(); }
     @Override public void onBackPressed() { if (page != 0) feed(); else super.onBackPressed(); }
 
     private int dp(int x) { return (int) (x * getResources().getDisplayMetrics().density); }
@@ -34,7 +36,7 @@ public class FakeVideos extends Activity {
     /** Works for a finger, but a screen reader isn't told it can be tapped. */
     private TextView silent(String s, final Runnable r) {
         TextView t = text(s);
-        t.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View v, MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_UP) { taps++; v.post(r); } return true; } });
+        t.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View v, MotionEvent e) { if (e.getAction() == MotionEvent.ACTION_UP) { taps++; if (taps > deaf) v.post(r); } return true; } });
         return t;
     }
 
