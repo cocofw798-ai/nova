@@ -41,7 +41,7 @@ public class FakeVideos extends Activity {
     private void feed() {
         page = 0; LinearLayout l = column(); LinearLayout top = row(l);
         top.addView(text("Following")); top.addView(text("For You"), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView s = text("\u2315"); s.setContentDescription("Search"); s.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { search(""); } }); top.addView(s);
+        TextView s = text("Search"); s.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { search(""); } }); top.addView(s);
         TextView v = text("Video " + video + " by cat.fan" + video + "\n#funny number " + video * 7); v.setGravity(Gravity.BOTTOM);
         FrameLayout pager = new FrameLayout(this); pager.addView(v, new FrameLayout.LayoutParams(-1, -1)); l.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1));
         pager.setAccessibilityDelegate(new View.AccessibilityDelegate() { @Override public void onInitializeAccessibilityNodeInfo(View w, AccessibilityNodeInfo i) { super.onInitializeAccessibilityNodeInfo(w, i); i.setScrollable(true); i.setClassName("androidx.viewpager.widget.ViewPager"); } });

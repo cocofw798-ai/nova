@@ -939,7 +939,7 @@ class PhoneTest {
     /** From a real phone: TikTok's search button sits right under her own bar, and her taps never got there. */
     @Test fun y9_tapsUnderHerOwnBar() {
         val s = svc()
-        fun id(l: String) = Regex("\\[(\\d+)][^\\n]*\"$l\"").findAll(s.readScreen()).last().groupValues[1].toInt()
+        fun id(l: String) = Regex("\\[(\\d+)][^\\n]*\"$l\"").findAll(s.readScreen()).lastOrNull()?.groupValues?.get(1)?.toInt() ?: throw AssertionError("no $l on: " + s.readScreen())
         try {
             var hits = 0
             for (i in 1..5) {
