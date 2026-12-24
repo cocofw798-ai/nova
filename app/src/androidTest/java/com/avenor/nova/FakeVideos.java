@@ -8,7 +8,9 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -40,7 +42,9 @@ public class FakeVideos extends Activity {
         page = 0; LinearLayout l = column(); LinearLayout top = row(l);
         top.addView(text("Following")); top.addView(text("For You"), new LinearLayout.LayoutParams(0, -2, 1));
         TextView s = text("\u2315"); s.setContentDescription("Search"); s.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { search(""); } }); top.addView(s);
-        TextView v = text("Video " + video + " by cat.fan" + video + "\n#funny number " + video * 7); v.setGravity(Gravity.BOTTOM); l.addView(v, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView v = text("Video " + video + " by cat.fan" + video + "\n#funny number " + video * 7); v.setGravity(Gravity.BOTTOM);
+        FrameLayout pager = new FrameLayout(this); pager.addView(v, new FrameLayout.LayoutParams(-1, -1)); l.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1));
+        pager.setAccessibilityDelegate(new View.AccessibilityDelegate() { @Override public void onInitializeAccessibilityNodeInfo(View w, AccessibilityNodeInfo i) { super.onInitializeAccessibilityNodeInfo(w, i); i.setScrollable(true); i.setClassName("androidx.viewpager.widget.ViewPager"); } });
         v.setOnTouchListener(new View.OnTouchListener() { @Override public boolean onTouch(View w, MotionEvent e) {
             if (e.getAction() == MotionEvent.ACTION_DOWN) downY = e.getRawY();
             if (e.getAction() == MotionEvent.ACTION_UP && downY - e.getRawY() > dp(120)) { video++; w.postDelayed(new Runnable() { @Override public void run() { feed(); } }, 150); }

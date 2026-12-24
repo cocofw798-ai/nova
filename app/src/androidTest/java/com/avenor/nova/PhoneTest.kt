@@ -951,6 +951,11 @@ class PhoneTest {
                 InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }
             }
             assertEquals("taps that arrived, of 5", 5, hits)
+            // The next video in a feed that fills the screen, and she says that's what it is.
+            home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos"); Thread.sleep(1500)
+            val next = runBlocking { s.scroll(null, "down") }; assertTrue(next, next.contains("The next one fills the screen")); assertTrue(s.readScreen().contains("Video 2 by"))
+            runBlocking { s.arrive { Skills.run(s, "open_settings", org.json.JSONObject().put("page", "display")) } }
+            val list = runBlocking { s.scroll(null, "down") }; assertTrue(list, !list.contains("The next one"))
         } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }; home(s) }
     }
 

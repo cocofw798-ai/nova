@@ -139,6 +139,14 @@ object WorkOverlay {
         runCatching { svc.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
     }
 
+    /** Is this spot under her own window? */
+    fun covers(x: Float, y: Float): Boolean {
+        val v = island ?: return false
+        if (v.width == 0 || v.visibility != android.view.View.VISIBLE) return false
+        val at = IntArray(2).also { v.getLocationOnScreen(it) }
+        return x >= at[0] - 12 && x <= at[0] + v.width + 12 && y >= at[1] - 12 && y <= at[1] + v.height + 12
+    }
+
     /** Hides her window and edge for a moment, so a screenshot shows only the app. */
     fun setHidden(hidden: Boolean) {
         val v = if (hidden) android.view.View.INVISIBLE else android.view.View.VISIBLE

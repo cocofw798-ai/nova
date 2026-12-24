@@ -165,6 +165,8 @@ object OwnTest {
         if (inApps.value) { kotlinx.coroutines.withContext(Dispatchers.Default) { AppsTest.before(svc, t.say) }; AppsTest.lookOnly = true }
         val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false }
         delay(700)
+        // A big app needs a few seconds to open (on a real phone TikTok and YouTube were counted wrong for that).
+        if (inApps.value && !stopped && t.say.startsWith("open ")) for (i in 0 until 12) { if (kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { t.check(said).first }.getOrNull() } == true) break; delay(600) }
         val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { if (inApps.value) kotlinx.coroutines.withContext(Dispatchers.Default) { t.check(said) } else t.check(said) }.getOrDefault(null to "it won't tell")
         val steps = ActivityLog.entries.filter { it.time >= t0 }
         var back = t.same()

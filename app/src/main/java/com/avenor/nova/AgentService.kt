@@ -381,8 +381,15 @@ class AgentService : AccessibilityService() {
         val pressed = c != null && c.performAction(action)
         WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 800)
         if (pressed) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
-        return if (gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60))
-            "Done (tapped its position)." else "Couldn't tap it."
+        val search = !long && Smarts.searchButton(fullLabel(n)) && !n.isEditable
+        val was = if (search) read() else ""
+        if (!gesture(r.centerX().toFloat(), r.centerY().toFloat(), r.centerX().toFloat(), r.centerY().toFloat(), if (long) 700 else 60)) return "Couldn't tap it."
+        // A search button that didn't react, with the words already typed: the keyboard's own search key does the same.
+        if (search && waitFor(1200) { !Ways.still(it, was) } == null) {
+            val box = focusedInput()
+            if (box != null && !box.isPassword && !box.text.isNullOrBlank() && !box.isShowingHintText && pressEnter().startsWith("Pressed")) return "Done (the button didn't react, so I used the keyboard's search key)."
+        }
+        return "Done (tapped its position)."
     }
 
     /**
@@ -939,6 +946,16 @@ class AgentService : AccessibilityService() {
     private fun axisOf(n: AccessibilityNodeInfo): String =
         ScrollRules.axis(n.className?.toString().orEmpty(), n.collectionInfo?.rowCount ?: -1, n.collectionInfo?.columnCount ?: -1)
 
+    /** Videos that fill the screen one by one (TikTok, Reels, Shorts), not a list. */
+    private fun oneAtATime(): Boolean {
+        val dm = resources.displayMetrics; val r = Rect()
+        fun fills(x: AccessibilityNodeInfo) = x.getBoundsInScreen(r).let { r.height() > dm.heightPixels * 0.65f && r.width() > dm.widthPixels * 0.8f }
+        // The innermost one: a page of tabs around an ordinary list isn't a feed. A ScrollView is one long page, not a feed either.
+        val n = nodes.lastOrNull { it.isScrollable && fills(it) } ?: return false
+        val kind = n.className?.toString().orEmpty()
+        return ("Pager" in kind || "RecyclerView" in kind) && (0 until minOf(n.childCount, 4)).mapNotNull { n.getChild(it) }.any { fills(it) }
+    }
+
     private fun mainScrollable(): AccessibilityNodeInfo? = nodes.filter { it.isScrollable }.maxByOrNull {
         val r = Rect().also { b -> it.getBoundsInScreen(b) }
         r.width().toLong() * r.height()
@@ -954,6 +971,7 @@ class AgentService : AccessibilityService() {
         val picked = id?.let { node(it) }
         val before = read()
         val n = picked ?: mainScrollable()
+        val next = if (dir == "down" && oneAtATime()) " The next one fills the screen now: this feed moves one at a time." else ""
         if (n != null) {
             // Only use the app's own scroll when it says which way it goes. A plain "next" on a sideways
             // pager (TikTok's tabs, Instagram's stories) would swipe LEFT instead of down.
@@ -975,7 +993,7 @@ class AgentService : AccessibilityService() {
             }
             if (ok) {
                 kotlinx.coroutines.delay(600)
-                if (!Ways.still(read(), before)) return "Scrolled $dir."
+                if (!Ways.still(read(), before)) return "Scrolled $dir.$next"
             }
         }
         // Real swipe. "down" = see what's below = finger moves up. Never on the keyboard:
@@ -993,7 +1011,7 @@ class AgentService : AccessibilityService() {
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
-        return if (!Ways.still(read(), before)) "Swiped $dir." else "Swiped $dir, but the screen looks the same: there's no more this way."
+        return if (!Ways.still(read(), before)) "Swiped $dir.$next" else "Swiped $dir, but the screen looks the same: there's no more this way."
     }
 
     /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */
@@ -1015,6 +1033,9 @@ class AgentService : AccessibilityService() {
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
         WorkOverlay.passThrough(this, true)
+        // Android needs a moment to really let touches through. Without it a button right under her own bar never felt
+        // her finger (found on a real phone: TikTok's search button).
+        if (WorkOverlay.covers(x1, y1)) kotlinx.coroutines.delay(140)
         val from = android.os.SystemClock.uptimeMillis()
         WorkOverlay.ownTouch(from, from + ms + 3000)
         try { return dispatch(x1, y1, x2, y2, ms) } finally { WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 400); WorkOverlay.passThrough(this, false) }

@@ -1776,6 +1776,8 @@ class RemindersTest {
     }
 
     /** The test in your apps: looking is all she can do. */
+    @Test fun searchButtonOnly() { for (x in listOf("Search", "search", "Search button")) assertTrue(Smarts.searchButton(x)); for (x in listOf("Search and explore", "red panda", "Go", "Search settings", "")) assertFalse(x, Smarts.searchButton(x)) }
+
     @Test fun looksOnly() {
         assertNull(AppsTest.refuse("Like", null, false)); AppsTest.lookOnly = true
         try {

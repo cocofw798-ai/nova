@@ -280,6 +280,9 @@ object Smarts {
     /** The task asks for more than one job ("set a timer and tell me the weather"). */
     fun multiStep(task: String) = MULTI_STEP.containsMatchIn(task)
 
+    /** "Search", and nothing else: the button that starts it. */
+    fun searchButton(label: String) = Regex("(?i)^\\W*(search|zoeken|suchen)( button)?\\W*$").matches(label)
+
     // ---------- Plain web searches ----------
     private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
 
