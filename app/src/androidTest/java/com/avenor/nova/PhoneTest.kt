@@ -936,6 +936,24 @@ class PhoneTest {
         } finally { AppsTest.lookOnly = false; am.setStreamVolume(m, loud, 0); home(s) }
     }
 
+    /** From a real phone: TikTok's search button sits right under her own bar, and her taps never got there. */
+    @Test fun y9_tapsUnderHerOwnBar() {
+        val s = svc()
+        fun id(l: String) = Regex("\\[(\\d+)][^\\n]*\"$l\"").findAll(s.readScreen()).last().groupValues[1].toInt()
+        try {
+            var hits = 0
+            for (i in 1..5) {
+                home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); Thread.sleep(1800)
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { s.showOverlay("searching") }; Thread.sleep(900)
+                runBlocking { s.read(); s.click(id("Search")); delay(900); assertTrue(s.type(null, "red panda", false).startsWith("Typed")); s.read()
+                    if (i == 1) look(s, "y9_1_under"); val r = s.click(id("Search")); assertTrue(r, r.startsWith("Done")); delay(900) }
+                if (s.readScreen().contains("RESULTS FOR red panda after 1 taps")) hits++
+                InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }
+            }
+            assertEquals("taps that arrived, of 5", 5, hits)
+        } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }; home(s) }
+    }
+
     /** The test on your own phone, on this one: the jobs she does by hand work, and all of it is put back. */
     @Test fun y6_ownTest() {
         val s = svc(); home(s); val chat = Agent.messages.size; val lists = Lists.all(ctx); val xp = Diary.xp.intValue

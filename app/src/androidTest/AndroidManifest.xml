@@ -15,5 +15,12 @@
                 <data android:scheme="https" android:host="www.instagram.com" />
             </intent-filter>
         </activity>
+        <!-- Plays TikTok: a search button right under Nova's own bar. -->
+        <activity android:name="com.avenor.nova.FakeVideos" android:label="TikTok" android:exported="true" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:windowSoftInputMode="stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
