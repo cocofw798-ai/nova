@@ -85,7 +85,7 @@ object Visits {
                 if (v == null) { delay(if (why == null) 30_000 else 4000); continue }
                 ActivityLog.log("ai", "Came over: ${v.key}")
                 var gone = "a job"
-                val end = VisitOverlay.show(svc, v) { blocked(svc).also { if (it != null) gone = it } == null }
+                val end = VisitOverlay.show(svc, v) { blocked(svc, there = true).also { if (it != null) gone = it } == null }
                 ActivityLog.log("ai", "Her visit (${v.key}): $end" + if (end == End.Interrupted) ", $gone" else "")
                 leftAt = SystemClock.elapsedRealtime()
                 ended(svc, v, end)
@@ -112,7 +112,7 @@ object Visits {
     @Volatile private var barSeen = false
     @Volatile private var barGone = 0L
     /** Why she stays away right now; null when she may come. */
-    internal fun blocked(svc: AgentService): String? {
+    internal fun blocked(svc: AgentService, there: Boolean = false): String? {
         testBlocked?.let { return it() }
         if (svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked || !svc.getSystemService(android.os.PowerManager::class.java).isInteractive) return "locked"
         if (Agent.running.value || Agent.pending.value != null || MiniPanel.isOpen || Teach.active.value || Agent.testing || OwnTest.running.value || Dreams.asleep.value) return "busy"
@@ -126,8 +126,8 @@ object Visits {
         val r = android.graphics.Rect()
         val bar = ws.any { w -> w.type == AccessibilityWindowInfo.TYPE_SYSTEM && run { w.getBoundsInScreen(r); r.top <= 0 && r.width() >= m.widthPixels * 0.9 && r.height() in 1..(60 * m.density).toInt() } }
         if (bar) { barSeen = true; barGone = 0L } else if (barSeen && ws.isNotEmpty()) {
-            // While windows come and go the list misses one for a moment: only believe it the second time.
-            val now = SystemClock.elapsedRealtime(); if (barGone == 0L) barGone = now else if (now - barGone > 900) return "full screen"
+            // While windows come and go the list misses one for a moment: when she's already there, only believe it the second time.
+            val now = SystemClock.elapsedRealtime(); if (barGone == 0L) barGone = now ; if (!there || now - barGone > 900) return "full screen"
         }
         val pkg = svc.currentPackage() ?: return null
         if (pkg != svc.packageName && private(svc, pkg)) return "private"
