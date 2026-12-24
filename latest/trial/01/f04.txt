@@ -1,42 +1,27 @@
-Current app: System UI (com.android.systemui)
-[0] Box {tap} @540,1200
-[1] Box (Display brightness) @540,420
-[2] Slider "Display brightness" {at 82%} @540,420
-[3] List {scroll↔} @540,976
-[4] Toggle "Internet, AndroidWifi" (Internet,AndroidWifi) {tap,hold,checked} @285,630
-[5] Text "Internet" {selected} @290,604
-[6] Text "AndroidWifi" {selected} @290,655
-[7] Toggle "Bluetooth, On" (Bluetooth.) {tap,hold,checked} @793,630
-[8] Text "Bluetooth" {selected} @825,604
-[9] Text "On" {selected} @825,655
-[10] Box "Flashlight, Camera in use" @285,861
-[11] Text "Flashlight" {selected} @317,835
-[12] Text "Camera in use" {selected} @317,886
-[13] Toggle "Do Not Disturb, Off" (Do Not Disturb.) {tap,hold,unchecked} @793,861
-[14] Text "Do Not Disturb" {selected} @825,835
-[15] Text "Off" {selected} @825,886
-[16] Box "Alarm, No alarm set" {tap} @285,1092
-[17] Text "Alarm" {selected} @290,1066
-[18] Text "No alarm set" {selected} @290,1117
-[19] Toggle "Airplane mode, Off" (Airplane mode) {tap,hold,unchecked} @793,1092
-[20] Text "Airplane mode" {selected} @825,1066
-[21] Text "Off" {selected} @825,1117
-[22] Box "Device controls, Unavailable" (Device controls) @285,1323
-[23] Text "Device controls" {selected} @290,1297
-[24] Text "Unavailable" {selected} @290,1348
-[25] Toggle "Auto-rotate, Off / folded" (Auto-rotate screen) {tap,hold,unchecked} @793,1323
-[26] Text "Auto-rotate" {selected} @825,1297
-[27] Text "Off / folded" {selected} @825,1348
-[28] Box (Page 1 of 3) @539,1490
-[29] Image (Edit order of settings.) {tap} @970,1491
-[30] Box for "Signed in as Owner" {tap} @734,2263
-[31] Box for "Open settings." {tap} @860,2263
-[32] Box for "Power menu" {tap} @986,2263
-[33] Box for "T-Mobile" {tap} @961,189
-[35] Text "10:33" (10:33 AM) {tap} @183,171
-[36] Text "Wed, Dec 23" @146,283
-[37] Image (Wifi signal full.) @840,282
-[38] Box (Phone signal full.) @879,283
-[39] Box (Battery charging, 100 percent.) @976,283
-[40] Text "100%" @986,283
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Notifications) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Bubbles" {tap} @540,315
+[5] Text "On / Conversations can appear as floating icons" @455,294
+[6] Text "Privacy" @550,443
+[7] Box for "Device & app notifications" {tap} @540,593
+[9] Text "Control which apps and devices can read notifications" @504,628
+[10] Box for "Notifications on lock screen" {tap} @540,799
+[12] Text "Hide silent conversations and notifications" @411,834
+[13] Text "General" @550,990
+[14] Box for "Do Not Disturb" {tap} @540,1140
+[16] Text "Off" @88,1175
+[17] Box for "Flash notifications" {tap} @540,1346
+[19] Text "Off" @88,1381
+[20] Box for "Wireless emergency alerts" {tap} @540,1526
+[22] Box for "Hide silent notifications in status bar" {tap} @540,1712
+[24] Toggle for "Hide silent notifications in status bar" {unchecked} @965,1712
+[25] Box for "Allow notification snoozing" {tap} @540,1898
+[27] Toggle for "Allow notification snoozing" {unchecked} @965,1898
+[28] Box for "Notification dot on app icon" {tap} @540,2053
+[30] Toggle for "Notification dot on app icon" {unchecked} @965,2053
+[31] Box for "Enhanced notifications" {tap} @540,2234
+[33] Toggle (Enhanced notifications) {tap,checked} @943,2234
 Screen size: 1080x2400

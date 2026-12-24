@@ -1,9 +1,12 @@
 Current app: Settings (com.android.settings)
-[0] Text "Notifications on lock screen" @540,1045
-[1] Box for "Show conversations, default, and silent" {tap} @540,1158
-[2] CheckedTextView "Show conversations, default, and silent" {checked} @535,1158
-[3] Box for "Hide silent conversations and notifications" {tap} @540,1284
-[4] CheckedTextView "Hide silent conversations and notifications" {unchecked} @535,1284
-[5] Box for "Don’t show any notifications" {tap} @540,1410
-[6] CheckedTextView "Don’t show any notifications" {unchecked} @535,1410
+[0] List {scroll↕} @540,1168
+[1] Box (Caption preferences) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Customize caption size and style to make them easier to read" @550,666
+[4] Box for "Show captions" {tap} @540,1620
+[5] Box for "Show captions" {tap} @540,1620
+[7] Toggle for "Show captions" {checked} @912,1620
+[8] Box for "Caption size and style" {tap} @540,1864
+[10] Text "Medium / White on black" @267,1899
+[11] Box for "More options" {tap} @540,2044
 Screen size: 1080x2400

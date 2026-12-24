@@ -1,3 +1,1 @@
-Current app: Contacts (com.google.android.contacts)
-(no readable elements)
-Screen size: 1080x2400
+(The screen can't be read right now. Try waiting or pressing back.)

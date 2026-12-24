@@ -1,35 +1,27 @@
-## I buy 5 things of €2.75 each and pay with a €50 note. How much do I get back?
+## how many days is it until 19 January?
 
 {
  "n": 9,
  "subject": "Thinking",
- "task": "I buy 5 things of €2.75 each and pay with a €50 note. How much do I get back?",
+ "task": "how many days is it until 19 January?",
  "points": 10,
  "done": 1,
- "saw": "it's €36.25",
- "secs": 3,
+ "saw": "it's 26 days",
+ "secs": 9,
  "par": 12,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "5 × €2.75 = €13.75\n\n€50 − €13.75 = **€36.25**\n\nYou get €36.25 back."
+ "answer": "It's 26 days until 19 January 2027."
 }
 
 ### Activity
 ```
-[task] I buy 5 things of €2.75 each and pay with a €50 note. How much do I get back?
-[ai] NVIDIA drives with 34 tools (45 used today, ~97% left, ~3.0s) · 3 backups
-[ai] NVIDIA: 5 × €2.75 = €13.75
-
-€50 − €13.75 = **€36.25**
-
-You get €36.25 back.
-[done] 5 × €2.75 = €13.75
-
-€50 − €13.75 = **€36.25**
-
-You get €36.25 back.
-[result] ⏱ 2.7s total · thinking 2.5s · 🧠 NVIDIA ×1
+[task] how many days is it until 19 January?
+[ai] NVIDIA drives with 30 tools (77 used today, ~94% left, ~3.6s) · 3 backups
+[ai] NVIDIA: It's 26 days until 19 January 2027.
+[done] It's 26 days until 19 January 2027.
+[result] ⏱ 8.8s total · thinking 8.7s · 🧠 NVIDIA ×1
 ```

@@ -1,7 +1,7 @@
 Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
 [0] List {scroll↕} @540,1200
-[1] Box for "Wed, Dec 23" {tap} @561,359
-[2] Text "Wed, Dec 23" {tap} @561,323
+[1] Box for "Thu, Dec 24" {tap} @561,359
+[2] Text "Thu, Dec 24" {tap} @561,323
 [3] Text "Gmail" {tap,hold} @414,1615
 [4] Text "Photos" {tap,hold} @666,1615
 [5] Text "YouTube" {tap,hold} @918,1615

@@ -1,0 +1,22 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1232
+[1] Box for "Search settings" {tap} @540,238
+[3] List {scroll↕} @540,1343
+[4] Box for "Network & internet" {tap} @540,464
+[6] Text "Mobile, Wi‑Fi, hotspot" @364,499
+[7] Box for "Connected devices" {tap} @540,695
+[9] Text "Bluetooth, pairing" @332,730
+[10] Box for "Apps" {tap} @540,926
+[12] Text "Assistant, recent apps, default apps" @481,961
+[13] Box for "Notifications" {tap} @540,1157
+[15] Text "Notification history, conversations" @467,1192
+[16] Box for "Battery" {tap} @540,1388
+[18] Text "100%" @234,1423
+[19] Box for "Storage" {tap} @540,1619
+[21] Text "36% used - 5.09 GB free" @384,1654
+[22] Box for "Sound & vibration" {tap} @540,1850
+[24] Text "Volume, haptics, Do Not Disturb" @448,1885
+[25] Box for "Display" {tap} @540,2081
+[27] Text "Dark theme, font size, brightness" @457,2116
+[28] Box for "Wallpaper & style" {tap} @540,2267
+Screen size: 1080x2400

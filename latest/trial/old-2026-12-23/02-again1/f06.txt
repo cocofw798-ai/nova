@@ -1,0 +1,26 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Display size and text) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Preview" @550,728
+[5] List (Preview) {scroll↔} @550,1055
+[6] Text "Camera" @256,991
+[7] Text "Chrome" @549,991
+[8] Text "Drive" @842,991
+[9] Text "Maps" @256,1234
+[10] Text "Messages" @549,1234
+[11] Text "Settings" @842,1234
+[12] Text "Font size" @169,1554
+[13] Text "Make text bigger or smaller" @288,1615
+[14] Box (Make smaller) {tap} @126,1704
+[15] Slider (Font size) {at 16%} @550,1704
+[16] Box (Make larger) {tap} @975,1704
+[17] Text "Display size" @202,1865
+[18] Text "Make everything bigger or smaller" @342,1926
+[19] Box (Make smaller) {tap} @126,2015
+[20] Slider (Display size) {at 25%} @550,2015
+[21] Box (Make larger) {tap} @975,2015
+[22] Box for "Bold text" {tap} @540,2176
+[24] Toggle for "Bold text" {unchecked} @965,2176
+Screen size: 1080x2400

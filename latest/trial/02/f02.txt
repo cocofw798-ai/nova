@@ -1,20 +1,20 @@
 Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1232
-[1] Image (Profile picture, double tap to open Google Account) {tap} @954,338
-[2] Text "Settings" @235,464
-[3] Box for "Search settings" {tap} @540,659
-[5] List {scroll↕} @540,1553
-[6] Box for "Network & internet" {tap} @540,885
-[8] Text "Mobile, Wi‑Fi, hotspot" @364,920
-[9] Box for "Connected devices" {tap} @540,1116
-[11] Text "Bluetooth, pairing" @332,1151
-[12] Box for "Apps" {tap} @540,1347
-[14] Text "Assistant, recent apps, default apps" @481,1382
-[15] Box for "Notifications" {tap} @540,1578
-[17] Text "Notification history, conversations" @467,1613
-[18] Box for "Battery" {tap} @540,1809
-[20] Text "100%" @234,1844
-[21] Box for "Storage" {tap} @540,2040
-[23] Text "34% used - 5.26 GB free" @384,2075
-[24] Box for "Sound & vibration" {tap} @540,2246
+[0] List {scroll↕} @540,1168
+[1] Box (Accessibility) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Downloaded apps" @550,686
+[5] Box for "Nova" {tap} @540,836
+[7] Text "On" @211,871
+[8] Text "Screen reader" @550,1027
+[9] Box for "TalkBack" {tap} @540,1177
+[11] Text "Off / Speak items on screen" @417,1212
+[12] Text "Display" @550,1368
+[13] Box for "Display size and text" {tap} @540,1492
+[15] Box for "Color and motion" {tap} @540,1647
+[17] Box for "Magnification" {tap} @540,1828
+[19] Text "Off" @214,1863
+[20] Box for "Select to Speak" {tap} @540,2034
+[22] Text "Off / Hear selected text" @380,2069
+[23] Text "Interaction controls" @550,2225
 Screen size: 1080x2400

@@ -1,24 +1,17 @@
-Current app: System UI (com.android.systemui)
-[0] Box {tap} @540,1200
-[1] Box (Display brightness) @540,420
-[2] Slider "Display brightness" {at 82%} @540,420
-[3] List {scroll↔} @540,976
-[4] Box "Battery Saver, Unavailable" (Battery Saver) {hold} @101,630
-[5] Box "Dump SysUI Heap, rss: 202M / 0B" {tap,hold} @285,630
-[6] Text "Dump SysUI Heap" {selected} @290,604
-[7] Text "rss: 202M / 0B" {selected} @290,655
-[8] Box "SystemUIGX, Enabled" {tap,hold} @793,630
-[9] Text "SystemUIGX" {selected} @825,604
-[10] Text "Enabled" {selected} @825,655
-[11] Box (Page 3 of 3) @539,1490
-[12] Image (Edit order of settings.) {tap} @970,1491
-[13] Box for "Open settings." {tap} @860,2263
-[14] Box for "Power menu" {tap} @986,2263
-[15] Box for "T-Mobile" {tap} @961,189
-[17] Text "10:33" (10:33 AM) {tap} @183,171
-[18] Text "Wed, Dec 23" @146,283
-[19] Image (Wifi signal full.) @840,282
-[20] Box (Phone signal full.) @879,283
-[21] Box (Battery charging, 100 percent.) @976,283
-[22] Text "100%" @986,283
+Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
+[0] List {scroll↕} @540,1200
+[1] Box for "Thu, Dec 24" {tap} @561,359
+[2] Text "Thu, Dec 24" {tap} @561,323
+[3] Text "Gmail" {tap,hold} @414,1615
+[4] Text "Photos" {tap,hold} @666,1615
+[5] Text "YouTube" {tap,hold} @918,1615
+[6] Box (Home) @540,1232
+[7] Text "Phone" {tap,hold} @162,1970
+[8] Text "Messages" {tap,hold} @414,1970
+[9] Text "Chrome" {tap,hold} @666,1970
+[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
+[11] Box (Search) {tap,hold} @539,2207
+[12] Image (Google app) {tap} @149,2207
+[13] Image (Voice search) {tap} @804,2207
+[14] Button (Google Lens) {tap} @930,2207
 Screen size: 1080x2400

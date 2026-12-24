@@ -1,19 +1,21 @@
-Current app: System UI (com.android.systemui)
-[0] Box {tap} @540,1200
-[1] Box (Display brightness) @540,420
-[2] Slider "Display brightness" {at 82%} @540,420
-[3] List {scroll↔} @540,976
-[4] Box "QR code scanner, Updating" (QR code scanner) @311,630
-[5] Box (Page 1 of 3) @539,1490
-[6] Image (Edit order of settings.) {tap} @970,1491
-[7] Box for "Signed in as Owner" {tap} @734,2263
-[8] Box for "Open settings." {tap} @860,2263
-[9] Box for "Power menu" {tap} @986,2263
-[10] Box for "T-Mobile" {tap} @961,189
-[12] Text "10:33" (10:33 AM) {tap} @183,171
-[13] Text "Wed, Dec 23" @146,283
-[14] Image (Wifi signal full.) @840,282
-[15] Box (Phone signal full.) @879,283
-[16] Box (Battery charging, 100 percent.) @976,283
-[17] Text "100%" @986,283
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Notifications) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Manage" @550,686
+[5] Box for "App notifications" {tap} @540,836
+[7] Text "Control notifications from individual apps" @400,871
+[8] Box for "Notification history" {tap} @540,1042
+[10] Text "Show recent and snoozed notifications" @380,1077
+[11] Text "Conversation" @550,1233
+[12] Box for "Conversations" {tap} @540,1383
+[14] Text "No priority conversations" @269,1418
+[15] Box for "Bubbles" {tap} @540,1589
+[17] Text "On / Conversations can appear as floating icons" @455,1624
+[18] Text "Privacy" @550,1780
+[19] Box for "Device & app notifications" {tap} @540,1930
+[21] Text "Control which apps and devices can read notifications" @504,1965
+[22] Box for "Notifications on lock screen" {tap} @540,2136
+[24] Text "Hide silent conversations and notifications" @411,2171
 Screen size: 1080x2400

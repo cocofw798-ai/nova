@@ -1,21 +1,26 @@
 Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
-[1] Box (Notifications) @540,299
+[1] Box (Accessibility) @540,137
 [2] Button (Navigate up) {tap} @73,201
-[3] List {scroll↕,focused} @540,1467
-[4] Text "Manage" @550,686
-[5] Box for "App notifications" {tap} @540,836
-[7] Text "Control notifications from individual apps" @400,871
-[8] Box for "Notification history" {tap} @540,1042
-[10] Text "Show recent and snoozed notifications" @380,1077
-[11] Text "Conversation" @550,1233
-[12] Box for "Conversations" {tap} @540,1383
-[14] Text "No priority conversations" @269,1418
-[15] Box for "Bubbles" {tap} @540,1589
-[17] Text "On / Conversations can appear as floating icons" @455,1624
-[18] Text "Privacy" @550,1780
-[19] Box for "Device & app notifications" {tap} @540,1930
-[21] Text "Control which apps and devices can read notifications" @504,1965
-[22] Box for "Notifications on lock screen" {tap} @540,2136
-[24] Text "Show conversations, default, and silent" @381,2171
+[3] List {scroll↕} @540,1306
+[4] Box for "Magnification" {tap} @540,355
+[6] Text "Off" @214,367
+[7] Box for "Select to Speak" {tap} @540,538
+[9] Text "Off / Hear selected text" @380,573
+[10] Text "Interaction controls" @550,729
+[11] Box for "Accessibility Menu" {tap} @540,879
+[13] Text "Off / Control device via large menu" @473,914
+[14] Box for "Vibration & haptics" {tap} @540,1085
+[16] Text "On" @211,1120
+[17] Box for "Timing controls" {tap} @540,1265
+[19] Box for "System controls" {tap} @540,1273
+[21] Text "Captions" @550,1439
+[22] Box for "Live Caption" {tap} @540,1589
+[24] Text "Automatically caption media" @422,1624
+[25] Box for "Caption preferences" {tap} @540,1795
+[27] Text "Off" @214,1830
+[28] Text "Audio" @550,1986
+[29] Box for "Audio description" {tap} @540,2179
+[31] Text "Hear a description of what’s happening on screen in supported movies and shows" @519,2214
+[32] Toggle for "Audio description" {unchecked} @965,2179
 Screen size: 1080x2400

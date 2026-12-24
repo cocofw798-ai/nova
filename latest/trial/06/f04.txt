@@ -1,17 +1,20 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] List {scroll↕} @540,1200
-[1] Box for "Wed, Dec 23" {tap} @561,359
-[2] Text "Wed, Dec 23" {tap} @561,323
-[3] Text "Gmail" {tap,hold} @414,1615
-[4] Text "Photos" {tap,hold} @666,1615
-[5] Text "YouTube" {tap,hold} @918,1615
-[6] Box (Home) @540,1232
-[7] Text "Phone" {tap,hold} @162,1970
-[8] Text "Messages" {tap,hold} @414,1970
-[9] Text "Chrome" {tap,hold} @666,1970
-[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
-[11] Box (Search) {tap,hold} @539,2207
-[12] Image (Google app) {tap} @149,2207
-[13] Image (Voice search) {tap} @804,2207
-[14] Button (Google Lens) {tap} @930,2207
+Current app: Contacts (com.google.android.contacts)
+[0] Box {tap} @540,1200
+[1] Field "Search contacts" {tap} @540,212
+[2] Button (Open navigation drawer) {tap} @116,212
+[3] Text "Search contacts" @332,212
+[4] Image (More options) {tap,hold} @841,212
+[5] Box (Signed in as Device Account and settings.) {tap} @971,212
+[6] List {scroll↔} @540,362
+[7] Button "Phone contacts" {tap,unchecked} @241,362
+[8] Button "Email contacts" {tap,unchecked} @651,362
+[9] Button "Company" {tap,unchecked} @971,362
+[10] Text "Device • 1 contact" @235,493
+[11] Box for "C" {tap,hold} @540,638
+[12] Text "C" @73,638
+[13] Text "Casper Novak" @664,638
+[14] Button (Create contact) {tap} @943,2011
+[15] Box (Contacts) {selected} @180,2232
+[16] Box (Highlights) {tap} @540,2232
+[17] Box (Fix & manage) {tap} @900,2232
 Screen size: 1080x2400

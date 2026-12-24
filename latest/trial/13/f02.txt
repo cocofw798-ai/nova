@@ -1,1 +1,6 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: Calendar (com.google.android.calendar)
+[0] List {scroll↔} @540,1168
+[1] Text "Google Calendar" (Welcome to Google Calendar) @539,1607
+[2] Text "Make the most of every day." @539,1716
+[3] Button (next page) {tap} @1006,2252
+Screen size: 1080x2400

@@ -1,0 +1,21 @@
+Current app: Settings (com.android.settings)
+[0] Box for "Search settings" {tap} @540,238
+[2] List {scroll↕} @540,1343
+[3] Box for "Notifications" {tap} @540,409
+[5] Text "Notification history, conversations" @467,388
+[6] Box for "Battery" {tap} @540,584
+[8] Text "100%" @234,619
+[9] Box for "Storage" {tap} @540,815
+[11] Text "36% used - 5.09 GB free" @384,850
+[12] Box for "Sound & vibration" {tap} @540,1046
+[14] Text "Volume, haptics, Do Not Disturb" @448,1081
+[15] Box for "Display" {tap} @540,1277
+[17] Text "Dark theme, font size, brightness" @457,1312
+[18] Box for "Wallpaper & style" {tap} @540,1508
+[20] Text "Colors, themed icons, app grid" @437,1543
+[21] Box for "Accessibility" {tap} @540,1739
+[23] Text "Display, interaction, audio" @397,1774
+[24] Box for "Security & privacy" {tap} @540,1970
+[26] Text "App security, device lock, permissions" @499,2005
+[27] Box for "Location" {tap} @540,2201
+Screen size: 1080x2400

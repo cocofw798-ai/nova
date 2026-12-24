@@ -1,0 +1,22 @@
+Current app: Settings (com.android.settings)
+[0] Box for "Search settings" {tap} @540,238
+[2] List {scroll↕} @540,1343
+[3] Box for "Battery" {tap} @540,384
+[4] Text "100%" @234,356
+[5] Box for "Storage" {tap} @540,534
+[7] Text "36% used - 5.09 GB free" @384,569
+[8] Box for "Sound & vibration" {tap} @540,765
+[10] Text "Volume, haptics, Do Not Disturb" @448,800
+[11] Box for "Display" {tap} @540,996
+[13] Text "Dark theme, font size, brightness" @457,1031
+[14] Box for "Wallpaper & style" {tap} @540,1227
+[16] Text "Colors, themed icons, app grid" @437,1262
+[17] Box for "Accessibility" {tap} @540,1458
+[19] Text "Display, interaction, audio" @397,1493
+[20] Box for "Security & privacy" {tap} @540,1689
+[22] Text "App security, device lock, permissions" @499,1724
+[23] Box for "Location" {tap} @540,1920
+[25] Text "On - 4 apps have access to location" @478,1955
+[26] Box for "Safety & emergency" {tap} @540,2151
+[28] Text "Emergency SOS, medical info, alerts" @484,2186
+Screen size: 1080x2400

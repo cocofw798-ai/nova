@@ -1,0 +1,6 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] Image (Google Assistant logo) @540,296
+[1] Text "Sign in to make the Google Assistant yours" @540,465
+[2] Text "Your Assistant knows you by your Google Account and can help you with your calendar, commu" @540,680
+[3] Button "Sign In" {tap} @901,2242
+Screen size: 1080x2400

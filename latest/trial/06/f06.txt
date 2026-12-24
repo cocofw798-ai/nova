@@ -1,0 +1,17 @@
+Current app: Contacts (com.google.android.contacts)
+[0] List {scroll↕} @540,1200
+[1] Button (Navigate up) {tap} @73,211
+[2] Button (Edit contact) {tap} @763,211
+[3] Button (Add to favorites) {tap} @890,211
+[4] Image (More options) {tap,hold} @1017,211
+[5] Image (Contact photo) @539,465
+[6] Text "Casper Novak" @540,788
+[7] Text "Call" {tap,hold} @225,997
+[8] Text "Text" {tap,hold} @540,997
+[9] Text "Set up" (Set up Duo video calling) {tap,hold} @855,997
+[10] Text "Contact info" @206,1242
+[11] Box (Call Mobile 0648871096) {tap,hold} @540,1407
+[12] Text "0648871096" @307,1381
+[13] Text "Mobile" @245,1437
+[14] Button (Text Mobile 0648871096) {tap} @964,1407
+Screen size: 1080x2400

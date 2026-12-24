@@ -1,19 +1,21 @@
 Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1168
-[1] Box (Screen timeout) @540,299
-[2] Button (Navigate up) {tap} @73,201
-[3] Box for "15 seconds" {tap} @540,675
-[4] Toggle for "15 seconds" {unchecked} @95,675
-[6] Box for "30 seconds" {tap} @540,830
-[7] Toggle for "30 seconds" {unchecked} @95,830
-[9] Box for "1 minute" {tap} @540,985
-[10] Toggle for "1 minute" {checked} @95,985
-[12] Box for "2 minutes" {tap} @540,1140
-[13] Toggle for "2 minutes" {unchecked} @95,1140
-[15] Box for "5 minutes" {tap} @540,1295
-[16] Toggle for "5 minutes" {unchecked} @95,1295
-[18] Box for "10 minutes" {tap} @540,1450
-[19] Toggle for "10 minutes" {unchecked} @95,1450
-[21] Box for "30 minutes" {tap} @540,1605
-[22] Toggle for "30 minutes" {unchecked} @95,1605
+[0] Box for "Search settings" {tap} @540,238
+[2] List {scroll↕} @540,1343
+[3] Box for "Storage" {tap} @540,418
+[5] Text "36% used - 5.10 GB free" @384,406
+[6] Box for "Sound & vibration" {tap} @540,602
+[8] Text "Volume, haptics, Do Not Disturb" @448,637
+[9] Box for "Display" {tap} @540,833
+[11] Text "Dark theme, font size, brightness" @457,868
+[12] Box for "Wallpaper & style" {tap} @540,1064
+[14] Text "Colors, themed icons, app grid" @437,1099
+[15] Box for "Accessibility" {tap} @540,1295
+[17] Text "Display, interaction, audio" @397,1330
+[18] Box for "Security & privacy" {tap} @540,1526
+[20] Text "App security, device lock, permissions" @499,1561
+[21] Box for "Location" {tap} @540,1757
+[23] Text "On - 4 apps have access to location" @478,1792
+[24] Box for "Safety & emergency" {tap} @540,1988
+[26] Text "Emergency SOS, medical info, alerts" @484,2023
+[27] Box for "Passwords & accounts" {tap} @540,2219
 Screen size: 1080x2400

@@ -1,0 +1,9 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "Search settings" {tap,hold,input,focused} @603,212
+[2] List {scroll↕} @540,1349
+[3] Text "RECENT SEARCH RESULTS" @566,362
+[4] Box for "Brightness level" {tap} @540,532
+[6] Text "Display" @123,569
+[7] Box for "Clear history" {tap} @540,706
+Screen size: 1080x2400

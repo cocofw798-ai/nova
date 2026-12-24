@@ -1,9 +1,25 @@
 Current app: Settings (com.android.settings)
-[0] Text "Notifications on lock screen" @540,1045
-[1] Box for "Show conversations, default, and silent" {tap} @540,1158
-[2] CheckedTextView "Show conversations, default, and silent" {checked} @535,1158
-[3] Box for "Hide silent conversations and notifications" {tap} @540,1284
-[4] CheckedTextView "Hide silent conversations and notifications" {unchecked} @535,1284
-[5] Box for "Don’t show any notifications" {tap} @540,1410
-[6] CheckedTextView "Don’t show any notifications" {unchecked} @535,1410
+[0] List {scroll↕} @540,1168
+[1] Box (Accessibility) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Magnification" {tap} @540,281
+[5] Box for "Select to Speak" {tap} @540,391
+[7] Text "Off / Hear selected text" @380,426
+[8] Text "Interaction controls" @550,582
+[9] Box for "Accessibility Menu" {tap} @540,732
+[11] Text "Off / Control device via large menu" @473,767
+[12] Box for "Vibration & haptics" {tap} @540,938
+[14] Text "On" @211,973
+[15] Box for "Timing controls" {tap} @540,1118
+[17] Box for "System controls" {tap} @540,1273
+[19] Text "Captions" @550,1439
+[20] Box for "Live Caption" {tap} @540,1589
+[22] Text "Automatically caption media" @422,1624
+[23] Box for "Caption preferences" {tap} @540,1795
+[25] Text "Off" @214,1830
+[26] Text "Audio" @550,1986
+[27] Box for "Audio description" {tap} @540,2179
+[29] Text "Hear a description of what’s happening on screen in supported movies and shows" @519,2214
+[30] Toggle for "Audio description" {unchecked} @965,2179
 Screen size: 1080x2400
