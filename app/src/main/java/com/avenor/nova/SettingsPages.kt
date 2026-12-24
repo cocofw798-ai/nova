@@ -24,6 +24,7 @@ object SettingsPages {
         "app_notifications" to "android.settings.ALL_APPS_NOTIFICATION_SETTINGS",
         "color_inversion" to "android.settings.COLOR_INVERSION_SETTINGS",
         "color_correction" to "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS",
+        "extra_dim" to "android.settings.REDUCE_BRIGHT_COLORS_SETTINGS",
         "battery" to android.content.Intent.ACTION_POWER_USAGE_SUMMARY,
         "battery_saver" to Settings.ACTION_BATTERY_SAVER_SETTINGS,
         "storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
@@ -50,7 +51,7 @@ object SettingsPages {
         "applications" to "apps", "gps" to "location", "lock_screen" to "security", "date" to "date_time", "time" to "date_time",
         "languages" to "language", "keyboards" to "keyboard",
     )
-    /** A switch in Settings: the pages it may be on (Android, Samsung) and what its row is called there. */
+    /** A switch in Settings: the pages it may be on (Android, Samsung) and what its row is called there. [unfold]: what to tap first, one after the other. */
     class Row(val said: Regex, val pages: List<String>, val labels: List<String>, val hidden: String = "", val unfold: String = "")
     private fun row(said: String, pages: String, vararg labels: String) = Row(Regex("^(?:the |my )?(?:$said)$"), pages.split(' '), labels.toList())
     private val ROWS = listOf(
@@ -62,6 +63,8 @@ object SettingsPages {
         row("(?:color|colour)s? correction", "color_correction accessibility", "use color correction", "use colour correction", "color correction", "colour correction"),
         // Its switch only shows once you tap its name.
         Row(Regex("^(?:the |my )?adaptive battery$"), listOf("battery_saver", "battery"), listOf("use adaptive battery", "adaptive battery"), unfold = "Adaptive battery"),
+        // Its own page on Android; on Samsung a switch one page into Accessibility. (Two exams in a row she looked for it for three minutes.)
+        Row(Regex("^(?:the |my )?extra[- ]dim(?: mode| screen| setting)?$"), listOf("extra_dim", "accessibility"), listOf("use extra dim", "extra dim", "make the screen extra dim"), unfold = "Visibility enhancements|Vision enhancements|Extra dim"),
         row("bold (?:text|font|letters)", "text_size display", "bold text", "bold font"),
         row("(?:little |small )?(?:notification|app icon) (?:dots?|badges?)(?: on (?:the |my )?app icons?)?", "notifications", "notification dot on app icon", "notification dots", "app icon badges"),
         // Android 14 keeps these two from every assistant app (they're not in what it lets her read), so she opens the page and says so.

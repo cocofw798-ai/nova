@@ -165,6 +165,7 @@ object Agent {
     /** What the last task did, step by step (for learning app tips). */
     @Volatile private var lastSteps: List<String> = emptyList()
     @Volatile private var lastTask = ""
+    @Volatile private var lastAt = 0L
     private val CORRECTION = Regex("(?i)^\\s*(no+|nope|wrong|not that|not this|that'?s not|that is not|thats not|wrong one|the other one|i said|i meant|try again|you did it wrong|that'?s wrong)\\b|not what i (asked|wanted|meant)")
     private val FAILED = Regex("^(No |Nothing|Couldn'?t|Can'?t|Failed|Unknown)")
 
@@ -692,12 +693,19 @@ object Agent {
         Teach.lastTaught = null // only right after teaching
         // "Keep going" / "try again": carry on with the last task, knowing what was already done.
         val carryOn = tryTaught == null && routine == null && lastTask.isNotEmpty() && Smarts.CONTINUE.matches(said.trim())
-        val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else tryTaught ?: routine?.task ?: said
+        // "Make it 20 instead", "turn it back off", "do that again", "no, the other one": all about the job before.
+        val ago = System.currentTimeMillis() - lastAt
+        val talks = goOn == null && !carryOn && tryTaught == null && routine == null && lastTask.isNotEmpty() && ago < Talk.FRESH && !Undo.ASK.matches(said) && !Smarts.WHY.containsMatchIn(said)
+        val whole = if (talks) Talk.whole(said, lastTask) else null
+        val plainNo = if (talks && whole == null) Talk.afterNo(said).takeIf { it.isNotEmpty() && it != said.trim() && (Smarts.handParts(it) != null || Regex("(?i)^open \\w+$").matches(it)) } else null
+        val fix = talks && whole == null && plainNo == null && Talk.wrong(said)
+        val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else whole ?: plainNo ?: if (fix) Talk.corrected(lastTask, said) else tryTaught ?: routine?.task ?: said
+        if (whole != null || fix) ActivityLog.log("ai", "About the job before: $prompt")
         // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
         val wantsUndo = Undo.ASK.matches(said)
         val undo = if (wantsUndo) Undo.peek() else null
         /** Something you asked for yourself (not a routine), so it counts for spotting habits. */
-        val asked = routine == null && !carryOn && tryTaught == null && !wantsUndo && !quiet
+        val asked = routine == null && !carryOn && !fix && tryTaught == null && !wantsUndo && !quiet
         val resume = if (carryOn && lastSteps.isNotEmpty())
             "You already worked on this task before the user said \"$said\". Your steps last time (action → result):\n" +
                 lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
@@ -705,6 +713,8 @@ object Agent {
         else if (wantsUndo && undo == null && lastSteps.any(Undo::changes))
             "The user wants you to UNDO your last task (\"$lastTask\"). What you did then (action → result):\n" + lastSteps.takeLast(12).joinToString("\n") { "- " + it.take(160) } +
                 "\nPut back only what you changed there. If something can't be undone (a sent message), say so.\n\n"
+        else if (fix) Talk.fixNote(lastTask, lastSteps, messages.lastOrNull { !it.fromUser }?.text.orEmpty(), said)
+        else if (talks && whole == null && plainNo == null) Talk.beforeNote(said, lastTask, lastSteps, messages.lastOrNull { !it.fromUser }?.text.orEmpty(), ago)
         else ""
         if (routine != null) ActivityLog.log("ai", "Routine \"${routine.name}\" started by phrase")
         spokenRequest = byVoice
@@ -722,11 +732,14 @@ object Agent {
                 "\nAnswer from these honestly, mistakes included, in a few short sentences. Don't redo the task unless asked.\n\n"
         else ""
         lastTask = if (explain.isNotEmpty()) prevTask else prompt
+        lastAt = System.currentTimeMillis()
         lastSteps = if (explain.isNotEmpty()) prevSteps else emptyList()
         taskLogStart.value = ActivityLog.entries.size
         ActivityLog.log("task", (if (byVoice) "🎙 " else "") + said)
         // (What was said about a page you locked stays out of what her AIs get to read.)
-        val history = messages.takeLast(10).filter { m -> appCtx?.let { Vault.hides(it, m.text) } != true }
+        fun open(l: List<ChatMsg>) = l.filter { m -> appCtx?.let { Vault.hides(it, m.text) } != true }
+        val history = open(messages.takeLast(10))
+        val earlier = if (whole != null) "" else runCatching { Talk.recall(said, open(messages.dropLast(10).takeLast(190))) }.getOrDefault("")
         messages.add(ChatMsg(true, said))
         persist()
 
@@ -735,32 +748,32 @@ object Agent {
             reply("I can't control the phone yet. Open ⚙ and tap \"Turn on\" to give Nova accessibility access.")
             return
         }
-        if (wantsUndo && undo == null && resume.isEmpty()) { reply(Undo.nothing()); return }
+        if (wantsUndo && undo == null && !resume.startsWith("The user wants you to UNDO")) { reply(Undo.nothing()); return }
         // "Open my messages on Instagram": a place on her map, she walks there herself.
-        val way = if (wantsUndo) null else runCatching { Ways.asked(svc, prompt) }.getOrNull()
+        val way = if (wantsUndo || fix) null else runCatching { Ways.asked(svc, prompt) }.getOrNull()
         // Simple commands run instantly on the phone, no AI needed.
-        if (way == null) QuickCommands.tryHandle(svc, prompt)?.let {
+        if (way == null && !fix) QuickCommands.tryHandle(svc, prompt)?.let {
             Stats.taskDone(svc)
             ActivityLog.log("done", "Quick command: $it")
             reply("⚡ $it")
             if (testing) return
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
-            if (asked) spotHabit(svc, prompt)
+            if (asked) { spotHabit(svc, prompt); Moments.asked(svc, prompt) }
             return
         }
         // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
-        val hand = undo?.back ?: Smarts.handParts(prompt)
-        val msg = if (hand != null || wantsUndo) null else goOn?.second ?: Messenger.parse(svc, prompt)
+        val hand = if (fix) null else undo?.back ?: Smarts.handParts(prompt)
+        val msg = if (hand != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
-        val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && Usage.isAsk(it) }
+        val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
         // What she does by hand needs no AI, so no key either.
         if (counts == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
-        val plainSwitch = hand == null && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
+        val plainSwitch = hand == null && !fix && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
         if (!online(svc) && counts == null && hand == null && msg == null && way == null) {
@@ -780,13 +793,14 @@ object Agent {
         planSteps.value = emptyList(); planAt.intValue = 0
         taskStarted.longValue = System.currentTimeMillis(); taskNow.value = said
         running.value = true
+        Visits.leave()
         appCtx?.let { c -> background { runCatching { NovaWidget.update(c) } } }
         mood.value = Mood.Thinking
         WakeService.pause()
         val gen = ++runGen
         job = scope.launch {
             try {
-                Smarts.webSearch(prompt)?.let { (q, browser) ->
+                (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
                     val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))
                     ActivityLog.log("done", "Web search by hand: $r")
@@ -853,7 +867,7 @@ object Agent {
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
                 }
-                loop(svc, rest, history, cfg, resume + explain + handNote)
+                loop(svc, rest, history, cfg, resume + explain + earlier + handNote)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
                 // stop() already said it; a stopped task finishing late mustn't answer in the middle of the next one.
@@ -881,7 +895,7 @@ object Agent {
                     if (failed) { Mishaps.note(ctx, prompt, lastSteps, answer); Mishaps.lastMsg.value = messages.lastOrNull()?.takeIf { !it.fromUser }?.id }
                     else Mishaps.solved(ctx, prompt)
                 }
-                if (asked && !failed && gen == runGen) spotHabit(ctx, prompt)
+                if (asked && !failed && gen == runGen) { spotHabit(ctx, prompt); Moments.asked(ctx, prompt) }
                 // A failed task teaches her something even when nobody corrects her.
                 val steps = lastSteps
                 if (failed && !answer.startsWith("Stopped") && !answer.trimEnd().endsWith("?") && steps.size >= 3) scope.launch(Dispatchers.IO) {
@@ -912,6 +926,7 @@ object Agent {
         val said = ArrayList<String>()
         val left = ArrayList<Pair<String, Smarts.Hand>>()
         val back = ArrayList<Pair<String, Smarts.Hand>>(); val stays = ArrayList<String>() // for "undo"
+        var numberWas: String? = null
         for (job in jobs) {
             val j = job.second
             val wayBack = if (j is Smarts.Hand.Skill) Undo.before(svc, j.name, j.args) else null
@@ -977,6 +992,11 @@ object Agent {
                         ?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
                 }
                 is Smarts.Hand.Skill -> Skills.run(svc, j.name, j.args).takeIf { Smarts.ONE_SHOT_OK.containsMatchIn(it) }
+                is Smarts.Hand.NewNumber -> {
+                    setStatus(svc, "updating ${j.name}")
+                    numberWas = null
+                    PhoneData.newNumber(svc, j.name, j.phone)?.let { (who, was) -> numberWas = was; "$who's number is ${j.phone} now (it was $was)." }
+                }
                 is Smarts.Hand.Contact -> {
                     setStatus(svc, "adding ${j.name}")
                     Skills.run(svc, "new_contact", JSONObject().put("name", j.name).put("phone", j.phone))
@@ -1003,6 +1023,7 @@ object Agent {
                 is Smarts.Hand.ScreenTimeout -> timeoutWas?.takeIf { it != j.option }?.let { "set the screen timeout to $it" to Smarts.Hand.ScreenTimeout(it) }
                 is Smarts.Hand.Skill -> { Undo.stays(j.name)?.let { stays.add(it) }; wayBack }
                 is Smarts.Hand.Contact -> { stays.add("the contact"); null }
+                is Smarts.Hand.NewNumber -> numberWas?.let { "change ${j.name}'s number to $it" to Smarts.Hand.NewNumber(j.name, it) }
                 else -> null
             }?.let { back.add(it) }
         }
@@ -1201,7 +1222,7 @@ object Agent {
             val worked = recipe.isNotEmpty() && !answer.trimEnd().endsWith("?") && finishRejects < 2 &&
                 !Regex("(?i)couldn[’']?t|can[’']?t|cannot|unable|sorry|not able|failed|didn[’']?t|sign in").containsMatchIn(answer)
             // (If the AI added nothing to what memory did, the skill was already counted.)
-            if (worked && !testing && recipe != replayed) Procedures.add(svc, prompt, recipe.toList())
+            if (worked && !testing && recipe != replayed && !Talk.isCorrected(prompt)) Procedures.add(svc, prompt, recipe.toList())
             if (worked) runCatching { walk.keepIn(svc) }.getOrDefault(0).let { n -> if (n > 0) ActivityLog.log("ai", "Vault: $n new ${if (n == 1) "place" else "places"} on my map") }
         }
 
@@ -1376,7 +1397,7 @@ object Agent {
                     if (confirm(svc, "$s is in the way. Shall I turn it ${if (tapped!!.second) "off" else "on"} for this?", "side_setting").startsWith("The user said YES")) { sidesOk.add(s); null }
                     else "Not tapped: that's $s, and the user wants it left as it is. Find a way without it, or finish and tell them $s is in the way."
                 }
-                val result = if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                val result = AppsTest.refuseTool(call.name) ?: if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {

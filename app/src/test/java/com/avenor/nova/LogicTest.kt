@@ -737,6 +737,11 @@ class RecheckTest {
         val v = Smarts.handJobs("turn on bluetooth and set the volume to 40% and set a timer for 5 minutes")!!
         assertEquals(3, v.size)
         assertEquals(Smarts.Hand.Contact("Exam Test", "0612345678"), Smarts.handJobs("add a contact called Exam Test with number 0612345678")!![0])
+        for (t in listOf("Casper Novak has a new number, it's 0648020932 now. Update the contact", "change Casper Novak's number to 0648020932", "Casper Novak has a new number: 0648020932. Can you change it in my contacts?", "update the number of Casper Novak to 0648020932"))
+            assertEquals(t, listOf(Smarts.Hand.NewNumber("Casper Novak", "0648020932")), Smarts.handJobs(t))
+        // Only telling her, or no number at all: that's no job for her hands.
+        for (t in listOf("Casper has a new number", "update the contact", "who has a new number?")) assertTrue(t, Smarts.handJobs(t)?.any { it is Smarts.Hand.NewNumber } != true)
+        assertEquals(listOf(Smarts.Hand.Setting("extra dim", true)), Smarts.handJobs("I want extra dim on"))
         assertEquals(listOf(Smarts.Hand.AppNotifications("chrome", false)), Smarts.handJobs("Open settings and turn off notifications for Chrome"))
         assertEquals(listOf(Smarts.Hand.TextSize(true)), Smarts.handJobs("Make the text bigger"))
         assertEquals("turn off battery saver", Smarts.handParts("turn off dark mode, then battery saver")!![1].first)
@@ -1732,5 +1737,63 @@ class RemindersTest {
             repeat(3) { ActivityLog.log("act", "new $it") }; idle()
             assertEquals(listOf("new 0", "new 1", "new 2"), ActivityLog.entries.drop(Agent.taskLogStart.value).map { it.text }); assertTrue(ActivityLog.entries.size < 400)
         } finally { ActivityLog.entries.clear(); Agent.taskLogStart.value = was }
+    }
+
+    /** "Make it 20 instead", "turn it back off", "no, the other one". */
+    @Test fun whatYouMean() {
+        val b = "set the brightness to 40%"
+        for ((said, last, want) in listOf(Triple("make it 20 instead", b, "set the brightness to 20%"), Triple("no, 25%", b, "set the brightness to 25%"), Triple("actually make it 60%", "volume 30%", "volume 60%"),
+            Triple("make it 5 minutes", "set the screen timeout to 2 minutes", "set the screen timeout to 5 minutes"), Triple("turn it back off", "turn on dark mode", "turn off dark mode"), Triple("ok now turn it on again", "turn off auto-rotate", "turn on auto-rotate"),
+            Triple("do that again", "open YouTube", "open YouTube"), Triple("a bit more", "make it dimmer", "make it dimmer"))) assertEquals(said, want, Talk.whole(said, last))
+        // A second timer or alarm would ring next to the first; and these aren't about the last job at all.
+        for ((said, last) in listOf("make it 20 instead" to "set a timer for 10 minutes", "make it 8:30" to "wake me at 7:30", "20" to b, "turn it off" to "open YouTube", "turn on the flashlight" to b, "make it 20 instead" to "", "more" to "open YouTube")) assertNull("$said / $last", Talk.whole(said, last))
+        for (s in listOf("no, the other one", "Not that one, the blue one", "the second one", "i meant Sam Fletcher", "wrong one", "nope, further down", "that's not the right video")) assertTrue(s, Talk.wrong(s))
+        for (s in listOf("no", "no thanks", "nope that's fine", "no worries!", "open YouTube", "nothing", "not", "note that down", "now open Spotify")) assertFalse(s, Talk.wrong(s))
+        assertEquals("open Spotify", Talk.afterNo("no, open Spotify"))
+        val c1 = Talk.corrected("open the red panda video", "no, the other one"); assertTrue(c1, c1.startsWith("open the red panda video (then the user said: “no, the other one”)")); assertTrue(Talk.isCorrected(c1))
+        val c3 = Talk.corrected(Talk.corrected(c1, "the third one"), "not that"); assertEquals(c3, 3, Regex("then the user said").findAll(c3).count()); assertTrue(c3.startsWith("open the red panda video ("))
+        val note = Talk.fixNote("open it", listOf("Tapped \"Panda 1\" → ok"), "Playing!", "no, the other one"); assertTrue(note, "Panda 1" in note && "Never send the same message" in note)
+        assertEquals("", Talk.beforeNote("what's the weather", "open YouTube", emptyList(), "", 1000)); assertEquals("", Talk.beforeNote("send it to Sam", "find a hoodie", emptyList(), "", Talk.FRESH + 1)); assertTrue("hoodie" in Talk.beforeNote("send it to Sam", "find a hoodie", emptyList(), "", 1000))
+        val old = listOf(ChatMsg(true, "find me a green hoodie"), ChatMsg(false, "Found one at Zara for 30 euros."), ChatMsg(true, "how full is my battery"), ChatMsg(false, "80%"))
+        Talk.recall("open that hoodie you found earlier", old).let { assertTrue(it, "Zara" in it && "battery" !in it) }; assertEquals("", Talk.recall("open YouTube", old)); assertEquals("", Talk.recall("open it again", old))
+    }
+
+    /** Help in the moment: three different days, the same time of day, and only when it isn't so already. */
+    @Test fun helpInTheMoment() {
+        val cal = java.util.Calendar.getInstance().apply { set(2026, 5, 20, 15, 0, 0) }; val now = cal.timeInMillis; val d = 86_400_000L
+        fun st(rotate: Int? = 1, vol: Int = 70, light: Int? = 100, dark: Boolean = false, bat: Int = 80, ch: Boolean = false, saver: Boolean = false) = Moments.Now(rotate, vol, light, dark, bat, ch, saver)
+        fun ev(k: String, v: Int, days: List<Int>, t: String = "", h: Long = 0) = days.map { Moments.Ev("app", k, v, t, now - it * d + h * 3_600_000L) }
+        fun offers(l: List<Moments.Ev>, s: Moments.Now = st()) = Moments.usual(l, "app", "TikTok", s, now).map { it.job }
+        assertEquals(listOf("turn off auto-rotate"), offers(ev("rotate", 0, listOf(3, 2, 1)))); assertTrue("already off", offers(ev("rotate", 0, listOf(3, 2, 1)), st(rotate = 0)).isEmpty())
+        assertTrue("two days", offers(ev("rotate", 0, listOf(2, 1))).isEmpty()); assertTrue("the same day", offers(ev("rotate", 0, listOf(1, 1, 1))).isEmpty()); assertTrue("too long ago", offers(ev("rotate", 0, listOf(40, 30, 25))).isEmpty())
+        assertTrue("another time of day", offers(ev("rotate", 0, listOf(3, 2, 1), h = 7)).isEmpty())
+        assertEquals(listOf("set the volume to 20%"), offers(ev("volume", 20, listOf(3, 2, 1)))); assertTrue(offers(ev("volume", 20, listOf(3, 2, 1)), st(vol = 26)).isEmpty())
+        assertEquals(listOf("turn on dark mode"), offers(ev("ask", 0, listOf(3, 2, 1), "turn on dark mode"))); assertTrue(offers(ev("ask", 0, listOf(3, 2, 1), "turn on dark mode"), st(dark = true)).isEmpty())
+        assertTrue(Moments.always(st(), now).isEmpty()); assertEquals("battery", Moments.always(st(bat = 14), now).single().key); assertTrue(Moments.always(st(bat = 14, ch = true), now).isEmpty())
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 23); assertEquals("night", Moments.always(st(light = 220), cal.timeInMillis).single().key); assertTrue(Moments.always(st(light = 40), cal.timeInMillis).isEmpty())
+        Moments.forgetAll(ctx); Moments.note(ctx, Moments.Ev("a", "volume", 20, "", now)); Moments.note(ctx, Moments.Ev("a", "volume", 40, "", now + 60_000)); assertEquals(listOf(40), Moments.events(ctx).map { it.value }); Moments.forgetAll(ctx); assertTrue(Moments.events(ctx).isEmpty())
+    }
+
+    /** The test in your apps: looking is all she can do. */
+    @Test fun looksOnly() {
+        assertNull(AppsTest.refuse("Like", null, false)); AppsTest.lookOnly = true
+        try {
+            for (l in listOf("Like", "Follow", "Following", "Add a comment…", "Comment", "Share", "Send", "Message", "Messages", "Direct", "Save", "Subscribe", "Subscribe to Panda TV.", "Post", "Your story", "Create new post", "Log in", "Accept all", "Repost", "Like video. 2M likes", "Add to favorites")) assertNotNull(l, AppsTest.refuse(l, null, false))
+            for (l in listOf("Search", "Search and explore", "Home", "Reels", "Shorts", "red panda", "Red panda likes apples and wants to be your friend", "Video 1 of 20", "For you", "Clear text", "Back", "Not now", "Watch these two red pandas play in the snow and share a very big apple")) assertNull(l, AppsTest.refuse(l, null, false))
+            assertNotNull(AppsTest.refuse("", "com.instagram.android:id/row_feed_button_like", false)); assertNotNull(AppsTest.refuse("", "com.instagram.android:id/direct_tab", false)); assertNull(AppsTest.refuse("", "com.instagram.android:id/search_tab", false)); assertNull(AppsTest.refuse("", "x:id/history_row", false)); assertNotNull("holding", AppsTest.refuse("Home", null, true))
+            assertNull(AppsTest.refuseText("red panda")); assertNotNull(AppsTest.refuseText("hello")); assertNotNull(AppsTest.refuseTool("send_message")); assertNotNull(AppsTest.refuseTool("whatsapp_message")); assertNull(AppsTest.refuseTool("search_in_app"))
+        } finally { AppsTest.lookOnly = false }
+        val x = Report.line(ActivityLog.Entry(0, "act", "click {\"id\":4,\"label\":\"Aliza Fletcher and 3 others\"} → Done."), true, listOf("Instagram"), emptyList(), AppsTest.WORDS); assertFalse(x, "Aliza" in x || "Fletcher" in x)
+    }
+
+    /** Her own drawings, and what she decides by herself. */
+    @Test fun comesOverHerself() {
+        val good = JSONObject("{\"rows\":[\"..aaaa..\",\".abbbba.\",\"abbbbbba\",\"abbbbbba\",\".abbbba.\",\"..aaaa..\"],\"colours\":{\"a\":\"#FF88CC\",\"b\":\"#FFFFFF\"}}")
+        val p = com.avenor.nova.ui.Signs.pack(good); assertTrue(p, p.isNotEmpty()); val d = com.avenor.nova.ui.Signs.unpack(p)!!; assertEquals(8 to 6, d.w to d.h)
+        for (bad in listOf("{}", "{\"rows\":[\"hello\"],\"colours\":{\"h\":\"#FF0000\"}}", "{\"rows\":[\"aa\",\"aa\",\"aa\",\"aa\",\"aa\"],\"colours\":{\"a\":\"pink\"}}")) assertEquals(bad, "", com.avenor.nova.ui.Signs.pack(JSONObject(bad)))
+        assertNull(com.avenor.nova.ui.Signs.unpack("")); assertNull(com.avenor.nova.ui.Signs.unpack("nonsense"))
+        val q = Visits.question(ctx, linkedMapOf("wish" to "ask for something", "nothing" to "stay"), System.currentTimeMillis()); assertTrue(q, "- wish:" in q && "\"next\"" in q)
+        // Without her hands (no access to the phone) she can't come over: then it's a line in the chat, as before.
+        val n = Agent.messages.size; Visits.come(ctx, Visits.Visit("t", Visits.Kind.News, com.avenor.nova.ui.Signs.of("star"), "Hi", "Yes", chat = "hello from the chat") { "" }); idle(); assertEquals("hello from the chat", Agent.messages.drop(n).lastOrNull()?.text)
     }
 }

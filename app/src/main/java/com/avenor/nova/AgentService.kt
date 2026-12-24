@@ -43,6 +43,9 @@ class AgentService : AccessibilityService() {
         Dreams.schedule(this)
         Explore.loud(this)
         runCatching { Explore.plan(this) }
+        Moments.start(this)
+        runCatching { contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, changes) }
+        runCatching { val f = android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"); if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(volume, f, android.content.Context.RECEIVER_NOT_EXPORTED) else registerReceiver(volume, f) }
         runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED)) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
@@ -59,7 +62,16 @@ class AgentService : AccessibilityService() {
         override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Explore.plugged(this@AgentService) } }
     }
     private val unlocked = object : android.content.BroadcastReceiver() {
-        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) } }
+        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) }; runCatching { Visits.awake(this@AgentService) } }
+    }
+    /** What you change by hand, for [Moments]. */
+    private val changes = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(self: Boolean, uri: android.net.Uri?) {
+            when (uri?.lastPathSegment) { "accelerometer_rotation" -> "rotate"; "screen_brightness" -> "light"; else -> null }?.let { k -> runCatching { Moments.changed(this@AgentService, k) } }
+        }
+    }
+    private val volume = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) { if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) == android.media.AudioManager.STREAM_MUSIC) runCatching { Moments.changed(this@AgentService, "volume") } }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -68,7 +80,8 @@ class AgentService : AccessibilityService() {
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }
-            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) } }
+            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) } }
+            runCatching { Visits.awake(this) }
         }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString() ?: return
@@ -120,6 +133,8 @@ class AgentService : AccessibilityService() {
     }
 
     private fun cleanup() {
+        runCatching { contentResolver.unregisterContentObserver(changes) }; runCatching { unregisterReceiver(volume) }
+        Visits.leave()
         MiniPanel.close()
         Agent.stop()
         hideOverlay()
@@ -358,6 +373,7 @@ class AgentService : AccessibilityService() {
         val action = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
         var c: AccessibilityNodeInfo? = n
         while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
+        if (AppsTest.lookOnly) for (x in listOfNotNull(n, c)) AppsTest.refuse(fullLabel(x), x.viewIdResourceName, long)?.let { return it }
         val r = Rect().also { n.getBoundsInScreen(it) }
         // Android itself tells other windows "touched outside" when a button is pressed this way: that's her, not you.
         val from = android.os.SystemClock.uptimeMillis()
@@ -487,7 +503,8 @@ class AgentService : AccessibilityService() {
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
             settledScreen(maxMs = 1500)
             var unfolded = false
-            for (t in 0..4) {
+            val folds = row.unfold.split('|').filter { it.isNotEmpty() }.toMutableList()
+            for (t in 0..5) {
                 flipOnScreen(row.labels, want, titles = true)?.let { first ->
                     // Some switches (inverted colors) redraw the whole phone: only look again when it has calmed down, no second tap.
                     var r = first
@@ -500,7 +517,8 @@ class AgentService : AccessibilityService() {
                     if (r === first && !r.startsWith("Turned") && !r.contains(" already ")) ActivityLog.log("warn", "$name: $first")
                     return if (r.startsWith("Turned")) "Turned $name ${if (want) "on" else "off"}." else if (r.contains(" already ")) "${name.replaceFirstChar { it.uppercase() }} ${if (name.endsWith("s") && !name.endsWith("ss")) "were" else "was"} already ${if (want) "on" else "off"}." else null }
                 if (Samsung.isSamsung && page == "sound" && !unfolded && findAndClick("System sound", searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
-                if (row.unfold.isNotEmpty() && !unfolded && findAndClick(row.unfold, searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
+                val hit = folds.indexOfFirst { findAndClick(it, searchList = false).startsWith("Done") }
+                if (hit >= 0) { folds.subList(0, hit + 1).clear(); settledScreen(maxMs = 1500); continue }
                 val was = read()
                 if (!scroll(null, "down").startsWith("Swiped down.")) break
                 settledScreen(null, 1200, before = was)
@@ -711,6 +729,13 @@ class AgentService : AccessibilityService() {
         return find(row, 0)?.isChecked
     }
 
+    private fun fullLabel(n: AccessibilityNodeInfo) = listOf(n.text, n.contentDescription).firstOrNull { !it.isNullOrBlank() }?.toString()?.trim() ?: rowLabel(n).orEmpty()
+    /** What's under a point: the names and ids of everything there that can be pressed, or carries a name. For [AppsTest]. */
+    internal fun at(x: Float, y: Float): List<Pair<String, String?>> { read(); val r = Rect(); return nodes.filter { it.getBoundsInScreen(r); r.contains(x.toInt(), y.toInt()) && r.height() < resources.displayMetrics.heightPixels / 4 }.map { fullLabel(it) to it.viewIdResourceName } }
+    /** What the app itself calls the buttons on this screen ("search_tab"): the makers' own names, nothing of yours. */
+    internal fun buttonIds(): String { read(); return nodes.filter { it.isClickable }.mapNotNull { it.viewIdResourceName?.substringAfterLast('/') }.filter { Regex("[a-z][a-z_]{2,40}").matches(it) }.distinct().take(30).joinToString(", ").ifEmpty { "no names" } }
+    internal fun goHome() { performGlobalAction(GLOBAL_ACTION_HOME) }
+
     /** The visible label of an element from the last screen (used to remember steps). */
     fun label(id: Int): String {
         val n = node(id) ?: return "#$id"
@@ -836,6 +861,13 @@ class AgentService : AccessibilityService() {
         return all.firstOrNull { it.isFocused } ?: all.singleOrNull()
     }
 
+    /** Replaces the phone number [old] in the field that holds it. */
+    fun swapNumber(old: String, new: String): Boolean {
+        val f = appRoots().flatMap { editables(it) }.firstOrNull { Vault.sameNumber(it.text?.toString().orEmpty(), old) } ?: return false
+        val a = android.os.Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, new) }
+        return f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a) || (f.performAction(AccessibilityNodeInfo.ACTION_CLICK) && f.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, a))
+    }
+
     /** Text fields inside [n] (or the whole screen), visible ones only. */
     private fun editables(n: AccessibilityNodeInfo?, out: ArrayList<AccessibilityNodeInfo> = ArrayList(), depth: Int = 0): ArrayList<AccessibilityNodeInfo> {
         if (n == null || depth > 40 || out.size > 5) return out
@@ -850,6 +882,7 @@ class AgentService : AccessibilityService() {
      * only field on screen. Then it checks the text really landed.
      */
     suspend fun type(id: Int?, text: String, submit: Boolean): String {
+        AppsTest.refuseText(text)?.let { return it }
         var n = id?.let { node(it) }
         if (n != null && !n.isEditable) {
             val inside = editables(n).firstOrNull()
@@ -973,7 +1006,7 @@ class AgentService : AccessibilityService() {
         return dm.widthPixels to dm.heightPixels
     }
 
-    suspend fun tap(x: Float, y: Float) = if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
+    suspend fun tap(x: Float, y: Float) = AppsTest.refuseAt(this, x, y) ?: if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
 
     suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
         if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."

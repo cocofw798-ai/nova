@@ -31,6 +31,39 @@ object PhoneData {
 
     fun allGranted(ctx: Context) = PERMISSIONS.all { has(ctx, it) }
     private fun has(ctx: Context, p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+    /**
+     * Somebody you know has another number: she opens that contact, swaps the number, saves, and looks whether it's really there.
+     * Their name and the old number; null when it isn't clear who or which number is meant (then her AI looks at it).
+     */
+    suspend fun newNumber(svc: AgentService, name: String, phone: String): Pair<String, String>? {
+        if (!has(svc, Manifest.permission.READ_CONTACTS)) return null
+        val p = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        class Row(val id: Long, val key: String, val name: String, val number: String)
+        fun rows(where: String, arg: String): List<Row> = svc.contentResolver.query(p, arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
+            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER), where, arrayOf(arg), null)?.use { q ->
+            buildList { while (q.moveToNext()) add(Row(q.getLong(0), q.getString(1).orEmpty(), q.getString(2).orEmpty(), q.getString(3).orEmpty())) } }.orEmpty()
+        val mine = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { rows("${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ? COLLATE NOCASE", name) }.getOrDefault(emptyList()) }
+        // Two people with this name, or somebody with two numbers: not for her to guess.
+        if (mine.isEmpty() || mine.map { it.id }.distinct().size != 1 || mine.map { it.number.filter(Char::isDigit) }.distinct().size != 1) return null
+        val r = mine.first(); val save = Regex("\"Save\"|\\(Save\\)")
+        if (Vault.sameNumber(r.number, phone)) return null
+        if (runCatching { svc.startActivity(Intent(Intent.ACTION_EDIT).setDataAndType(ContactsContract.Contacts.getLookupUri(r.id, r.key), ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+                .putExtra("finishActivityOnSaveCompleted", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isFailure) return null
+        if (svc.waitFor(9000) { save.containsMatchIn(it) } == null) return null
+        var swapped = false
+        for (t in 0 until 6) { swapped = svc.swapNumber(r.number, phone); if (swapped) break; kotlinx.coroutines.delay(400) }
+        if (!swapped) return null
+        kotlinx.coroutines.delay(250)
+        svc.findAndClick("Save", searchList = false)
+        // The phone book itself has the last word.
+        for (t in 0 until 24) {
+            kotlinx.coroutines.delay(300)
+            val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { rows("${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ? COLLATE NOCASE", name) }.getOrDefault(emptyList()) }
+            if (now.isNotEmpty() && now.all { Vault.sameNumber(it.number, phone) }) return r.name to r.number
+        }
+        return null
+    }
+
     private const val NO_PERMISSION = "Nova isn't allowed to read this yet. Tell the user: open Settings → Phone data → Allow."
 
     private fun prop(type: String, desc: String) = JSONObject().put("type", type).put("description", desc)

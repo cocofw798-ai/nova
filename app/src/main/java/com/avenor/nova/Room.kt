@@ -22,8 +22,8 @@ object Room {
     /** [won]: not a wish but a prize, there once she has earned it; [says]: what she tells you then. */
     data class Gift(val thing: Thing, val wish: Regex, val told: String = "", val says: String = "", val won: ((Context) -> Boolean)? = null)
     data class Own(val id: String, val time: Long, val why: String)
-    /** [state]: asked, yes, no, here. */
-    data class Wish(val id: Long, val what: String, val looks: String, val why: String, val state: String)
+    /** [state]: asked, yes, no, here. [art]: her own little drawing of it ([com.avenor.nova.ui.Signs.pack]). */
+    data class Wish(val id: Long, val what: String, val looks: String, val why: String, val state: String, val art: String = "")
     /** What she thinks of all in one go when she first sees her door. */
     data class First(val door: String, val inside: String, val pick: String, val why: String)
 
@@ -42,6 +42,8 @@ object Room {
         Gift(Thing("goldstar", "a gold star that glows, for a perfect phone test", 1, 56 to 91), Regex("(?i)gold(?:en)? star"), "Every single one right. On a real phone. Nobody can take that off my wall.",
             "⭐ Wait. There's a **gold star** on my wall. For my phone test. EVERY one right!! You and Claude did this, didn't you? Come and look, it glows 💜") { OwnTest.perfect(it) },
     )
+    /** She took you along to show you this. */
+    val guide = mutableStateOf("")
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
     fun shown(c: Context) { if (fresh.value.isNotEmpty()) { fresh.value = ""; save(c) } }
@@ -68,13 +70,13 @@ object Room {
             val o = JSONObject(file(c).readText())
             stage.intValue = o.optInt("stage"); nextPick = o.optInt("next"); lastAsk = o.optLong("ask"); fresh.value = o.optString("fresh")
             o.optJSONArray("things")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { things.add(Own(it.getString("id"), it.optLong("t"), it.optString("y"))) } }
-            o.optJSONArray("wishes")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { wishes.add(Wish(it.getLong("id"), it.getString("w"), it.optString("l"), it.optString("y"), it.optString("s", "asked"))) } }
+            o.optJSONArray("wishes")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { wishes.add(Wish(it.getLong("id"), it.getString("w"), it.optString("l"), it.optString("y"), it.optString("s", "asked"), it.optString("a"))) } }
         }
     }
     private fun save(c: Context) = runCatching {
         val o = JSONObject().put("stage", stage.intValue).put("next", nextPick).put("ask", lastAsk).put("fresh", fresh.value)
             .put("things", JSONArray().apply { things.toList().forEach { put(JSONObject().put("id", it.id).put("t", it.time).put("y", it.why)) } })
-            .put("wishes", JSONArray().apply { wishes.toList().forEach { put(JSONObject().put("id", it.id).put("w", it.what).put("l", it.looks).put("y", it.why).put("s", it.state)) } })
+            .put("wishes", JSONArray().apply { wishes.toList().forEach { put(JSONObject().put("id", it.id).put("w", it.what).put("l", it.looks).put("y", it.why).put("s", it.state).put("a", it.art)) } })
         val tmp = File(c.filesDir, "nova_room.tmp"); tmp.writeText(o.toString()); tmp.renameTo(file(c))
     }
     internal fun reset(c: Context) { file(c).delete(); stage.intValue = 0; things.clear(); wishes.clear(); first.value = null; fresh.value = ""; nextPick = 0; lastAsk = 0; loaded = true; busy = false }
@@ -92,10 +94,10 @@ object Room {
         val raw = (if (t != null) t(q) else runCatching { Agent.askText(cfg!!, q) }.getOrNull()) ?: return null
         return runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull()
     }
-    private fun line(j: JSONObject?, key: String, max: Int = 170) = j?.optString(key).orEmpty().replace(Regex("\\s+"), " ").trim().trim('"').take(max).takeIf { !Vault.secret(it) }.orEmpty()
+    internal fun line(j: JSONObject?, key: String, max: Int = 170) = j?.optString(key).orEmpty().replace(Regex("\\s+"), " ").trim().trim('"').take(max).takeIf { !Vault.secret(it) }.orEmpty()
 
     /** Who she is and what she likes, so her taste stays her own. Nothing about the user in here. */
-    private fun me(c: Context): String {
+    internal fun me(c: Context): String {
         Growth.init(c)
         val taste = (Growth.picks.takeLast(4).map { "${it.what} (${it.why})" } + things.mapNotNull { o -> thing(o.id)?.let { "${it.name} (${o.why})" } }).filter { it.isNotBlank() }
         return "You are Nova, a small glowing pixel creature (she) who lives in somebody's phone and does jobs there. You look like this: ${Growth.describe(Growth.look.value)} Level ${Diary.level}. You feel ${Diary.feeling().word}." +
@@ -163,8 +165,9 @@ object Room {
                 Agent.onMain {
                     if (w != null) wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
                     things.add(Own(g.thing.id, now, w?.why?.ifEmpty { null } ?: g.told)); fresh.value = g.thing.id; save(c)
-                    if (g.says.isNotEmpty()) { Agent.say(g.says); Soul.lived(c, "You got ${g.thing.name} for your room."); return@onMain }
-                    Agent.say("🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
+                    val art = RoomArt.alone(g.thing.id)
+                    if (g.says.isNotEmpty()) { Visits.news(c, "gift", art, g.says, Tab.Room, g.says); Soul.lived(c, "You got ${g.thing.name} for your room."); return@onMain }
+                    Visits.news(c, "gift", art, "You really built it!! I asked for it and you MADE it 💜", Tab.Room, "🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
                 }
                 return
             }
@@ -182,10 +185,12 @@ object Room {
                 val why = line(j, "why").ifEmpty { WHY.random() }
                 Agent.onMain {
                     things.add(Own(t.id, now, why)); fresh.value = t.id; nextPick = Diary.level + 2; save(c)
-                    Agent.say("🏠 I put something new in my room: **${t.name}**. $why Come and look?")
+                    Visits.news(c, "pick", RoomArt.alone(t.id), "$why Come and look?", Tab.Room, "🏠 I put something new in my room: **${t.name}**. $why Come and look?")
                 }
                 return
             }
+            // When she can come over herself she wishes when she feels like it ([Visits.think]).
+            if (AgentService.instance != null && Visits.on(c)) return
             if (now - lastAsk < DAY || wishes.any { it.state == "asked" } || wishes.count { it.state == "yes" } >= 5) return
             val size = when (Growth.look.value.stage) { 0 -> "You're still small, so ask for something small (it fits in your arms)."; 1 -> "It may be as big as a chair."; 2 -> "It may be as big as a wardrobe."; else -> "It may be big and special." }
             val j = ask(c, """
@@ -193,21 +198,30 @@ object Room {
                 You have your own little pixel-art room, with a bed, a window and: ${things.mapNotNull { thing(it.id)?.name }.joinToString(", ")}.
                 You may ask your human for something that isn't there yet, and it will really be drawn for you. $size
                 It must be a thing to have in a room: not a person, not a brand, nothing with a phone number, name or text on it.
-                Not again: ${(wishes.map { it.what } + every().map { it.name }).takeLast(30).joinToString(", ")}.
+                ${not()}
                 Only ask when you really want something; it's fine to want nothing today.
-                Answer with JSON only: {"want":true,"what":"the thing, 2 to 6 words","looks":"how it should look: colours, shape (max 25 words)","why":"why you want it, first person, your own voice (max 20 words)"}
+                Answer with JSON only: {"want":true,"what":"the thing, 2 to 6 words","looks":"how it should look: colours, shape (max 25 words)","why":"why you want it, first person, your own voice (max 20 words)",${com.avenor.nova.ui.Signs.HOW}}
             """.trimIndent()) ?: return
-            val what = line(j, "what", 60).trimEnd('.')
-            Agent.onMain {
-                lastAsk = now
-                if (j.optBoolean("want", true) && what.length > 2 && wishes.none { it.what.equals(what, true) }) {
-                    wishes.add(Wish(now, what, line(j, "looks"), line(j, "why"), "asked"))
-                    while (wishes.size > 40) wishes.removeAt(wishes.indexOfFirst { it.state != "yes" }.coerceAtLeast(0))
-                    Agent.say("🏠 Can I ask for something? I'd love **$what** for my room. ${line(j, "why")} You can say yes or no in **My room** 🥺")
-                }
-                save(c)
-            }
+            if (j.optBoolean("want", true)) wish(c, j, now) else Agent.onMain { lastAsk = now; save(c) }
         } finally { busy = false }
+    }
+
+    /** What she needn't wish for: she has it, or asked for it before. */
+    internal fun not() = "Don't wish for these again: ${(wishes.map { it.what } + every().map { it.name }).takeLast(30).joinToString(", ")}."
+
+    /** She wishes for something, with her own drawing of it, and comes over to ask. */
+    fun wish(c: Context, j: JSONObject, now: Long, line: String = "") {
+        val what = line(j, "what", 60).trimEnd('.'); val art = com.avenor.nova.ui.Signs.pack(j.optJSONObject("draw"))
+        Agent.onMain {
+            lastAsk = now
+            if (what.length > 2 && wishes.none { it.what.equals(what, true) } && wishes.none { it.state == "asked" } && wishes.count { it.state == "yes" } < 5) {
+                val w = Wish(now, what, line(j, "looks"), line(j, "why"), "asked", art)
+                wishes.add(w)
+                while (wishes.size > 40) wishes.removeAt(wishes.indexOfFirst { it.state != "yes" }.coerceAtLeast(0))
+                Visits.come(c, Visits.wish(w, line))
+            }
+            save(c)
+        }
     }
 
     private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length > 3 }.toSet()
@@ -223,8 +237,14 @@ object Room {
         if (stage.intValue < 2 || words(what).isEmpty() || words(what).intersect(words(hers)).size < 0.6 * words(what).size) return
         Agent.onMain {
             if (wishes.any { alike(it.what, what) } || things.any { o -> thing(o.id)?.let { alike(it.name, what) } == true } || wishes.count { it.state == "yes" || it.state == "asked" } >= 5) return@onMain
-            wishes.add(Wish(System.currentTimeMillis(), what, line(j, "looks"), line(j, "why"), "asked")); lastAsk = System.currentTimeMillis(); save(c)
-            Agent.say("🏠 I put **$what** on my wish list. You can say yes or no in **My room** 🥺")
+            val w = Wish(System.currentTimeMillis(), what, line(j, "looks"), line(j, "why"), "asked")
+            wishes.add(w); lastAsk = System.currentTimeMillis(); save(c)
+            if (AgentService.instance == null || !Visits.on(c)) { Agent.say("🏠 I put **$what** on my wish list. You can say yes or no in **My room** 🥺"); return@onMain }
+            // She said it out loud; now she draws it and comes over with it.
+            Agent.background {
+                val art = com.avenor.nova.ui.Signs.pack(ask(c, "${me(c)}\nYou wished for this in your room: $what (${w.looks}). Draw it. Answer with JSON only: {${com.avenor.nova.ui.Signs.HOW}}")?.optJSONObject("draw"))
+                Agent.onMain { val i = wishes.indexOfFirst { it.id == w.id && it.state == "asked" }; if (i >= 0) { wishes[i] = wishes[i].copy(art = art); save(c); Visits.come(c, Visits.wish(wishes[i])) } }
+            }
         }
     }
 
@@ -241,7 +261,7 @@ object Room {
 
     /** What you send so it gets built. Only about her room: nothing of yours is in it. */
     fun listText(): String = "Nova's wishes for her room (Nova ${BuildConfig.VERSION_NAME}, level ${Diary.level})\n" +
-        wishes.filter { it.state == "yes" }.mapIndexed { i, w -> "${i + 1}. ${w.what}\n   Looks: ${w.looks.ifEmpty { "up to you" }}\n   Why: ${w.why.ifEmpty { "-" }}" }.joinToString("\n") +
+        wishes.filter { it.state == "yes" }.mapIndexed { i, w -> "${i + 1}. ${w.what}\n   Looks: ${w.looks.ifEmpty { "up to you" }}\n   Why: ${w.why.ifEmpty { "-" }}" + (if (w.art.isEmpty()) "" else "\n   Her drawing: ${w.art}") }.joinToString("\n") +
         "\nIn her room now: bed, window" + things.mapNotNull { thing(it.id) }.joinToString("") { ", " + it.id }
 
     /** What she says about something when you tap it. */

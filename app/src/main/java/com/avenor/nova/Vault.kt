@@ -162,6 +162,8 @@ object Vault {
     fun username(raw: String): String? = clean(raw).trim(' ', '"', '\'', '!', ',').removePrefix("@")
         .replace(Regex("(?i)\\s*\\b(?:dot|punt|period)\\b\\s*"), ".").replace(Regex("(?i)\\s*\\bunderscore\\b\\s*"), "_").trimEnd('.')
         .takeIf { Regex("[A-Za-z0-9._]{2,30}").matches(it) }
+    /** Written differently, still the same: "06 1234 5678" and "+31612345678". */
+    fun sameNumber(a: String, b: String): Boolean { val x = a.filter(Char::isDigit); val y = b.filter(Char::isDigit); return x.length >= 6 && y.length >= 6 && (x == y || x.length >= 9 && y.length >= 9 && x.takeLast(9) == y.takeLast(9)) }
     fun number(raw: String): String? = Regex("\\+?[\\d ()./-]{8,20}").matchEntire(raw.trim().trimEnd('.'))?.value
         ?.let { (if (it.trim().startsWith("+")) "+" else "") + it.filter(Char::isDigit) }?.takeIf { it.count(Char::isDigit) in 8..15 }
 

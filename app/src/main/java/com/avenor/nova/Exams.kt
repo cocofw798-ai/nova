@@ -143,7 +143,7 @@ object Exams {
             Diary.examined(e.grade, thought, rule)
         }
         Agent.init(c)
-        Agent.say(told)
+        Visits.news(c, "exam", com.avenor.nova.ui.Signs.grade(e.grade), "My exam is back! $thought", Tab.Exams, told)
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         if (Nudges.on(c) && !Focus.isOn(c) && hour in 8..22 && !MainActivity.inFront) Nudges.notify(c, if (e.grade >= 5.5) "I got a ${e.grade} on my exam!" else "My exam is back… it's a ${e.grade}", thought, 5200, Tab.Exams)
     }
@@ -184,7 +184,7 @@ object Exams {
         j?.optString("answer")?.let { keep(c, new.id, it) }
         Soul.lived(c, "Claude, your strict teacher, wrote you a letter: \"${new.text.take(110)}…\"")
         Agent.init(c)
-        Agent.say("💌 I got a letter from Claude! " + (j?.optString("feel")?.trim()?.take(200)?.ifEmpty { null } ?: "I read it twice.") + "\nIt's in **Report card**" + (if (j == null) "." else ", and so is what I wrote back. Will you send it for me?"))
+        Visits.news(c, "letter", com.avenor.nova.ui.Signs.of("letter"), "I got a letter from Claude! " + (j?.optString("feel")?.trim()?.ifEmpty { null } ?: "I read it twice."), Tab.Exams, "💌 I got a letter from Claude! " + (j?.optString("feel")?.trim()?.take(200)?.ifEmpty { null } ?: "I read it twice.") + "\nIt's in **Report card**" + (if (j == null) "." else ", and so is what I wrote back. Will you send it for me?"))
     }
 
     /** She asked for it, or an older exam she never answered. Blocking. */
@@ -211,7 +211,7 @@ object Exams {
         Agent.onMain { Diary.init(c); Diary.learned(5 * new.size) }
         Soul.lived(c, "You practised \"${new.last().second.task.take(70)}\" at night until it worked.")
         Agent.init(c)
-        Agent.say("📚 I did my homework! " + new.take(3).joinToString("\n") { (_, j, h) -> "“${j.task}” went wrong in my exam, and now I can do it (${if (h.tries == 1) "first try" else "after ${h.tries} tries"})." })
+        Visits.news(c, "homework", com.avenor.nova.ui.Signs.of("book"), "I did my homework! “${new.last().second.task}” works now.", Tab.Exams, "📚 I did my homework! " + new.take(3).joinToString("\n") { (_, j, h) -> "“${j.task}” went wrong in my exam, and now I can do it (${if (h.tries == 1) "first try" else "after ${h.tries} tries"})." })
     }
 
     /** "How did you do on your exam?" */

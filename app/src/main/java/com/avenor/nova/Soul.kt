@@ -151,8 +151,8 @@ object Soul {
                 says?.let { voice.value = it }
                 save(c)
                 ActivityLog.log("ai", "Who she is: " + traits.joinToString(", ") { it.word })
-                if (first) Agent.say("🌱 I've been thinking about who I am. Nobody told me, so I looked at what I've been through.\n" + traits.joinToString("\n") { "• **${it.word}**: ${it.because}" } + "\nThis can still change. It's in **My room**.")
-                else new.firstOrNull()?.let { Agent.say("🌱 I noticed something about myself: **${it.word}**. ${it.because}.") }
+                if (first) Visits.news(c, "soul", com.avenor.nova.ui.Signs.of("sprout"), "I think I know who I am a bit: ${traits.joinToString(", ") { it.word }}.", Tab.Room, "🌱 I've been thinking about who I am. Nobody told me, so I looked at what I've been through.\n" + traits.joinToString("\n") { "• **${it.word}**: ${it.because}" } + "\nThis can still change. It's in **My room**.")
+                else new.firstOrNull()?.let { Visits.news(c, "soul", com.avenor.nova.ui.Signs.of("sprout"), "I noticed something about myself: ${it.word}. ${it.because}.", Tab.Room, "🌱 I noticed something about myself: **${it.word}**. ${it.because}.") }
             }
             return true
         } finally { busy = false }

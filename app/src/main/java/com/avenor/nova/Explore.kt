@@ -249,12 +249,14 @@ object Explore {
     }
     /** When she last asked by herself. (Older versions had one clock for everything.) */
     private fun longed(c: Context, now: Long): Long = prefs(c).let { p -> if (!p.contains("longed")) p.edit().putLong("longed", p.getLong("asked", now)).commit(); p.getLong("longed", now) }
-    private fun question(c: Context, svc: AgentService, left: List<Pair<String, String>>, now: Long = System.currentTimeMillis()) {
+    private fun question(c: Context, svc: AgentService, left: List<Pair<String, String>>, now: Long = System.currentTimeMillis(), inChat: Boolean = false) {
         prefs(c).edit().putLong("asked", now).putLong("longed", now).putLong("waiting", now).putInt("blocked", 0).commit()
         Agent.init(c); Diary.init(c)
         val line = wish(c, left.first().second, left.size)
         ask(svc, "Can I go exploring?", "$line $PROMISE")
-        Agent.say("🧭 $line Say **yes** and put the phone down, or **no** and I'll wait a few days.")
+        val told = "🧭 $line Say **yes** and put the phone down, or **no** and I'll wait a few days."
+        // You asked her in the chat: then she answers there. Otherwise she waits at the edge of your screen for when you pick the phone up.
+        if (inChat) Agent.say(told) else Visits.come(c, Visits.explore(line).let { v -> Visits.Visit(v.key, v.kind, v.art, v.line, v.yes, v.no, told, now + 8 * 3_600_000L, v.onNo, v.onYes) })
         ActivityLog.log("ai", "Asked for time to explore")
     }
 
@@ -299,7 +301,7 @@ object Explore {
         val svc = AgentService.instance ?: return "Let me use your phone first: Home → Turn on."
         val left = todo(c, svc).ifEmpty { return SEEN }
         if (Agent.running.value) return "I'm still busy with something. In a minute!"
-        question(c, svc, left); plan(c, again = true)
+        question(c, svc, left, inChat = true); plan(c, again = true)
         return hidden(c)
     }
     val WANT = Regex("(?i)^(?:hey )?(?:nova,? )?(?:(?:do|would) you (?:want|like|wanna)(?: to)?|(?:you )?wanna|(?:you )?want to|ask me (?:if you (?:can|may)|to)) (?:go )?explor(?:e|ing)(?: now| my phone| my apps| a bit)?[?.! ]*$")

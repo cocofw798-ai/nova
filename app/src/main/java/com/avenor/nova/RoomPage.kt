@@ -181,7 +181,8 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     val night = remember { mutableStateOf(hour()) }
     LaunchedEffect(Unit) { while (true) { delay(60_000); night.value = hour() } }
 
-    LaunchedEffect(stage, running, asleep, poke, hello, fresh) {
+    val guide by Room.guide
+    LaunchedEffect(stage, running, asleep, poke, hello, fresh, guide) {
         suspend fun walk(tx: Float, ty: Float) {
             if (pose == Pose.Bed) { pose = Pose.Walk; coroutineScope { launch { x.animateTo(56f, tween(500)) }; launch { y.animateTo(82f, tween(500)) } } }
             pose = Pose.Walk
@@ -212,6 +213,13 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             tell(if (gift) "You really made it for me!! Look! Look!!" else "Look, this is new!", happy = true, ms = 4200)
             own1?.why?.takeIf { it.isNotEmpty() }?.let { tell(it, happy = true) }
             Room.shown(ctx); return@LaunchedEffect // and she goes on with her day below
+        }
+        // She fetched you to show you something of hers.
+        if (guide.isNotEmpty() && !running) {
+            val g = guide; tell("Come! This way!", happy = true, ms = 1500)
+            Room.thing(g)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }
+            tell(Room.about(g), happy = true); tell(listOf("Isn't it lovely?", "I look at it every day.", "Thanks for coming along 💜").random(), happy = true)
+            Room.guide.value = ""; return@LaunchedEffect
         }
         if (hello.isNotEmpty()) { if (pose == Pose.Bed) walk(50f, 86f); tell(hello, happy = true, ms = 4200); onSaid(); return@LaunchedEffect }
         target.value?.let { (id, spot) ->
@@ -324,6 +332,7 @@ private fun Wishes(onAnswer: (String) -> Unit) {
     val yes = Room.wishes.filter { it.state == "yes" }
     if (asked != null) Card {
         Head("SHE'S ASKING FOR SOMETHING")
+        remember(asked.art) { Signs.unpack(asked.art) }?.let { Box(Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF8EC)).padding(12.dp)) { VisitOverlay.Pic(it, 84.dp) } }
         Text(asked.what.replaceFirstChar { it.uppercase() }, color = Color.White, fontFamily = Nova.Serif, fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
         if (asked.why.isNotEmpty()) Text("“${asked.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp)
         if (asked.looks.isNotEmpty()) Text(asked.looks, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))

@@ -61,7 +61,7 @@ object Habits {
         val jobs = Smarts.handJobs(task) ?: return null
         if (jobs.all { it is Smarts.Hand.Brief }) return "Give me my brief"
         // A pasta timer or the torch at the same time every day is chance, not a habit to automate.
-        if (jobs.any { it is Smarts.Hand.Contact || it is Smarts.Hand.TextSize || (it is Smarts.Hand.Skill && it.name in setOf("set_timer", "flashlight")) }) return null
+        if (jobs.any { it is Smarts.Hand.Contact || it is Smarts.Hand.NewNumber || it is Smarts.Hand.TextSize || (it is Smarts.Hand.Skill && it.name in setOf("set_timer", "flashlight")) }) return null
         return task
     }
 

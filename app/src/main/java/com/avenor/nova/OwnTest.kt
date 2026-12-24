@@ -43,6 +43,8 @@ object OwnTest {
     data class Mark(val say: String, val ok: Boolean?, val secs: Int, val saw: String, val steps: List<String>, val putBack: Boolean)
 
     val open = mutableStateOf(false)
+    /** Which test the sheet is about: false = the phone, true = your apps ([AppsTest]). */
+    val inApps = mutableStateOf(false)
     val running = mutableStateOf(false)
     val at = mutableStateOf("")
     val marks = mutableStateListOf<Mark>()
@@ -52,7 +54,9 @@ object OwnTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private fun prefs(c: Context) = c.getSharedPreferences("nova_owntest", Context.MODE_PRIVATE)
-    fun last(c: Context): String { if (report.value.isEmpty()) report.value = prefs(c).getString("report", "").orEmpty(); return report.value }
+    private fun key() = if (inApps.value) "report_apps" else "report"
+    fun last(c: Context): String { if (report.value.isEmpty()) report.value = prefs(c).getString(key(), "").orEmpty(); return report.value }
+    fun choose(apps: Boolean) { if (running.value || inApps.value == apps) return; inApps.value = apps; report.value = ""; marks.clear(); at.value = "" }
 
     /** Her last test on this phone: every job right. */
     fun perfect(c: Context) = allRight(prefs(c).getString("report", "").orEmpty())
@@ -112,7 +116,8 @@ object OwnTest {
             val prefs = c.getSharedPreferences("nova", Context.MODE_PRIVATE); val help = prefs.getBoolean("ask_help", true)
             try {
                 prefs.edit().putBoolean("ask_help", false).apply() // she's being tested: no asking for the answers
-                val all = tries(svc, svc.launchableApps().values)
+                val all = if (inApps.value) AppsTest.tries(svc) else tries(svc, svc.launchableApps().values)
+                if (all.isEmpty()) at.value = "I can't find Instagram, TikTok or YouTube on this phone."
                 for ((i, t) in all.withIndex()) {
                     at.value = "${i + 1} of ${all.size}: ${t.say}"
                     val stop = one(svc, t)
@@ -121,9 +126,9 @@ object OwnTest {
             } catch (e: Exception) { at.value = "It broke off: ${e.message?.take(80)}"; ActivityLog.log("error", "Own test: $e") }
             finally {
                 prefs.edit().putBoolean("ask_help", help).apply()
-                Agent.testing = false; running.value = false
-                if (marks.isNotEmpty()) { report.value = text(svc); prefs(svc).edit().putString("report", report.value).apply(); if (at.value.contains(" of ")) at.value = "" }
-                Soul.lived(svc, "Your human let you do a test on their own phone: ${marks.count { it.ok == true }} of ${marks.size} worked.")
+                Agent.testing = false; AppsTest.lookOnly = false; running.value = false
+                if (marks.isNotEmpty()) { report.value = text(svc); prefs(svc).edit().putString(key(), report.value).apply(); if (at.value.contains(" of ")) at.value = "" }
+                Soul.lived(svc, "Your human let you do a test ${if (inApps.value) "in the real apps on" else "on"} their own phone: ${marks.count { it.ok == true }} of ${marks.size} worked.")
                 open.value = true
                 runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
@@ -157,7 +162,8 @@ object OwnTest {
 
     private suspend fun one(svc: AgentService, t: Try): Boolean {
         val t0 = System.currentTimeMillis()
-        val (said, secs, stopped) = ask(svc, t.say)
+        if (inApps.value) { AppsTest.before(svc, t.say); AppsTest.lookOnly = true }
+        val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false }
         delay(700)
         val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { t.check(said) }.getOrDefault(null to "it won't tell")
         val steps = ActivityLog.entries.filter { it.time >= t0 }
@@ -171,14 +177,14 @@ object OwnTest {
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
-        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, false, apps, names, words(t.say))}" }, back))
+        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, inApps.value, apps, names, words(t.say) + if (inApps.value) AppsTest.WORDS else emptySet())}" } + (if (inApps.value) listOf("buttons here: " + svc.buttonIds()) else emptyList()), back))
         return stopped
     }
 
     internal fun text(c: Context): String {
         val counted = marks.filter { it.ok != null }
         val oneUi = runCatching { Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null) - 90_000 }.getOrNull()?.takeIf { it > 0 }?.let { " · One UI ${it / 10_000}.${it % 10_000 / 100}" }.orEmpty()
-        return "Nova's test on my phone\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
+        return "Nova's test ${if (inApps.value) "in my apps" else "on my phone"}\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
             "${counted.count { it.ok == true }} of ${counted.size} right, ${marks.sumOf { it.secs }}s together\n" + (if (saver(c) == saverWas) "" else "⚠ Power saving was ${if (saverWas) "on" else "off"} before and is ${if (saverWas) "off" else "on"} now\n") + "\n" +
             marks.joinToString("\n") { m -> (if (m.ok == true) "✓" else if (m.ok == null) "?" else "✗") + " ${m.say} · ${m.secs}s\n   the phone: ${m.saw}" + (if (m.putBack) "" else "\n   ⚠ not put back") + m.steps.joinToString("") { "\n   $it" } }
     }
@@ -191,10 +197,15 @@ fun OwnTestSheet(onClose: () -> Unit) {
     val report = remember(running, OwnTest.report.value) { OwnTest.last(ctx) }
     var copied by remember(report) { mutableStateOf(false) }
     Over(onClose) {
-        Text("A test on this phone", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        Text(if (OwnTest.inApps.value) "A test in your apps" else "A test on this phone", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        if (!running) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((apps, name) in listOf(false to "The phone", true to "Instagram, TikTok, YouTube")) if (OwnTest.inApps.value == apps) PinkPill(name) {} else QuietPill(name) { OwnTest.choose(apps) }
+        }
         val left = OwnTest.marks.filter { !it.putBack }
         when {
             running -> Text("She's busy: $at. Leave the phone alone for a moment, or tap Stop at the top.", color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+            report.isEmpty() && OwnTest.inApps.value -> Text("Three small things in each app you have: open it, search for “red panda”, and play or scroll one video. About three to five minutes.\n\nShe only looks. Like, follow, comment, share, post, send and your chats are blocked for her while the test runs, and she can type nothing but “red panda”. That search and one video can show up in your history there. Your music may stop. Don't touch the phone while she's busy; tap Stop at the top to end it.",
+                color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             report.isEmpty() -> Text("Twelve small jobs, about three minutes: dark mode, auto-rotate, sounds, screen timeout, brightness, volume, a list, a reminder, three questions and opening the calculator.\n\nThe phone itself says if each one worked, and she puts everything back. She sends, buys and deletes nothing. Don't touch the phone while she's busy.",
                 color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             else -> {

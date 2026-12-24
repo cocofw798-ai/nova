@@ -70,6 +70,8 @@ object Smarts {
         data class Setting(val name: String, val on: Boolean) : Hand()
         data class Skill(val name: String, val args: org.json.JSONObject) : Hand()
         data class Contact(val name: String, val phone: String) : Hand()
+        /** Somebody you know has another number. */
+        data class NewNumber(val name: String, val phone: String) : Hand()
         /** Weather, calendar, messages (see [com.avenor.nova.Brief]). */
         object Brief : Hand()
         data class OpenApp(val name: String) : Hand()
@@ -118,6 +120,11 @@ object Smarts {
 
     /** "Save Bram Ito in my contacts, number 06…", "new contact: Bram Ito, 06…". */
     private val CONTACT2 = Regex("(?i)^(?:please )?(?:(?:add|save|put|store)\\s+(?=.{2,60} (?:in|to|as) )|(?:a )?new contact:? )([\\p{L}][\\p{L}'. -]{0,40}?)(?: (?:in|to) (?:my |the )?(?:phone )?contacts?| as (?:a )?(?:new )?contact)?,? ?(?:with |and )?(?:(?:the|their|phone|mobile) )*(?:number(?: is)?)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
+
+    /** "Casper has a new number, it's 06… now. Update the contact", "change Casper's number to 06…". */
+    private val NUMBER1 = Regex("(?i)^(?:please )?([\\p{L}][\\p{L}'. -]{0,40}?) (?:has|got) a new (?:phone |mobile )?number[,:.]? ?(?:it'?s |it is |namely )?(?:now )?(\\+?[\\d][\\d ()-]{5,18}?)(?: now)?[,.;]? (?:and |so |can you |could you |please )*(?:update|change|save|put)\\b[^\\d]{0,40}$")
+    private val NUMBER2 = Regex("(?i)^(?:please )?(?:change|update|set) (?:the )?(?:(?:phone |mobile )?number (?:of|for) ([\\p{L}][\\p{L}'. -]{0,40}?)|([\\p{L}][\\p{L}'. -]{0,40}?)(?:'s|\u2019s|') (?:phone |mobile )?number)(?: in my contacts?)? (?:to|into) (\\+?[\\d][\\d ()-]{5,18})$")
+    private fun newNumber(t: String): Hand? = (NUMBER1.find(t) ?: NUMBER2.find(t))?.groupValues?.drop(1)?.filter { it.isNotEmpty() }?.takeIf { it.size == 2 }?.let { Hand.NewNumber(it[0].trim(), it[1].trim()) }
 
     /**
      * The whole task as jobs she can do by hand, or null when any part needs thinking.
@@ -197,6 +204,7 @@ object Smarts {
     /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
     fun handParts(task: String): List<Pair<String, Hand>>? {
         (CONTACT.find(task.trim().trimEnd('.', '!')) ?: CONTACT2.find(task.trim().trimEnd('.', '!')))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
+        newNumber(task.trim().trimEnd('.', '!', '?'))?.let { return listOf(task to it) }
         val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ").replace("tap and click", "tap & click")
             .let { if (Regex("^(?:nova,? )?(?:can|could|will|would) you ").containsMatchIn(it)) it.trimEnd('?', ' ') else it }
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")

@@ -72,7 +72,7 @@ class PhoneTest {
 
     @Before fun setup() {
         Agent.offline = true
-        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).putBoolean(WhatsNew.KEY, true).apply()
+        ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).putBoolean("visits", false).putBoolean(WhatsNew.KEY, true).apply()
     }
 
     @Test fun a_connects() {
@@ -422,6 +422,20 @@ class PhoneTest {
         home(s)
     }
 
+    /** "Casper has a new number": it took her two minutes in an exam, and it has to end up as the only number. */
+    @Test fun o_newNumber() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "o_number.txt"); log.writeText("")
+        val cr = ctx.contentResolver; val phone = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        fun numbers() = cr.query(phone, arrayOf("data1"), "display_name = ?", arrayOf("Nina Testman"), null)!!.use { q -> buildList { while (q.moveToNext()) add(q.getString(0).filter(Char::isDigit)) } }
+        runTask("add a contact called Nina Testman with number 0612340001", Script(emptyList())); Thread.sleep(1500); home(s)
+        assertEquals(listOf("0612340001"), numbers().distinct())
+        val t0 = System.currentTimeMillis()
+        val a = runTask("Nina Testman has a new number, it's 0612340002 now. Update the contact", Script(emptyList()), 60_000)
+        log.appendText("${System.currentTimeMillis() - t0} ms: $a\n${ActivityLog.entries.takeLast(8).joinToString("\n") { it.text }}\n${s.readScreen()}\n")
+        look(s, "o_number"); assertTrue(a, a.startsWith("⚡")); assertEquals(listOf("0612340002"), numbers().distinct())
+        home(s); val u = runTask("undo that", Script(emptyList()), 60_000); log.appendText("$u\n"); assertEquals(u, listOf("0612340001"), numbers().distinct()); home(s)
+    }
+
     /** She says "done" while the option isn't selected: she must be sent back, and be honest if it never works. */
     @Test fun p_neverSaysDoneWhenTheOptionIsntSelected() {
         val s = svc()
@@ -724,7 +738,7 @@ class PhoneTest {
         val bad = ArrayList<String>()
         for ((name, key, on, off) in listOf(listOf("the battery percentage", "system status_bar_show_battery_percent", "1", "0"), listOf("tap and click sounds", "system sound_effects_enabled", "1", "0"), listOf("dial pad tones", "system dtmf_tone", "1", "0"),
             listOf("color inversion", "secure accessibility_display_inversion_enabled", "1", "0"), listOf("color correction", "secure accessibility_display_daltonizer_enabled", "1", "0"), listOf("bold text", "secure font_weight_adjustment", "300", "0"),
-            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("adaptive battery", "global adaptive_battery_management_enabled", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
+            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("adaptive battery", "global adaptive_battery_management_enabled", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("extra dim", "secure reduce_bright_colors_activated", "1", "0"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
             for (want in listOf(true, false)) {
                 read("settings put $key ${if (want) off else on}"); home(s)
                 val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)
@@ -862,6 +876,64 @@ class PhoneTest {
         } finally { Agent.testBrain = null; InstrumentationRegistry.getInstrumentation().runOnMainSync { if (Agent.running.value) Agent.stop(); Teach.finish(cancelled = true) }; Mishaps.reset(ctx); home(s) }
     }
 
+    /** Something in one of Nova's own windows over the app: where it is on the screen. */
+    private fun over(s: AgentService, text: String): android.graphics.Rect? {
+        fun find(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int): android.view.accessibility.AccessibilityNodeInfo? = if (n == null || d > 30) null else if (listOf(n.text, n.contentDescription).any { it?.toString()?.startsWith(text) == true }) n else (0 until n.childCount).firstNotNullOfOrNull { find(n.getChild(it), d + 1) }
+        return s.windows.filter { it.title?.toString() == "Nova visiting" }.firstNotNullOfOrNull { find(it.root, 0) }?.let { n -> android.graphics.Rect().also { n.getBoundsInScreen(it) } }
+    }
+    private fun until(ms: Long, ok: () -> Boolean): Boolean { val t = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < t) { if (ok()) return true; Thread.sleep(100) }; return ok() }
+
+    /** She comes over herself: peeks in, a tap brings her in, you answer; a swipe sends her away; ten seconds in between; gone when a job starts. */
+    @Test fun y8_comesOver() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val ends = ArrayList<String>(); val dens = ctx.resources.displayMetrics.density
+        fun visit(key: String) = Visits.Visit(key, Visits.Kind.News, com.avenor.nova.ui.Signs.of("star"), "Look what I've got!", "Show me", "Later", onNo = { ends.add("no $key"); "Okay, later." }) { ends.add("yes $key"); "Hehe." }
+        fun edge() = over(s, "Nova is here")!!
+        try {
+            runBlocking { freshSettings(s) }; Visits.reset(ctx); p.edit().putBoolean("visits", true).putBoolean("moments", false).commit()
+            Visits.come(ctx, visit("one")); assertTrue("she's there (${Visits.blocked(s)})", until(8000) { VisitOverlay.isOpen }); Thread.sleep(1500); look(s, "y8_1_peek")
+            assertEquals("the app stays in front", "com.android.settings", s.currentPackage())
+            edge().let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_2_in")
+            over(s, "Show me")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }; assertTrue(until(4000) { "yes one" in ends }); Thread.sleep(500); look(s, "y8_3_answered")
+            assertTrue("she leaves by herself", until(6000) { !VisitOverlay.isOpen }); val left = System.currentTimeMillis()
+            Visits.come(ctx, visit("two")); assertTrue(until(20_000) { VisitOverlay.isOpen }); assertTrue("ten seconds first", System.currentTimeMillis() - left > 8500); Thread.sleep(1500)
+            edge().let { shell("input swipe ${it.left + (90 * dens).toInt()} ${it.centerY()} ${it.left + 2} ${it.centerY()} 200") }; assertTrue("swiped away", until(5000) { !VisitOverlay.isOpen }); assertEquals(listOf("yes one"), ends); assertEquals(emptyList<String>(), Visits.waiting())
+            Visits.leftAt = -Visits.GAP; Visits.come(ctx, visit("three")); assertTrue(until(20_000) { VisitOverlay.isOpen })
+            runTask("volume 40%", Script(emptyList())); assertTrue("a job sends her off", until(3000) { !VisitOverlay.isOpen }); assertEquals(listOf("three"), Visits.waiting())
+        } finally { p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); Visits.reset(ctx); home(s) }
+    }
+
+    /** Help in the moment: what you did on three days she offers on the fourth, does it, and you're still where you were. */
+    @Test fun y8_helpsInTheMoment() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val now = System.currentTimeMillis(); val key = android.provider.Settings.System.ACCELEROMETER_ROTATION
+        fun rot() = android.provider.Settings.System.getInt(ctx.contentResolver, key, 0)
+        val was = rot(); val to = 1 - was
+        try {
+            home(s); Visits.reset(ctx); Moments.forgetAll(ctx); p.edit().putBoolean("visits", true).putBoolean("moments", true).commit()
+            // The battery of a practice phone may be "low": that offer has had its turn today.
+            ctx.getSharedPreferences("nova_moments", Context.MODE_PRIVATE).edit().putInt("no battery", 2).putInt("no night", 2).commit()
+            for (d in 1..3) Moments.note(ctx, Moments.Ev("com.android.settings", "rotate", to, "", now - d * 86_400_000L))
+            runBlocking { freshSettings(s) }; assertTrue("she offers it (${Visits.blocked(s)}, ${Visits.waiting()})", until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500)
+            val dens = ctx.resources.displayMetrics.density; over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_4_help")
+            over(s, "Yes please")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }
+            assertTrue("done", until(30_000) { rot() == to }); assertTrue(until(15_000) { !Agent.running.value }); Thread.sleep(2500); look(s, "y8_5_after")
+            assertEquals("back where you were", "com.android.settings", s.currentPackage()); assertEquals("she doesn't count as you", 3, Moments.events(ctx).size)
+        } finally { p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Moments.forgetAll(ctx); if (rot() != was) runTask("turn ${if (was == 1) "on" else "off"} auto-rotate", Script(emptyList())); home(s) }
+    }
+
+    /** "Make it 60 instead", "turn it back off", and what she may not do in the test in your apps. */
+    @Test fun y8_followsYou() {
+        val s = svc(); val am = ctx.getSystemService(android.media.AudioManager::class.java); val m = android.media.AudioManager.STREAM_MUSIC; val loud = am.getStreamVolume(m)
+        fun pc() = am.getStreamVolume(m) * 100 / am.getStreamMaxVolume(m)
+        try {
+            home(s); runTask("volume 20%", Script(emptyList())); assertTrue("${pc()}", pc() in 10..30)
+            val a = runTask("make it 60 instead", Script(emptyList())); assertTrue("$a ${pc()}", pc() in 50..70)
+            val sc = Script(listOf(Turn(listOf(call("finish", "message" to "Here's the other one.")), ""), Turn(listOf(call("finish", "message" to "Here's the other one.")), ""), Turn(listOf(call("finish", "message" to "Here's the other one.")), "")))
+            runTask("no, the other one", sc); assertTrue(ActivityLog.entries.any { it.text.contains("volume 60% (then the user said: “no, the other one”)") })
+            AppsTest.lookOnly = true
+            runBlocking { freshSettings(s); assertTrue(s.type(null, "hello", false).startsWith("Not typed")); val r = s.findAndClick("Display"); assertTrue(r, r.startsWith("Done")) }
+        } finally { AppsTest.lookOnly = false; am.setStreamVolume(m, loud, 0); home(s) }
+    }
+
     /** The test on your own phone, on this one: the jobs she does by hand work, and all of it is put back. */
     @Test fun y6_ownTest() {
         val s = svc(); home(s); val chat = Agent.messages.size; val lists = Lists.all(ctx); val xp = Diary.xp.intValue
@@ -875,7 +947,7 @@ class PhoneTest {
             assertEquals(r, emptyList<String>(), OwnTest.marks.filter { it.ok != true && "picnic" !in it.say && "Android version" !in it.say }.map { it.say })
             // Her own news ("Nova 3.1", a letter) may come in when the app opens afterwards; nothing of the test itself may stay.
             val extra = Agent.messages.drop(chat).map { (if (it.fromUser) "YOU: " else "") + it.text.take(60) }; File(File(ctx.getExternalFilesDir(null), "emu"), "y6_chat.txt").writeText(extra.joinToString("\n"))
-            assertTrue("your chat is as it was: $extra", extra.all { it.startsWith("Nova 3.1") || it.startsWith("💌") || it.startsWith("🎓") }); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
+            assertTrue("your chat is as it was: $extra", extra.all { it.startsWith("I can come over") || it.startsWith("💌") || it.startsWith("🎓") }); assertEquals(lists, Lists.all(ctx)); assertEquals(xp, Diary.xp.intValue)
         } finally { OwnTest.open.value = false; home(s) }
     }
 

@@ -95,6 +95,7 @@ object MiniPanel {
             listen(svc)
             return
         }
+        Visits.leave()
         transcript.value = ""
         hint.value = ""
         reply.value = ""

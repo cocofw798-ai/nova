@@ -89,7 +89,7 @@ object Report {
             if (!BUTTONS.containsMatchIn(t) && !t.startsWith("by hand") && !t.startsWith("looked at")) t = t.replace(Regex("\"(?:[^\"\\\\]|\\\\.)*\"(?!\\s*:)|“[^”]*”"), "\u0002").replace(Regex("\"[^\"]*$"), "\u0002").let { if (it.contains("→")) it.substringBefore("→") + "→ " + scrub(it.substringAfter("→"), apps, names, FEW) else it }
         }
         if (t.startsWith("Auto look") || t.startsWith("Found \"")) return t.substringBefore(' ') + " […]"
-        return scrub(t.replace("\u0002", "\u0001"), apps, names, if (more.isNotEmpty()) WORDS + more else if (talk || e.kind == "done") FEW else WORDS)
+        return scrub(t.replace("\u0002", "\u0001"), apps, names, if (talk) FEW + more else if (more.isNotEmpty()) WORDS + more else if (e.kind == "done") FEW else WORDS)
     }
 
     /** Only ordinary words and app names stay; whatever else was there becomes […]. */

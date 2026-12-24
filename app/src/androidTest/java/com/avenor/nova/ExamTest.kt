@@ -34,7 +34,7 @@ class ExamTest : RealNova() {
         Toggle("secure", "lock_screen_show_silent_notifications", listOf("silent notifications on the lock screen"), default = "1"),
         Toggle("secure", "incall_power_button_behavior", listOf("the option that the power button ends a call"), on = "2", off = "1", default = "1"),
         Toggle("secure", "accessibility_large_pointer_icon", listOf("the large mouse pointer")),
-        Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),
+        Toggle("global", "animator_duration_scale", listOf("remove animations"), on = "0", off = "1", default = "1"),
     )
     private val toggles = listOf(
         Toggle("system", "accelerometer_rotation", listOf("auto-rotate", "automatic screen rotation")),
@@ -48,6 +48,7 @@ class ExamTest : RealNova() {
         Toggle("system", "time_12_24", listOf("the 24-hour clock"), on = "24", off = "12"),
         Toggle("global", "adaptive_battery_management_enabled", listOf("adaptive battery"), default = "1"),
         Toggle("global", "low_power", listOf("battery saver")),
+        Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),
     )
     private fun Toggle.now() = shell("settings get $space $key").trim().let { if (it == "null" || it.isEmpty()) default else it }
     private fun Toggle.put(v: String) { if (key == "low_power") { shell("dumpsys battery unplug"); shell("cmd power set-mode $v") } else shell("settings put $space $key $v") }

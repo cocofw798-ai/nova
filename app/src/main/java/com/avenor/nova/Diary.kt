@@ -176,7 +176,8 @@ object Diary {
         ctx?.let { c -> Goals.check(c, task, seconds, failed) }?.let { g ->
             addPoints(20); nudgeMood(0.3f); saveSelf()
             entries.add(Entry(newId(), System.currentTimeMillis(), g.task, seconds, steps, 0, "", "I DID IT. My goal was under ${sec(g.target)} and I did it in ${sec(seconds)}. Tonight I'll dream up a harder one.", "", "goal", points = 20))
-            Agent.say("🎯 I reached my own goal! \"${g.task}\" in ${sec(seconds)}, I wanted under ${sec(g.target)}. +20 XP")
+            val told = "🎯 I reached my own goal! \"${g.task}\" in ${sec(seconds)}, I wanted under ${sec(g.target)}. +20 XP"
+            ctx?.let { c -> Visits.news(c, "goal", com.avenor.nova.ui.Signs.of("target"), told.drop(2), Tab.Diary, told) } ?: Agent.say(told)
         }
         save()
     }

@@ -1,0 +1,173 @@
+package com.avenor.nova
+
+import android.graphics.PixelFormat
+import android.view.Gravity
+import android.view.WindowManager
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.avenor.nova.ui.Face
+import com.avenor.nova.ui.Nova
+import com.avenor.nova.ui.NovaBlob
+import com.avenor.nova.ui.RoomArt
+import com.avenor.nova.ui.Signs
+import com.avenor.nova.ui.rememberTime
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** Nova at the edge of your screen ([Visits]): first half in, holding up a picture; tapped, she comes in and you answer her. */
+object VisitOverlay {
+    enum class Step { Peek, In, Answered, Gone }
+    private var view: ComposeView? = null
+    private var owner: OverlayOwner? = null
+    private var done: CompletableDeferred<Visits.End>? = null
+    internal val step = mutableStateOf(Step.Peek)
+    internal val says = mutableStateOf("")
+    internal val glad = mutableStateOf(true)
+    val isOpen get() = view != null
+
+    /** How long she waits at the edge before she goes back by herself. */
+    const val WAIT = 14_000L
+
+    internal fun end(e: Visits.End) { done?.complete(e) }
+
+    /** Lets her come over and returns how it went. [welcome]: may she still be there? */
+    suspend fun show(svc: AgentService, v: Visits.Visit, welcome: () -> Boolean): Visits.End {
+        if (view != null) return Visits.End.Interrupted
+        val d = CompletableDeferred<Visits.End>(); done = d
+        step.value = Step.Peek; says.value = ""; glad.value = true
+        val o = OverlayOwner().also { it.start() }
+        val w = ComposeView(svc).apply { setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o); setContent { Visitor(v, { answer(svc, v, true) }, { answer(svc, v, false) }, { end(Visits.End.Swiped) }) } }
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START; y = (svc.resources.displayMetrics.heightPixels * 0.24f).toInt(); title = "Nova visiting" }
+        val wm = svc.getSystemService(WindowManager::class.java)
+        if (runCatching { wm.addView(w, lp) }.isFailure) { o.stop(); done = null; return Visits.End.Interrupted }
+        view = w; owner = o
+        try {
+            var quiet = 0L; var was = step.value // how long nobody has touched her
+            while (!d.isCompleted) {
+                delay(250); quiet += 250
+                if (step.value != was) { was = step.value; quiet = 0 }
+                if (was == Step.Answered) continue
+                if (quiet % 1000 == 0L && !welcome()) end(Visits.End.Interrupted)
+                if (quiet > (if (was == Step.In) 40_000L else WAIT)) end(Visits.End.Ignored)
+            }
+            val e = d.await()
+            step.value = Step.Gone
+            if (e != Visits.End.Interrupted) delay(420) // her way out
+            return e
+        } finally {
+            runCatching { wm.removeView(w) }
+            o.stop(); view = null; owner = null; done = null
+        }
+    }
+
+    private fun answer(svc: AgentService, v: Visits.Visit, yes: Boolean) {
+        if (step.value == Step.Answered || done?.isCompleted != false) return
+        val s = runCatching { if (yes) v.onYes(svc) else v.onNo(svc) }.onFailure { ActivityLog.log("warn", "Her visit (${v.key}): ${it.message}") }.getOrDefault("")
+        val e = if (yes) Visits.End.Yes else Visits.End.No
+        if (s.isEmpty()) { end(e); return }
+        glad.value = yes; says.value = s; step.value = Step.Answered
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ end(e) }, 1600L + s.length * 35L)
+    }
+
+    @Composable
+    internal fun Pic(p: RoomArt.Px, box: Dp) {
+        val img = remember(p) { android.graphics.Bitmap.createBitmap(p.a, p.w, p.h, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap() }
+        val k = box / maxOf(p.w, p.h)
+        Canvas(Modifier.size(k * p.w, k * p.h)) { drawImage(img, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.None) }
+    }
+
+    /** A sheet of paper with her drawing on it, held up a bit crooked. */
+    @Composable
+    private fun Sheet(p: RoomArt.Px, size: Dp, tilt: Float, modifier: Modifier = Modifier) = Box(
+        modifier.rotate(tilt).size(size).clip(RoundedCornerShape(size / 9)).background(Color(0xFFFFF8EC)).border(1.dp, Color(0x55B58AD0), RoundedCornerShape(size / 9)), contentAlignment = Alignment.Center,
+    ) { Pic(p, size * 0.72f) }
+
+    @Composable
+    internal fun Visitor(v: Visits.Visit, onYes: () -> Unit, onNo: () -> Unit, onSwipe: () -> Unit) {
+        val s by step; val say by says; val happy by glad
+        val time by rememberTime()
+        val far = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
+        val x = remember { Animatable(-far) }
+        var drag by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(s) {
+            when (s) {
+                Step.Peek -> x.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 220f))
+                Step.Gone -> x.animateTo(-far * 2.2f, tween(380, easing = FastOutSlowInEasing))
+                else -> x.animateTo(0f, tween(200))
+            }
+        }
+        val inside = s == Step.In || s == Step.Answered || (s == Step.Gone && say.isNotEmpty())
+        Box(
+            Modifier.offset { IntOffset((x.value + minOf(0f, drag)).roundToInt(), 0) }
+                .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { if (drag < -40.dp.toPx()) onSwipe() else drag = 0f }, onDragCancel = { drag = 0f }) { ch, d -> ch.consume(); drag += d } }
+                .semantics { contentDescription = "Nova is here. ${v.line}" },
+        ) {
+            if (!inside) Box(Modifier.padding(vertical = 8.dp).size(118.dp, 100.dp).clickable(remember { MutableInteractionSource() }, null) { step.value = Step.In }) {
+                // Half of her is still behind the edge.
+                NovaBlob(Face.Rest, Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
+                Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
+            } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 330.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xF52E1734), Color(0xF51A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Face.Rest, Modifier.size(84.dp))
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f, fill = false)) {
+                    if (say.isNotEmpty()) Text(say, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                    else {
+                        Sheet(v.art, 92.dp, -3f, Modifier.padding(4.dp))
+                        Text(v.line, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+                        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Answer("heart", v.yes, true, onYes); Answer("cross", v.no, false, onNo)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun Answer(sign: String, label: String, main: Boolean, onClick: () -> Unit) {
+        val shape = RoundedCornerShape(50)
+        val p = remember(sign) { Signs.of(sign) }
+        Row((if (main) Modifier.clip(shape).background(Color(0xFFFFE3F0)) else Modifier.clip(shape).background(Color(0x1FFFFFFF))).clickable(onClick = onClick).heightIn(min = 42.dp).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Pic(p, if (main) 16.dp else 11.dp)
+            Text(label, color = if (main) Color(0xFF5A1F45) else Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 7.dp))
+        }
+    }
+}
