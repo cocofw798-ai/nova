@@ -13,8 +13,8 @@ object Talk {
 
     private val AGAIN = rx("(?:do (?:that|this|the same(?: thing)?|exactly that) (?:again|once more|one more time)|(?:the )?same (?:thing )?(?:again|once more)|once more|and again|repeat that)")
     private val MORE = rx("(?:(?:a (?:little|bit|little bit) )?(?:more|further)|(?:even|still) more)")
-    private val NUMBER = Regex("(?i)^\\s*($LEAD)((?:make|set|put|change|turn) (?:it|that|this)(?: to| at)? )?(\\d{1,3}(?:[:.]\\d{2})?) ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)?((?: (?:instead|rather|then|please))*)[.!? ]*$")
-    private val HAS_NUMBER = Regex("(?i)(?<![\\d:.])\\d{1,3}(?:[:.]\\d{2})?(?![\\d:])(?: ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)\\b|%)?")
+    private val NUMBER = Regex("(?i)^\\s*($LEAD)((?:make|set|put|change|turn) (?:it|that|this)(?: to| at)? )?(\\d{1,3}(?:[.:]\\d{2})?) ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)?((?: (?:instead|rather|then|please))*)[.!? ]*$")
+    private val HAS_NUMBER = Regex("(?i)(?<![\\d.:])\\d{1,3}(?:[.:]\\d{2})?(?!\\d|:)(?: ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)\\b|%)?")
     private val VOLUME = rx("(?:(?:set|turn|put|change) )?(?:the |my )?(?:media |music )?volume (?:to |at |up to |down to )?\\d{1,3} ?(?:%|percent)?")
     private val FLIP = rx("(?:turn|switch|put|set) (?:it|that|them)(?: back)? (on|off)(?: again)?")
     private val HAS_FLIP = Regex("(?i)\\b(on|off)\\b")
