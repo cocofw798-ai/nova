@@ -46,7 +46,7 @@ object Moments {
     }.getOrDefault(emptyList())
     @Synchronized internal fun note(c: Context, e: Ev) {
         // Only the last word counts: volume down, up a bit, down again is one choice.
-        val l = (events(c).filterNot { it.pkg == e.pkg && it.kind == e.kind && e.kind != "ask" && e.time - it.time < 10 * 60_000L } + e).filter { e.time - it.time < 35 * DAY }.takeLast(300)
+        val l = (events(c).filterNot { it.pkg == e.pkg && it.kind == e.kind && e.kind != "ask" && abs(e.time - it.time) < 10 * 60_000L } + e).filter { e.time - it.time < 35 * DAY }.takeLast(300)
         runCatching { file(c).writeText(JSONArray().apply { l.forEach { put(JSONObject().put("p", it.pkg).put("k", it.kind).put("v", it.value).put("t", it.task).put("d", it.time)) } }.toString()) }
     }
     fun forgetAll(c: Context) { synchronized(this) { file(c).delete() }; prefs(c).edit().clear().apply() }

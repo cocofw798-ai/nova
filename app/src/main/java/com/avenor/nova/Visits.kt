@@ -84,7 +84,9 @@ object Visits {
                 val v = if (why == null) synchronized(queue) { queue.firstOrNull { it.notBefore <= now }?.also { queue.remove(it) } } else null
                 if (v == null) { delay(if (why == null) 30_000 else 4000); continue }
                 ActivityLog.log("ai", "Came over: ${v.key}")
-                val end = VisitOverlay.show(svc, v) { blocked(svc) == null }
+                var gone = "a job"
+                val end = VisitOverlay.show(svc, v) { blocked(svc).also { if (it != null) gone = it } == null }
+                ActivityLog.log("ai", "Her visit (${v.key}): $end" + if (end == End.Interrupted) ", $gone" else "")
                 leftAt = SystemClock.elapsedRealtime()
                 ended(svc, v, end)
             }
@@ -108,6 +110,7 @@ object Visits {
     @Volatile internal var testBlocked: (() -> String?)? = null
     /** Has this phone ever shown a status bar in its list of windows? Only then does a missing one mean "full screen". */
     @Volatile private var barSeen = false
+    @Volatile private var barGone = 0L
     /** Why she stays away right now; null when she may come. */
     internal fun blocked(svc: AgentService): String? {
         testBlocked?.let { return it() }
@@ -122,7 +125,10 @@ object Visits {
         if (m.widthPixels > m.heightPixels && minOf(m.widthPixels, m.heightPixels) / m.density < 600) return "full screen"
         val r = android.graphics.Rect()
         val bar = ws.any { w -> w.type == AccessibilityWindowInfo.TYPE_SYSTEM && run { w.getBoundsInScreen(r); r.top <= 0 && r.width() >= m.widthPixels * 0.9 && r.height() in 1..(60 * m.density).toInt() } }
-        if (bar) barSeen = true else if (barSeen) return "full screen"
+        if (bar) { barSeen = true; barGone = 0L } else if (barSeen && ws.isNotEmpty()) {
+            // While windows come and go the list misses one for a moment: only believe it the second time.
+            val now = SystemClock.elapsedRealtime(); if (barGone == 0L) barGone = now else if (now - barGone > 900) return "full screen"
+        }
         val pkg = svc.currentPackage() ?: return null
         if (pkg != svc.packageName && private(svc, pkg)) return "private"
         return null

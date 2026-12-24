@@ -72,6 +72,7 @@ class PhoneTest {
 
     @Before fun setup() {
         Agent.offline = true
+        shell("settings put global hide_error_dialogs 1") // "Pixel Launcher isn't responding": the slow test phone, not her
         ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).putBoolean("visits", false).putBoolean(WhatsNew.KEY, true).apply()
     }
 
@@ -891,7 +892,8 @@ class PhoneTest {
         try {
             runBlocking { freshSettings(s) }; Visits.reset(ctx); p.edit().putBoolean("visits", true).putBoolean("moments", false).commit()
             Visits.come(ctx, visit("one")); assertTrue("she's there (${Visits.blocked(s)})", until(8000) { VisitOverlay.isOpen }); Thread.sleep(1500); look(s, "y8_1_peek")
-            assertEquals("the app stays in front", "com.android.settings", s.currentPackage())
+            val log = ActivityLog.entries.takeLast(4).joinToString { it.text }; assertTrue(log, VisitOverlay.isOpen)
+            assertEquals("the app stays in front, $log", "com.android.settings", s.currentPackage())
             edge().let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_2_in")
             over(s, "Show me")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }; assertTrue(until(4000) { "yes one" in ends }); Thread.sleep(500); look(s, "y8_3_answered")
             assertTrue("she leaves by herself", until(6000) { !VisitOverlay.isOpen }); val left = System.currentTimeMillis()
