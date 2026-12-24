@@ -36,7 +36,7 @@ object Signs {
     /** Her grade on a sheet of paper, the way a teacher writes it: red, with a line under it. */
     fun grade(g: Double): RoomArt.Px {
         val t = if (g >= 10) "10" else String.format(java.util.Locale.US, "%.1f", g)
-        val wide = t.sumOf { if (it == '.') 2 else 4 } - 1
+        val wide = t.length * 4 - t.count { it == '.' } * 2 - 1
         val p = RoomArt.Px(wide + 6, 15)
         p.rect(0, 0, p.w, p.h, 0xFFFFFDF5); p.rect(0, p.h - 1, p.w, 1, 0xFFE0D3E8); p.rect(p.w - 1, 0, 1, p.h, 0xFFE0D3E8)
         val c = if (g >= 5.5) 0xFF3FA565 else 0xFFE5484D

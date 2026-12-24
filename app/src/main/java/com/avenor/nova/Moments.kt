@@ -77,7 +77,7 @@ object Moments {
     fun changed(svc: AgentService, kind: String) {
         if (!on(svc) || Agent.running.value || Agent.testing || System.currentTimeMillis() < quietUntil) return
         val f = front ?: return
-        if (System.currentTimeMillis() - f.since > SOON) return
+        if (System.currentTimeMillis() - f.since > SOON || f.pkg.endsWith(".settings")) return // in the settings themselves it says nothing about an app
         val before = if (kind == "light") light else null
         settle?.cancel()
         settle = scope.launch {

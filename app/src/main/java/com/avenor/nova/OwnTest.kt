@@ -162,10 +162,10 @@ object OwnTest {
 
     private suspend fun one(svc: AgentService, t: Try): Boolean {
         val t0 = System.currentTimeMillis()
-        if (inApps.value) { AppsTest.before(svc, t.say); AppsTest.lookOnly = true }
+        if (inApps.value) { kotlinx.coroutines.withContext(Dispatchers.Default) { AppsTest.before(svc, t.say) }; AppsTest.lookOnly = true }
         val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false }
         delay(700)
-        val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { t.check(said) }.getOrDefault(null to "it won't tell")
+        val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { if (inApps.value) kotlinx.coroutines.withContext(Dispatchers.Default) { t.check(said) } else t.check(said) }.getOrDefault(null to "it won't tell")
         val steps = ActivityLog.entries.filter { it.time >= t0 }
         var back = t.same()
         if (t.undo && !back) {

@@ -731,9 +731,9 @@ class AgentService : AccessibilityService() {
 
     private fun fullLabel(n: AccessibilityNodeInfo) = listOf(n.text, n.contentDescription).firstOrNull { !it.isNullOrBlank() }?.toString()?.trim() ?: rowLabel(n).orEmpty()
     /** What's under a point: the names and ids of everything there that can be pressed, or carries a name. For [AppsTest]. */
-    internal fun at(x: Float, y: Float): List<Pair<String, String?>> { read(); val r = Rect(); return nodes.filter { it.getBoundsInScreen(r); r.contains(x.toInt(), y.toInt()) && r.height() < resources.displayMetrics.heightPixels / 4 }.map { fullLabel(it) to it.viewIdResourceName } }
+    internal suspend fun at(x: Float, y: Float): List<Pair<String, String?>> { read(); val r = Rect(); return nodes.filter { it.getBoundsInScreen(r); r.contains(x.toInt(), y.toInt()) && r.height() < resources.displayMetrics.heightPixels / 4 }.map { fullLabel(it) to it.viewIdResourceName } }
     /** What the app itself calls the buttons on this screen ("search_tab"): the makers' own names, nothing of yours. */
-    internal fun buttonIds(): String { read(); return nodes.filter { it.isClickable }.mapNotNull { it.viewIdResourceName?.substringAfterLast('/') }.filter { Regex("[a-z][a-z_]{2,40}").matches(it) }.distinct().take(30).joinToString(", ").ifEmpty { "no names" } }
+    internal suspend fun buttonIds(): String { read(); return nodes.filter { it.isClickable }.mapNotNull { it.viewIdResourceName?.substringAfterLast('/') }.filter { Regex("[a-z][a-z_]{2,40}").matches(it) }.distinct().take(30).joinToString(", ").ifEmpty { "no names" } }
     internal fun goHome() { performGlobalAction(GLOBAL_ACTION_HOME) }
 
     /** The visible label of an element from the last screen (used to remember steps). */

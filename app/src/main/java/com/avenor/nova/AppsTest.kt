@@ -34,7 +34,7 @@ object AppsTest {
     /** The only tools she has while it runs: no messages, calls, links, alarms or anything else. */
     private val MAY = setOf("open_app", "click", "find_and_click", "type_text", "scroll", "scroll_until", "tap", "swipe", "press", "wait", "look_at_screen", "read_screen", "search_in_app", "note", "finish", "ask_gemini", "media", "media_control", "play_media")
     internal fun refuseTool(name: String): String? = if (!lookOnly || name in MAY) null else "Not done: this is a test, that tool is off. Only open, look, search and scroll."
-    internal fun refuseAt(svc: AgentService, x: Float, y: Float): String? = if (!lookOnly) null else svc.at(x, y).firstNotNullOfOrNull { (l, id) -> refuse(l, id, false) }
+    internal suspend fun refuseAt(svc: AgentService, x: Float, y: Float): String? = if (!lookOnly) null else svc.at(x, y).firstNotNullOfOrNull { (l, id) -> refuse(l, id, false) }
     internal fun refuseText(text: String): String? = if (!lookOnly || text.isBlank() || text.trim().equals(LOOK_FOR, true) || text.trim().equals("red pandas", true)) null else "Not typed: this is a test, you may only type \"$LOOK_FOR\" in a search box."
 
     /** What these apps call their own buttons, so the report says where she got stuck. Nobody's name, no captions. */
@@ -50,7 +50,7 @@ object AppsTest {
     private var was = ""
     private var playing = false
     /** How it looked before she started, so the phone can tell whether something moved. */
-    internal fun before(svc: AgentService, say: String) { was = if (say.startsWith("open ")) "" else words(svc.read()); playing = svc.getSystemService(AudioManager::class.java).isMusicActive }
+    internal fun before(svc: AgentService, say: String) { was = if (say.startsWith("open ")) "" else words(svc.readScreen()); playing = svc.getSystemService(AudioManager::class.java).isMusicActive }
     private fun words(screen: String) = Regex("\"([^\"]{4,})\"").findAll(screen).map { it.groupValues[1] }.joinToString("\n")
     private fun moved(now: String): Boolean { val a = was.lines().toSet(); val b = now.lines().toSet(); return b.isNotEmpty() && b.count { it !in a } >= maxOf(1, b.size / 5) }
 
@@ -63,18 +63,18 @@ object AppsTest {
     internal fun tries(svc: AgentService, name: String, pkg: String): List<OwnTest.Try> {
         val audio = svc.getSystemService(AudioManager::class.java)
         fun inside() = svc.currentPackage() == pkg
-        fun wall() = if (Smarts.signInWall(svc.read())) " (it wants you to sign in)" else ""
+        fun wall() = if (Smarts.signInWall(svc.readScreen())) " (it wants you to sign in)" else ""
         var tidy = false
         fun quiet() { tidy = true; svc.goHome(); if (audio.isMusicActive) for (k in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) audio.dispatchMediaKeyEvent(KeyEvent(k, KeyEvent.KEYCODE_MEDIA_PAUSE)) }
         fun seen(what: String) = if (inside()) what + wall() else "$name isn't in front, ${svc.currentPackage()?.let { svc.launchableApps()[it] } ?: "something else"} is"
         val open = OwnTest.Try("open $name", false) { inside() to seen("$name is in front") }
-        val find = OwnTest.Try("search for $LOOK_FOR on $name", false) { val s = svc.read(); (inside() && s.contains(LOOK_FOR, true) && moved(words(s))) to seen(if (s.contains(LOOK_FOR, true)) "“$LOOK_FOR” is on the screen" else "“$LOOK_FOR” is nowhere on the screen") }
+        val find = OwnTest.Try("search for $LOOK_FOR on $name", false) { val s = svc.readScreen(); (inside() && s.contains(LOOK_FOR, true) && moved(words(s))) to seen(if (s.contains(LOOK_FOR, true)) "“$LOOK_FOR” is on the screen" else "“$LOOK_FOR” is nowhere on the screen") }
         val last = when (name) {
             // Sound coming out, or the player's own buttons: that's a video playing.
-            "YouTube" -> OwnTest.Try("play the first video", false, cleanup = ::quiet, same = { tidy }) { val sound = audio.isMusicActive; val s = svc.read(); val player = Regex("(?i)\"(pause video|minimi[sz]e|video player|player controls|pause)\\b").containsMatchIn(s)
+            "YouTube" -> OwnTest.Try("play the first video", false, cleanup = ::quiet, same = { tidy }) { val sound = audio.isMusicActive; val s = svc.readScreen(); val player = Regex("(?i)\"(pause video|minimi[sz]e|video player|player controls|pause)\\b").containsMatchIn(s)
                 (inside() && (sound || player)) to seen(if (sound) "it's playing, with sound" else if (player) "the video player is open" else "nothing is playing") }
-            "TikTok" -> OwnTest.Try("open the first video and scroll to the next one", false, cleanup = ::quiet, same = { tidy }) { val s = words(svc.read()); (inside() && moved(s)) to seen(if (moved(s)) "another video is on the screen" else "nothing moved") }
-            else -> OwnTest.Try("go to Reels on Instagram and scroll to the next one", false, cleanup = ::quiet, same = { tidy }) { val s = words(svc.read()); (inside() && moved(s)) to seen(if (moved(s)) "another reel is on the screen" else "nothing moved") }
+            "TikTok" -> OwnTest.Try("open the first video and scroll to the next one", false, cleanup = ::quiet, same = { tidy }) { val s = words(svc.readScreen()); (inside() && moved(s)) to seen(if (moved(s)) "another video is on the screen" else "nothing moved") }
+            else -> OwnTest.Try("go to Reels on Instagram and scroll to the next one", false, cleanup = ::quiet, same = { tidy }) { val s = words(svc.readScreen()); (inside() && moved(s)) to seen(if (moved(s)) "another reel is on the screen" else "nothing moved") }
         }
         return listOf(open, find, last)
     }
