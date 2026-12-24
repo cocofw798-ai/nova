@@ -159,7 +159,7 @@ object Moments {
     }
 
     internal fun come(c: Context, o: Offer, pkg: String) = Visits.come(c, visit(o, pkg))
-    internal fun visit(o: Offer, pkg: String) = Visits.Visit("help ${o.key}", Visits.Kind.Help, Signs.of(o.sign), o.line, "Yes please", "No thanks", until = System.currentTimeMillis() + 45_000,
+    internal fun visit(o: Offer, pkg: String) = Visits.Visit("help ${o.key}", Visits.Kind.Help, Signs.of(o.sign), o.line, "Yes", "No thanks", until = System.currentTimeMillis() + 45_000,
         onNo = { x -> prefs(x).let { p -> val n = p.getInt("no ${o.key}", 0) + 1; p.edit().putInt("no ${o.key}", n).apply(); if (n >= 2) "Got it. I won't ask that again." else "Okay!" } },
         onYes = { x -> prefs(x).edit().remove("no ${o.key}").apply(); act(x, o.job, pkg); "" })
 

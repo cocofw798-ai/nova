@@ -66,6 +66,7 @@ class OverlayShotsTest {
     @Test fun visitPeek() = visit("40_visit_peek", Visits.wish(drawn), VisitOverlay.Step.Peek)
     @Test fun visitWish() = visit("41_visit_wish", Visits.wish(drawn), VisitOverlay.Step.In)
     @Test fun visitHelp() = visit("42_visit_help", Moments.visit(Moments.Offer("k", "sound", "TikTok at your usual volume? That's 20%.", "set the volume to 20%"), "x"), VisitOverlay.Step.In)
+    @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)
     @Test fun visitGlad() = visit("43_visit_glad", Visits.wish(drawn), VisitOverlay.Step.Answered, "Yesss! Thank you! I'll keep a spot free for it.")
     @Test fun signs() {
         val all = listOf("gift", "door", "compass", "letter", "book", "star", "sprout", "target", "mirror", "dim", "bright", "battery", "rotate", "sound", "help", "heart", "cross")

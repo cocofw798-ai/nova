@@ -15,6 +15,7 @@ object Talk {
     private val MORE = rx("(?:(?:a (?:little|bit|little bit) )?(?:more|further)|(?:even|still) more)")
     private val NUMBER = Regex("(?i)^\\s*($LEAD)((?:make|set|put|change|turn) (?:it|that|this)(?: to| at)? )?(\\d{1,3}(?:[:.]\\d{2})?) ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)?((?: (?:instead|rather|then|please))*)[.!? ]*$")
     private val HAS_NUMBER = Regex("(?i)(?<![\\d:.])\\d{1,3}(?:[:.]\\d{2})?(?![\\d:])(?: ?(%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)\\b|%)?")
+    private val VOLUME = rx("(?:(?:set|turn|put|change) )?(?:the |my )?(?:media |music )?volume (?:to |at |up to |down to )?\\d{1,3} ?(?:%|percent)?")
     private val FLIP = rx("(?:turn|switch|put|set) (?:it|that|them)(?: back)? (on|off)(?: again)?")
     private val HAS_FLIP = Regex("(?i)\\b(on|off)\\b")
 
@@ -33,7 +34,7 @@ object Talk {
             val (lead, verb, n, unit, tail) = m.destructured
             if (verb.isEmpty() && tail.isBlank() && !Regex("(?i)\\b(no+|nope|actually|sorry|wait)\\b").containsMatchIn(lead)) return null
             // Only where setting it again simply replaces it. A second timer or alarm would ring next to the first one.
-            if (hand !is Smarts.Hand.Brightness && hand !is Smarts.Hand.ScreenTimeout && (hand as? Smarts.Hand.Skill)?.name != "set_volume") return null
+            if (hand !is Smarts.Hand.Brightness && hand !is Smarts.Hand.ScreenTimeout && !VOLUME.matches(last)) return null
             val was = HAS_NUMBER.findAll(last).toList().singleOrNull() ?: return null
             val u = unit.ifEmpty { was.value.dropWhile { it.isDigit() || it == ':' || it == '.' }.trim() }
             return last.replaceRange(was.range, n + if (u.isEmpty()) "" else if (u == "%") "%" else " $u")
