@@ -531,6 +531,7 @@ class AgentService : AccessibilityService() {
 
     /** A switch somewhere in Settings, by hand: its page, then down the list until it's there. Null when this phone has it elsewhere. */
     suspend fun settingsSwitch(name: String, want: Boolean): String? {
+        lastFind = "" // not the note about some earlier switch
         val row = SettingsPages.row(name) ?: return findSetting(name, want)
         for (page in row.pages) {
             val opened = arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }
