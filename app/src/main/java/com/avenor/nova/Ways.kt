@@ -126,7 +126,7 @@ object Ways {
 
     /** Opens the app and taps her way there. Returns how many steps worked (all of [path] when it's complete). */
     suspend fun go(svc: AgentService, path: List<Vault.Page>): Int {
-        if (!svc.openApp(path[0].name).startsWith("Opened")) return 0
+        if (!svc.openApp(path[0].name, front = true).startsWith("Opened")) return 0
         svc.settledScreen(svc.lastOpenedPkg); svc.lastOpenedPkg = null
         val pkg = svc.currentPackage()
         for ((i, p) in path.withIndex().drop(1)) {
@@ -151,7 +151,7 @@ object Ways {
     /** The first time in an app's messages: finds the button (it's called something else in every app) and keeps it. */
     suspend fun findInbox(svc: AgentService, app: Vault.Page): Boolean {
         val prefs = svc.getSharedPreferences("nova", Context.MODE_PRIVATE); val key = "inbox_tries_${app.id}"
-        if (prefs.getInt(key, 0) >= 2 || !svc.openApp(app.name).startsWith("Opened")) return false
+        if (prefs.getInt(key, 0) >= 2 || !svc.openApp(app.name, front = true).startsWith("Opened")) return false
         prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
         svc.settledScreen(svc.lastOpenedPkg); svc.lastOpenedPkg = null
         val pkg = svc.currentPackage()

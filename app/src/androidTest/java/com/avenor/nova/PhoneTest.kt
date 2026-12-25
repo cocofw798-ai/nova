@@ -546,6 +546,7 @@ class PhoneTest {
         fun night() = shell("settings get secure ui_night_mode").trim().let { if (it == "null") "1" else it } // never touched is off
         fun bright() = shell("settings get system screen_brightness").trim().toInt()
         fun timeout() = shell("settings get system screen_off_timeout").trim()
+        shell("settings put system screen_off_timeout 60000") // a new practice phone says "never", which nobody can pick by hand
         go("turn off dark mode"); go("set the brightness to 60%")
         val n0 = night(); val b0 = bright(); val t0 = timeout()
         assertTrue(go("turn on dark mode and set the brightness to 20%").startsWith("⚡"))
@@ -1275,10 +1276,15 @@ class PhoneTest {
         try {
             Vault.reset(ctx); home(s); val was = state()
             shell("am start -a android.settings.SETTINGS"); Thread.sleep(2500)
+            val first = runBlocking { s.places(true, false) }
             log.writeText("Rows: ${runBlocking { s.places(true, false) }}\n${s.readScreen()}\n\n"); home(s)
+            // Somebody left another page open: she still starts at the front.
+            shell("am start -a android.settings.INTERNAL_STORAGE_SETTINGS"); Thread.sleep(2500); home(s)
             val r = runTask("explore Settings for 1 minute", Script(emptyList()), 100_000)
+            val looked = ActivityLog.entries.let { l -> l.drop(l.indexOfLast { it.text.startsWith("explore Settings") } + 1) }.firstOrNull { it.text.startsWith("looked at") }?.text.orEmpty()
             log.appendText(ActivityLog.entries.takeLast(40).joinToString("\n") { "[${it.kind}] ${it.text}" } + "\n$r\n")
             assertEquals(was, state())
+            assertTrue("$looked, first page: $first", first.any { looked.startsWith("looked at \"$it\"") })
             assertTrue(r, Vault.all(ctx).count { it.type == Vault.Type.Spot && it.way } >= 5)
         } finally { Explore.lockAfter = true; Agent.stop(); Vault.reset(ctx); home(s) }
     }

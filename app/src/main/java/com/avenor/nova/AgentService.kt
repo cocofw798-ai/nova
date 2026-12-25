@@ -1250,7 +1250,8 @@ class AgentService : AccessibilityService() {
     /** Set by openApp so the agent can wait for that app to appear. */
     @Volatile var lastOpenedPkg: String? = null
 
-    fun openApp(name: String): String {
+    /** [front]: the settings from their first page, not the page somebody left open. (Only the settings: another app could hold something half written.) */
+    fun openApp(name: String, front: Boolean = false): String {
         val q = name.trim().lowercase()
         val all = apps()
         val labels = all.map { it.label }
@@ -1259,6 +1260,7 @@ class AgentService : AccessibilityService() {
             ?: return "No app called \"$name\" is installed. Closest names: ${AppMatch.suggest(name, labels).joinToString(", ")}."
         val launch = packageManager.getLaunchIntentForPackage(app.pkg) ?: return "Can't open ${app.label}."
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        if (front && app.pkg == "com.android.settings") launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         lastOpenedPkg = app.pkg
         return runCatching { startActivity(launch); Agent.background { Vault.usedApp(this, app.label) }; "Opened ${app.label}." }
             .getOrElse { "Couldn't open ${app.label}: ${it.message}" }

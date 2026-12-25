@@ -129,11 +129,12 @@ object Explore {
         fun here() = svc.currentPackage() == pkg
         fun mine(s: String) = here() && !Smarts.signInWall(s) && !PRIVATE.containsMatchIn(s)
         Agent.setStatus(svc, "exploring $label")
-        if (!svc.openApp(label).startsWith("Opened")) return emptyList()
+        // Found on the test phone: the storage page was still open, and she took it for the front page of the settings.
+        if (!svc.openApp(label, front = true).startsWith("Opened")) return emptyList()
         svc.lastOpenedPkg = null
         var home = svc.settledScreen(pkg)
         // A slow phone: the app isn't on screen yet. She waits for it (and opens it once more) instead of giving up.
-        for (t in 0 until 12) { if (here() || stop()) break; if (t == 6) svc.openApp(label); delay(500); home = svc.settledScreen(pkg) }
+        for (t in 0 until 12) { if (here() || stop()) break; if (t == 6) svc.openApp(label, front = true); delay(500); home = svc.settledScreen(pkg) }
         svc.lastOpenedPkg = null
         if (!mine(home)) { ActivityLog.log("warn", "Exploring: $label didn't open, or isn't a place to look around in"); svc.press("home"); return emptyList() }
         val before = Vault.all(svc).filter { it.type == Vault.Type.Spot }.map { it.id }.toSet()
@@ -157,7 +158,7 @@ object Explore {
                 if (stop()) return false
                 // A page can open in another window (Android's own sound picker): out of there with back, and only then open the app again.
                 if (!here() && t < 2) { val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) }
-                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
+                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label, front = true); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
             }
             return false
         }
