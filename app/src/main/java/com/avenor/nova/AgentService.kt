@@ -1033,7 +1033,13 @@ class AgentService : AccessibilityService() {
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
-        return if (!Ways.still(read(), before)) "Swiped $dir.$next" else "Swiped $dir, but the screen looks the same: there's no more this way."
+        var moved = !Ways.still(read(), before)
+        // An app that has only just come up can miss the first swipe. (Not upwards: twice at the top could refresh the page.)
+        if (!moved && dir == "down") {
+            kotlinx.coroutines.delay(400); moved = !Ways.still(read(), before)
+            if (!moved && gesture(w / 2, top + (bottom - top) * 0.8f, w / 2, top + (bottom - top) * 0.2f, 250)) { kotlinx.coroutines.delay(700); moved = !Ways.still(read(), before) }
+        }
+        return if (moved) "Swiped $dir.$next" else "Swiped $dir, but the screen looks the same: there's no more this way."
     }
 
     /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */

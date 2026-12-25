@@ -1630,11 +1630,11 @@ object Agent {
                     if (moved && wasStuck) {
                         val app = Regex("^Current app: (.+?)(?: \\(|$)", RegexOption.MULTILINE).find(screen)?.groupValues?.get(1).orEmpty()
                         Helped.learn(svc, help.firstOrNull { it.app.isNotEmpty() }?.app ?: app, tried, help, testing || OwnTest.running.value)
-                        sameScreen = 0; stuck = 0; recentActions.clear(); tried = ""; WorkOverlay.plea.value = ""
+                        sameScreen = 0; stuck = 0; recentActions.clear(); tried = ""; WorkOverlay.plead("")
                     }
                 }
             }
-            if (acted.isNotEmpty() && sameScreen == 0) WorkOverlay.plea.value = ""
+            if (acted.isNotEmpty() && sameScreen == 0) WorkOverlay.plead("")
             helpScreen = lastScreen
             // Her eyes. When Gemini drives, it sees the screenshot itself (one call, not two).
             // Otherwise a quick check looks after real taps; typing, back and failed steps are skipped.
@@ -1712,7 +1712,7 @@ object Agent {
                 val why = if (repeating) "You keep doing the same thing (3 times now) without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
                 if (tried.isEmpty()) tried = acted.firstNotNullOfOrNull { taps[it]?.ifEmpty { null } }.orEmpty()
-                if (!OwnTest.running.value) WorkOverlay.plea.value = "I'm a bit stuck" + (if (tried.isEmpty() || tried.length > 30) "" else " on “$tried”") + ". You may tap it for me, I'll watch how you do it."
+                if (!OwnTest.running.value) WorkOverlay.plead("I'm a bit stuck" + (if (tried.isEmpty() || tried.length > 30) "" else " on “$tried”") + ". You may tap it for me, I'll watch how you do it.")
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
                 val newPlan = if (replans < 2) {
                     replans++

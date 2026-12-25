@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.ComposeView
@@ -148,6 +150,25 @@ object WorkOverlay {
     @Volatile var felt: ((Long) -> Unit)? = null
     /** She's stuck, and a hand is welcome. */
     val plea = mutableStateOf("")
+    /** Asks for a hand, and gets out of its way: the button you'd press for her may be right under this window (TikTok's search button was). */
+    fun plead(text: String) { plea.value = text; Agent.onMain { place(if (text.isEmpty()) false else (marks.lastOrNull()?.let { maxOf(it.y, it.y2) } ?: 0f) < (island?.resources?.displayMetrics?.heightPixels ?: 0) / 2) } }
+    /** You put her window somewhere yourself: there it stays, for this job. */
+    private var dragged = false
+    private fun place(low: Boolean) {
+        val v = island ?: return; val lp = islandLp ?: return
+        if (dragged || Teach.active.value) return
+        val g = if (low) Gravity.BOTTOM else Gravity.TOP
+        if (lp.gravity == g) return
+        lp.gravity = g; lp.y = ((if (low) 110 else 30) * v.resources.displayMetrics.density).toInt()
+        runCatching { v.context.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
+    }
+    private fun drag(dy: Float) {
+        val v = island ?: return; val lp = islandLp ?: return
+        dragged = true
+        val h = v.resources.displayMetrics.heightPixels
+        lp.y = (lp.y + (if (lp.gravity == Gravity.BOTTOM) -dy else dy).toInt()).coerceIn(0, maxOf(0, h - v.height))
+        runCatching { v.context.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
+    }
     private fun listen(v: ComposeView) {
         @Suppress("ClickableViewAccessibility")
         v.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_OUTSIDE) felt?.invoke(e.eventTime); false }
@@ -179,7 +200,7 @@ object WorkOverlay {
         island?.let { runCatching { wm.removeView(it) } }
         edge?.let { runCatching { wm.removeView(it) } }
         owner?.stop()
-        island = null; edge = null; owner = null; islandLp = null
+        island = null; edge = null; owner = null; islandLp = null; dragged = false
         marks.clear()
     }
 
@@ -210,6 +231,7 @@ object WorkOverlay {
         val shape = RoundedCornerShape(26.dp)
         Column(
             Modifier.fillMaxWidth().clip(shape).background(Color(0xEB0E0812))
+                .pointerInput(Unit) { detectVerticalDragGestures { e, dy -> e.consume(); drag(dy) } }
                 .border(0.6.dp, Color(0x22FFFFFF), shape).padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

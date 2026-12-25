@@ -800,7 +800,7 @@ class PhoneTest {
             assertTrue(mine()!!.notification.extras.getString("android.text")!!.contains("May I read along")); nm.cancelAll()
             val app = Notifications.items().first { "hello" in it.text }.app; Missed.allow(ctx, app, true)
             post(null, "I wrote this myself"); Thread.sleep(6000); assertEquals("not about your own message", 0, asked)
-            post("Sam", "see you at eight"); assertTrue("she thinks something of it", wait(18) { mine() != null })
+            val from = ActivityLog.entries.size; post("Sam", "see you at eight"); assertTrue("she thinks something of it; asked $asked, in front ${s.rootInActiveWindow?.packageName}, allowed ${Missed.allowed(ctx)} for $app, up ${nm.activeNotifications.map { it.notification.channelId }}, busy ${Agent.running.value}, focus ${Focus.isOn(ctx)}, log ${ActivityLog.entries.drop(from).map { it.text.take(80) }}, last ${Notifications.items().take(3).map { it.app + ": " + it.text }}", wait(18) { mine() != null })
             assertEquals(1, asked); assertEquals("💭 Sam", mine()!!.notification.extras.getString("android.title"))
             runBlocking { s.press("notifications"); delay(1800) }; look(s, "y4_opinion")
             post("Sam", "your code is 482913"); Thread.sleep(6000); assertEquals("never about a code", 1, asked)
@@ -985,7 +985,7 @@ class PhoneTest {
         try {
             on.runOnMainSync { Visits.reset(ctx) }; p.edit().putBoolean("visits", true).putBoolean("moments", false).commit(); start()
             val a = Script(listOf(Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("wait", "seconds" to 1)), ""),
-                Turn(listOf(call("finish", "message" to "The hidden page is open.")), "")), before = { if (it == 2) { look(s, "y9_help_1_stuck"); press("Search") } })
+                Turn(listOf(call("finish", "message" to "The hidden page is open.")), "")), before = { if (it == 2) { Thread.sleep(600); val (x, y) = spot("Search"); assertFalse("her bar is in the way", WorkOverlay.covers(x.toFloat(), y.toFloat())); look(s, "y9_help_1_stuck"); press("Search") } })
             val said = runTask("show me the hidden page in this app", a)
             val told = a.seen.joinToString("\n--\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_help.txt").writeText("$app: $said\n$told\n" + ActivityLog.entries.takeLast(30).joinToString("\n") { it.kind + " " + it.text })
             assertTrue(told, "Your human just helped you: they tapped \"Search\"" in told); assertTrue(told, "Skipped: your human just pressed something" in told)

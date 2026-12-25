@@ -36,7 +36,7 @@ object Helped {
     /** The job is over. */
     fun stop(c: Context) {
         if (!on) return
-        on = false; WorkOverlay.felt = null; WorkOverlay.plea.value = ""
+        on = false; WorkOverlay.felt = null; WorkOverlay.plead("")
         AgentService.instance?.let { s -> runCatching { val i = s.serviceInfo; i.eventTypes = types; s.serviceInfo = i } }
         thank(c)
     }
