@@ -122,6 +122,20 @@ class TrialTest : RealNova() {
                     }
                     File(dir, "soul.txt").writeText(o.toString())
                     inst.runOnMainSync { Agent.say(o.toString()) }
+                } else if (task == "hobby") {
+                    // Her own choice of hobby, three evenings of reading it on the real encyclopedia, and what she'd come over for now.
+                    inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)) }
+                    val o = StringBuilder(); val now = System.currentTimeMillis()
+                    withContext(Dispatchers.IO) {
+                        Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", now - 3_600_000, "I want a smiling plant friend")); Soul.reset(ctx); Hobby.reset(ctx); Play.reset(ctx)
+                        Soul.traits.add(Soul.Trait("curator of late explorations", "I like finding out where doors go", 1, 3))
+                        for (k in 0 until 3) { val ok = Hobby.work(ctx, now - (3 - k) * 30 * 3_600_000L); delay(700); o.append("evening ${k + 1}: found=$ok, topic ${Hobby.topic.value?.name} (${Hobby.topic.value?.why})\n") }
+                        for (f in Hobby.finds.toList()) o.append("- ${f.fact}\n  quiz: ${f.quiz}\n  art: ${f.art}\n")
+                        for (k in 0 until 4) { Visits.reset(ctx); Visits.think(ctx, now + k * 7_200_000L); delay(1500); o.append("visit ${k + 1}: ${Visits.waiting().map { w -> w + ": " + Visits.waitingFor(w)?.line }}\n") }
+                        for (d in Play.drawings.toList()) o.append("drawing: ${d.line}\n  art: ${d.art}\n")
+                        Visits.reset(ctx)
+                    }
+                    File(dir, "hobby.txt").writeText(o.toString()); inst.runOnMainSync { Agent.say(o.toString()) }
                 } else if (task == "opinions") {
                     inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)) }
                     val o = StringBuilder()

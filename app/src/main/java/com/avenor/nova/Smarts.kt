@@ -279,9 +279,9 @@ object Smarts {
         "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place", "send_message", "set_reminder", "delete_reminder", "add_calendar_event")
 
     /** What those shortcuts say when it clearly worked. Anything else goes back to the AI. */
-    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|Sent to |Flashlight o|Sound mode:|Copied\\.|Reminder set|Deleted (the|\\d+) reminder|That reminder is already gone)")
+    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|(?:Alarm|Ring|Notification) volume set|Sent to |Flashlight o|Sound mode:|Copied\\.|Reminder set|Deleted (the|\\d+) reminder|That reminder is already gone)")
 
-    private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus)\\b|,)\\s+(?:\\w+\\s+){0,2}?(open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
+    private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus|but)\\b|,)\\s+(?:\\w+\\s+){0,2}?(leave|keep|open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
     /** "Actually, swap cheese for pasta": what was said first isn't what's wanted, so one shortcut isn't the end of it. */
     fun secondThought(task: String) = Regex("(?i)\\b(actually|instead|swap|scratch that|on second thought|no wait|wait,|never ?mind|i mean|or rather|make that)\\b").containsMatchIn(task)

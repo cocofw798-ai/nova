@@ -115,7 +115,7 @@ object Hobby {
                 Answer with JSON only: {"found":true,"fact":"...","quiz":{...},"draw":{...},"keep":true}
             """.trimIndent()) ?: return false
             val fact = Room.line(j, "fact", 220)
-            val new = j.optBoolean("found", true) && fact.length > 15 && truthful(fact, part) && had.none { it.fact.equals(fact, true) }
+            val new = j.optBoolean("found", true) && fact.length > 15 && !NOT.containsMatchIn(fact) && truthful(fact, part) && had.none { it.fact.equals(fact, true) }
             if (new) Agent.onMain {
                 finds.add(Find(t.name, fact, Signs.pack(j.optJSONObject("draw")), now, quiz(j.optJSONObject("quiz"))?.takeIf { truthful(it.right, part) }))
                 while (finds.size > 40) finds.removeAt(0)

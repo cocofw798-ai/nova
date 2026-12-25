@@ -83,7 +83,7 @@ object Skills {
         ), listOf("app", "query")),
                 fn("navigate", "Start Google Maps directions to a place.", mapOf("destination" to prop("STRING", "Address or place")), listOf("destination")),
         fn("flashlight", "Turn the flashlight on or off.", mapOf("on" to prop("BOOLEAN", "true = on")), listOf("on")),
-        fn("volume", "Change the media volume.", mapOf("percent" to prop("INTEGER", "0-100")), listOf("percent")),
+        fn("volume", "Change a volume. The phone has four that don't touch each other: call it once for each one the user names.", mapOf("percent" to prop("INTEGER", "0-100"), "which" to prop("STRING", "media (music, videos; the default), alarm, ring or notification")), listOf("percent")),
         fn("ringer_mode", "Set sound mode.", mapOf("mode" to prop("STRING", "normal, vibrate or silent")), listOf("mode")),
         fn("open_settings", "Jump straight to a settings page (much faster than tapping through Settings). Use it first for anything in Settings. Facts about the phone (IP address, Wi-Fi MAC address, IMEI, serial, build number) are on page about: scroll down there.", mapOf(
             "page" to prop("STRING", "One of: " + SettingsPages.NAMES + ", app_notifications or app_info (with app), or main"),
@@ -258,6 +258,16 @@ object Skills {
             }
             "volume" -> {
                 val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                val which = a.optString("which").lowercase().trim()
+                val other = if ("alarm" in which) AudioManager.STREAM_ALARM else if ("ring" in which) AudioManager.STREAM_RING else if ("notif" in which) AudioManager.STREAM_NOTIFICATION else null
+                if (other != null) {
+                    val top = am.getStreamMaxVolume(other); val want = a.optInt("percent").coerceIn(0, 100)
+                    // An alarm can't be silent, and Do not disturb may hold the ringer: say what it really is afterwards.
+                    runCatching { am.setStreamVolume(other, Math.round(want * top / 100f), AudioManager.FLAG_SHOW_UI) }
+                    val now = am.getStreamVolume(other) * 100 / top
+                    val name = if (other == AudioManager.STREAM_ALARM) "Alarm" else if (other == AudioManager.STREAM_RING) "Ring" else "Notification"
+                    return@runCatching if (kotlin.math.abs(now - want) <= 100 / top) "$name volume set to $now%." else "Couldn't put the ${name.lowercase()} volume at $want%: it's at $now%. Silent mode or Do not disturb may be holding it."
+                }
                 val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 // "Too loud": this much more or less than now; softer never means silent.
                 if (a.has("by")) {

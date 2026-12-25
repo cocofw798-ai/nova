@@ -678,7 +678,7 @@ class SpeedRoundTest {
     @Test fun oneJobOrMore() {
         assertFalse(Smarts.multiStep("Add milk, eggs and bread to my shopping list"))
         assertFalse(Smarts.multiStep("Set a timer for 5 minutes called pasta"))
-        assertTrue(Smarts.multiStep("set a timer and tell me the weather"))
+        assertTrue(Smarts.multiStep("set a timer and tell me the weather")); assertTrue(Smarts.multiStep("mute my music but leave the alarm as loud as it goes")); assertFalse(Smarts.multiStep("remind me to buy nothing but bread"))
         assertTrue(Smarts.multiStep("Turn on dark mode and set the brightness to 30%"))
     }
 
