@@ -330,6 +330,8 @@ object Agent {
         - Mobile data, Wi-Fi, Bluetooth etc. are toggled via press(quick_settings) then tapping the tile.
         - Use the shortcut skills (set_alarm, whatsapp_message, navigate, flashlight, volume…) whenever they fit:
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
+        - "If … do this, otherwise that" is about right now: check it now (phone_info for the battery, calendar_events, find_contact…), then do only the half that fits. Never a watch or a routine.
+        - "20 minutes before everything in my calendar": read calendar_events first, work out each time, then one set_reminder for each.
         - "Remind me…" with a time: set_reminder. set_alarm is for waking up, add_calendar_event for appointments.
           Never say something is set, saved or added unless the tool's answer or the screen says so.
         - A question gets an answer: say what you found (names, numbers), never just "Done".
@@ -442,10 +444,11 @@ object Agent {
                 "x1" to prop("NUMBER", "start x"), "y1" to prop("NUMBER", "start y"),
                 "x2" to prop("NUMBER", "end x"), "y2" to prop("NUMBER", "end y"),
             ), listOf("x1", "y1", "x2", "y2")))
-            .put(fn("change_setting", "Turn any switch in the phone's Settings on or off by its name, in one step: it searches the settings, goes there, flips it and checks it. Use this first for every on/off setting, also when you don't know where it is. Not for one app's own settings.", mapOf(
+            .put(fn("change_setting", "Turn any switch in the phone's Settings on or off by its name, in one step: it searches the settings, goes there, flips it and checks it. Also for a setting with choices: give value ('Long', '1 minute') instead of on. Use this first for every setting, also when you don't know where it is. Not for one app's own settings.", mapOf(
                 "name" to prop("STRING", "What the switch is called or does, e.g. 'mono audio', 'power button ends call'"),
                 "on" to prop("BOOLEAN", "true = on, false = off"),
-            ), listOf("name", "on")))
+                "value" to prop("STRING", "Only for a setting with choices: the one to pick, as the phone writes it"),
+            ), listOf("name")))
             .put(fn("set_slider", "Set a slider (brightness, volume, font size…) on the screen to a percentage in one step. Sliders show as Slider … {at N%}.", mapOf(
                 "id" to prop("INTEGER", "The slider's id (optional if there's only one)"),
                 "percent" to prop("INTEGER", "0-100"),
@@ -848,6 +851,30 @@ object Agent {
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I got stuck at this part: ${o?.left?.firstOrNull()?.let { Lane.ask(it) } ?: "open the app first"}. For the rest I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
                     if (o != null && o.did.isNotEmpty()) laneNote = "Already done just now by hand: ${o.did.joinToString(", ") { Lane.say(it) }}. Go on from the screen as it is now. Still to do: ${o.left.joinToString(", then ") { Lane.ask(it) }}.\n\n"
                 }
+                // Deleting somebody who isn't there: said right away. (Looking for them in the app she once planned to delete the next one in the list.)
+                (if (fix) null else Smarts.dropContact(prompt))?.takeIf { Vault.relation(it) == null }?.let { who ->
+                    val (there, near) = withContext(Dispatchers.IO) { PhoneData.called(svc, who) to PhoneData.nearly(svc, who) }
+                    if (there != null && there.isEmpty()) {
+                        ActivityLog.log("done", "Nobody called that in the contacts"); ActivityLog.log("result", "⚡ no AI needed")
+                        reply("There's no $who in your contacts, so I didn't delete anyone." + if (near.isEmpty()) "" else " The closest is ${Lane.list(near)}, still there. Tell me if you meant them."); return@launch
+                    }
+                }
+                // "Look up the number of Bram": it's in the contacts.
+                (if (fix) null else Smarts.numberOf(prompt))?.let { who ->
+                    withContext(Dispatchers.IO) { PhoneData.numberOf(svc, who) }?.takeIf { it.second.isNotEmpty() }?.let { (n, nr) ->
+                        ActivityLog.log("done", "Looked it up in the contacts"); ActivityLog.log("result", "⚡ no AI needed")
+                        reply("⚡ $n: ${nr.joinToString(" or ")}"); return@launch
+                    }
+                }
+                // "Set the touch and hold delay to long".
+                var choiceNote = ""
+                (if (fix || hand != null || msg != null) null else Finder.choice(prompt))?.let { (n, v) ->
+                    setStatus(svc, "looking for $n")
+                    val r = svc.findChoice(n, v)
+                    if (r != null) { ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return@launch }
+                    choiceNote = svc.lastFind.let { if (it.isEmpty()) "" else "$it\n\n" }
+                    if (cfg.drivers.isEmpty() || !online(svc)) { reply("I couldn't set $n to $v by myself, and for more I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
+                }
                 (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
                     val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))
@@ -864,7 +891,7 @@ object Agent {
                     }
                     if (cfg.drivers.isEmpty()) { reply("I need an AI for that one. Add a free key in ⚙ Settings (Groq or Gemini are easiest)."); return@launch }
                 }
-                var handNote = ""
+                var handNote = choiceNote
                 var rest = prompt
                 if (way != null && msg == null && hand == null) {
                     val n = Ways.go(svc, way)
@@ -1925,7 +1952,8 @@ object Agent {
               "Type 'Sam' in the search box"), not a vague goal ("handle messages").
             - Name the exact thing to tap where you know it, and where it usually is in that app.
             - Use shortcuts where they fit (search_in_app instead of tapping through menus).
-            - A switch in Settings on or off is ONE step: "change_setting <name> on". Never plan scrolling through Settings: search it (search_in_app settings).
+            - What's in the calendar, the contacts or the call list is ONE step: calendar_events, find_contact, recent_calls. Never plan opening those apps to read them.
+            - A switch in Settings on or off is ONE step: "change_setting <name> on" (with choices: "change_setting <name> <choice>"). Never plan scrolling through Settings: search it (search_in_app settings).
             - If the task covers several apps or items, do them one at a time and repeat the pattern for each:
               open it → get to the right screen → note what you find.
             - If the user wants information back (check, read, see if, look at), add "note what you find" steps,
@@ -2175,7 +2203,10 @@ object Agent {
     }
 
     private suspend fun execute(svc: AgentService, name: String, a: JSONObject): String = when (name) {
-        "open_app" -> svc.openApp(a.optString("name"))
+        // Reading the calendar goes in one step, without its app. (In her exam she tapped through the app for a minute.)
+        "open_app" -> if (Regex("(?i)(?:google )?calendar").matches(a.optString("name").trim()) && Smarts.onlyReadsCalendar(taskNow.value))
+            "You don't need the app: this is what's in the calendar.\n" + withContext(Dispatchers.IO) { PhoneData.run(svc, "calendar_events", JSONObject().put("days", 7)) } + "\n(calendar_events shows more days.)"
+        else svc.openApp(a.optString("name"))
         "open_window" -> Popup.open(svc, a.optString("name"), a.optString("search").let { if (it == "null") "" else it })
         "find_and_click" -> svc.findAndClick(a.optString("text"))
         "click" -> svc.click(a.optInt("id", -1))
@@ -2220,8 +2251,10 @@ object Agent {
         "open_settings" -> svc.arrive { Skills.run(svc, name, a) }
         "change_setting" -> {
             val n = a.optString("name").trim().removeSurrounding("\"")
-            if (n.isEmpty() || !a.has("on")) "Say which switch, and on or off."
+            val v = a.optString("value").trim().let { if (it == "null" || it.lowercase() in setOf("on", "off", "true", "false")) "" else it }
+            if (n.isEmpty() || !a.has("on") && v.isEmpty()) "Say which switch, and on or off."
             else if (Finder.CAREFUL.containsMatchIn(n)) "Not by this tool: that one matters too much to flip by name. Open its page and look, and ask the user first if they didn't ask for exactly this."
+            else if (v.isNotEmpty()) svc.findChoice(n, v) ?: ("Not picked yet. " + svc.lastFind.ifEmpty { "The settings search found nothing for \"$n\". Try once more with other words." })
             else svc.settingsSwitch(n, a.optBoolean("on")) ?: ("No switch is clearly \"$n\". " + svc.lastFind.ifEmpty { "The settings search found nothing for it. Try once more with other words, or open_settings with the page where it belongs." } + if ("closest" in svc.lastFind) " Tap the one that fits; if none does, call change_setting once more with other words. Don't scroll through Settings." else "")
         }
         "search_in_app" -> if (a.optString("app").contains("settings", true)) svc.searchSettings(a.optString("query").ifBlank { return "Say what to search for." }) else Skills.run(svc, name, a)
@@ -2272,6 +2305,7 @@ object Agent {
                 s.startsWith("open settings page ") -> svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", s.substringAfter('"').substringBefore('"'))
                     .put("app", s.substringAfter(" for \"", "").substringBeforeLast('"'))) }
                 s.startsWith("search settings for \"") -> svc.searchSettings(quoted).takeIf { "nothing came up" !in it && it.startsWith("Searched") }
+                s.startsWith("set setting \"") -> svc.findChoice(quoted, s.substringAfterLast("\" to "))
                 s.startsWith("find setting \"") -> svc.settingsSwitch(quoted, s.endsWith(" on"))
                 s.startsWith("search ") && s.contains(" for \"") -> Skills.run(svc, "search_in_app", JSONObject().put("app", s.removePrefix("search ").substringBefore(" for \"")).put("query", s.substringAfter(" for \"").substringBeforeLast('"')))
                 s.startsWith("switch \"") -> svc.setSwitch(quoted, s.endsWith(" on")).let { r -> if (r.startsWith("Turned") || r.contains("already")) r else null }
@@ -2375,7 +2409,7 @@ object Agent {
             "press" -> "press ${a.optString("key")}"
             "tap", "swipe" -> c.name
             "open_settings" -> "open settings page \"${a.optString("page")}\"" + (a.optString("app").takeIf { it.isNotBlank() }?.let { " for \"$it\"" } ?: "")
-            "change_setting" -> "find setting \"${a.optString("name")}\" ${if (a.optBoolean("on")) "on" else "off"}"
+            "change_setting" -> if (a.optString("value").let { it.isNotEmpty() && it != "null" }) "set setting \"${a.optString("name")}\" to ${a.optString("value")}" else "find setting \"${a.optString("name")}\" ${if (a.optBoolean("on")) "on" else "off"}"
             "search_in_app" -> "search ${a.optString("app")} for \"${a.optString("query")}\""
             in INFO_TOOLS -> null
             else -> c.name  // a skill

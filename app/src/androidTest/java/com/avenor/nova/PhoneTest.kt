@@ -759,6 +759,22 @@ class PhoneTest {
         assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue("$f\n$then", f.startsWith("Searched") && found == !f.contains("nothing came up"))
     }
 
+    /** Settings with choices, and people who aren't in the contacts: both without an AI. */
+    @Test fun k_choicesBySearching() {
+        val s = svc()
+        fun read(cmd: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)).bufferedReader().readText().trim()
+        val ready = (0 until 24).any { val r = runBlocking { s.searchSettings("mono audio") }; if ("nothing came up" in r) Thread.sleep(5000); "nothing came up" !in r }
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_choices.txt"); log.writeText("search knows something: $ready\n"); val wrong = ArrayList<String>(); var right = 0
+        read("settings put secure long_press_timeout 400")
+        for ((word, ms) in listOf("long" to "1500", "medium" to "1000", "short" to "400")) { home(s)
+            val t0 = System.currentTimeMillis(); val r = runTask("set the touch and hold delay to $word", Script(emptyList()), 75_000); val now = read("settings get secure long_press_timeout")
+            if (now == ms) right++ else if (r.startsWith("⚡")) wrong.add("$word: $now, she said $r")
+            log.appendText("$word: $now ${System.currentTimeMillis() - t0} ms: $r\n" + (if (now == ms) "" else "  ${s.lastFind}\n${s.readScreen().take(2500)}\n")) }
+        read("settings put secure long_press_timeout 400"); home(s)
+        val t0 = System.currentTimeMillis(); val gone = runTask("delete Zebedee Quist from my contacts", Script(emptyList()), 30_000); log.appendText("delete nobody: ${System.currentTimeMillis() - t0} ms: $gone\n")
+        assertTrue("$wrong", wrong.isEmpty()); assertTrue(gone, "didn't delete anyone" in gone); if (ready) assertTrue("only $right of 3", right >= 2)
+    }
+
     /** Switches she never heard of: she searches the settings, goes there and flips them, without an AI. */
     @Test fun k_settingsBySearching() {
         val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_search.txt"); log.writeText("")

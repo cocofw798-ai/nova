@@ -69,7 +69,9 @@ object Reminders {
         "day" to "(?:(?:on |this )?(today|tonight|tomorrow|$WEEK)(?: ($PART))?|(?:this|in the) ($PART))",
     ).map { (k, r) -> Triple(k, Regex("(?i)^(?:$r)(?=$|[ ,])"), Regex("(?i)(?:^|[ ,])(?:$r)$")) }
     /** Cut off in the middle of something ("tickets for" tonight), or it depends on a place: her AI reads those. */
-    private val HALF = Regex("(?i)\\b(?:for|at|on|in|the|of|about|until|before|by|next|this|every|from|and|after|to)$|\\bwhen i\\b|\\bif\\b|\\bas soon as\\b")
+    private val HALF = Regex("(?i)\\b(?:for|at|on|in|the|of|about|until|before|by|next|this|every|from|and|after|to)$|\\bwhen i\\b|\\bif\\b|\\bas soon as\\b|" +
+        // "20 minutes before everything in my calendar": that time has to be looked up first. (She once made one reminder of it, with those words.)
+        "^(?:about |around |exactly )?(?:\\d{1,3}|half an|an?|the|${NUM.keys.joinToString("|")}) ?(?:m|mins?|minutes?|h|hrs?|hours?|days?|weeks?|night|evening|morning) (?:before|after|ahead|earlier|prior)\\b|\\b(?:in|on|from) (?:my|the) (?:calendar|agenda|schedule)\\b")
 
     /** What, when and how often, when it can be read without any doubt. The [Reminder.id] is still 0. */
     fun parse(said: String, now: Calendar = Calendar.getInstance()): Reminder? {

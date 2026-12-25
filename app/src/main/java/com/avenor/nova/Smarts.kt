@@ -301,6 +301,27 @@ object Smarts {
     /** "Search", and nothing else: the button that starts it. */
     fun searchButton(label: String) = Regex("(?i)^\\W*(search|zoeken|suchen)( button)?\\W*$").matches(label)
 
+    // ---------- People in the contacts ----------
+    private val OWN = Regex("(?i)\\bmy\\b|\\b(?:phone|mobile|telephone)? ?(?:number|address|e-?mail|birthday)s? (?:of|for|from)\\b|['\u2019]s (?:phone |mobile |home |e-?mail )?(?:number|address|e-?mail|birthday)\\b|\\bin (?:the |my )?(?:contacts|calendar|agenda|notes|messages|photos)\\b")
+    private const val WHO = "([\\p{L}][\\p{L}'.-]*(?: [\\p{L}][\\p{L}'.-]*){0,3}?)"
+    private val NUMBER_OF = Regex("(?i)^(?:(?:look up|find|get|give me|tell me|show me|what is|what's|do you (?:know|have))(?: me)? )(?:the )?(?:(?:phone|mobile|telephone|cell) ?)?number (?:of|for) (?:my )?$WHO(?: (?:for me|please|up))*$")
+    private val HIS_NUMBER = Regex("(?i)^(?:(?:look up|find|get|give me|tell me|show me|what is|what's|do you (?:know|have))(?: me)? )(?:my )?$WHO's (?:(?:phone|mobile|telephone|cell) ?)?number(?: (?:for me|please|up))*$")
+    private fun plain(task: String) = task.trim().trimEnd('.', '!', '?', ' ').replace('\u2019', '\'').replace(Regex("\\s+"), " ").replace(Regex("(?i)^(?:hey |hi |ok |okay )?(?:nova[,!.]? )?(?:(?:can|could|would|will) you )?(?:please )?"), "").replace(Regex("(?i),? please$"), "")
+    /** "Look up the number of Bram Moreau for me" → "Bram Moreau". Only a try: nobody called that in the contacts means her AI reads it. */
+    fun numberOf(task: String): String? = plain(task).let { NUMBER_OF.find(it) ?: HIS_NUMBER.find(it) }?.groupValues?.get(1)?.trim()
+
+    private val DROP = listOf(Regex("(?i)^(?:delete|remove|erase|throw out|get rid of) (?:the )?(?:contact )?$WHO (?:from|out of|in) (?:my |the )?(?:contacts?(?: list)?|phone ?book|address ?book)$"),
+        Regex("(?i)^(?:delete|remove|erase|get rid of) (?:the |my )?contact $WHO$"), Regex("(?i)^(?:delete|remove|erase|get rid of) $WHO's contact$"))
+    private val NOT_A_NAME = Regex("(?i)\\b(?:all|every|everyone|everybody|any|anyone|duplicates?|double|doubles|old|unused|empty|who|whose|without|with|and|or|the|this|that|these|those|him|her|them|it|contacts?|number|numbers|first|last|second|people|person|from|list|names?)\\b")
+    /** "Delete Priya Novak from my contacts" → "Priya Novak": is there anybody called that? Looked up before anything is opened. */
+    fun dropContact(task: String): String? = plain(task).let { t -> DROP.firstNotNullOfOrNull { it.find(t) } }?.groupValues?.get(1)?.trim()?.takeIf { !NOT_A_NAME.containsMatchIn(it) }
+
+    /** "If my battery is under 50% do this, otherwise that": about right now, nothing to wait for. */
+    fun ifElse(task: String) = Regex("(?i)\\b(?:if|when)\\b.{3,120}?\\b(?:otherwise|or else|if not)\\b").containsMatchIn(task)
+
+    /** The task only reads the calendar: then the app itself has no part in it. */
+    fun onlyReadsCalendar(task: String) = !Regex("(?i)\\b(?:open|show|delete|remove|move|change|edit|add|put|create|cancel|clear|make an? (?:event|appointment)|reschedule|rename|schedule|calendar app)\\b").containsMatchIn(task)
+
     // ---------- Plain web searches ----------
     private val WEB = Regex("(?i)^\\s*(?:please\\s+)?(?:(?:open|go to|use|in)\\s+(?:the\\s+)?(chrome|google chrome|samsung internet|firefox|(?:the\\s+)?browser|google)\\s*(?:,|and|then)?\\s*)?(?:google|search(?: the web| google| online)?(?: for)?|look up)\\s+(.{2,80}?)(?:\\s+(?:in|on|with)\\s+(chrome|google|the browser|samsung internet|firefox))?\\s*[.!]?\\s*$")
 
@@ -314,6 +335,8 @@ object Smarts {
         val q = m.groupValues[2].trim().removeSurrounding("\"").trim()
         if (q.isEmpty() || Regex("(?i)\\b(on|in) (youtube|spotify|tiktok|maps|instagram|play store|amazon|ebay|netflix)\\b|\\band\\b.*\\b(tell|send|open|tap|play)\\b").containsMatchIn(q)) return null
         val app = (m.groupValues[1].ifEmpty { m.groupValues[3] }).lowercase()
+        // "Look up the number of Bram": that's in the contacts, not on Google. (In her exam she googled him.)
+        if (app.isEmpty() && !Regex("(?i)^\\s*(?:please\\s+)?(?:google|search (?:the web|google|online))\\b").containsMatchIn(task) && OWN.containsMatchIn(q)) return null
         val browser = when {
             "chrome" in app -> "chrome"
             "samsung" in app -> "samsung"

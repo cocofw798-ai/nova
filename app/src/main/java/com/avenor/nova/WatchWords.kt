@@ -100,7 +100,8 @@ object WatchWords {
 
     fun parse(said: String, apps: Collection<String> = emptyList()): Plan? {
         val s = said.replace('’', '\'').replace(Regex("\\s+"), " ").trim().trimEnd('.', '!', '?', ' ').replace(POLITE, "").replace(Regex("(?i),? (?:please|thanks|thank you|ok(?:ay)?)$"), "").trim()
-        if (s.length !in 8..300) return null
+        // "If my battery is under 50% do this, otherwise that" asks about now. (She once saved it for later, both halves.)
+        if (s.length !in 8..300 || Smarts.ifElse(s)) return null
         (TELL.find(s) ?: COME.find(s))?.let { m ->
             val (p, rest) = event(m.groupValues[2], apps) ?: return null
             return if (over(rest)) p.copy(every = ALWAYS.matches(m.groupValues[1])) else null

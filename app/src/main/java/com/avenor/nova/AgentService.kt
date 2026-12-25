@@ -610,6 +610,46 @@ class AgentService : AccessibilityService() {
         }
         return null
     }
+    /** A setting with choices ("Touch & hold delay": short, medium, long): search for it, open it, pick [value], look whether it took. Null when it isn't clear. */
+    suspend fun findChoice(name: String, value: String): String? {
+        lastFind = ""
+        if (Finder.CAREFUL.containsMatchIn(name)) return null
+        for (q in Finder.queries(name)) {
+            val r = searchSettings(q)
+            if (!r.startsWith("Searched")) return null
+            if ("nothing came up" in r) continue
+            settledScreen(maxMs = 1200)
+            val page = read(); val hits = Finder.hits(page); val h = Finder.best(name, hits)
+            if (h == null) { Finder.close(name, hits).let { if (it.isNotEmpty()) lastFind = "You searched the settings for \"$q\"; the results are open now. The closest: $it." }; if (lastFind.isNotEmpty()) return null; continue }
+            if (Finder.CAREFUL.containsMatchIn(h.title)) return null
+            ActivityLog.log("info", "Found by searching: \"${h.title}\"" + if (h.path.isEmpty()) "" else " (${h.path})")
+            lastFind = "You searched the settings for \"$q\", found \"${h.title}\" and opened it, but its choice \"$value\" wasn't picked yet. Go on from this screen."
+            click(h.id)
+            waitFor(4000) { "settings.intelligence" !in it && "\"${h.title}\"" in it }
+            settledScreen(maxMs = 1200)
+            fun option() = nodes.filter { it.isCheckable && it.isVisibleToUser }.firstOrNull { n -> Finder.isChoice((n.text ?: n.contentDescription)?.toString() ?: rowLabel(n).orEmpty(), value) }
+            for (t in 0..2) {
+                read(); val o = option()
+                if (o == null) { // its row on the page: that opens the choices
+                    if (t > 0 && nodes.any { it.isCheckable && it.isVisibleToUser }) break
+                    if (!findAndClick(h.title, searchList = false).startsWith("Done")) break
+                    settledScreen(maxMs = 1500); continue
+                }
+                if (o.isChecked) { press("back"); return "\"${h.title}\" was already on ${value.replaceFirstChar { it.uppercase() }}." }
+                val b = Rect().also { o.getBoundsInScreen(it) }
+                if (!(o.isClickable && o.performAction(AccessibilityNodeInfo.ACTION_CLICK))) gesture(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 60)
+                // Picked: it's marked now, or the list has closed and the row says so.
+                for (k in 0 until 10) {
+                    kotlinx.coroutines.delay(300); val now = read(); val again = option()
+                    if (again?.isChecked == true || again == null && "\"${h.title}\"" in now && Regex("\"([^\"]*)\"").findAll(now).any { Finder.isChoice(it.groupValues[1], value) }) return "Set \"${h.title}\" to ${value.replaceFirstChar { it.uppercase() }}."
+                }
+                return null
+            }
+            return null
+        }
+        return null
+    }
+
     private fun said(title: String, on: Boolean, turned: Boolean) = if (turned) "Turned \"$title\" ${if (on) "on" else "off"}." else "\"$title\" was already ${if (on) "on" else "off"}."
 
     /** Sets the switch [find] points at, and looks again to be sure. Null when it won't. */

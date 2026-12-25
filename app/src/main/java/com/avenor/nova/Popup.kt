@@ -63,6 +63,8 @@ object Popup {
             ActivityLog.log(if (r != null) "act" else "warn", "Window for $label ($w): ${r?.toShortString() ?: "didn't become one"}")
             if (r != null) { prefs(svc).edit().putString("way", w).apply(); return done }
         }
+        // A slow phone: it can still have come up in the meantime.
+        if (small(svc, pkg) != null) return done
         // It opened big, or not at all: back to where you were.
         if (front != null && front != pkg) svc.packageManager.getLaunchIntentForPackage(front)?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
         return "I tried, but $label wouldn't go in a window" + (if (Samsung.isSamsung) ". By hand: open Recents, tap the little $label icon above its card, then \"Open in pop-up view\"." else " on this phone.")
@@ -73,7 +75,7 @@ object Popup {
         val m = svc.resources.displayMetrics; val w = m.widthPixels; val h = m.heightPixels
         val o = ActivityOptions.makeBasic().setLaunchBounds(Rect((w * 0.13f).toInt(), (h * 0.09f).toInt(), (w * 0.96f).toInt(), (h * 0.60f).toInt()))
         val b = o.toBundle().apply { putInt("android.activity.windowingMode", 5) }
-        return if (runCatching { svc.startActivity(go, b) }.onFailure { ActivityLog.log("warn", "A window: ${it.message?.take(120)}") }.isSuccess) became(svc, pkg, 4000) else null
+        return if (runCatching { svc.startActivity(go, b) }.onFailure { ActivityLog.log("warn", "A window: ${it.message?.take(120)}") }.isSuccess) became(svc, pkg, if (Samsung.isSamsung) 4500 else 9000) else null
     }
 
     /** Samsung's way with a finger: Recents, the app's little icon, "Open in pop-up view". */

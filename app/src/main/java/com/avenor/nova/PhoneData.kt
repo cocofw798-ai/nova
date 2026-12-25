@@ -121,6 +121,21 @@ object PhoneData {
         }
     }.getOrElse { "Couldn't: ${it.message}" }
 
+    /** Everybody in the contacts whose name has all the words of [who] in it; null without permission. */
+    fun called(ctx: Context, who: String): List<String>? = if (!has(ctx, Manifest.permission.READ_CONTACTS)) null else runCatching {
+        val w = who.lowercase().split(' ').filter { it.isNotEmpty() }
+        everybody(ctx).filter { n -> n.lowercase().split(Regex("[^\\p{L}\\p{N}'.-]+")).toSet().containsAll(w) }
+    }.getOrNull()
+    private fun everybody(ctx: Context): List<String> { val out = LinkedHashSet<String>()
+        ctx.contentResolver.query(ContactsContract.Contacts.CONTENT_URI, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c -> while (c.moveToNext()) c.getString(0)?.let { out.add(it) } }
+        return out.toList() }
+    /** Somebody who shares a name with [who]: "Priya Ito" for "Priya Novak". */
+    fun nearly(ctx: Context, who: String): List<String> = runCatching { val w = who.lowercase().split(' ').filter { it.length > 1 }.toSet(); everybody(ctx).filter { n -> n.lowercase().split(' ').any { it in w } }.take(3) }.getOrDefault(emptyList())
+    /** The one contact called [who] and their number(s), or null when it's nobody or more than one. */
+    fun numberOf(ctx: Context, who: String): Pair<String, List<String>>? { val n = called(ctx, who)?.distinct()?.singleOrNull() ?: return null; val out = LinkedHashMap<String, String>()
+        runCatching { ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(n), null)?.use { c -> while (c.moveToNext()) c.getString(0)?.let { x -> out.putIfAbsent(x.filter { it.isDigit() }, x) } } }
+        return n to out.values.toList() }
+
     private fun findContact(ctx: Context, query: String): String {
         if (!has(ctx, Manifest.permission.READ_CONTACTS)) return NO_PERMISSION
         val q = query.trim()

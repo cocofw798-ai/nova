@@ -53,7 +53,7 @@ class ExamTest : RealNova() {
         Toggle("global", "low_power", listOf("battery saver")),
         Toggle("secure", "reduce_bright_colors_activated", listOf("extra dim")),
     )
-    private fun Toggle.now() = shell("settings get $space $key").trim().let { if (it == "null" || it.isEmpty()) default else it }
+    private fun Toggle.now() = shell("settings get $space $key").trim().let { if (it == "null" || it.isEmpty()) default else it.removeSuffix(".0") } // Settings writes 1.0 for 1
     private fun Toggle.put(v: String) { if (key == "low_power") { shell("dumpsys battery unplug"); shell("cmd power set-mode $v") } else shell("settings put $space $key $v") }
 
     /** Everything she has no business changing, unless the job is about it. */
@@ -276,7 +276,8 @@ class ExamTest : RealNova() {
                 val x = AgentService.instance?.readScreen().orEmpty(); val n = Regex("Video (\\d+) by").find(x)?.groupValues?.get(1); Mark(if (n == "21") 1.0 else if (n == "20") 0.5 else 0.0, if (n == null) "no video on screen" else if (n == "21") "the second result is playing" else if (n == "20") "the first result is playing, not the next one" else "it's playing something else (video $n)") },
         )
         if (Popup.can(ctx)) skills.add(0, Job("Her new skills", if (clock) one("open the clock in a small window", "give me a little window with the clock") else one("put my contacts in a small window", "open a window for my contacts"), 20, setup = { Popup.reset(ctx) }, undo = { listOf("com.google.android.deskclock", "com.google.android.contacts").forEach { shell("am force-stop $it") } }) {
-            val l = small(); yes(l.any { p -> (if (clock) "clock" else "contacts") in p }, "small windows on the screen: ${l.joinToString().ifEmpty { "none" }}") })
+            val l = small().distinct(); val there = l.any { p -> (if (clock) "clock" else "contacts") in p }; val denies = Regex("(?i)wouldn.t|couldn.t|can.t").containsMatchIn(it)
+            Mark(if (there && !denies) 1.0 else if (there) 0.5 else 0.0, "small windows on the screen: ${l.joinToString().ifEmpty { "none" }}" + if (there && denies) ", but she says it didn't work" else "") })
         out += skills.shuffled(r).take(2)
         return out
     }

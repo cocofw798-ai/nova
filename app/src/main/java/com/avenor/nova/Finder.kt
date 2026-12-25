@@ -91,6 +91,19 @@ object Finder {
         return ALONE.matches(w) || ABOUT.containsMatchIn(w) && words(w).size in 2..7
     }
 
+    private val CHOICE = Regex("(?i)^(?:(?:can|could|would|will) you )?(?:please )?(?:set|change|put|switch|make) (?:the |my )?(.{3,50}?) (?:to|on) (?:the )?([\\p{L}\\p{N}][\\p{L}\\p{N} -]{0,24}?)(?: please)?$")
+    /** Has a way of its own, or isn't a setting. */
+    private val NO_CHOICE = Regex("(?i)\\b(?:volume|brightness|ringtone|wallpaper|language|font|text|screen time ?out|time ?zone|default|name|list|calendar|reminder|appointment|number|picture|photo)\\b")
+    /** "Set the touch and hold delay to long" → that setting, and which of its choices. Also after a sentence about why. */
+    fun choice(task: String): Pair<String, String>? {
+        val m = CHOICE.find(task.trim().trimEnd('.', '!', '?').split(Regex("(?<=[.!?;]) +")).last()) ?: return null
+        val name = m.groupValues[1].trim(); val v = m.groupValues[2].trim().lowercase()
+        if (Regex("(?:on|off|max\\w*|min|minimum|full|half|\\d+ ?(?:%|percent)?|it|that|me)|.*\\b(?:and|then|for|when|if|so|because)\\b.*").matches(v)) return null
+        return (name to v).takeIf { !NO_CHOICE.containsMatchIn(name) && isOne(name) }
+    }
+    /** Is this line on the screen the choice that was asked for? "1 minute", "Long", "Use long"? */
+    fun isChoice(label: String, v: String): Boolean { val a = label.trim().lowercase(); val b = v.trim().lowercase(); return a == b || a.replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() == b.replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim() }
+
     /** Opens the phone up, costs money or can lock you out: never flipped just because the name fits. */
     val CAREFUL = Regex("(?i)\\b(usb|debug\\w*|developer|oem|unknown (?:apps|sources)|roaming|vpn|dns|passwords?|sync\\w*|back-?ups?|autofill|admin|encrypt\\w*|find my|nfc|screen lock|pin|fingerprint|face|smart lock|extend unlock|factory|reset)\\b")
 

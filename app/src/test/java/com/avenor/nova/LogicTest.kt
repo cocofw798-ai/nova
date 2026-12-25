@@ -1967,6 +1967,24 @@ Current app: com.google.android.settings.intelligence
 Screen size: 1080x2400
     """.trimIndent()
 
+    /** What the harder exam found: shortcuts that grabbed a job they had only half understood. */
+    @Test fun halfUnderstood() {
+        for (x in listOf("look up the number of Bram Moreau for me", "look up Bram's number", "search for my appointments", "look up the address of Sam")) assertNull(x, Smarts.webSearch(x))
+        assertEquals("cute cats", Smarts.webSearch("look up cute cats")!!.first); assertEquals("the number of Pizza Hut", Smarts.webSearch("google the number of Pizza Hut")!!.first)
+        for ((x, n) in listOf("look up the number of Bram Moreau for me" to "Bram Moreau", "what's Bram's number?" to "Bram", "Can you give me the phone number of Aylin Haddad please" to "Aylin Haddad")) assertEquals(x, n, Smarts.numberOf(x))
+        for (x in listOf("change Bram's number to 0612345678", "text the number of Bram to Sam", "what's my number")) assertNull(x, Smarts.numberOf(x))
+        for ((x, n) in listOf("delete Priya Novak from my contacts" to "Priya Novak", "remove the contact Sam" to "Sam", "please delete Bram's contact" to "Bram")) assertEquals(x, n, Smarts.dropContact(x))
+        for (x in listOf("delete all duplicates from my contacts", "delete everyone without a number from my contacts", "delete Priya and Sam from my contacts", "delete the alarm", "delete Priya's number from my contacts list and add Sam")) assertNull(x, Smarts.dropContact(x))
+        for (x in listOf("remind me 20 minutes before everything that's in my calendar tomorrow", "remind me an hour before my dentist appointment tomorrow", "remind me tomorrow of what's in my calendar", "remind me the evening before my exam on friday")) assertNull(x, Reminders.parse(x))
+        assertEquals("Check my calendar", Reminders.parse("remind me tomorrow at 9 to check my calendar")!!.text); assertEquals("Call mum", Reminders.parse("remind me in 20 minutes to call mum")!!.text)
+        assertNull(WatchWords.parse("if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes")); assertEquals(WatchWords.On.Low, WatchWords.parse("if my battery drops under 20%, turn on battery saver")!!.on)
+        assertFalse(Smarts.ifElse("tell me when somebody else texts me"))
+        assertTrue(Smarts.onlyReadsCalendar("check when my swimming lesson is tomorrow and remind me an hour before it")); assertFalse(Smarts.onlyReadsCalendar("open my calendar")); assertFalse(Smarts.onlyReadsCalendar("move my dentist appointment to friday"))
+        assertEquals("touch and hold delay" to "long", Finder.choice("things react too fast when I hold my finger on them. Set the touch and hold delay to long"))
+        for (x in listOf("set the volume to max", "set mono audio to on", "set the alarm to 7", "change my ringtone to bells", "set the screen timeout to 2 minutes", "put the cat on the table", "set my screen brightness to 40%", "change Sam's number to 06")) assertNull(x, Finder.choice(x))
+        assertTrue(Finder.isChoice("Long", "long")); assertTrue(Finder.isChoice("1 minute", "1 Minute")); assertFalse(Finder.isChoice("Longer", "long"))
+    }
+
     @Test fun searchesFirst() {
         val h = Finder.hits(searched); assertEquals(9, h.size)
         val m = Finder.best("the large mouse pointer", h)!!; assertEquals("Large mouse pointer", m.title); assertEquals("Accessibility > Color and motion", m.path); assertEquals(19, m.switch); assertEquals(true, m.on)

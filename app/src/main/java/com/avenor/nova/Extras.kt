@@ -94,7 +94,7 @@ object Extras {
             "text" to prop("STRING", "What to remind them"),
             "when" to prop("STRING", "arrive or leave"),
         ), listOf("place", "text")),
-        fn("keep_watch", "Look out for something and, when it happens, tell the user or do something for them. For every \"tell me when…\", \"when X happens, do Y\", \"keep an eye on…\" that isn't a time of day.", mapOf(
+        fn("keep_watch", "Look out for something and, when it happens, tell the user or do something for them. For every \"tell me when…\", \"when X happens, do Y\", \"keep an eye on…\" that isn't a time of day. Not for \"if …, otherwise …\": that's about right now, so check it now and do the half that fits.", mapOf(
             "event" to prop("STRING", "message (someone writes), notification (from an app or with certain words), package, arrive, leave, battery_below, battery_above, plugged_in, unplugged, headphones or open_app"),
             "who" to prop("STRING", "For message: the person's name (empty: anyone)"),
             "app" to prop("STRING", "Only from this app, or the app that's opened (optional)"),
