@@ -739,7 +739,7 @@ class PhoneTest {
         val bad = ArrayList<String>()
         for ((name, key, on, off) in listOf(listOf("the battery percentage", "system status_bar_show_battery_percent", "1", "0"), listOf("tap and click sounds", "system sound_effects_enabled", "1", "0"), listOf("dial pad tones", "system dtmf_tone", "1", "0"),
             listOf("color inversion", "secure accessibility_display_inversion_enabled", "1", "0"), listOf("color correction", "secure accessibility_display_daltonizer_enabled", "1", "0"), listOf("bold text", "secure font_weight_adjustment", "300", "0"),
-            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("adaptive battery", "global adaptive_battery_management_enabled", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("extra dim", "secure reduce_bright_colors_activated", "1", "0"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"))) {
+            listOf("notification dots", "secure notification_badging", "1", "0"), listOf("adaptive battery", "global adaptive_battery_management_enabled", "1", "0"), listOf("the 24-hour clock", "system time_12_24", "24", "12"), listOf("extra dim", "secure reduce_bright_colors_activated", "1", "0"), listOf("high contrast text", "secure high_text_contrast_enabled", "1", "0"), listOf("captions", "secure accessibility_captioning_enabled", "1", "0"))) {
             for (want in listOf(true, false)) {
                 read("settings put $key ${if (want) off else on}"); home(s)
                 val t0 = System.currentTimeMillis(); val r = runTask("make sure $name ${if (name.endsWith("s")) "are" else "is"} ${if (want) "on" else "off"}", Script(emptyList()), 40_000)
@@ -1005,6 +1005,17 @@ class PhoneTest {
     }
 
     /** Another time for the alarm she just set: the old one off, the new one on, and the phone agrees. */
+    /** Android's Privacy page: can she read it at all, or does Android keep it from her? Then she says whose it is and never taps it from a picture. */
+    @Test fun y7_privacyPage() {
+        val s = svc(); home(s); val log = StringBuilder(); s.startActivity(android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        for (i in 0 until 8) { Thread.sleep(1000)
+            log.append("$i: " + s.windows.joinToString { "${it.type} '${it.title}' active=${it.isActive} root=${it.root?.let { r -> r.childCount }}" } + " | root ${s.rootInActiveWindow?.packageName} | shielded ${s.shielded()} | " + s.readScreen().take(160).replace('\n', ' ') + "\n") }
+        val shut = s.shielded(); look(s, "y7_privacy"); val t = if (shut) runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.tap(540f, 1200f) } else "readable"; log.append("tap: $t\n"); home(s)
+        val t0 = System.currentTimeMillis(); val r = runTask("can you make sure showing passwords while typing is on?", Script(emptyList())); log.append("$r in ${System.currentTimeMillis() - t0} ms\n")
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_privacy.txt").writeText(log.toString()); home(s)
+        assertTrue(r, r.startsWith("⚡")); if (shut) { assertEquals(AgentService.SHIELDED, t); assertTrue(r, "yours" in r) }
+    }
+
     @Test fun y8_scrollsRightAway() {
         val s = svc(); runBlocking { freshSettings(s) }; val script = Script(emptyList()); val was = runBlocking { s.read() }; val t0 = System.currentTimeMillis()
         val r = runTask("scroll down", script); val ms = System.currentTimeMillis() - t0; val now = runBlocking { s.read() }

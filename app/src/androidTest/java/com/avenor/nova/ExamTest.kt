@@ -29,8 +29,8 @@ class ExamTest : RealNova() {
     private class Toggle(val space: String, val key: String, val names: List<String>, val on: String = "1", val off: String = "0", val default: String = off)
     /** Not one of these is a job she knows by heart: she has to find them in Settings herself. */
     private val deep = listOf(
-        Toggle("system", "show_password", listOf("showing passwords while typing"), default = "1"),
-        Toggle("secure", "accessibility_captioning_enabled", listOf("captions under Caption preferences")),
+        Toggle("system", "master_mono", listOf("mono audio")), // (captions and showing passwords were here: she knows those two by heart now)
+        Toggle("secure", "charging_sounds_enabled", listOf("charging sounds"), default = "1"),
         Toggle("secure", "lock_screen_show_silent_notifications", listOf("silent notifications on the lock screen"), default = "1"),
         Toggle("secure", "incall_power_button_behavior", listOf("the option that the power button ends a call"), on = "2", off = "1", default = "1"),
         Toggle("secure", "accessibility_large_pointer_icon", listOf("the large mouse pointer")),

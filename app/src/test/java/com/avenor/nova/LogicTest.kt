@@ -1856,6 +1856,16 @@ class RemindersTest {
     }
 
     /** "Make it 8 instead" after an alarm: which eight, and only when that's all you said. */
+    @Test fun noSuchApp() {
+        val st = listOf(Smarts.step("open_app", "{\"name\":\"Snorkli\"}", "No app called \"Snorkli\" is installed. Closest names: Clock, Nova, TMoble.")); val t = "open the Snorkli app and tell me my score"
+        assertTrue(Smarts.noSuchApp("Snorkli isn't installed on your phone — I checked. I can't open it.", t, st)); assertTrue(Smarts.noSuchApp("I couldn’t find Snorkli on your phone.", t, st))
+        assertFalse("something else", Smarts.noSuchApp("Your score is 12.", t, st)); assertFalse("never looked", Smarts.noSuchApp("Snorkli isn't installed on your phone.", t, emptyList()))
+        assertFalse("not what was asked", Smarts.noSuchApp("Snorkli isn't installed on your phone.", "open Clock", st))
+        for (x in listOf("showing passwords while typing", "show passwords", "show my passwords when I type".lowercase())) assertEquals(x, listOf("privacy"), SettingsPages.row(x)?.pages)
+        for (x in listOf("captions under caption preferences", "captions", "subtitles")) assertEquals(x, listOf("captions"), SettingsPages.row(x)?.pages)
+        assertNull(SettingsPages.row("my passwords")); assertNull(SettingsPages.row("password autofill"))
+    }
+
     @Test fun scrolls() {
         for (x in listOf("next video", "Nova, scroll down please", "scroll", "swipe to the next one", "go to the next reel", "Scroll down a bit", "scroll to the next video", "scroll down once more", "swipe up")) assertEquals(x, false, Smarts.scrolls(x))
         for (x in listOf("scroll up", "previous video", "go back to the previous video", "swipe up to the previous one")) assertEquals(x, true, Smarts.scrolls(x))

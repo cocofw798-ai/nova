@@ -25,6 +25,7 @@ import android.widget.TextView
 class AgentService : AccessibilityService() {
 
     companion object {
+        const val SHIELDED = "Android hides this page of Settings from assistants, so what's on it is your human's to tap. Don't tap it from a picture. Finish: say plainly that you couldn't do it, and which page and which button it is."
         @Volatile
         var instance: AgentService? = null
     }
@@ -82,6 +83,7 @@ class AgentService : AccessibilityService() {
         if (event == null) return
         if (Teach.active.value) runCatching { Teach.onEvent(this, event) } else runCatching { Helped.onEvent(this, event) }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            event.packageName?.toString()?.let { if (it != packageName) front = it }
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }
             event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) } }
@@ -152,6 +154,14 @@ class AgentService : AccessibilityService() {
      * The window the user is actually looking at. rootInActiveWindow can lag behind
      * or point at the wrong window, so look through all windows (skipping Nova's own overlays).
      */
+    @Volatile private var blindSince = 0L
+    @Volatile private var front = ""
+    /**
+     * A page of Settings that stays unreadable: Android keeps it from assistants on purpose (its Privacy page, where it warns about apps
+     * with full access). She doesn't go around that by tapping from a picture: that page is her human's.
+     */
+    fun shielded(): Boolean = blindSince > 0L && System.currentTimeMillis() - blindSince > 2500 && front.contains("settings")
+
     private fun screenRoot(): AccessibilityNodeInfo? {
         val ws = runCatching { windows }.getOrNull().orEmpty()
             .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
@@ -262,7 +272,9 @@ class AgentService : AccessibilityService() {
     @Synchronized
     fun readScreen(): String {
         reading = ArrayList()
-        val root = screenRoot() ?: run { nodes = reading; return "(The screen can't be read right now. Try waiting or pressing back.)" }
+        val root = screenRoot() ?: run { nodes = reading; if (blindSince == 0L) blindSince = System.currentTimeMillis()
+            return if (shielded()) "($SHIELDED)" else "(The screen can't be read right now. Try waiting or pressing back.)" }
+        blindSince = 0L
         val sb = StringBuilder()
         val pkg = root.packageName?.toString()
         sb.append("Current app: ").append(appLabel(pkg)).append('\n')
@@ -561,7 +573,7 @@ class AgentService : AccessibilityService() {
         if (!r.startsWith("Typed")) return r
         // The results take a moment, the first time even a few seconds.
         val q = query.trim().lowercase().split(' ').filter { it.length > 2 }
-        val hit: (String) -> Boolean = { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && Smarts.nothingFound(l) == null && q.any { l.lowercase().contains(it) } } }
+        val hit: (String) -> Boolean = { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && !l.contains("Search Support for") && Smarts.nothingFound(l) == null && q.any { l.lowercase().contains(it) } } }
         // Seen twice: while it's still searching, something can flash by that isn't a result.
         var got = false
         for (t in 0 until 2) { if (waitFor(6000, hit) == null) break; kotlinx.coroutines.delay(700); if (hit(readScreen())) { got = true; break } }
@@ -1034,7 +1046,7 @@ class AgentService : AccessibilityService() {
         return dm.widthPixels to dm.heightPixels
     }
 
-    suspend fun tap(x: Float, y: Float) = AppsTest.refuseAt(this, x, y) ?: if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
+    suspend fun tap(x: Float, y: Float) = if (shielded()) SHIELDED else AppsTest.refuseAt(this, x, y) ?: if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
 
     suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
         if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."

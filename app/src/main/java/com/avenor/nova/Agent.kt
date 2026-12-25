@@ -1325,7 +1325,7 @@ object Agent {
             track.fromText(turn.text)
             PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
             // She talked about doing it ("Plan: …", "Let me open…") but didn't act: push her to act instead of ending here.
-            if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) &&
+            if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) && !Smarts.noSuchApp(turn.text, prompt, progress) &&
                 (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.replace(PROMISE, "").isBlank())) {
                 nudges++
                 ActivityLog.log("warn", "Said what she'd do but didn't do it; nudging")
@@ -1520,7 +1520,7 @@ object Agent {
             sayNow?.let { say ->
                 if (!Smarts.multiStep(prompt)) { ActivityLog.log("done", say); pendingPlan?.cancel(); reply(say); return }
             }
-            if (finishMsg != null && !didSomething && finishRejects < 2 && (Smarts.needsScreen(prompt) || Undo.ASK.matches(prompt))) {
+            if (finishMsg != null && !didSomething && finishRejects < 2 && !Smarts.noSuchApp(finishMsg!!, prompt, progress) && (Smarts.needsScreen(prompt) || Undo.ASK.matches(prompt))) {
                 finishRejects++
                 ActivityLog.log("warn", "Tried to finish without opening anything")
                 val i = results.indexOfFirst { it.first.name == "finish" }
@@ -1539,7 +1539,7 @@ object Agent {
             // or a switch she was asked to set was seen changing).
             val proven = finishMsg?.let { m -> Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
-            if (finishMsg != null && !proven && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
+            if (finishMsg != null && !proven && !svc.shielded() && !Smarts.noSuchApp(finishMsg!!, prompt, progress) && (checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
                     analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track)
@@ -2151,7 +2151,7 @@ object Agent {
                 if (n > 1 && i < n - 1) { delay(250); texts(svc.read()).filterTo(passed) { it !in start } }
             }
             val by = if (moved > 1) passed.joinToString(" | ").take(1800) else ""
-            if (n > 1) "Scrolled $moved of $n times. Last: $r" + (if (by.isEmpty()) "" else "\nPassed on the way (no longer on screen, but you may use it): $by") else r
+            if (n > 1) "Scrolled $moved of $n times. Last: $r" + (if (by.isEmpty()) "" else "\nPassed on the way (no longer on screen; use find_and_click with its name to open one): $by") else r
         }
         "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())

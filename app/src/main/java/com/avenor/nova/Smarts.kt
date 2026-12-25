@@ -329,6 +329,13 @@ object Smarts {
     fun honestSignInStop(answer: String, task: String, screen: String) =
         !wantsSignIn(task) && SIGN_IN_BLOCKER.containsMatchIn(answer) && (signInWall(screen) || SIGN_IN.containsMatchIn(screen))
 
+    /** The app the user named isn't on the phone and her answer says so: a real end, no reason to push her into another app. (In her exam that cost her a minute.) */
+    fun noSuchApp(answer: String, task: String, steps: List<String>): Boolean {
+        val name = steps.firstNotNullOfOrNull { NO_APP.find(it)?.groupValues?.get(1)?.trim() }?.takeIf { it.length > 2 } ?: return false
+        return task.contains(name, true) && answer.contains(name, true) && Regex("(?i)\\b(?:isn|not|don|doesn|no app|couldn|can).{0,60}\\b(?:installed|have|find|there|among|on your phone)\\b").containsMatchIn(answer.replace('\u2019', '\''))
+    }
+    private val NO_APP = Regex("No app called \"([^\"]+)\" is installed")
+
     /** An action without the bits that vary (key order, ids from different screens stay as they are). */
     fun actionKey(name: String, args: org.json.JSONObject): String =
         name + args.keys().asSequence().sorted().joinToString(",", "(", ")") { "$it=${args.opt(it).toString().lowercase().trim()}" }

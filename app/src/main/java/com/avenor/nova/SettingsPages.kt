@@ -25,6 +25,7 @@ object SettingsPages {
         "color_inversion" to "android.settings.COLOR_INVERSION_SETTINGS",
         "color_correction" to "com.android.settings.ACCESSIBILITY_COLOR_SPACE_SETTINGS",
         "extra_dim" to "android.settings.REDUCE_BRIGHT_COLORS_SETTINGS",
+        "captions" to Settings.ACTION_CAPTIONING_SETTINGS,
         "battery" to android.content.Intent.ACTION_POWER_USAGE_SUMMARY,
         "battery_saver" to Settings.ACTION_BATTERY_SAVER_SETTINGS,
         "storage" to Settings.ACTION_INTERNAL_STORAGE_SETTINGS,
@@ -70,6 +71,9 @@ object SettingsPages {
         // Android 14 keeps these two from every assistant app (they're not in what it lets her read), so she opens the page and says so.
         Row(Regex("^(?:the |my )?(?:automatic time ?zone|time ?zone (?:automatically|by itself))$"), listOf("date_time"), listOf("set time zone automatically", "automatic time zone"), "Set automatically\" under Time zone"),
         Row(Regex("^(?:the |my )?(?:automatic (?:date and time|date & time|time|date|clock))$"), listOf("date_time"), listOf("set time automatically", "automatic date and time"), "Set time automatically\""),
+        // The same for the Privacy page: it says who has full access to the phone, so it's kept from exactly those apps. (In her exam she spent three minutes on it.)
+        Row(Regex("^(?:the |my )?(?:show(?:ing)? (?:my |the )?passwords?(?: (?:while|when|as) (?:i'm |i am |i )?(?:typing|type))?|visible passwords?|passwords? visible)$"), listOf("privacy"), listOf("show passwords", "make passwords visible"), "Show passwords\""),
+        row("captions?(?: (?:under|in) (?:the )?caption preferences)?|subtitles", "captions", "show captions", "use captions"),
         row("(?:24|twenty[- ]four)[- ]hours? (?:clock|format|time)", "date_time", "use 24-hour format", "24-hour"),
         row("(?:high contrast text|high contrast fonts?)", "text_size accessibility", "high contrast text", "high contrast fonts"),
     )
