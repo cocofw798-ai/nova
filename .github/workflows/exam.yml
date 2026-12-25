@@ -62,7 +62,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: EXAM=1 bash .github/scripts/trial.sh
       - name: Add to her history (exam-history branch)
         if: always() && inputs.only == ''

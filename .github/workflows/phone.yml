@@ -14,14 +14,16 @@ permissions:
 
 jobs:
   phone:
-    # Two test phones side by side. Her room freezes the older graphics emulation now and then (the whole test phone, not
-    # just Nova), so it's tested on the newer one; that one is slow at opening apps, so the rest stays on the older.
+    # Test phones side by side, each with its own share of the tests. The older graphics emulation (swiftshader_indirect)
+    # makes the whole phone vanish now and then ("Failed to find ColorBuffer"); the newer one never did.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: main, gpu: swiftshader_indirect, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
-          - { part: room, gpu: swangle_indirect, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
+          - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 0" }
+          - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 1" }
+          - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 2" }
+          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -48,7 +50,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
@@ -72,9 +74,9 @@ jobs:
         run: |
           mkdir -p out && cp -r phone/* out/ 2>/dev/null || true
           cd out
-          git init -q && git checkout -q -b phone-results${{ matrix.part == 'room' && '-room' || '' }}
+          git init -q && git checkout -q -b phone-results${{ matrix.part != 'main' && format('-{0}', matrix.part) || '' }}
           git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
           git add -A && git commit -qm "Phone test results" || exit 0
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results${{ matrix.part == 'room' && '-room' || '' }}
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results${{ matrix.part != 'main' && format('-{0}', matrix.part) || '' }}
       - name: Fail if a phone test failed
         run: grep -q "^OK (" phone/instrument.txt
