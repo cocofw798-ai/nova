@@ -1979,6 +1979,7 @@ Screen size: 1080x2400
         assertNull(Finder.best("silent notifications on the lock screen", more)); assertNull(Finder.best("vibration", more))
         for (x in listOf("mono audio", "the option that the power button ends a call", "adaptive brightness", "keyboard vibration", "always on display")) assertTrue(x, Finder.isOne(x))
         for (x in listOf("the lights", "the music", "my alarm for 7", "the tv", "notifications for instagram", "sound", "the screen", "usb debugging", "data roaming", "developer options", "my screen lock", "show passwords")) assertFalse(x, Finder.isOne(x))
+        assertEquals(listOf("audio descriptions", "audio description", "descriptions"), Finder.queries("audio descriptions")); assertEquals(listOf("power button ends call", "power button end call", "button"), Finder.queries("the option that the power button ends a call"))
         // Straight to it, without an AI.
         for (x in listOf("turn on mono audio", "enable mono audio", "can you make sure mono audio is on?", "find mono audio in the settings and switch it on")) assertEquals(x, listOf(Smarts.Hand.Setting("mono audio", true)), Smarts.handJobs(x))
         assertEquals(listOf(Smarts.Hand.Setting("charging sounds & vibration", false)), Smarts.handJobs("disable charging sounds and vibration"))

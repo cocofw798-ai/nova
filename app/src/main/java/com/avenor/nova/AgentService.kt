@@ -593,7 +593,9 @@ class AgentService : AccessibilityService() {
             click(h.id)
             if (waitFor(4000) { !Ways.still(it, page) && !it.startsWith("(") && !it.contains("(no readable elements)") } == null && shielded())
                 return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${h.title}\"."
-            settledScreen(maxMs = 1500)
+            // The page jumps to the right row by itself, a moment after it opens: no scrolling needed.
+            waitFor(2500) { "settings.intelligence" !in it && "\"${h.title}\"" in it }
+            settledScreen(maxMs = 1200)
             for (t in 0..3) {
                 flipOnScreen(listOf(h.title.lowercase()), to, titles = true)?.let { if (it.startsWith("Turned") || it.contains(" already ")) return said(h.title, to, it.startsWith("Turned")); return null }
                 // It has a page of its own, with one switch on it: "Use …", or on a Samsung just "On" or "Off".

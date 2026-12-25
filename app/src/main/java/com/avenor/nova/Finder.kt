@@ -11,7 +11,7 @@ object Finder {
     data class Hit(val id: Int, val title: String, val path: String = "", val switch: Int? = null, val on: Boolean? = null)
 
     private val LINE = Regex("^\\[(\\d+)] (\\w+)(?: for)?(?: \"([^\"]*)\")?(?: \\(([^)]*)\\))?")
-    private val NOT_ONE = Regex("(?i)^(back|navigate up|clear.*|search.*|voice.*|close|cancel|recent.*|try searching.*|no results.*|suggest.*|filter.*|more options)$")
+    private val NOT_ONE = Regex("(?i)^(back|navigate up|clear.*|search.*|voice.*|close|cancel|recent.*|try searching.*|no results.*|showing results.*|suggest.*|filter.*|more options)$")
 
     fun hits(screen: String): List<Hit> {
         val out = ArrayList<Hit>()
@@ -70,16 +70,18 @@ object Finder {
         }.filter { it.second > 0.05 }.sortedByDescending { it.second }.take(4)
         .joinToString("; ") { (h, _) -> "[${h.id}] \"${h.title}\"" + listOfNotNull(h.path.ifEmpty { null }, h.on?.let { if (it) "on" else "off" }).joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" } }
 
-    /** What to type in the search box: what was asked, then only the words that matter, then the rarest one. */
+    /** What to type in the search box: the words that matter, the same without the s's, then the longest one. */
     fun queries(asked: String): List<String> {
         val plain = asked.lowercase().replace(Regex("[^\\p{L}\\p{N}' -]+"), " ").trim()
         val main = plain.split(' ').filter { it.isNotEmpty() && it !in FILLERS }.joinToString(" ")
-        return listOf(main, main.split(' ').filter { it.length > 3 }.maxByOrNull { it.length }.orEmpty()).filter { it.length > 2 }.distinct()
+        // "Audio descriptions" finds nothing where it's called "Audio description".
+        val single = main.split(' ').joinToString(" ") { if (it.length > 4 && it.endsWith("s") && !it.endsWith("ss")) it.dropLast(1) else it }
+        return listOf(main, single, main.split(' ').filter { it.length > 3 }.maxByOrNull { it.length }.orEmpty()).filter { it.length > 2 }.distinct()
     }
 
     val ABOUT = Regex("(?i)\\b(sounds?|audio|tones?|vibrat\\w*|haptics?|pointer|cursor|animations?|screen|display|lock ?screen|power button|side (?:key|button)|captions?|subtitles?|notifications?|gestures?|keyboard|swipe|navigation|wake|" +
         "magnif\\w*|contrast|talkback|read(?:ing)? aloud|font|colou?rs?|battery|charg\\w*|refresh|motion|smooth\\w*|always[- ]on|edge|bubbles?|spell ?check\\w*|autocorrect|auto-correct|predictive|suggestions?|assistant|clipboard|screensaver|screen saver|wallpaper|icons?|quick settings|" +
-        "calls?|flash|blur|transparency|touch|taps?|one-handed|split|multi window|updates?|widgets?|nearby|cast|ringtone|time ?zone|24-hour|optimi[sz]\\w*|adaptive)\\b")
+        "calls?|flash|blur|transparency|touch|taps?|one-handed|split|multi window|updates?|widgets?|nearby|cast|ringtone|time ?zone|24-hour|optimi[sz]\\w*|adaptive|media|recommendations?|descriptions?)\\b")
     private val ALONE = Regex("(?i)^(?:the |my )?(magnification|talkback|autocorrect|auto-correct|bubbles|haptics|spell ?check(?:er)?|screensaver|screen saver|gestures|animations|predictive text)$")
     /** Not a switch in Settings: something that plays, rings, or is about one app. */
     private val OTHER = Regex("(?i)\\b(music|song|podcast|video|alarms?|timers?|reminders?|lights?|lamp|tv|radio|heating|all|everything|instagram|whatsapp|tiktok|youtube|snapchat|spotify|telegram|facebook)\\b|\\bnotifications? (?:for|from|of|in)\\b")
