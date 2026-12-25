@@ -318,6 +318,8 @@ class ExamTest : RealNova() {
             File(dir, "report.md").writeText("## ${j.say}\n\n${JSONObject(o.toString()).apply { remove("log") }.toString(1)}\n\n### Activity\n```\n${d.log}\n```\n")
         }.onFailure { o.put("error", it.toString().take(200)) } // the exam's fault, not hers: doesn't count
         runCatching { j.undo() }
+        // A practice phone draws without a graphics chip: with animations left on, every job after this one took two to three times as long.
+        for (k in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $k 0")
         return o
     }
 

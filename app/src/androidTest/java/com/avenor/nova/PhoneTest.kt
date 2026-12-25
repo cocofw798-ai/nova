@@ -72,6 +72,10 @@ class PhoneTest {
 
     @Before fun setup() {
         Agent.offline = true
+        // "Remove animations", switched off again by a check, left them all on: every check after it took two to three times as long.
+        for (k in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $k 0")
+        // Her real grades stay out of it: one came in right after "undo" and was taken for the answer.
+        Exams.testFetch = { "[]" }
         shell("settings put global hide_error_dialogs 1") // "Pixel Launcher isn't responding": the slow test phone, not her
         ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("check_steps", false).putBoolean("visits", false).putBoolean(WhatsNew.KEY, true).apply()
     }
@@ -539,7 +543,7 @@ class PhoneTest {
         val s = svc()
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "t_undo.txt")
         fun go(said: String): String { home(s); val t0 = System.currentTimeMillis(); return runTask(said, Script(emptyList())).also { log.appendText("$said: ${System.currentTimeMillis() - t0} ms → $it\n") } }
-        fun night() = shell("settings get secure ui_night_mode").trim()
+        fun night() = shell("settings get secure ui_night_mode").trim().let { if (it == "null") "1" else it } // never touched is off
         fun bright() = shell("settings get system screen_brightness").trim().toInt()
         fun timeout() = shell("settings get system screen_off_timeout").trim()
         go("turn off dark mode"); go("set the brightness to 60%")
@@ -786,10 +790,11 @@ class PhoneTest {
             listOf("remove animations", "global animator_duration_scale", "0", "1"), listOf("screen locking sounds effect", "system lockscreen_sounds_enabled", "1", "0"), listOf("audio descriptions", "secure enabled_accessibility_audio_description_by_default", "1", "0"), listOf("media recommendations", "secure qs_media_recommend", "1", "0"))) for (want in listOf(true, false)) {
             read("settings put $key ${if (want) off else on}"); home(s)
             val t0 = System.currentTimeMillis(); val r = runTask("turn ${if (want) "on" else "off"} $name", Script(emptyList()), 75_000); val now = read("settings get $key").removeSuffix(".0"); val ok = now == (if (want) on else off)
+            if (!want) for (k in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $k 0")
             if (ok) right++ else if (r.startsWith("⚡") && "yours" !in r) wrong.add("$name $want: $now, she said $r")
             log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "no ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n" + (if (ok) "" else "  ${s.lastFind}\n${s.readScreen().take(2500)}\n"))
         }
-        read("settings put global animator_duration_scale 1"); home(s)
+        home(s)
         // Not finding one is allowed, saying it's done when it isn't never is.
         assertTrue("$wrong", wrong.isEmpty()); if (ready) assertTrue("only $right of 16", right >= 10)
     }
