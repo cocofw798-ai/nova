@@ -63,7 +63,11 @@ object Finder {
         return top.first
     }
     /** The closest few, for her AI: "Large mouse pointer" (Accessibility > Color and motion, off). */
-    fun close(asked: String, hits: List<Hit>): String = hits.map { it to fit(asked, it) }.filter { it.second > 0.1 }.sortedByDescending { it.second }.take(4)
+    fun close(asked: String, hits: List<Hit>): String = hits.map { h ->
+            // For "pointer size" the one result with "pointer" in it says more than the seven with "size".
+            val a = words(asked).associateWith { w -> 1.0 / maxOf(1, hits.count { w in words(it.title) }) }; val t = words(h.title)
+            h to a.filterKeys { it in t }.values.sum() / maxOf(0.001, a.values.sum()) + fit(asked, h) / 10
+        }.filter { it.second > 0.05 }.sortedByDescending { it.second }.take(4)
         .joinToString("; ") { (h, _) -> "[${h.id}] \"${h.title}\"" + listOfNotNull(h.path.ifEmpty { null }, h.on?.let { if (it) "on" else "off" }).joinToString(", ").let { if (it.isEmpty()) "" else " ($it)" } }
 
     /** What to type in the search box: what was asked, then only the words that matter, then the rarest one. */
