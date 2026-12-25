@@ -145,7 +145,7 @@ object Smarts {
     /** "Done.", with nothing done at all. (She once "moved" a reminder that way.) */
     fun emptyDone(task: String, said: String, steps: List<String>): Boolean = !isQuestion(task) && acts(steps).isEmpty() && steps.none { "already" in it.substringAfter("→ ") } &&
         !Regex("(?i)\\b(?:already|couldn.t|could not|can.t|cannot|isn.t|not|nothing|no)\\b|\\?").containsMatchIn(said) &&
-        Regex("(?i)^[^\\p{L}]*(?:done|all set|all done|okay|ok|sure|set|saved|updated|changed|moved|added|removed|deleted|turned|i(?:'|\u2019)?ve|i have)\\b").containsMatchIn(said)
+        Regex("(?i)^[^\\p{L}]*(?:done|all set|all done|(?:(?:ok|okay|sure)[,.!]? )?(?:i(?:'|\u2019)?ve |i have |it(?:'|\u2019)?s )?(?:just |now )?(?:done|set|saved|updated|changed|moved|added|removed|deleted|turned (?:on|off|it)|made|created))\\b").containsMatchIn(said)
 
     /** Something she was asked to make and hasn't: a list, a reminder, an alarm. What to tell her, or null. */
     fun forgot(task: String, said: String, steps: List<String>): String? {
