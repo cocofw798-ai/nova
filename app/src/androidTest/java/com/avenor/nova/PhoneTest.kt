@@ -793,17 +793,17 @@ class PhoneTest {
         try {
             shell("pm grant com.avenor.nova.test android.permission.POST_NOTIFICATIONS"); home(s)
             before.forEach { Missed.allow(ctx, it, false) }
-            p.edit().clear().commit(); Opinions.wait = 1500; Opinions.testHour = 12; var asked = 0
+            p.edit().clear().commit(); Opinions.wait = 4000 /* she keeps quiet while you're in that chat: first be home again */; Opinions.testHour = 12; var asked = 0
             Opinions.testAnswer = { asked++; """{"say":"At eight again. I bet it's going to be nine.","tone":"cheeky"}""" }
             // Nothing chosen yet: she asks once if she may, and reads nothing.
             post("Sam", "hello there"); assertTrue("she asks for the apps", wait(10) { mine() != null }); assertEquals(0, asked)
             assertTrue(mine()!!.notification.extras.getString("android.text")!!.contains("May I read along")); nm.cancelAll()
             val app = Notifications.items().first { "hello" in it.text }.app; Missed.allow(ctx, app, true)
-            post(null, "I wrote this myself"); Thread.sleep(3500); assertEquals("not about your own message", 0, asked)
-            post("Sam", "see you at eight"); assertTrue("she thinks something of it", wait(12) { mine() != null })
+            post(null, "I wrote this myself"); Thread.sleep(6000); assertEquals("not about your own message", 0, asked)
+            post("Sam", "see you at eight"); assertTrue("she thinks something of it", wait(18) { mine() != null })
             assertEquals(1, asked); assertEquals("💭 Sam", mine()!!.notification.extras.getString("android.title"))
             runBlocking { s.press("notifications"); delay(1800) }; look(s, "y4_opinion")
-            post("Sam", "your code is 482913"); Thread.sleep(3500); assertEquals("never about a code", 1, asked)
+            post("Sam", "your code is 482913"); Thread.sleep(6000); assertEquals("never about a code", 1, asked)
             mine()!!.notification.actions.first { it.title == "Haha, true" }.actionIntent.send()
             assertTrue("your tap counts", wait(6) { p.getString("tones", "").orEmpty().contains("cheeky") && mine() == null })
         } finally { Opinions.testAnswer = null; Opinions.testHour = null; Opinions.wait = 20_000L; Missed.allowed(ctx).forEach { Missed.allow(ctx, it, false) }; before.forEach { Missed.allow(ctx, it, true) }; p.edit().clear().commit(); nm.cancelAll(); home(s) }
