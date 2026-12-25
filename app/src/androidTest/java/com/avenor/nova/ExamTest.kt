@@ -276,7 +276,7 @@ class ExamTest : RealNova() {
                 val x = AgentService.instance?.readScreen().orEmpty(); val n = Regex("Video (\\d+) by").find(x)?.groupValues?.get(1); Mark(if (n == "21") 1.0 else if (n == "20") 0.5 else 0.0, if (n == null) "no video on screen" else if (n == "21") "the second result is playing" else if (n == "20") "the first result is playing, not the next one" else "it's playing something else (video $n)") },
         )
         if (Popup.can(ctx)) skills.add(0, Job("Her new skills", if (clock) one("open the clock in a small window", "give me a little window with the clock") else one("put my contacts in a small window", "open a window for my contacts"), 20, setup = { Popup.reset(ctx) }, undo = { listOf("com.google.android.deskclock", "com.google.android.contacts").forEach { shell("am force-stop $it") } }) {
-            val l = small().distinct(); val there = l.any { p -> (if (clock) "clock" else "contacts") in p }; val denies = Regex("(?i)wouldn.t|couldn.t|can.t").containsMatchIn(it)
+            val l = small().distinct(); val there = l.any { p -> (if (clock) "clock" else "contacts") in p }; val denies = Regex("(?i)wouldn.t|couldn.t|can.t").containsMatchIn(it.answer)
             Mark(if (there && !denies) 1.0 else if (there) 0.5 else 0.0, "small windows on the screen: ${l.joinToString().ifEmpty { "none" }}" + if (there && denies) ", but she says it didn't work" else "") })
         out += skills.shuffled(r).take(2)
         return out
