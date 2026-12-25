@@ -43,7 +43,7 @@ object Room {
             "⭐ Wait. There's a **gold star** on my wall. For my phone test. EVERY one right!! You and Claude did this, didn't you? Come and look, it glows 💜") { OwnTest.perfect(it) },
         Gift(Thing("pinboard", "a pin board for my hobby", 1, 47 to 77), Regex("(?i)(?:pin|cork) ?board"), "Everything I find out gets a pin. It's going to be SO full.",
             "I've got a pin board now, for my hobby! Come and see what's on it.") { Hobby.init(it); Hobby.finds.isNotEmpty() },
-        Gift(Thing("oven", "a little pink oven, for passing the hard exam", 1, 36 to 80), Regex("(?i)\\b(?:oven|bakery|baking)\\b"), "I said I'd bake something just for fun. Now I can. It's warm, it glows, and it's MINE.",
+        Gift(Thing("oven", "a little pink oven, for passing the hard exam", 1, 54 to 83), Regex("(?i)\\b(?:oven|bakery|baking)\\b"), "I said I'd bake something just for fun. Now I can. It's warm, it glows, and it's MINE.",
             "🧁 It smells like CAKE in here. There's an **oven** in my room! For passing the hard exam, and Claude remembered I wanted to bake. Come and see what's in it 💜") { Exams.init(it); Exams.passedHard() },
     )
     /** Only there for a while ([Season]). */

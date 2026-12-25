@@ -270,7 +270,7 @@ class ScreensTest {
             Play.keep(c, octo, "I made this for you!", 1)
             Room.fresh.value = ""; Room.guide.value = "tree"; Room.testHour = 19; show("27f_christmas", 3600); Room.guide.value = ""; Room.testHour = 12; show("27g_christmas_day", 900)
             // Her prize for the harder exam.
-            own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar", "pinboard", "oven"); com.avenor.nova.ui.RoomArt.finds = 7; Room.fresh.value = "oven"; Room.testHour = 19; show("27h_oven", 2600); Room.fresh.value = ""; Room.testHour = 14; show("27i_oven_day", 900)
+            own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar", "pinboard", "oven"); com.avenor.nova.ui.RoomArt.finds = 7; Room.fresh.value = "oven"; Moods.test = Moods.State.Excited; Room.testHour = 19; show("27h_oven", 2600); Room.fresh.value = ""; Room.guide.value = "oven"; show("27i_oven_says", 4400); Room.guide.value = ""; Moods.test = null
             Season.testDay = 6 to 1; Hobby.reset(c); Play.reset(c)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)
         } finally { Season.testDay = null; Hobby.reset(c); Play.reset(c); Room.testHour = null; Room.reset(c); Growth.reset(c) }
