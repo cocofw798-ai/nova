@@ -200,7 +200,7 @@ object PhoneData {
                     (if (loc.isNotBlank()) " @ $loc" else "") + notes(c.getString(5).orEmpty()))
             }
         }
-        return if (lines.isEmpty()) "Nothing in the calendar for ${if (days == 1) "today" else "the next $days days"}." else lines.joinToString("\n")
+        return if (lines.isEmpty()) "Nothing in the calendar for ${if (days == 1) "today" else "the next $days days"}." else lines.joinToString("\n") + if (lines.size > 2) "\n(${lines.size} in all: use every one that fits.)" else ""
     }
 
     /** What's written in an appointment, short. Links, codes and passwords (every video meeting has them) stay on the phone. */

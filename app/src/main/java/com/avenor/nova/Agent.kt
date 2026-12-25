@@ -1292,7 +1292,7 @@ object Agent {
         var dataAnswered = false
         var dataSaid = "" // what her last look-up said, in case her AI can't put it into words
         var noProof = 0
-        var forgotOnce = false; var unsavedNumber = 0; var quitOnce = false; var calendarSeen = false
+        var forgotOnce = false; var calSaid = ""; var listed = ""; var unsavedNumber = 0; var quitOnce = false; var calendarSeen = false
         var sameScreen = 0
         var stuck = 0
         val seenScreens = HashSet<Int>()
@@ -1432,7 +1432,7 @@ object Agent {
             if (ending) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
                 val nr = Smarts.claimsNumber(prompt, said)?.takeIf { withContext(Dispatchers.IO) { PhoneData.knows(svc, it) } == false }
-                val lack = if (forgotOnce) null else if (Smarts.emptyDone(prompt, said, progress)) "you haven't done anything yet: no tool has changed anything. Do it now, then tell the user what you did" else Smarts.forgot(prompt, said, progress)
+                val lack = if (forgotOnce) null else if (Smarts.emptyDone(prompt, said, progress)) "you haven't done anything yet: no tool has changed anything. Do it now, then tell the user what you did" else Smarts.forgot(prompt, said, progress) ?: listed.takeIf { it.isNotEmpty() }?.let { l -> Smarts.missedPeople(prompt, calSaid, l) }?.takeIf { it.isNotEmpty() }?.let { "the calendar also has ${it.joinToString()}. If they fit what the user asked (the right day), add them to the list too" }
                 if (nr == null && lack != null) {
                     forgotOnce = true
                     ActivityLog.log("warn", "Not finished: $lack")
@@ -1539,6 +1539,8 @@ object Agent {
                     Smarts.signInWall(lastScreen) && !Smarts.wantsSignIn(prompt)) {
                     // Found on the test phone: Calendar wanted a Google sign-in and she kept tapping the email field.
                     "Not done: this is a sign-in screen. You never sign in for the user. Tell them plainly that this app needs them to sign in first (they do that themselves), then finish."
+                } else if (call.name in setOf("click", "find_and_click") && !Smarts.wantsSignIn(prompt) && Smarts.signsIn(if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text"))) {
+                    "Not tapped: that starts signing in, and that's the user's to do. Look for a way on without an account (\"Skip\", \"Not now\", \"Use without an account\"). If there's none, tell the user this app wants them to sign in first."
                 } else if (call.name in setOf("type_text", "search_in_app") && emptySearches >= 3 && Smarts.nothingFound(lastScreenRaw) != null) {
                     "Not searched again: you looked $emptySearches times and it isn't there. That's the answer. Call finish and tell the user you looked and didn't find it."
                 } else if (call.name in setOf("set_reminder", "set_alarm") && !calendarSeen && Smarts.needsCalendar(prompt)) {
@@ -1580,6 +1582,7 @@ object Agent {
                         if (call.name in setOf("click", "tap")) Helped.hers(press, 0) else Helped.hers(press)
                         var r = try { clock.time("doing") { execute(svc, call.name, call.args) } } finally { Helped.hersDone(call.name in setOf("click", "tap")) }
                         if (call.name in Smarts.DATA_TOOLS && r.length > 20 && !Regex("(?i)^(couldn'?t|no permission|i need|allow)").containsMatchIn(r)) { dataAnswered = true; dataSaid = r.take(600) }
+                        if (call.name == "calendar_events") calSaid = r else if (call.name == "list_add") listed += call.args.optString("items") + ", "
                         // Not in the element list (icons often have no label): find it with her eyes instead.
                         if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
                             cfg.geminiKey.isNotBlank() && isUp("gemini")) {
@@ -1800,6 +1803,8 @@ object Agent {
                 ActivityLog.log("result", "The app says: $none")
                 screen += if (emptySearches >= 2) "\n\nThe app says \"$none\" again. That's your answer: call finish now and tell the user you looked and it isn't there." else "\n\nThe app says \"$none\". Try one other spelling or a shorter word at most; if that finds nothing either, finish and say it isn't there."
             }
+            // Looked, and it isn't there: a new plan would only make her look again.
+            if (emptySearches >= 2 && Smarts.nothingFound(lastScreenRaw) != null) { checking = false; complex = true }
             if (!complex && (step >= 5 || sameScreen >= 1 || repeating)) {
                 complex = true
                 checking = checkOn(svc)
@@ -1814,7 +1819,7 @@ object Agent {
             }
             // A new screen is progress; the same few again and again aren't.
             if (seenScreens.add(Ways.clockless(screen).hashCode())) newAt = System.currentTimeMillis()
-            if (sameScreen >= 1 || repeating) {
+            if ((sameScreen >= 1 || repeating) && emptySearches < 3) {
                 stuck++
                 // Stuck for a minute and a new plan didn't help either: ask the one who knows, instead of trying on and on.
                 if (Smarts.askForHelp(helpOn(svc), stuck, System.currentTimeMillis() - newAt, System.currentTimeMillis() - loopStart, uiActions)) {

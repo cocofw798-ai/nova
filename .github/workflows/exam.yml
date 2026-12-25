@@ -76,6 +76,13 @@ jobs:
           git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:exam-history
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Keep this report (the branch only has the newest)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exam-report
+          path: trial
+          retention-days: 14
       - name: Only trying out (exam-try branch)
         if: always() && inputs.only != ''
         run: |

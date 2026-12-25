@@ -117,7 +117,7 @@ object Smarts {
         }
         return if (light) Hand.Dim(up) else Hand.Skill("volume", org.json.JSONObject().put("by", if (up) 25 else -30))
     }
-    private val VOLUME = Regex("^(?:(?:set|turn|put|lower|raise|change) )?(?:the |my )?(?:media )?volume (?:up |down )?(?:to |at )(\\d{1,3}) ?(?:%|percent)?$")
+    private val VOLUME = Regex("^(?:(?:set|turn|put|lower|raise|change|play|make) )?(?:the |my )?(?:(?:media |music |sound )?volume|music|sound) (?:up |down )?(?:to |at )(\\d{1,3}) ?(?:%|percent)?$")
     private val CONTACT = Regex("(?i)^(?:please )?(?:add|create|save|make)(?: a| the)?(?: new)? contact (?:called |named |for )?([\\p{L}][\\p{L}'. -]{0,40}?),? (?:with|and)?(?: the| their| phone| mobile)*(?: ?number)?:? ?(\\+?[\\d][\\d ()-]{5,18})$")
 
     /** "Save Bram Ito in my contacts, number 06…", "new contact: Bram Ito, 06…". */
@@ -166,6 +166,15 @@ object Smarts {
         val min = when { m.groupValues[1].lowercase() == "half an hour" -> 30; "half" in m.groupValues[1].lowercase() -> 90; m.groupValues[3].lowercase().startsWith("h") -> n * 60; m.groupValues[3].lowercase().startsWith("d") -> n * 1440; else -> n }
         return (if (m.groupValues[4].lowercase() == "later") min else -min).takeIf { it != 0 }
     }
+
+    /** People she was to put on a list, in the calendar ([cal]) and not on it. (A quick AI once left out the last of three.) */
+    fun missedPeople(task: String, cal: String, listed: String): List<String> {
+        val t = task.lowercase(); if (cal.isEmpty() || !Regex("\\blist\\b").containsMatchIn(t) || !Regex("\\b(?:who(?:m| i.m)?|people|everyone|everybody|names)\\b").containsMatchIn(t)) return emptyList()
+        return Regex("\\bwith ((?:\\p{Lu}[\\p{L}'-]+)(?: \\p{Lu}[\\p{L}'-]+)*)").findAll(cal).map { it.groupValues[1] }.distinct().filter { !listed.contains(it.substringBefore(' '), true) }.toList()
+    }
+
+    /** A button that starts signing in: never hers to press, unless you asked. */
+    fun signsIn(label: String) = Regex("(?i)^\\W*(?:sign[ -]?in|log[ -]?in|sign[ -]?up|create (?:an )?account|inloggen|aanmelden)\\b.{0,30}$").containsMatchIn(label)
 
     /** What has to be set depends on what's in the calendar now, not on what was said about it earlier. */
     fun needsCalendar(task: String) = Regex("(?i)\\b(?:calendar|agenda|appointments?|meetings?)\\b|\\bbefore (?:my|tomorrow's|today's|the) (?!bed|sleep)").containsMatchIn(task.replace('\u2019', '\''))
