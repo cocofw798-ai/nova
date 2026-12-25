@@ -1285,6 +1285,26 @@ class RoomTest {
         for (id in Room.THINGS.map { it.id } + listOf("placeshelf", "windowlights", "bed")) { val o = px(id); assertTrue(id, star.indices.none { star[it] != 0 && o[it] != 0 }) }
     }
 
+    /** The oven is for passing the harder exam: not for the old one, not for a fail. */
+    @Test fun ovenIsEarned() {
+        Room.testAnswer = { null }; Room.GIFTS = gifts.filter { it.thing.id == "oven" }; Room.reset(ctx); Room.stage.intValue = 2; Room.things.add(Room.Own("plant", System.currentTimeMillis() - 3_600_000, "Green!"))
+        fun exam(grade: Double, hard: Boolean, claude: Boolean = false) = Exams.Exam("x$grade", "2026-12-25", claude, "1.1", grade, "", "", emptyList(), hard)
+        Exams.init(ctx); idle(); Exams.list.clear()
+        try {
+            for (e in listOf(exam(9.4, false), exam(5.3, true), exam(8.0, true, claude = true))) { Exams.list.add(e); Room.check(ctx); idle(); assertEquals(1, Room.things.size) }
+            Exams.list.add(exam(9.9, true)); Room.check(ctx); idle(); assertEquals(listOf("plant", "oven"), Room.things.map { it.id }); assertEquals("oven", Room.fresh.value); assertTrue(Agent.messages.last().text.contains("oven"))
+            Room.check(ctx); idle(); assertEquals(2, Room.things.size)
+        } finally { Exams.reset(ctx) }
+        // It never stands in something else she has or can still get, also under her desk.
+        val art = com.avenor.nova.ui.RoomArt
+        fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a
+        for (desk in listOf(false, true)) { art.room(if (desk) listOf("desk") else emptyList(), 12); val oven = px("oven")
+            for (id in listOf("windowlights", "lamp", "hourglass", "plant", "pinboard", "bed", "beanbag", "fluffyrug", "rug", "poster") + if (desk) listOf("desk") else listOf("tree")) { val o = px(id); assertTrue("$id $desk", oven.indices.none { oven[it] != 0 && o[it] != 0 }) } }
+        art.room(emptyList(), 12)
+        // Something else every day, the same all day.
+        val week = (20_000L..20_006L).map { Bakery.today(it) }; assertEquals(Bakery.today(20_000L), week[0]); assertTrue(week.zipWithNext().none { (a, b) -> a.kind == b.kind || a.name == b.name }); assertTrue(week.all { " and " in it.name })
+    }
+
     /** Her first wish: it's in her room after the update, once, and she shows it to you. */
     @Test fun herWindowLightsArrive() {
         fun wish(what: String, looks: String, state: String) { Room.reset(ctx); Room.stage.intValue = 2; Room.wishes.add(Room.Wish(7, what, looks, "So the night feels soft.", state)) }

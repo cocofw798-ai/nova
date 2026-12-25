@@ -254,7 +254,8 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     }
 
     val hour = night.value
-    val img = remember(own, hour) { picture(RoomArt.room(own, hour)) }
+    val bake = remember(hour) { Bakery.today().kind }
+    val img = remember(own, hour, bake) { RoomArt.bake = bake; picture(RoomArt.room(own, hour)) }
     val cover = remember { picture(RoomArt.cover()) }
     val inBed = pose == Pose.Bed
     val feels by Moods.now
@@ -298,6 +299,12 @@ private fun Living(hello: String, onSaid: () -> Unit) {
                 glow(30.5f, 32f, 13f, Color(0xFFFF9E3D), (0.34f + 0.08f * sin(time * 0.8f)) * if (dark) 1f else 0.6f)
                 val (gx, from, to) = RoomArt.GRAIN; val q = (time * if (running) 1.6f else 0.7f) % 1f
                 drawRect(Color(0xFFFFD98A), Offset(gx * c, (from + (q * (to - from + 1)).toInt()) * c), androidx.compose.ui.geometry.Size(c, c))
+            }
+            // Her oven: warm light that flickers a little, and steam when there's room for it.
+            if ("oven" in own) {
+                val ox = if ("desk" in own) 16f else 27f; val oy = RoomArt.OVEN_Y.toFloat()
+                glow(ox + 7f, oy + 8.5f, 15f, Color(0xFFFFA23D), (0.36f + 0.06f * sin(time * 2.3f) + 0.03f * sin(time * 7f)) * if (dark) 1f else 0.6f)
+                if (ox > 20f) for (i in 0 until 3) { val q = (time * 0.28f + i / 3f) % 1f; drawRect(Color.White.copy(alpha = 0.55f * (1 - q) * (q * 6f).coerceAtMost(1f)), Offset((ox + 4 + i * 2.6f + sin(q * 7f + i) * 1.1f) * c, (oy - 1.5f - q * 8f) * c), androidx.compose.ui.geometry.Size(c * 1.1f, c * 1.1f)) }
             }
             if ("goldstar" in own) glow(60.5f, 40f, 15f, Color(0xFFFFD84F), (0.30f + 0.10f * sin(time * 1.1f)) * if (dark) 1f else 0.55f)
             if ("tree" in own) {

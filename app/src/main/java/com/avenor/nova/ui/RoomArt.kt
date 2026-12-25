@@ -59,17 +59,18 @@ object RoomArt {
         }
         for (x in 0 until W) { g.shade(x, FLOOR, 0.8); g.shade(x, FLOOR + 1, 0.9) }
         window(g, hour, snow = "tree" in things)
+        ovenX = if ("desk" in things) 16 else 27
         val lit = sky(hour) != Sky.Day
         // From the back to the front.
         for (id in BACK_TO_FRONT) if (id in things || id == "bed") draw(g, id, lit)
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "oven", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
-            "tree" -> tree(g); "pinboard" -> pinboard(g)
+            "tree" -> tree(g); "pinboard" -> pinboard(g); "oven" -> oven(g)
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
             "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g); "hourglass" -> hourglass(g)
         }
@@ -206,6 +207,24 @@ object RoomArt {
         for ((x, y, r) in listOf(Triple(57.0, 91.0, 3.6), Triple(62.0, 93.6, 4.0), Triple(69.0, 94.4, 4.2), Triple(76.0, 93.4, 4.0), Triple(80.5, 90.6, 3.4), Triple(76.0, 87.4, 3.6), Triple(69.0, 86.6, 3.8), Triple(62.0, 87.4, 3.6))) g.ell(x, y, r, r * 0.62, 0xFFFFE3F2)
         g.ell(69.0, 90.4, 13.0, 4.6, 0xFFFFF4FB)
         for (i in 0 until 26) { val q = (i * 7919 + 131) % 997; val x = 58 + q % 23; val y = 87 + q / 23 % 8; g.p(x, y, 0xFFFFD3EA); g.p(x + 1, y - 1, 0xFFFFFFFF) } // tufts
+    }
+    /** Her little oven, against the wall under the window. Once she has a desk it fits right under that. */
+    @Volatile var ovenX = 27
+    const val OVEN_Y = 57
+    /** Which of her bakes is in there today. */
+    @Volatile var bake = 0
+    private val BAKES = listOf(
+        listOf("..........", "...r..r...", "..pphpph..", ".ppppppppp", "..cccccc.."), // cupcakes
+        listOf("..........", "..hbbbhb..", ".bbhbbbhbb", ".bbbbbbbbb", "..bbbbbbb."), // a loaf
+        listOf("....r.....", "..hhhhhh..", ".pppppppp.", ".cccccccc.", ".cccccccc."), // a cake
+        listOf("..........", "..........", ".bb.bb.bb.", ".bkbkbbkb.", ".bb.bb.bb."), // cookies
+    )
+    private fun oven(g: Px) {
+        val x = ovenX; val y = OVEN_Y
+        for (i in 0 until 14) { g.shade(x + i, y + 14, 0.8) }
+        g.sprite(x, y, listOf("hhhhhhhhhhhhhh", "dddddddddddddd", "hpcppcppcppyyd", "hppppppppppppd", "hpsssssssssspd", "hpnnnnnnnnnnpd", "hnwwwwwwwwwwnd", "hnwwwwwwwwwwnd", "hnwwwwwwwwwwnd", "hnvvvvvvvvvvnd", "hnvvvvvvvvvvnd", "hpnnnnnnnnnnpd", "dddddddddddddd", ".tt........tt."),
+            mapOf('h' to 0xFFFFD0E4, 'p' to 0xFFFF9EC4, 'd' to 0xFFC94F88, 'c' to 0xFFFFFDF5, 'y' to 0xFFFFE27A, 's' to 0xFFF4F1FF, 'n' to 0xFF5A2A4A, 'w' to 0xFFD9702A, 'v' to 0xFFB9521F, 't' to 0xFF5A3048))
+        g.sprite(x + 2, y + 6, BAKES[Math.floorMod(bake, BAKES.size)], mapOf('p' to 0xFFFF7FB2, 'h' to 0xFFFFE9F3, 'r' to 0xFFE23D5F, 'c' to 0xFFFFF1CF, 'b' to 0xFFF0BE78, 'k' to 0xFF4A2412))
     }
     /** What she found out for her hobby: a pin for every couple of finds. */
     @Volatile var finds = 0

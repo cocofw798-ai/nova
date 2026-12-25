@@ -45,6 +45,9 @@ object Exams {
         val best get() = counted.maxByOrNull { it.points }
     }
 
+    /** She has passed the harder exam, the one with two apps at once. */
+    fun passedHard() = list.any { it.hard && !it.byClaude && it.grade >= 5.5 }
+
     private const val URL_ = "https://raw.githubusercontent.com/cocofw798-ai/nova/exam-history/"
     val letters = mutableStateListOf<Letter>()
     /** What she writes back, by exam or letter id. It's only sent when you do it. */

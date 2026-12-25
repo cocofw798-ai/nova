@@ -269,6 +269,8 @@ class ScreensTest {
             for (f in listOf("Its blood is blue, like a very fancy pen.", "It can taste with its arms. All eight of them!", "An octopus has THREE hearts!")) Hobby.finds.add(Hobby.Find("Octopus", f, if ("THREE" in f) octo else "", Hobby.finds.size + 1L)); com.avenor.nova.ui.RoomArt.finds = 7
             Play.keep(c, octo, "I made this for you!", 1)
             Room.fresh.value = ""; Room.guide.value = "tree"; Room.testHour = 19; show("27f_christmas", 3600); Room.guide.value = ""; Room.testHour = 12; show("27g_christmas_day", 900)
+            // Her prize for the harder exam.
+            own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar", "pinboard", "oven"); com.avenor.nova.ui.RoomArt.finds = 7; Room.fresh.value = "oven"; Room.testHour = 19; show("27h_oven", 2600); Room.fresh.value = ""; Room.testHour = 14; show("27i_oven_day", 900)
             Season.testDay = 6 to 1; Hobby.reset(c); Play.reset(c)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)
         } finally { Season.testDay = null; Hobby.reset(c); Play.reset(c); Room.testHour = null; Room.reset(c); Growth.reset(c) }

@@ -68,13 +68,16 @@ def readme(exams, old):
 
 def add(exams, day, version, jobs, kind="daily", level=1):
     r = random.Random(day)
+    # The same exam again on one day replaces it. An easier one from that morning stays: it was a real grade too.
+    for e in exams:
+        if (e["day"], e.get("kind", "daily")) == (day, kind) and e.get("level", 1) != level: e["kind"] = "earlier"
     exams = [e for e in exams if (e["day"], e.get("kind", "daily")) != (day, kind)]
     g = grade(jobs)
     if g is None: return exams
     for j in jobs: j["note"] = note(j, r)
     last = exams[-1]["grade"] if exams else None
     harder = bool(exams) and level > max(e.get("level", 1) for e in exams)
-    return sorted(exams + [{"id": f"{day}-{kind}", "day": day, "kind": kind, "level": level, "version": version, "grade": g, "verdict": verdict(g), "teacher": teacher(jobs, g, last, r, harder), "jobs": jobs}], key=lambda e: e["day"])[-30:]
+    return sorted(exams + [{"id": f"{day}-{kind}" + ("-2" if any(e["id"] == f"{day}-{kind}" for e in exams) else ""), "day": day, "kind": kind, "level": level, "version": version, "grade": g, "verdict": verdict(g), "teacher": teacher(jobs, g, last, r, harder), "jobs": jobs}], key=lambda e: e["day"])[-30:]
 
 def todo(exams):
     """Jobs from the last days she still can't do, newest first: "2026-12-23:4,...". After six tries it's enough."""
