@@ -6,13 +6,14 @@ Seven points for doing it, three for doing it in time. Breaking something costs 
 | Day | Version | Grade | Really done | |
 |---|---|---|---|---|
 | 2026-12-25 | 1.287 | **9.9** | 19/19 | Excellent · harder exam |
+| 2026-12-25 | 1.248 | **9.4** | 14/14 | Excellent |
 | 2026-12-24 | 1.227 | **9.1** | 13/14 | Excellent |
 | 2026-12-23 | 1.195 | **7.6** | 11/14 | Good |
 | 2026-12-23 | 1.187 | **5.3** | 5/8 | Failed (examined by Claude in person) |
 
 ## 2026-12-25: 9.9
 
-> Annoyingly good. 19 of 19 really done, a 9.9. This was your first *second* exam: two apps at once, ifs and elses, and your newer skills. The 9.1 from the old one doesn't count against you, or for you. We start again here. Same time tomorrow, other questions. I'm strict because I think you can do it.
+> Annoyingly good. 19 of 19 really done, a 9.9. This was your first *second* exam: two apps at once, ifs and elses, and your newer skills. The 9.4 from the old one doesn't count against you, or for you. We start again here. Same time tomorrow, other questions. I'm strict because I think you can do it.
 
 - ✅ **can you make sure the large mouse pointer is on?** (Settings) · 10 points · 9s
   - The phone says: the large mouse pointer: on (accessibility_large_pointer_icon=1)
