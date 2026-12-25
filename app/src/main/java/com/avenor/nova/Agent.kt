@@ -137,7 +137,8 @@ object Agent {
     /** Set for a routine that ran on its own: the answer also comes as a notification with this title. */
     @Volatile internal var announceAs: String? = null
 
-    private fun reply(text: String) {
+    private fun reply(text0: String) {
+        val text = appCtx?.let { c -> runCatching { PhoneData.notYou(c, text0) }.getOrNull() } ?: text0
         announceAs?.let { t -> announceAs = null; appCtx?.let { c -> runCatching { Nudges.notify(c, t, text.removePrefix("⚡ ")) } } }
         // "Step 3: The bridge is 802 metres long": the step number is her own bookkeeping.
         val m = ChatMsg(false, text.replace(Regex("^Step \\d+:\\s+(?=\\S)"), "").replace(Regex("(?<=\\S)\\s*Your plan: \\d+/\\d+ steps (?:completed|done)\\.?"), ""))
@@ -332,6 +333,7 @@ object Agent {
           they are faster than tapping through apps. After a draft is opened, tap its send button only if the user asked to send.
         - "If … do this, otherwise that" is about right now: check it now (phone_info for the battery, calendar_events, find_contact…), then do only the half that fits. Never a watch or a routine.
         - "20 minutes before everything in my calendar": read calendar_events first, work out each time, then one set_reminder for each.
+        - Names in the chat, the contacts or the calendar are other people. Only call the user by a name they told you is theirs.
         - "Remind me…" with a time: set_reminder. set_alarm is for waking up, add_calendar_event for appointments.
           Never say something is set, saved or added unless the tool's answer or the screen says so.
         - A question gets an answer: say what you found (names, numbers), never just "Done".
@@ -776,6 +778,8 @@ object Agent {
         val switchWant = Smarts.wantsSwitch(prompt)
         val switchNames = Smarts.switchNames(prompt)
         val hand = if (fix) null else undo?.back ?: Smarts.handParts(prompt)
+            // "Change it to 06…": of the contact it was just about.
+            ?: Smarts.changeIt(prompt)?.let { nr -> messages.filter { it.text != prompt }.takeLast(2).joinToString(" ") { it.text }.takeIf { it.any(Char::isDigit) }?.let { PhoneData.mentioned(svc, it) }?.let { listOf("change $it's number to $nr" to Smarts.Hand.NewNumber(it, nr)) } }
         val msg = if (hand != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
         val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
@@ -1049,11 +1053,11 @@ object Agent {
                     setStatus(svc, "setting the screen timeout")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
                     val list = svc.read()
-                    if (svc.findAndClick("Screen timeout").startsWith("Done")) {
+                    (if (svc.findAndClick("Screen timeout").startsWith("Done")) {
                         svc.settledScreen(before = list)
                         svc.setSwitchNamed(listOf(j.option), true)?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
                             ?.let { if (it.startsWith("Turned")) "Screen timeout is ${j.option} now." else "Screen timeout was already ${j.option}." }
-                    } else null
+                    } else null) ?: svc.findChoice("screen timeout", j.option)?.let { if ("already" in it) "Screen timeout was already ${j.option}." else "Screen timeout is ${j.option} now." }
                 }
                 is Smarts.Hand.TextSize -> {
                     setStatus(svc, "changing the text size")
@@ -1284,6 +1288,7 @@ object Agent {
         var dataAnswered = false
         var dataSaid = "" // what her last look-up said, in case her AI can't put it into words
         var noProof = 0
+        var unsavedNumber = 0; var quitOnce = false; var calendarSeen = false
         var sameScreen = 0
         var stuck = 0
         val seenScreens = HashSet<Int>()
@@ -1419,6 +1424,24 @@ object Agent {
                 reply("I couldn't get \"$opt\" selected. It's on your screen now, one tap away.")
                 return
             }
+            // Says she changed a number: the phone book has the last word. And "you can do that in Settings" is for things she can't.
+            if (ending) {
+                val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
+                val nr = Smarts.claimsNumber(prompt, said)?.takeIf { withContext(Dispatchers.IO) { PhoneData.knows(svc, it) } == false }
+                val quit = nr == null && !quitOnce && Smarts.givesUpOnSetting(said) && progress.none { "this one is yours" in it }
+                if (nr != null || quit) {
+                    ActivityLog.log("warn", if (nr != null) "Said it's saved, but $nr isn't in the contacts" else "Gave up on something she can do")
+                    if (quit || unsavedNumber++ < 1) {
+                        if (quit) quitOnce = true
+                        val m = if (quit) "Not finished: you CAN do this. Call change_setting with the name of the setting (and value for one with choices, like name \"screen timeout\", value \"1 minute\"), or tap it on the screen."
+                            else "Not finished: $nr is NOT in the contacts, so nothing was saved. Do it now: open the contact, change the number, tap Save. If it can't be done, say honestly that it isn't changed."
+                        if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
+                        continue
+                    }
+                    pendingPlan?.cancel(); ActivityLog.log("done", "Not finished: the number isn't saved"); ActivityLog.log("result", clock.report() + aisUsed())
+                    reply("I tried, but the number isn't saved: $nr isn't in your contacts yet."); return
+                }
+            }
             // An event she filled in but didn't save is never "added", and "Done." is no answer to a question.
             if (ending) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
@@ -1500,7 +1523,11 @@ object Agent {
                     Smarts.signInWall(lastScreen) && !Smarts.wantsSignIn(prompt)) {
                     // Found on the test phone: Calendar wanted a Google sign-in and she kept tapping the email field.
                     "Not done: this is a sign-in screen. You never sign in for the user. Tell them plainly that this app needs them to sign in first (they do that themselves), then finish."
-                } else when (call.name) {
+                } else if (call.name in setOf("set_reminder", "set_alarm") && !calendarSeen && Smarts.needsCalendar(prompt)) {
+                    // In her exam she used the times from earlier in the chat: one appointment had moved, one was missing.
+                    calendarSeen = true
+                    "Not set yet: look in the calendar first, what was said earlier can be old. It says now:\n" + withContext(Dispatchers.IO) { PhoneData.run(svc, "calendar_events", JSONObject().put("days", 8)) } + "\nNow set it by these times (one for each, if that's what was asked)."
+                } else when (call.name.also { if (it == "calendar_events" || it == "open_app") calendarSeen = true }) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "note" -> track.note(call.args.optString("text"))
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")).also { lastLook = it } }
@@ -2241,6 +2268,9 @@ object Agent {
             }
         }
         "add_calendar_event" -> addEvent(svc, a)
+        // Somebody she already has, with another number: that's changing it, not a second one with the same name.
+        "new_contact" -> (if (Smarts.changeIt(taskNow.value) != null || Regex("(?i)\\b(?:change|update|replace|new number|old number|edit)\\b").containsMatchIn(taskNow.value)) a.optString("phone").takeIf { it.length > 5 }?.let { PhoneData.newNumber(svc, a.optString("name").trim(), it) } else null)
+            ?.let { (who, was) -> "Done and saved: $who's number is ${a.optString("phone")} now (it was $was). Nothing more to tap." } ?: Skills.run(svc, name, a)
         "wait" -> {
             val before = svc.read()
             delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong())

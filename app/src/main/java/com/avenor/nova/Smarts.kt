@@ -49,7 +49,8 @@ object Smarts {
      * Found on the test phone: she said "done" because the option was in the list, while nothing was chosen.
      */
     fun notChosen(task: String, screen: String): String? {
-        if (wantsSwitch(task) == false || !CHANGES.containsMatchIn(task)) return null
+        // "…1 minute, otherwise 10 minutes": only one of them was meant to be picked. (Her checker once kept asking for the other.)
+        if (wantsSwitch(task) == false || !CHANGES.containsMatchIn(task) || ifElse(task)) return null
         val t = " " + task.lowercase().replace(Regex("[^\\p{L}\\p{N}%]+"), " ").trim() + " "
         return screen.lines().firstNotNullOfOrNull { l ->
             UNCHOSEN.find(l)?.let { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() } }
@@ -126,6 +127,32 @@ object Smarts {
     private val NUMBER1 = Regex("(?i)^(?:please )?([\\p{L}][\\p{L}'. -]{0,40}?) (?:has|got) a new (?:phone |mobile )?number[,:.]? ?(?:it'?s |it is |namely )?(?:now )?(\\+?[\\d][\\d ()-]{5,18}?)(?: now)?[,.;]? (?:and |so |can you |could you |please )*(?:update|change|save|put)\\b[^\\d]{0,40}$")
     private val NUMBER2 = Regex("(?i)^(?:please )?(?:change|update|set) (?:the )?(?:(?:phone |mobile )?number (?:of|for) ([\\p{L}][\\p{L}'. -]{0,40}?)|([\\p{L}][\\p{L}'. -]{0,40}?)(?:'s|\u2019s|') (?:phone |mobile )?number)(?: in my contacts?)? (?:to|into) (\\+?[\\d][\\d ()-]{5,18})$")
     private fun newNumber(t: String): Hand? = (NUMBER1.find(t) ?: NUMBER2.find(t))?.groupValues?.drop(1)?.filter { it.isNotEmpty() }?.takeIf { it.size == 2 }?.let { Hand.NewNumber(it[0].trim(), it[1].trim()) }
+
+    /** "That one's old. Change it to 0657987892": the new number of whoever it was just about. */
+    fun changeIt(task: String): String? = Regex("(?i)^(?:.{2,60}[.,;!] )?(?:please )?(?:change|update|set|make) (?:it|that|this|that one|the number|his number|her number|their number)(?: number)? (?:to|into) (\\+?[\\d][\\d ()-]{5,18})$").find(plain(task))?.groupValues?.get(1)?.trim()
+
+    /** She says a number is saved or changed: that number, so the phone book can be asked. Null when it's about something else. */
+    fun claimsNumber(task: String, said: String): String? {
+        if (Regex("(?i)\\b(?:remind\\w*|list|text|message|send|sms|whatsapp|note|call|timer|alarm|calendar)\\b").containsMatchIn(task) || !Regex("(?i)\\b(?:contacts?|number|it to|save|change|update)\\b").containsMatchIn(task)) return null
+        val nr = Regex("\\+?\\d[\\d ()-]{6,18}\\d").find(task)?.value ?: return null
+        return nr.takeIf { Regex("(?i)\\b(?:updated|saved|added|changed|replaced|is now|now has|done)\\b").containsMatchIn(said) && !Regex("(?i)\\b(?:already|couldn.t|could not|wasn.t|not (?:saved|changed|updated)|unable|failed)\\b").containsMatchIn(said) }
+    }
+
+    /** What has to be set depends on what's in the calendar now, not on what was said about it earlier. */
+    fun needsCalendar(task: String) = Regex("(?i)\\b(?:calendar|agenda|appointments?|meetings?)\\b|\\bbefore (?:my|tomorrow's|today's|the) (?!bed|sleep)").containsMatchIn(task.replace('\u2019', '\''))
+
+    /** "I'm unable to change that directly, you can find it in Settings": but she can. */
+    fun givesUpOnSetting(said: String): Boolean { val s = said.replace('\u2019', '\'')
+        return !Regex("(?i)android (?:doesn't|won't)|is yours|sign in|password|no such|isn't (?:on|available)|doesn't have").containsMatchIn(s) &&
+            Regex("(?i)\\b(?:unable to|not able to|can't|cannot)\\b.{0,80}\\b(?:settings?|directly|timeout|toggle|switch)\\b").containsMatchIn(s) && Regex("(?i)\\byou(?:'ll| will)? (?:can|could|need to|have to)\\b.{0,60}\\b(?:find|change|set|adjust|do|turn|open|go)\\b|\\byourself\\b").containsMatchIn(s) }
+
+    /** She calls the user by a name that isn't theirs ("Done, Bram!", after saving Bram in the contacts): that name, and the sentence without it. */
+    fun wrongName(text: String): Pair<String, String>? {
+        val m = Regex("^((?:⚡ )?(?:Done|Hey|Hi|Hello|Okay|Ok|Sure|Got it|All set|All done|There you go|Of course|Yes|No)),? (\\p{Lu}\\p{Ll}{1,20})(?=[!.,])").find(text)?.let { it.groupValues[2] to text.replaceRange(it.range, it.groupValues[1]) }
+            ?: Regex("(?<=[\\p{Ll}\\d*]), (\\p{Lu}\\p{Ll}{1,20})(?=!)").findAll(text).firstOrNull { x -> !text.take(x.range.first).split(' ').last().first().isUpperCase() }?.let { it.groupValues[1] to text.removeRange(it.range) }
+            ?: Regex("^(\\p{Lu}\\p{Ll}{1,20}), (?=(?:I|you|your|it|the)\\b)").find(text)?.let { it.groupValues[1] to text.removeRange(it.range).replaceFirstChar { c -> c.uppercase() } }
+        return m
+    }
 
     /** "Scroll down", "next video", "swipe to the next one": true when it goes back up, null when it is something else. */
     fun scrolls(task: String): Boolean? {

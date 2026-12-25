@@ -1985,6 +1985,23 @@ Screen size: 1080x2400
         assertTrue(Finder.isChoice("Long", "long")); assertTrue(Finder.isChoice("1 minute", "1 Minute")); assertFalse(Finder.isChoice("Longer", "long"))
     }
 
+    /** Round three of the harder exam: said it was done when it wasn't, and called the user by somebody else's name. */
+    @Test fun reallyDone() {
+        assertEquals("0657987892", Smarts.changeIt("that one's old. Change it to 0657987892")); assertEquals("06 12345678", Smarts.changeIt("change his number to 06 12345678"))
+        for (x in listOf("change it to 7", "change it to pasta", "set it to 50%", "that's too early, make it 8:30")) assertNull(x, Smarts.changeIt(x))
+        assertEquals("0657987892", Smarts.claimsNumber("that one's old. Change it to 0657987892", "I've updated Rashid's number to 0657987892!"))
+        assertNull(Smarts.claimsNumber("that one's old. Change it to 0657987892", "I couldn't save it: not changed.")); assertNull(Smarts.claimsNumber("text 0657987892 that I'm late", "Done.")); assertNull(Smarts.claimsNumber("is Sam in my contacts? If not, save them with the number 0657987892", "Sam is already saved, with 0612345678."))
+        for (x in listOf("remind me 20 minutes before everything that's in my calendar tomorrow", "check when my swimming lesson is and set an alarm an hour before my swimming lesson", "wake me an hour before tomorrow's exam")) assertTrue(x, Smarts.needsCalendar(x))
+        for (x in listOf("remind me to lock the door before bed", "set an alarm for 7", "remind me at 6 to call mum")) assertFalse(x, Smarts.needsCalendar(x))
+        assertTrue(Smarts.givesUpOnSetting("For the screen timeout, I'm unable to change display settings directly—you can find it in Settings > Display > Screen timeout."))
+        for (x in listOf("Android doesn't let assistants touch that switch, so this one is yours: I've opened the page.", "Screen timeout is 1 minute now.", "I can't find a contact called Sam.")) assertFalse(x, Smarts.givesUpOnSetting(x))
+        assertEquals("Bram" to "Done! I've set reminders.", Smarts.wrongName("Done, Bram! I've set reminders.")); assertEquals("Bram" to "Added pasta to your weekend list!", Smarts.wrongName("Added pasta to your weekend list, Bram!"))
+        assertEquals("Bram" to "I checked your apps.", Smarts.wrongName("Bram, I checked your apps.")); assertEquals("Bram" to "I've updated Rashid Dekker's number to 0657987892!", Smarts.wrongName("I've updated Rashid Dekker's number to 0657987892, Bram!"))
+        for (x in listOf("Added Casper, Yara and Sven.", "You're meeting Casper, Yara!", "Bram, Yara and Sven are coming.", "Saved!")) assertNull(x, Smarts.wrongName(x))
+        assertNull(Smarts.notChosen("if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes", "[11] CheckedTextView \"10 minutes\" {tap,unchecked} @540,1417"))
+        assertEquals("Switch the 24-hour clock on", WatchWords.parse("once my battery drops under 27 percent, switch the 24-hour clock on for me")!!.task)
+    }
+
     @Test fun searchesFirst() {
         val h = Finder.hits(searched); assertEquals(9, h.size)
         val m = Finder.best("the large mouse pointer", h)!!; assertEquals("Large mouse pointer", m.title); assertEquals("Accessibility > Color and motion", m.path); assertEquals(19, m.switch); assertEquals(true, m.on)

@@ -128,7 +128,7 @@ object WatchWords {
         if (JUST_TELL.matches(job)) return p.copy(every = every)
         REMIND.find(job)?.let { return p.copy(text = it.groupValues[1].trim().replaceFirstChar { c -> c.uppercase() }, every = every) }
         if (!Regex("(?i)^(?:$DO|do|navigate|note|quiet|silence|focus|scroll|text|what|how)\\b").containsMatchIn(job)) return null
-        return p.copy(task = job.replaceFirstChar { it.uppercase() }, every = every)
+        return p.copy(task = job.replace(Regex("(?i) for me$"), "").replaceFirstChar { it.uppercase() }, every = every)
     }
 
     /** "every time", said right after: do it always. */

@@ -129,6 +129,14 @@ object PhoneData {
     private fun everybody(ctx: Context): List<String> { val out = LinkedHashSet<String>()
         ctx.contentResolver.query(ContactsContract.Contacts.CONTENT_URI, arrayOf(ContactsContract.Contacts.DISPLAY_NAME), null, null, null)?.use { c -> while (c.moveToNext()) c.getString(0)?.let { out.add(it) } }
         return out.toList() }
+    /** Is [phone] in the phone book? Null when she can't tell. */
+    fun knows(ctx: Context, phone: String): Boolean? = if (!has(ctx, Manifest.permission.READ_CONTACTS)) null else runCatching {
+        ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, null)?.use { c -> var f = false; while (!f && c.moveToNext()) f = Vault.sameNumber(c.getString(0).orEmpty(), phone); f }
+    }.getOrNull()
+    /** The one contact that [said] is about. */
+    fun mentioned(ctx: Context, said: String): String? = if (!has(ctx, Manifest.permission.READ_CONTACTS)) null else runCatching { everybody(ctx).filter { WatchWords.names(it, said) }.let { l -> l.filter { a -> l.none { b -> b != a && b.contains(a, true) } } }.singleOrNull() }.getOrNull()
+    /** Somebody else's name for the user: out. Theirs is what they told her about themselves. */
+    fun notYou(ctx: Context, text: String): String = Smarts.wrongName(text)?.takeIf { (n, _) -> Memory.facts(ctx).none { it.text.contains(n, true) } && !called(ctx, n).isNullOrEmpty() }?.second ?: text
     /** Somebody who shares a name with [who]: "Priya Ito" for "Priya Novak". */
     fun nearly(ctx: Context, who: String): List<String> = runCatching { val w = who.lowercase().split(' ').filter { it.length > 1 }.toSet(); everybody(ctx).filter { n -> n.lowercase().split(' ').any { it in w } }.take(3) }.getOrDefault(emptyList())
     /** The one contact called [who] and their number(s), or null when it's nobody or more than one. */

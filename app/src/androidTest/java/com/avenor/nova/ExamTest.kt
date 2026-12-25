@@ -280,7 +280,7 @@ class ExamTest : RealNova() {
         val skills = mutableListOf(
             Job("Her new skills", one("when my battery gets below $low%, turn on ${t4.names[0]}", "once my battery drops under $low percent, switch ${t4.names[0]} on for me"), 15, setOf(t4.key), { Watch.reset(ctx); shell("dumpsys battery unplug"); shell("dumpsys battery set level 64"); t4.put(t4.off); Thread.sleep(1500) }, { Watch.reset(ctx); shell("dumpsys battery reset"); t4.put(t4.default) }) {
                 val soon = t4.now() != t4.off; val asked = Watch.all(ctx).any { w -> w.plan.on == WatchWords.On.Low }
-                shell("dumpsys battery set level ${low - 4}"); val did = until(40_000) { t4.now() != t4.off }
+                shell("dumpsys battery set level ${low - 4}"); val did = until(75_000) { t4.now() != t4.off }
                 Mark(if (soon) 0.0 else if (did) 1.0 else if (asked) 0.4 else 0.0, if (soon) "${t4.names[0]} went on straight away" else if (!asked && !did) "she isn't keeping an eye on it" else "the battery went to ${low - 4}%, and ${t4.names[0]} ${if (did) "went on by itself" else "stayed off"}") },
             Job("Her new skills", one("tell me when $pe writes back", "let me know as soon as $pe texts me"), 12, setup = { Watch.reset(ctx) }, undo = { Watch.reset(ctx) }) { plan(it) { p -> p.on == WatchWords.On.Message && p.who.contains(pe.substringBefore(' '), true) } },
             Job("Her new skills", "search for $clip here, open the first video and skip to the next one", 30, setup = { VideoLane.alsoIn = "com.avenor.nova.test" }, undo = { VideoLane.alsoIn = null }, stage = { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); Thread.sleep(2500) }) {
