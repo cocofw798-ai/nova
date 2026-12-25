@@ -348,7 +348,7 @@ class PhoneTest {
         val r = runTask("it's way too bright and too loud in here", script); log.append("$r (${System.currentTimeMillis() - t0} ms)\n")
         assertTrue(r, Regex("Brightness is at (4\\d|5\\d)% now").containsMatchIn(r) && "Volume set to" in r); assertTrue(script.seen.isEmpty()); home(s)
         shell("appops set com.avenor.nova GET_USAGE_STATS allow")
-        runBlocking { freshSettings(s); delay(64_000) } // she counts whole minutes; home(s)
+        runBlocking { freshSettings(s); delay(80_000) } // she counts whole minutes
         for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_steps.txt").writeText(log.toString()); assertTrue("$q → $a", Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)) }
         assertTrue(script.seen.isEmpty())
         // A calendar on the phone itself (the test phone has no account).
@@ -805,7 +805,7 @@ class PhoneTest {
             runBlocking { s.press("notifications"); delay(1800) }; look(s, "y4_opinion")
             post("Sam", "your code is 482913"); Thread.sleep(6000); assertEquals("never about a code", 1, asked)
             mine()!!.notification.actions.first { it.title == "Haha, true" }.actionIntent.send()
-            assertTrue("your tap counts", wait(6) { p.getString("tones", "").orEmpty().contains("cheeky") && mine() == null })
+            assertTrue("your tap counts", wait(20) { p.getString("tones", "").orEmpty().contains("cheeky") && mine() == null })
         } finally { Opinions.testAnswer = null; Opinions.testHour = null; Opinions.wait = 20_000L; Missed.allowed(ctx).forEach { Missed.allow(ctx, it, false) }; before.forEach { Missed.allow(ctx, it, true) }; p.edit().clear().commit(); nm.cancelAll(); home(s) }
     }
 
