@@ -223,13 +223,14 @@ object RoomArt {
             val w = (half * (y - top + 1) / (bottom - top + 1.0)).toInt()
             for (x in 13 - w..13 + w) { val q = (x * 7 + y * 13) % 9; g.p(x, y, if (y == bottom || x == 13 + w) 0xFF1F6B4A else if (q == 0) 0xFF5CC48A else if (x < 13 - w / 3) 0xFF3FA36C else 0xFF2E8A5C) }
         }
-        for (y in listOf(73, 82, 90)) for (x in 4..22) { val yy = y - (x - 13) / 5; if (g.get(x, yy) != 0) g.p(x, yy, if (x % 2 == 0) 0xFFFFE9A8 else 0xFFE8B45A) } // a golden chain
+        for (y in listOf(73, 82, 90)) for (x in 4..22) { val yy = y - (x - 13) / 5; if (g.get(x, yy) in GREENS) g.p(x, yy, if (x % 2 == 0) 0xFFFFE9A8 else 0xFFE8B45A) } // a golden chain
         for ((x, y) in TREE_LIGHTS) g.p(x, y, 0xFFFFFFFF)
         g.sprite(10, 57, listOf("...y...", "..yhy..", "yyyhyyy", ".yyyyy.", ".yy.yy."), mapOf('y' to 0xFFFFD84F, 'h' to 0xFFFFF9D8))
         // Two presents. One of them is for you.
         g.box(19, 93, 8, 6, 0xFF7FD6F5, 0xFFC4EFFF, 0xFF4B9CBF); g.rect(22, 93, 2, 6, 0xFFFFFDF5); g.p(21, 92, 0xFFFFFDF5); g.p(24, 92, 0xFFFFFDF5)
         g.box(1, 95, 6, 4, 0xFFC79BF2, 0xFFE4D0FF, 0xFF8F63C0); g.rect(3, 95, 1, 4, 0xFFFFE27A)
     }
+    private val GREENS = listOf(0xFF1F6B4A, 0xFF5CC48A, 0xFF3FA36C, 0xFF2E8A5C).map { it.toInt() }
     val TREE_LIGHTS = listOf(11 to 68, 15 to 71, 9 to 75, 14 to 77, 18 to 80, 7 to 84, 12 to 86, 17 to 88, 21 to 91, 5 to 91, 10 to 81)
     private fun beanbag(g: Px) {
         g.ell(13.0, 95.5, 12.0, 3.0, 0xFF5A3048); g.ell(13.0, 90.0, 11.5, 7.0, 0xFF3FB8C4); g.ell(12.0, 85.5, 8.0, 6.0, 0xFF58D3DC); g.ell(13.5, 85.0, 5.4, 3.2, 0xFF3AA6B4); g.ell(9.0, 83.0, 2.6, 1.6, 0xFFA6F3F5)

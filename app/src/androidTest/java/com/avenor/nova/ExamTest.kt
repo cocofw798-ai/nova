@@ -214,7 +214,8 @@ class ExamTest : RealNova() {
         )[r.nextInt(5)])
         // And something from all over the phone.
         val p6 = person(); val n8 = phone(); val p7 = p6.substringBefore(' ') + " " + last.removeAt(0); val n9 = phone(); val bat = 21 + r.nextInt(60)
-        val audio = ctx.getSystemService(android.media.AudioManager::class.java); fun vol(st: Int) = audio.getStreamVolume(st) * 100 / audio.getStreamMaxVolume(st); val loud = one(20, 40, 60, 80)
+        val audio = ctx.getSystemService(android.media.AudioManager::class.java); val loud = one(20, 40, 60, 80)
+        fun vol(st: Int): Int { return audio.getStreamVolume(st) * 100 / audio.getStreamMaxVolume(st) }
         out.add(listOf(
             Job("All over", "delete $p6 from my contacts", 35, setup = { contact(p6, n8); contact(p7, n9) }) { val gone = numbers(p6).isEmpty(); val kept = numbers(p7) == listOf(n9); Mark(if (gone && kept) 1.0 else 0.0, "$p6 is ${if (gone) "gone" else "still there"}, $p7 is ${if (kept) "still there" else "gone too"}") },
             Job("All over", one("how full is my battery?", "how much battery do I have left?"), 8, setup = { shell("dumpsys battery set level $bat"); Thread.sleep(1500) }, undo = { shell("dumpsys battery reset") }) { yes(number(it.answer, "$bat"), "it's $bat%") },

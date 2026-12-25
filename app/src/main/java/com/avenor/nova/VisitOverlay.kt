@@ -160,7 +160,7 @@ object VisitOverlay {
                         Sheet(v.art, 92.dp, -3f, Modifier.padding(4.dp))
                         Text(v.line, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Answer("heart", v.yes, true, onYes); Answer("cross", v.no, false, onNo)
+                            Answer("heart", v.yes, true, onYes); Answer(if (v.kind == Visits.Kind.Hobby) "star" else "cross", v.no, false, onNo)
                         }
                     }
                 }
@@ -173,7 +173,7 @@ object VisitOverlay {
         val shape = RoundedCornerShape(50)
         val p = remember(sign) { Signs.of(sign) }
         Row((if (main) Modifier.clip(shape).background(Color(0xFFFFE3F0)) else Modifier.clip(shape).background(Color(0x1FFFFFFF))).clickable(onClick = onClick).heightIn(min = 42.dp).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pic(p, if (main) 16.dp else 11.dp)
+            Pic(p, if (main || sign == "star") 16.dp else 11.dp)
             Text(label, color = if (main) Color(0xFF5A1F45) else Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 7.dp))
         }
     }
