@@ -55,7 +55,7 @@ object Lane {
             moves += m.second
         }
         // A plain "open TikTok" or "scroll down" already has its own quick way.
-        if (moves.isEmpty() || moves.size == 1 && (moves[0] is Move.Open || moves[0] is Move.Search || (moves[0] as? Move.Next)?.times == 1)) return null
+        if (moves.isEmpty() || moves.size == 1 && (moves[0] is Move.Open || (moves[0] as? Move.Next)?.times == 1)) return null
         if (moves.drop(1).any { it is Move.Open }) return null
         // Instagram has no straight way to its search results, and "play it" needs something to play.
         if (app == "Instagram" && moves.any { it is Move.Search }) return null
