@@ -808,6 +808,19 @@ object Agent {
                         reply("⚡ $r"); return@launch
                     }
                 }
+                // "Next video", "scroll down": one move of a finger in the app you're in. With her AIs that took many seconds each time.
+                (if (fix) null else Smarts.scrolls(prompt))?.let { up ->
+                    val app = withContext(Dispatchers.Default) { svc.currentPackage() }
+                    if (app != null && app != svc.packageName && app in svc.launchableApps() && app != Moments.home(svc)) {
+                        setStatus(svc, "scrolling")
+                        val r = svc.scroll(null, if (up) "up" else "down")
+                        if (!r.startsWith("Couldn't")) {
+                            ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed")
+                            reply(if ("looks the same" in r) "⚡ I scrolled, but there's nothing more that way." else if (Regex("(?i)video|reel|short|tiktok|next|previous").containsMatchIn(prompt)) "⚡ There you go!" else "⚡ Scrolled ${if (up) "up" else "down"}.")
+                            return@launch
+                        }
+                    }
+                }
                 (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
                     val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))

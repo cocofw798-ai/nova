@@ -1005,6 +1005,14 @@ class PhoneTest {
     }
 
     /** Another time for the alarm she just set: the old one off, the new one on, and the phone agrees. */
+    @Test fun y8_scrollsRightAway() {
+        val s = svc(); runBlocking { freshSettings(s) }; val script = Script(emptyList()); val was = runBlocking { s.read() }; val t0 = System.currentTimeMillis()
+        val r = runTask("scroll down", script); val ms = System.currentTimeMillis() - t0; val now = runBlocking { s.read() }
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y8_scroll.txt").writeText("$r in $ms ms\n")
+        assertTrue(r, r.startsWith("⚡ Scrolled down")); assertTrue("nothing moved", was != now); assertTrue(script.seen.isEmpty())
+        runTask("scroll up", script).let { assertTrue(it, it.startsWith("⚡")) }; home(s)
+    }
+
     @Test fun y8_alarmMoves() {
         val s = svc(); home(s); val am = ctx.getSystemService(android.app.AlarmManager::class.java); for (x in listOf("com.google.android.deskclock", "com.android.deskclock")) shell("pm clear $x")
         val h = java.util.Calendar.getInstance().apply { add(java.util.Calendar.HOUR_OF_DAY, 3) }.get(java.util.Calendar.HOUR_OF_DAY); val h2 = h + 1; org.junit.Assume.assumeTrue("not around midnight", h in 4..21)

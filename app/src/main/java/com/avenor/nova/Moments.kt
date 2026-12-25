@@ -53,7 +53,7 @@ object Moments {
 
     // ---------- Noticing ----------
 
-    private fun home(c: Context) = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+    internal fun home(c: Context) = c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
 
     private suspend fun inFront(svc: AgentService) = kotlinx.coroutines.withContext(Dispatchers.Default) { svc.currentPackage() }
     /** For the tests: which app she thinks you're in. */

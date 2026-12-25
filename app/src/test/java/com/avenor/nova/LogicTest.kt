@@ -1856,6 +1856,12 @@ class RemindersTest {
     }
 
     /** "Make it 8 instead" after an alarm: which eight, and only when that's all you said. */
+    @Test fun scrolls() {
+        for (x in listOf("next video", "Nova, scroll down please", "scroll", "swipe to the next one", "go to the next reel", "Scroll down a bit", "scroll to the next video", "scroll down once more", "swipe up")) assertEquals(x, false, Smarts.scrolls(x))
+        for (x in listOf("scroll up", "previous video", "go back to the previous video", "swipe up to the previous one")) assertEquals(x, true, Smarts.scrolls(x))
+        for (x in listOf("next", "next song", "scroll down and like it", "scroll to the bottom", "open the first video and scroll to the next one", "post", "what's the next video about?", "scroll until you see a cat", "last post", "")) assertNull(x, Smarts.scrolls(x))
+    }
+
     @Test fun otherTime() {
         assertEquals(20 to 0, Alarms.time("make it 8 instead", 19, 30)); assertEquals(8 to 0, Alarms.time("make it 8 instead", 7, 30)); assertEquals(8 to 15, Alarms.time("no, 8:15 is better", 7, 30)); assertEquals(6 to 45, Alarms.time("make it 06:45", 22, 0))
         assertEquals(19 to 0, Alarms.time("make it 7pm", 8, 0)); assertEquals(0 to 30, Alarms.time("make it 12:30 am", 23, 0)); assertNull("two times", Alarms.time("8 or 9", 7, 0)); assertNull("could be either", Alarms.time("make it 1", 7, 0)); assertNull(Alarms.time("make it 10 minutes", 7, 0))

@@ -126,6 +126,15 @@ object Smarts {
     private val NUMBER2 = Regex("(?i)^(?:please )?(?:change|update|set) (?:the )?(?:(?:phone |mobile )?number (?:of|for) ([\\p{L}][\\p{L}'. -]{0,40}?)|([\\p{L}][\\p{L}'. -]{0,40}?)(?:'s|\u2019s|') (?:phone |mobile )?number)(?: in my contacts?)? (?:to|into) (\\+?[\\d][\\d ()-]{5,18})$")
     private fun newNumber(t: String): Hand? = (NUMBER1.find(t) ?: NUMBER2.find(t))?.groupValues?.drop(1)?.filter { it.isNotEmpty() }?.takeIf { it.size == 2 }?.let { Hand.NewNumber(it[0].trim(), it[1].trim()) }
 
+    /** "Scroll down", "next video", "swipe to the next one": true when it goes back up, null when it is something else. */
+    fun scrolls(task: String): Boolean? {
+        val m = SCROLL.find(QuickCommands.clean(task)) ?: return null
+        val w = m.value.split(' ')
+        // "Swipe up" is what the finger does: that shows what comes next. "Scroll up" goes back.
+        return if ("previous" in w || "back" in w) true else if ("next" in w) false else if ("swipe" in w) "down" in w else "up" in w
+    }
+    private val SCROLL = Regex("^(?:(?:scroll|swipe)(?: (?:up|down))?(?: (?:a (?:bit|little)(?: more)?|more|once|one|once more|again))?|(?:(?:scroll|swipe|go|skip)(?: (?:up|down|back|on))? (?:to )?)?(?:the )?(?:next|previous) (?:video|reel|short|tiktok|post)|(?:scroll|swipe)(?: (?:up|down))? to the (?:next|previous) one)$")
+
     /**
      * The whole task as jobs she can do by hand, or null when any part needs thinking.
      * "Turn on dark mode and set the brightness to 30%" took 38s with her AIs, mostly waiting for them.
