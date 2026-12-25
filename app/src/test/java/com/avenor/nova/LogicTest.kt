@@ -1954,7 +1954,36 @@ class RemindersTest {
 
     @Test fun popups() {
         for ((x, e) in listOf("hey nova open a window for YouTube" to ("youtube" to ""), "Open YouTube in a window" to ("youtube" to ""), "open a small window for the TikTok app" to ("tiktok" to ""), "open youtube in a pop-up view and search for lofi beats" to ("youtube" to "lofi beats"),
-            "put Spotify in a floating window" to ("spotify" to ""), "open a window for youtube and play lofi" to ("youtube" to "lofi"), "show me maps in its own window" to ("maps" to ""), "open this app in a popup" to ("this app" to ""), "pop out YouTube" to ("youtube" to ""))) assertEquals(x, e, Popup.asked(x))
+            "put Spotify in a floating window" to ("spotify" to ""), "open a window for youtube and play lofi" to ("youtube" to "lofi"), "show me maps in its own window" to ("maps" to ""), "open this app in a popup" to ("this" to ""), "pop out YouTube" to ("youtube" to ""))) assertEquals(x, e, Popup.asked(x))
         for (x in listOf("open youtube", "close the window", "open a private window in chrome", "how do I open a window for youtube", "what's the weather", "put it in a window", "open the window", "open a window for youtube and tiktok")) assertNull(x, Popup.asked(x))
+    }
+
+    /** What you ask for in TikTok, Instagram and YouTube, without an AI; and everything that isn't that stays hers to think about. */
+    @Test fun videoLane() {
+        fun p(x: String) = Lane.parse(x)?.let { "${it.app}: " + it.moves.joinToString(" > ") { m -> Lane.ask(m) } }
+        for ((x, e) in listOf("open the first video and scroll to the next one" to "null: open the first video > scroll to the next video", "go to Reels on Instagram and scroll to the next one" to "Instagram: go to Reels > scroll to the next video",
+            "open TikTok, search for red pandas, play the first one and scroll to the next" to "TikTok: open TikTok > search for \"red pandas\" > open the first video > scroll to the next video", "hey nova open tiktok and scroll 5 videos" to "TikTok: open TikTok > scroll to the next video, 5 times",
+            "play lofi beats on youtube" to "YouTube: search for \"lofi beats\" > open the first video", "search for salt and pepper on youtube and play the second video" to "YouTube: search for \"salt and pepper\" > open the second video",
+            "open youtube shorts" to "YouTube: go to Shorts", "watch reels" to "Instagram: go to Reels")) assertEquals(x, e, p(x))
+        for (x in listOf("open tiktok and like the first video", "open tiktok", "scroll down", "search for cats on tiktok", "search for cats on instagram and open the first one", "play the next song", "open spotify and play the first song", "play something on youtube",
+            "search youtube for how to tie a tie and send it to Casper", "open tiktok and send the first video to Casper", "play mr beast's latest video on youtube", "open the first email and scroll down", "how do I watch reels?")) assertNull(x, p(x))
+        // YouTube's results: an advert, a channel, two videos (one is a short), and buttons.
+        fun i(n: Int, t: String, l: Int, top: Int, r: Int, b: Int, tap: Boolean = true) = Lane.Item(n, t, l, top, r, b, tap)
+        val yt = listOf(i(0, "", 0, 0, 1080, 2340, false), i(1, "Sponsored Buy pandas now - play video", 0, 250, 1080, 900), i(2, "Panda Channel 2M subscribers Subscribe", 0, 900, 1080, 1100), i(3, "Red panda eats - 21 seconds - play Short", 0, 1100, 500, 1500), i(4, "Red pandas for an hour - 1 hour - Go to channel - 3M views - play video", 0, 1500, 1080, 2100), i(5, "More", 980, 1900, 1060, 1980))
+        assertEquals(listOf(4), Lane.videos(yt, 1080, 2340).map { it.at })
+        // TikTok's grid: two next to each other, with the maker's little picture in each.
+        val tt = listOf(i(0, "Top", 0, 150, 200, 260), i(1, "red panda 120K followers Follow", 0, 280, 1080, 520), i(2, "cute red panda", 548, 540, 1070, 1400), i(3, "red panda snow", 10, 545, 532, 1390), i(4, "maker", 20, 1300, 90, 1380), i(5, "third", 10, 1400, 532, 2200))
+        assertEquals(listOf(3, 2, 5), Lane.videos(tt, 1080, 2340).map { it.at })
+    }
+
+    /** A way she knows also works for other words, up to where the results differ. */
+    @Test fun sameWayOtherWords() {
+        val r = Procedures.Recipe("search for red pandas in Instagram and open the first one", listOf("open Instagram", "tap \"Search\"", "look up \"red pandas\"", "tap \"Reels\"", "tap \"Red pandas in the snow 2M\"", "scroll down"), 5, 3)
+        val o = Procedures.other(r, "Search for sea otters and the moon in Instagram and open the first one"); assertNull("another kind of sentence", o)
+        val s = Procedures.other(r, "Search for Sea Otters in Instagram and open the first one")!!; assertEquals(listOf("open Instagram", "tap \"Search\"", "look up \"Sea Otters\"", "tap \"Reels\""), s.steps); assertTrue("there she looks for herself", s.part)
+        val sure = Procedures.other(r.copy(steps = r.steps.take(4)), "search for owls in Instagram and open the first one")!!; assertFalse(sure.part); assertEquals(3, sure.uses)
+        for (x in listOf("search for owls in TikTok and open the first one", "search for owls in Instagram", "like red pandas in Instagram", "search for red pandas in Instagram and open the first one")) assertNull(x, Procedures.other(r, x))
+        assertNull("a message isn't a search", Procedures.other(Procedures.Recipe("tell Sam I'm late", listOf("open WhatsApp", "look up \"I'm late\""), 5, 3), "tell Sam I'm home"))
+        assertTrue(Procedures.lookedUp("red pandas", "Search", "search for red pandas on Instagram")); assertFalse(Procedures.lookedUp("hi there", "Message", "say hi there to Sam")); assertFalse(Procedures.lookedUp("tigers", "Search", "search for red pandas"))
     }
 }

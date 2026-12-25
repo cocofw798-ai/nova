@@ -65,6 +65,6 @@ public class FakeVideos extends Activity {
     private void results(String q) {
         page = 2; LinearLayout l = column(); LinearLayout top = row(l);
         top.addView(text(q)); l.addView(text("Top   Videos   Users   Sounds")); l.addView(text("RESULTS FOR " + q + " after " + taps + " taps"));
-        for (int i = 1; i < 5; i++) { TextView t = text(q + " clip number " + i); t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { video = 20; feed(); } }); l.addView(t); }
+        for (int i = 1; i < 5; i++) { TextView t = text(q + " clip number " + i); t.setMinHeight(dp(96)); t.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { video = 20; feed(); } }); l.addView(t); }
     }
 }

@@ -86,7 +86,8 @@ object Watch {
         var p = if (asked.either) asked.copy(on = if (bat.percent < asked.percent) On.Full else On.Low, either = false) else asked
         if (p.on == On.Low && bat.percent in 1..p.percent && !p.every && p.task.isEmpty()) return "It's at ${bat.percent}% already!"
         if (p.on == On.Full && bat.percent >= p.percent && charging && !p.every) return "It's at ${bat.percent}% already!"
-        var w = W((now % 1_000_000_000).toInt(), p, now)
+        val taken = all(c).map { it.id }
+        var w = W(generateSequence((now % 1_000_000_000).toInt()) { it + 1 }.first { it !in taken }, p, now) // two in one breath are still two
         var note = ""
         if (p.on == On.Arrive || p.on == On.Leave) {
             val saved = Places.saved(c, p.place)
@@ -124,7 +125,7 @@ object Watch {
         val a = about.trim().lowercase().replace(Regex("^(?:the|my|a|an) "), "").replace(Regex(" (?:to )?(?:texts?|messages?|repl\\w+|text back)$"), "")
         val l = all(c)
         if (l.isEmpty()) return "I'm not watching anything right now."
-        val gone = if (a.isEmpty() || a in setOf("it", "that", "this")) listOfNotNull(l.maxByOrNull { it.made }) else if (a in setOf("everything", "all", "anything", "all of them")) l else l.filter { line(it).lowercase().contains(a) }
+        val gone = if (a.isEmpty() || a in setOf("it", "that", "this")) listOfNotNull(l.maxByOrNull { it.made }) else if (a in setOf("everything", "all", "anything", "all of them")) l else l.filter { Regex("\\b" + Regex.escape(a)).containsMatchIn(line(it).lowercase()) }
         if (gone.isEmpty()) return "I'm not watching for \"$a\". ${describe(c)}"
         gone.forEach { delete(c, it.id) }
         return if (gone.size == 1) "Okay, I stopped watching: ${WatchWords.event(gone[0].plan)}." else "Okay, I stopped watching ${gone.size} things."

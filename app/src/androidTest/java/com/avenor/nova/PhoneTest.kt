@@ -1063,6 +1063,20 @@ class PhoneTest {
         assertTrue(r, r.startsWith("⚡")); if (shut) { assertEquals(AgentService.SHIELDED, t); assertTrue(r, "yours" in r) }
     }
 
+    /** "Open the first video and scroll to the next one": a hundred seconds with her AIs on a real phone, by hand here. */
+    @Test fun y8_videoLane() {
+        val s = svc(); home(s); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val out = StringBuilder(); val script = Script(emptyList())
+        VideoLane.alsoIn = "com.avenor.nova.test"
+        try {
+            shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); assertNotNull(runBlocking { s.waitFor(8000) { "Video 1 by" in it } })
+            runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.read(); s.findAndClick("Search", false); delay(900); s.type(null, "red panda", true) }; assertNotNull("results", runBlocking { s.waitFor(6000) { "RESULTS FOR red panda" in it } })
+            for ((job, sees) in listOf("open the first video and scroll to the next one" to "Video 21 by", "skip two videos" to "Video 23 by")) {
+                val t0 = System.currentTimeMillis(); val r = runTask(job, script); out.append("$job: $r, ${System.currentTimeMillis() - t0} ms\n"); File(dir, "y8_videos.txt").writeText("$out")
+                assertTrue(r, r.startsWith("⚡")); assertTrue("$job: ${s.readScreen()}", sees in s.readScreen()); assertTrue("no AI", script.seen.isEmpty())
+            }
+        } finally { VideoLane.alsoIn = null; home(s) }
+    }
+
     @Test fun y8_scrollsRightAway() {
         val s = svc(); runBlocking { freshSettings(s) }; val script = Script(emptyList()); val was = runBlocking { s.read() }; val t0 = System.currentTimeMillis()
         val r = runTask("scroll down", script); val ms = System.currentTimeMillis() - t0; val now = runBlocking { s.read() }

@@ -772,15 +772,16 @@ object Agent {
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
         val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
         val pop = if (fix) null else Popup.asked(prompt)
+        val lane = if (fix || pop != null) null else Lane.parse(prompt)
         // What she does by hand needs no AI, so no key either.
-        if (counts == null && pop == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
+        if (counts == null && pop == null && lane == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && !fix && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && counts == null && pop == null && hand == null && msg == null && way == null) {
+        if (!online(svc) && counts == null && pop == null && lane == null && hand == null && msg == null && way == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -830,6 +831,17 @@ object Agent {
                     val r = Popup.open(svc, app, q)
                     ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed")
                     reply(if ("own window now" in r) "⚡ $r" else r); return@launch
+                }
+                // "Open TikTok, search for cats, play the first one and scroll to the next": her finger knows that way.
+                var laneNote = ""
+                lane?.let { l ->
+                    val o = VideoLane.run(svc, l) { setStatus(svc, it) }
+                    if (o != null && o.left.isEmpty()) {
+                        ActivityLog.log("done", "By hand: " + l.moves.joinToString(", ") { Lane.say(it) }); ActivityLog.log("result", "⚡ no AI needed")
+                        Undo.clear(); reply("⚡ " + Lane.list(l.moves.map { Lane.say(it) }).replaceFirstChar { it.uppercase() } + "."); return@launch
+                    }
+                    if (cfg.drivers.isEmpty() || !online(svc)) { reply("I got stuck at this part: ${o?.left?.firstOrNull()?.let { Lane.ask(it) } ?: "open the app first"}. For the rest I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
+                    if (o != null && o.did.isNotEmpty()) laneNote = "Already done just now by hand: ${o.did.joinToString(", ") { Lane.say(it) }}. Go on from the screen as it is now. Still to do: ${o.left.joinToString(", then ") { Lane.ask(it) }}.\n\n"
                 }
                 (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
@@ -898,7 +910,7 @@ object Agent {
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
                 }
-                loop(svc, rest, history, cfg, resume + explain + earlier + handNote)
+                loop(svc, rest, history, cfg, resume + explain + earlier + laneNote + handNote)
             } catch (e: CancellationException) {
                 ActivityLog.log("done", "Stopped by the user.")
                 // stop() already said it; a stopped task finishing late mustn't answer in the middle of the next one.
@@ -1173,14 +1185,14 @@ object Agent {
             lastSteps = done.map { "from memory: $it" } // so a correction can teach her a lesson about it
             // Practice makes perfect: a skill that worked before and replayed fully needs no AI at all.
             // (Not when the user wants to hear something: then she has to look and answer.)
-            if (done.size == r.steps.size && r.uses >= 2 && !Smarts.wantsAnswer(prompt)) {
+            if (done.size == r.steps.size && r.uses >= 2 && !r.part && !Smarts.wantsAnswer(prompt)) {
                 Procedures.used(svc, r)
                 ActivityLog.log("done", "Muscle memory: did all ${done.size} learned steps, no AI needed")
                 ActivityLog.log("result", clock.report() + aisUsed())
                 reply("Done ✓")
                 return
             }
-            if (done.size == r.steps.size) Procedures.used(svc, r)
+            if (done.size == r.steps.size && !r.part) Procedures.used(svc, r)
             if (done.isNotEmpty()) {
                 ActivityLog.log("ai", "Muscle memory: did ${done.size}/${r.steps.size} learned steps without AI")
                 already = "\nAlready done just now, from a skill you learned: " + done.joinToString(" → ") +
@@ -2252,6 +2264,7 @@ object Agent {
                 }
                 s.startsWith("scroll ") -> svc.scroll(null, s.removePrefix("scroll "))
                 s.startsWith("press ") && s != "press enter" -> svc.press(s.removePrefix("press "))
+                s.startsWith("look up \"") -> svc.type(null, quoted, true).takeIf { it.startsWith("Typed") && "Pressed enter" in it }
                 s.startsWith("type \"") -> svc.type(null, s.substringAfter('"').substringBeforeLast('"'), false)
                 else -> null  // typing, skills, coordinates: leave to the AI
             } ?: break
@@ -2334,7 +2347,7 @@ object Agent {
             "click" -> "tap \"${svc.label(a.optInt("id", -1))}\""
             "long_click" -> "hold \"${svc.label(a.optInt("id", -1))}\""
             "find_and_click" -> "tap \"${a.optString("text")}\""
-            "type_text" -> "type into \"${svc.label(a.optInt("id", -1))}\"" + if (a.optBoolean("submit")) " + enter" else ""
+            "type_text" -> if (Procedures.lookedUp(a.optString("text"), svc.label(a.optInt("id", -1)), taskNow.value)) "look up \"${a.optString("text").trim()}\"" else "type into \"${svc.label(a.optInt("id", -1))}\"" + if (a.optBoolean("submit")) " + enter" else ""
             "scroll" -> "scroll ${a.optString("direction")}"
             "press" -> "press ${a.optString("key")}"
             "tap", "swipe" -> c.name

@@ -73,7 +73,8 @@ object ActivityLog {
  * that worked. Next time a similar task comes up, she gets them as a head start.
  */
 object Procedures {
-    data class Recipe(val task: String, val steps: List<String>, val time: Long, val uses: Int)
+    /** [part]: only the first bit of the way is sure, the rest depends on what she finds. [from]: the one this was made from. */
+    data class Recipe(val task: String, val steps: List<String>, val time: Long, val uses: Int, val part: Boolean = false, val from: Recipe? = null)
 
     val version = mutableIntStateOf(0)
     private var list: MutableList<Recipe>? = null
@@ -121,8 +122,37 @@ object Procedures {
     }
 
     /** A learned recipe for (almost) exactly this task, safe to replay without the AI. */
-    fun replayable(c: Context, task: String): Recipe? = if (Undo.ASK.matches(task)) null else taskKey(task).let { k -> if (k.isEmpty()) null else all(c).lastOrNull { taskKey(it.task) == k } }
+    fun replayable(c: Context, task: String): Recipe? = if (Undo.ASK.matches(task)) null else taskKey(task).let { k -> if (k.isEmpty()) null else all(c).lastOrNull { taskKey(it.task) == k } ?: all(c).asReversed().firstNotNullOfOrNull { other(it, task) } }
 
+    /** Did she type this in a search box, and did you ask for it? Then the same way works for other words. */
+    internal fun lookedUp(text: String, field: String, task: String) = text.trim().length in 2..60 && '\n' !in text && Regex("(?i)search|zoek|look for|find").containsMatchIn(field) && taskKey(text).let { q -> q.isNotEmpty() && at(taskKey(task), q) >= 0 } && !Vault.secret(text)
+    private fun at(all: List<String>, part: List<String>) = (0..all.size - part.size).firstOrNull { all.subList(it, it + part.size) == part } ?: -1
+    private val LOOKS = setOf("search", "look", "find", "play", "zoek", "watch")
+    /**
+     * A way she knows, for other words: "search for red pandas in Instagram and open the first one" also teaches her the way for
+     * "search for sea otters in Instagram and open the first one". Up to where the results differ; there she looks for herself.
+     */
+    internal fun other(r: Recipe, task: String): Recipe? {
+        val q = r.steps.mapNotNull { s -> Regex("^(?:look up|search [^\"]+ for) \"(.+)\"$").find(s)?.groupValues?.get(1) }.distinct().singleOrNull() ?: return null
+        val known = taskKey(r.task); val qk = taskKey(q); val i = at(known, qk).takeIf { it >= 0 && qk.isNotEmpty() } ?: return null
+        val pre = known.take(i); val post = known.drop(i + qk.size); val k = taskKey(task)
+        if (pre.none { it in LOOKS } || k.size <= pre.size + post.size || k.take(pre.size) != pre || k.takeLast(post.size) != post) return null
+        val mid = k.subList(pre.size, k.size - post.size)
+        if (mid.size > 8 || mid == qk || mid.any { it in setOf("and", "then", "en", "dan") } != qk.any { it in setOf("and", "then", "en", "dan") }) return null
+        // The words as you wrote them, small ones in between too.
+        val spots = Regex("[\\p{L}\\p{N}]+").findAll(task).filter { it.value.lowercase() !in FILLER }.toList()
+        if (spots.size != k.size) return null
+        val new = task.substring(spots[pre.size].range.first, spots[k.size - post.size - 1].range.last + 1)
+        val steps = ArrayList<String>(); var searched = false; var part = false
+        for (s in r.steps) {
+            if (s.startsWith("look up \"") || Regex("^search [^\"]+ for \"").containsMatchIn(s)) { searched = true; steps += s.substringBefore('"') + "\"$new\""; continue }
+            // What she tapped in the results belonged to the old words.
+            if (searched && s.startsWith("tap \"")) { val l = s.substringAfter('"').substringBeforeLast('"'); if (l.equals(q, true)) { steps += "tap \"$new\""; continue }; if (!TABS.matches(l)) { part = true; break } }
+            steps += s
+        }
+        return if (searched) Recipe(task, steps, r.time, r.uses, part, r) else null
+    }
+    private val TABS = Regex("(?i)^(top|videos?|users?|accounts?|reels|shorts|photos|images|audio|sounds|tags|places|shop|all|people|posts|playlists|channels|songs|artists|albums)$")
     private val FILLER = setOf("the", "a", "an", "my", "please", "pls", "hey", "hi", "nova", "can", "could", "you", "for", "me", "now", "app")
     /**
      * What a task really says, without the small talk. Every other word counts, numbers and on/off too:
@@ -188,7 +218,7 @@ object Procedures {
     fun used(c: Context, r: Recipe) {
         synchronized(this) {
             val l = load(c)
-            val i = l.indexOfFirst { it.task == r.task && it.time == r.time }
+            val i = l.indexOfFirst { it.task == (r.from ?: r).task && it.time == r.time }
             if (i >= 0) l[i] = l[i].copy(uses = l[i].uses + 1)
         }
         save(c)

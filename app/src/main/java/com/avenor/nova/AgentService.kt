@@ -765,6 +765,19 @@ class AgentService : AccessibilityService() {
     private fun fullLabel(n: AccessibilityNodeInfo) = listOf(n.text, n.contentDescription).firstOrNull { !it.isNullOrBlank() }?.toString()?.trim() ?: rowLabel(n).orEmpty()
     /** What's under a point: the names and ids of everything there that can be pressed, or carries a name. For [AppsTest]. */
     internal suspend fun at(x: Float, y: Float): List<Pair<String, String?>> { read(); val r = Rect(); return nodes.filter { it.getBoundsInScreen(r); r.contains(x.toInt(), y.toInt()) && r.height() < resources.displayMetrics.heightPixels / 4 }.map { fullLabel(it) to it.viewIdResourceName } }
+    /** Everything on the screen with a place, and what's written in it. For [Lane]. */
+    internal suspend fun itemsOnScreen(): List<Lane.Item> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        readScreen(); val r = Rect()
+        fun words(n: AccessibilityNodeInfo, d: Int, out: StringBuilder) { for (x in listOf(n.text, n.contentDescription)) if (!x.isNullOrBlank()) out.append(x).append(' '); if (d < 6 && out.length < 300) for (i in 0 until n.childCount) n.getChild(i)?.let { words(it, d + 1, out) } }
+        nodes.mapIndexed { i, n -> n.getBoundsInScreen(r); Lane.Item(i, StringBuilder().also { words(n, 0, it) }.toString().trim(), r.left, r.top, r.right, r.bottom, n.isClickable) }
+    }
+    /** Presses the button that's called exactly [name] (or starts with it, like "Reels, tab 4 of 5"). Null when there's none. */
+    internal suspend fun pressNamed(name: String): Boolean? {
+        read(); val l = nodes.map { fullLabel(it) }
+        val i = l.indexOfFirst { it.equals(name, true) }.takeIf { it >= 0 } ?: l.indexOfLast { it.startsWith("$name,", true) || it.startsWith("$name tab", true) }
+        if (i < 0) return null
+        return Regex("(?i)^(couldn't|no element|not tapped)").find(click(i)) == null
+    }
     /** What the app itself calls the buttons on this screen ("search_tab"): the makers' own names, nothing of yours. */
     internal suspend fun buttonIds(): String { read(); return nodes.filter { it.isClickable }.mapNotNull { it.viewIdResourceName?.substringAfterLast('/') }.filter { Regex("[a-z][a-z_]{2,40}").matches(it) }.distinct().take(30).joinToString(", ").ifEmpty { "no names" } }
     internal fun goHome() { performGlobalAction(GLOBAL_ACTION_HOME) }
