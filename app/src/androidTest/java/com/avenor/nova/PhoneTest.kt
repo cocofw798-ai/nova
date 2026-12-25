@@ -759,6 +759,25 @@ class PhoneTest {
         assertTrue("$bad", bad.isEmpty()); assertTrue(hidden, hidden.contains("this one is yours")); assertEquals("1", read("settings get global auto_time_zone")); assertTrue("$f\n$then", f.startsWith("Searched") && found == !f.contains("nothing came up"))
     }
 
+    /** Switches she never heard of: she searches the settings, goes there and flips them, without an AI. */
+    @Test fun k_settingsBySearching() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_search.txt"); log.writeText("")
+        fun read(cmd: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)).bufferedReader().readText().trim()
+        // The search box of a phone that has only just started knows nothing yet: give it a moment to read its own settings.
+        val ready = (0 until 6).any { val r = runBlocking { s.searchSettings("mono audio") }; if ("nothing came up" in r) Thread.sleep(5000); "nothing came up" !in r }
+        log.appendText("search knows something: $ready\n"); var right = 0; val wrong = ArrayList<String>()
+        for ((name, key, on, off) in listOf(listOf("mono audio", "system master_mono", "1", "0"), listOf("charging sounds", "secure charging_sounds_enabled", "1", "0"), listOf("the option that the power button ends a call", "secure incall_power_button_behavior", "2", "1"), listOf("the large mouse pointer", "secure accessibility_large_pointer_icon", "1", "0"),
+            listOf("remove animations", "global animator_duration_scale", "0", "1"), listOf("screen locking sounds effect", "system lockscreen_sounds_enabled", "1", "0"), listOf("silent notifications on the lock screen", "secure lock_screen_show_silent_notifications", "1", "0"), listOf("adaptive brightness", "system screen_brightness_mode", "1", "0"))) for (want in listOf(true, false)) {
+            read("settings put $key ${if (want) off else on}"); home(s)
+            val t0 = System.currentTimeMillis(); val r = runTask("turn ${if (want) "on" else "off"} $name", Script(emptyList()), 40_000); val now = read("settings get $key").removeSuffix(".0"); val ok = now == (if (want) on else off)
+            if (ok) right++ else if (r.startsWith("⚡") && "yours" !in r) wrong.add("$name $want: $now, she said $r")
+            log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "no ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n" + (if (ok) "" else "  ${s.lastFind}\n${s.readScreen().take(2500)}\n"))
+        }
+        read("settings put global animator_duration_scale 1"); home(s)
+        // Not finding one is allowed, saying it's done when it isn't never is.
+        assertTrue("$wrong", wrong.isEmpty()); if (ready) assertTrue("only $right of 16", right >= 10)
+    }
+
     /** The real thing: phone unplugged, screen off, in Android's deepest sleep. Her own clock has to get through that. */
     @Test fun y2_asksWhileThePhoneSleeps() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().putLong("asked", 1L).commit()

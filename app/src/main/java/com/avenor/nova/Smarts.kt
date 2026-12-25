@@ -148,6 +148,7 @@ object Smarts {
         return Hand.ScreenTimeout("$n $unit" + if (n == 1) "" else "s") // as the phone writes it: "2 minutes"
     }
     private val ONOFF = Regex("^(?:turn|switch|put|set) (on|off) (.+)$|^(?:turn|switch|put|set) (.+?) (on|off)$")
+    private val ENABLE = Regex("^(enable|activate|disable|deactivate) (.+)$")
     private val SURE = Regex("^(?:please )?(?:make sure|see to it|ensure)(?: that)? (.+?) (?:is|are|gets?) (?:turned |switched )?(on|off)\\??$|^i(?: want| need|'d like| would like) (.+?) (?:turned |switched )?(on|off)$|" +
         "^(?:find|look for|look up|go to) (.+?)(?: (?:in|on) (?:the |my )?(?:phone )?settings)?,? and (?:turn|switch|put) (?:it|them|that) (on|off)$")
     /** "Make sure bold text is on", "I want bold text on", "find bold text in the settings and switch it on": all the same job. */
@@ -215,7 +216,7 @@ object Smarts {
     fun handParts(task: String): List<Pair<String, Hand>>? {
         (CONTACT.find(task.trim().trimEnd('.', '!')) ?: CONTACT2.find(task.trim().trimEnd('.', '!')))?.let { return listOf(task to Hand.Contact(it.groupValues[1].trim(), it.groupValues[2].trim())) }
         newNumber(task.trim().trimEnd('.', '!', '?'))?.let { return listOf(task to it) }
-        val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ").replace("tap and click", "tap & click")
+        val t = task.lowercase().trim().trimEnd('.', '!').replace('‑', '-').replace(Regex("\\s+"), " ").replace("tap and click", "tap & click").replace(Regex("\\b(sounds?) and (vibrations?)\\b"), "$1 & $2")
             .let { if (Regex("^(?:nova,? )?(?:can|could|will|would) you ").containsMatchIn(it)) it.trimEnd('?', ' ') else it }
             .replace(Regex("^(hey |hi |ok )?(nova,? )?(can you |could you |please )?"), "").removeSuffix(" please")
             .replace(Regex("^(open|go to|go into|in) (the )?settings( app)?(,? (and |then |to )|, )"), "")
@@ -241,9 +242,9 @@ object Smarts {
                 continue
             }
             // "Turn on color inversion": a switch somewhere in Settings.
-            val m = ONOFF.find(p)
+            val m = ONOFF.find(ENABLE.find(p)?.let { "turn ${if (it.groupValues[1] in setOf("enable", "activate")) "on" else "off"} ${it.groupValues[2]}" } ?: p)
             val what = m?.let { (it.groupValues[2] + it.groupValues[3]).removePrefix("the ").removePrefix("my ") }.orEmpty()
-            if (m != null && SettingsPages.row(what) != null) {
+            if (m != null && (SettingsPages.row(what) != null || Finder.isOne(what))) {
                 val on = (m.groupValues[1] + m.groupValues[4]) == "on"
                 last = on
                 out.add("turn ${if (on) "on" else "off"} $what" to Hand.Setting(what, on))
@@ -363,7 +364,7 @@ object Smarts {
      * Actions after which the element numbers she saw are no longer right (they re-read the screen or
      * move to another screen). A plain tap doesn't renumber, so "tap the field, then type" still works.
      */
-    val RENUMBERS = setOf("go_to", "scroll", "find_and_click", "open_app", "press", "swipe", "search_in_app", "open_link")
+    val RENUMBERS = setOf("go_to", "scroll", "find_and_click", "open_app", "press", "swipe", "search_in_app", "open_link", "change_setting")
 
     /** Actions that point at an element by its number on the last screen read. */
     fun usesId(name: String, args: org.json.JSONObject) =
@@ -528,6 +529,8 @@ object ToolPick {
         Regex("(?i)\\b(when|whenever|once|as soon as|the moment|next time|keep (?:an )?eye|look out|watch(?:ing)?|let me know|if)\\b") to setOf("keep_watch", "list_watches", "stop_watch"),
         Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone|android|version|notifications?|timeout|font|text|dark|language|keyboard|location|hotspot|airplane|flight|disturb|privacy|security|default)\\b") to
             setOf("flashlight", "volume", "ringer_mode", "open_settings", "phone_info"),
+        Finder.ABOUT to setOf("change_setting", "open_settings"),
+        Regex("(?i)\\b(setting|settings|turn (?:on|off)|switch (?:on|off)|enable|disable)\\b") to setOf("change_setting", "open_settings"),
         Regex("(?i)\\b(navigate|directions|drive|route|map|maps|how far|get to|way to|home|work|leave|arrive|place|here)\\b") to
             setOf("navigate", "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder"),
         Regex("(?i)\\b(list|lists|shopping|todo|to-do|to do|groceries|buy)\\b") to

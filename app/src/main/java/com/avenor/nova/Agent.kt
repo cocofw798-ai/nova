@@ -364,7 +364,8 @@ object Agent {
           arriving or leaving, the battery, headphones, opening an app). remember_place saves where they are now.
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
-        - Anything in Settings: call open_settings with the page first (e.g. storage, about, battery, display,
+        - Turning something in Settings on or off: change_setting with its name finds, flips and checks it in one step.
+        - Anything else in Settings: call open_settings with the page first (e.g. storage, about, battery, display,
           app_notifications with app="Chrome"). It jumps straight there, on Samsung too. Not on that page, or no page fits? search_in_app with app="settings" and
           the setting's name finds it; never wander through Settings.
         - "No results" after searching is an answer. Try one other spelling at most, then finish and say plainly you didn't find it.
@@ -441,6 +442,10 @@ object Agent {
                 "x1" to prop("NUMBER", "start x"), "y1" to prop("NUMBER", "start y"),
                 "x2" to prop("NUMBER", "end x"), "y2" to prop("NUMBER", "end y"),
             ), listOf("x1", "y1", "x2", "y2")))
+            .put(fn("change_setting", "Turn any switch in the phone's Settings on or off by its name, in one step: it searches the settings, goes there, flips it and checks it. Use this first for every on/off setting, also when you don't know where it is. Not for one app's own settings.", mapOf(
+                "name" to prop("STRING", "What the switch is called or does, e.g. 'mono audio', 'power button ends call'"),
+                "on" to prop("BOOLEAN", "true = on, false = off"),
+            ), listOf("name", "on")))
             .put(fn("set_slider", "Set a slider (brightness, volume, font size…) on the screen to a percentage in one step. Sliders show as Slider … {at N%}.", mapOf(
                 "id" to prop("INTEGER", "The slider's id (optional if there's only one)"),
                 "percent" to prop("INTEGER", "0-100"),
@@ -900,7 +905,8 @@ object Agent {
                     }
                     ActivityLog.log("warn", "By hand: $said2; the rest goes to her AIs")
                     // Only what's left goes to her AIs. With the whole task they undid the half that was done (found on the test phone).
-                    if (left.size < hand.size) { rest = left.joinToString(" and ") { it.first }; handNote = "The user asked: \"$prompt\". Already done just now: $said2 Leave that as it is; only the task above is left. In your final answer, mention both.\n\n" }
+                    if (svc.lastFind.isNotEmpty() && left.any { it.second is Smarts.Hand.Setting }) handNote = svc.lastFind + (if ("closest" in svc.lastFind) " Tap the one that fits and check its switch; don't start scrolling through Settings.\n\n" else "\n\n")
+                    if (left.size < hand.size) { rest = left.joinToString(" and ") { it.first }; handNote += "The user asked: \"$prompt\". Already done just now: $said2 Leave that as it is; only the task above is left. In your final answer, mention both.\n\n" }
                 }
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
@@ -1264,6 +1270,7 @@ object Agent {
         var didSomething = replayed.isNotEmpty() // any real action (a tap, an app, a skill like flashlight), not just reading
         var uiActions = 0
         val sidesOk = HashSet<String>() // big settings the user said may change for this
+        val moves = ArrayList<String>() // only for noticing that she's wandering through Settings
         val flipped = ArrayList<String>() // switches she changed herself in this task ("Dark theme: on")
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
@@ -1527,6 +1534,7 @@ object Agent {
                                 r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
                             }
                         }
+                        if (call.name == "change_setting" && r.startsWith("Turned")) flipped.add("${call.args.optString("name")}: ${if (call.args.optBoolean("on")) "on" else "off"}")
                         delay(60)
                         r
                     }
@@ -1640,6 +1648,12 @@ object Agent {
                 while (recentActions.size > 8) recentActions.removeAt(0)
             }
             lastScreen = screen
+            // Scrolling through Settings in the hope of coming across it: two minutes in her exam, and the search box knew it all along.
+            turn.calls.forEach { c -> if (c.name == "search_in_app" || c.name == "change_setting") moves.clear() else repeat(if (c.name == "scroll") c.args.optInt("times", 1).coerceIn(1, 3) else 1) { moves.add(c.name) } }
+            if (Finder.wandering(Regex("^Current app: (.+)").find(screen)?.groupValues?.get(1).orEmpty(), moves) && !Regex("(?i)\\bscroll").containsMatchIn(prompt)) {
+                ActivityLog.log("warn", "Scrolling through Settings: she should search")
+                screen += "\n\n⚠ You keep scrolling through Settings. Stop that. Search it: change_setting (a switch) or search_in_app with app=\"settings\" and one or two words from the task."
+            }
             // You reached in and pressed something yourself: she goes on from there, and if she was stuck she remembers it.
             if (sameScreen >= 1) tried = acted.firstNotNullOfOrNull { taps[it]?.ifEmpty { null } } ?: tried
             val help = Helped.take()
@@ -1911,6 +1925,7 @@ object Agent {
               "Type 'Sam' in the search box"), not a vague goal ("handle messages").
             - Name the exact thing to tap where you know it, and where it usually is in that app.
             - Use shortcuts where they fit (search_in_app instead of tapping through menus).
+            - A switch in Settings on or off is ONE step: "change_setting <name> on". Never plan scrolling through Settings: search it (search_in_app settings).
             - If the task covers several apps or items, do them one at a time and repeat the pattern for each:
               open it → get to the right screen → note what you find.
             - If the user wants information back (check, read, see if, look at), add "note what you find" steps,
@@ -2203,6 +2218,12 @@ object Agent {
         }
         in Extras.names -> withContext(Dispatchers.IO) { Extras.run(svc, name, a) }
         "open_settings" -> svc.arrive { Skills.run(svc, name, a) }
+        "change_setting" -> {
+            val n = a.optString("name").trim().removeSurrounding("\"")
+            if (n.isEmpty() || !a.has("on")) "Say which switch, and on or off."
+            else if (Finder.CAREFUL.containsMatchIn(n)) "Not by this tool: that one matters too much to flip by name. Open its page and look, and ask the user first if they didn't ask for exactly this."
+            else svc.settingsSwitch(n, a.optBoolean("on")) ?: ("No switch is clearly \"$n\". " + svc.lastFind.ifEmpty { "The settings search found nothing for it. Try once more with other words, or open_settings with the page where it belongs." } + if ("closest" in svc.lastFind) " Tap the one that fits; if none does, call change_setting once more with other words. Don't scroll through Settings." else "")
+        }
         "search_in_app" -> if (a.optString("app").contains("settings", true)) svc.searchSettings(a.optString("query").ifBlank { return "Say what to search for." }) else Skills.run(svc, name, a)
         else -> if (Skills.handles(name)) Skills.run(svc, name, a) else "Unknown tool $name."
     }
@@ -2250,6 +2271,8 @@ object Agent {
             val res = when {
                 s.startsWith("open settings page ") -> svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", s.substringAfter('"').substringBefore('"'))
                     .put("app", s.substringAfter(" for \"", "").substringBeforeLast('"'))) }
+                s.startsWith("search settings for \"") -> svc.searchSettings(quoted).takeIf { "nothing came up" !in it && it.startsWith("Searched") }
+                s.startsWith("find setting \"") -> svc.settingsSwitch(quoted, s.endsWith(" on"))
                 s.startsWith("search ") && s.contains(" for \"") -> Skills.run(svc, "search_in_app", JSONObject().put("app", s.removePrefix("search ").substringBefore(" for \"")).put("query", s.substringAfter(" for \"").substringBeforeLast('"')))
                 s.startsWith("switch \"") -> svc.setSwitch(quoted, s.endsWith(" on")).let { r -> if (r.startsWith("Turned") || r.contains("already")) r else null }
                 s.startsWith("set slider \"") -> svc.setSlider(null, s.substringAfterLast(' ').toIntOrNull() ?: return done, quoted).let { r -> if (r.contains(" is now at ")) r else null }
@@ -2352,6 +2375,7 @@ object Agent {
             "press" -> "press ${a.optString("key")}"
             "tap", "swipe" -> c.name
             "open_settings" -> "open settings page \"${a.optString("page")}\"" + (a.optString("app").takeIf { it.isNotBlank() }?.let { " for \"$it\"" } ?: "")
+            "change_setting" -> "find setting \"${a.optString("name")}\" ${if (a.optBoolean("on")) "on" else "off"}"
             "search_in_app" -> "search ${a.optString("app")} for \"${a.optString("query")}\""
             in INFO_TOOLS -> null
             else -> c.name  // a skill
@@ -2362,6 +2386,7 @@ object Agent {
         "open_app" -> "opening ${a.optString("name")}"
         "open_window" -> "opening a window"
         "find_and_click" -> "tapping ${a.optString("text")}"
+        "change_setting" -> "looking for ${a.optString("name")}"
         "type_text" -> "typing"
         "scroll" -> "scrolling"
         "wait" -> "waiting"

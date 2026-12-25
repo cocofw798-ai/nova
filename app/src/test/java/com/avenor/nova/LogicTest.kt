@@ -1933,6 +1933,54 @@ class RemindersTest {
 
     /** Two taps on the back, made up: a short push from behind that dies out. Not the screen, not one, not a walk. */
     /** Held in a hand: a sharp knock, then the hand rocks and settles, and it trembles all the time. From the real phone: neat made-up taps weren't enough. */
+    /** What the settings search really shows (from her exam of 25 December 2026, after 100 seconds of scrolling up and down). */
+    private val searched = """
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "pointer size" hint:"Search settings" {tap,hold,input} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] Box for "Font size" {tap} @540,406
+[6] Text "Display > Display size and text" @312,443
+[7] Box for "Display size" {tap} @540,620
+[9] Text "Display > Display size and text" @312,657
+[10] Box for "Text size" {tap} @540,834
+[12] Text "Accessibility > Caption preferences > Caption size and style" @550,871
+[13] Box for "Size" {tap} @540,1048
+[15] Text "Accessibility > Accessibility shortcuts" @373,1085
+[16] Box for "Large mouse pointer" {tap} @540,1262
+[18] Text "Accessibility > Color and motion" @329,1299
+[19] Toggle for "Large mouse pointer" {tap,checked} @944,1262
+[20] Box for "Display size and text" {tap} @540,1476
+[22] Text "Display" @123,1513
+[23] Box for "Caption size and style" {tap} @540,1690
+[25] Text "Accessibility > Caption preferences" @356,1727
+[26] Box for "Customize caption size and style to make them easier to read" {tap} @540,1936
+[28] Text "Accessibility > Caption preferences" @356,2006
+[29] Box for "Wallpaper & style" {tap} @540,2183
+Screen size: 1080x2400
+    """.trimIndent()
+
+    @Test fun searchesFirst() {
+        val h = Finder.hits(searched); assertEquals(9, h.size)
+        val m = Finder.best("the large mouse pointer", h)!!; assertEquals("Large mouse pointer", m.title); assertEquals("Accessibility > Color and motion", m.path); assertEquals(19, m.switch); assertEquals(true, m.on)
+        // Two that fit as well, or none that does: her AI picks.
+        for (x in listOf("font size", "show passwords", "mono audio", "size")) assertNull(x, Finder.best(x, h))
+        assertTrue(Finder.close("pointer size", h).contains("Large mouse pointer"))
+        val more = listOf("Power button ends call", "Power button menu", "Charging sounds and vibration", "Remove animations", "Mono audio", "Vibrate for calls", "Ring vibration").mapIndexed { i, t -> Finder.Hit(i, t) }
+        for ((said, title) in listOf("the option that the power button ends a call" to "Power button ends call", "charging sounds" to "Charging sounds and vibration", "remove animations" to "Remove animations", "reduce animations" to "Remove animations", "mono sound" to "Mono audio", "vibrate for calls" to "Vibrate for calls"))
+            assertEquals(said, title, Finder.best(said, more)?.title)
+        assertNull(Finder.best("silent notifications on the lock screen", more)); assertNull(Finder.best("vibration", more))
+        for (x in listOf("mono audio", "the option that the power button ends a call", "adaptive brightness", "keyboard vibration", "always on display")) assertTrue(x, Finder.isOne(x))
+        for (x in listOf("the lights", "the music", "my alarm for 7", "the tv", "notifications for instagram", "sound", "the screen", "usb debugging", "data roaming", "developer options", "my screen lock", "show passwords")) assertFalse(x, Finder.isOne(x))
+        // Straight to it, without an AI.
+        for (x in listOf("turn on mono audio", "enable mono audio", "can you make sure mono audio is on?", "find mono audio in the settings and switch it on")) assertEquals(x, listOf(Smarts.Hand.Setting("mono audio", true)), Smarts.handJobs(x))
+        assertEquals(listOf(Smarts.Hand.Setting("charging sounds & vibration", false)), Smarts.handJobs("disable charging sounds and vibration"))
+        assertNull(Smarts.handJobs("turn off the kitchen light")); assertNull(Smarts.handJobs("turn on usb debugging"))
+        assertTrue(Finder.wandering("Settings (com.android.settings)", listOf("scroll", "scroll", "wait", "scroll"))); assertFalse(Finder.wandering("Settings", listOf("scroll", "scroll", "click", "scroll"))); assertFalse(Finder.wandering("Chrome", listOf("scroll", "scroll", "scroll")))
+        assertTrue("change_setting" in ToolPick.names("make the mouse pointer large")); assertFalse("change_setting" in ToolPick.names("open tiktok"))
+    }
+
     @Test fun backTaps() {
         class E(val at: Double, val amp: Double, val touch: Boolean = false, val buzz: Double = 0.0)
         fun run(seed: Int, l: List<E>, ms: Int = 3500, walk: Double = 0.0, rock: Double = .3, sense: TapSense = TapSense(), dir: Int = 1): Int {

@@ -531,7 +531,7 @@ class AgentService : AccessibilityService() {
 
     /** A switch somewhere in Settings, by hand: its page, then down the list until it's there. Null when this phone has it elsewhere. */
     suspend fun settingsSwitch(name: String, want: Boolean): String? {
-        val row = SettingsPages.row(name) ?: return null
+        val row = SettingsPages.row(name) ?: return findSetting(name, want)
         for (page in row.pages) {
             val opened = arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
@@ -562,6 +562,60 @@ class AgentService : AccessibilityService() {
             arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", row.pages.first())) }
             return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${row.hidden}."
         }
+        return findSetting(name, want) // this phone keeps it somewhere else
+    }
+
+    /** What the last search came up with when she wasn't sure which one was meant: for her AI. */
+    @Volatile var lastFind = ""
+
+    /**
+     * Any switch in Settings, by hand: search for it, go there, flip it, check it. Only when one result is clearly the one.
+     * Null when it isn't: then the results are still open, and [lastFind] has the closest.
+     */
+    suspend fun findSetting(name: String, want: Boolean): String? {
+        lastFind = ""
+        if (Finder.CAREFUL.containsMatchIn(name)) return null
+        for (q in Finder.queries(name)) {
+            val r = searchSettings(q)
+            if (!r.startsWith("Searched")) return null
+            if ("nothing came up" in r) continue
+            settledScreen(maxMs = 1200) // more results can still be coming in
+            val page = read(); val hits = Finder.hits(page)
+            val h = Finder.best(name, hits)
+            if (h == null) { Finder.close(name, hits).let { if (it.isNotEmpty()) lastFind = "You searched the settings for \"$q\"; the results are open now. The closest: $it." }; if (lastFind.isNotEmpty()) return null; continue }
+            if (Finder.CAREFUL.containsMatchIn(h.title) || Smarts.sideSwitch(h.title, "", name) != null) return null
+            // "Remove animations" on is what "animations off" means.
+            val to = if (Smarts.upsideDown(h.title, name)) !want else want
+            ActivityLog.log("info", "Found by searching: \"${h.title}\"" + if (h.path.isEmpty()) "" else " (${h.path})")
+            lastFind = "You searched the settings for \"$q\" and found \"${h.title}\"${if (h.path.isEmpty()) "" else " (${h.path})"}, but couldn't flip it by hand."
+            // Its switch is right there in the results: no need to go anywhere.
+            if (h.switch != null) setCheck(h.title, to) { node(h.switch)?.takeIf { it.isCheckable } ?: nodes.firstOrNull { it.isCheckable && rowLabel(it).equals(h.title, true) } }.let { return it }
+            click(h.id)
+            if (waitFor(4000) { !Ways.still(it, page) && !it.startsWith("(") && !it.contains("(no readable elements)") } == null && shielded())
+                return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${h.title}\"."
+            settledScreen(maxMs = 1500)
+            for (t in 0..3) {
+                flipOnScreen(listOf(h.title.lowercase()), to, titles = true)?.let { if (it.startsWith("Turned") || it.contains(" already ")) return said(h.title, to, it.startsWith("Turned")); return null }
+                // It has a page of its own, with one switch on it: "Use …", or on a Samsung just "On" or "Off".
+                val all = nodes.filter { it.isCheckable && it.isVisibleToUser && it.className?.contains("Radio") != true }.distinctBy { x -> Rect().also { x.getBoundsInScreen(it) }.centerY() / 24 }
+                if (t == 0 && all.size == 1 && nodes.any { (it.text ?: it.contentDescription)?.toString()?.trim().equals(h.title, true) })
+                    setCheck(h.title, to) { read(); nodes.firstOrNull { it.isCheckable && it.isVisibleToUser } }?.let { return it }
+                val was = read()
+                if (!scroll(null, "down", again = false).startsWith("S") || Ways.still(read(), was)) break
+            }
+            return null
+        }
+        return null
+    }
+    private fun said(title: String, on: Boolean, turned: Boolean) = if (turned) "Turned \"$title\" ${if (on) "on" else "off"}." else "\"$title\" was already ${if (on) "on" else "off"}."
+
+    /** Sets the switch [find] points at, and looks again to be sure. Null when it won't. */
+    private suspend fun setCheck(title: String, want: Boolean, find: suspend () -> AccessibilityNodeInfo?): String? {
+        val sw = find() ?: return null
+        if (sw.isChecked == want) return said(title, want, false)
+        val r = Rect().also { sw.getBoundsInScreen(it) }
+        if (!(sw.isClickable && sw.performAction(AccessibilityNodeInfo.ACTION_CLICK))) gesture(r.exactCenterX(), r.exactCenterY(), r.exactCenterX(), r.exactCenterY(), 60)
+        for (t in 0 until 10) { kotlinx.coroutines.delay(300); read(); if (runCatching { sw.refresh() && sw.isChecked == want || find()?.isChecked == want }.getOrDefault(false)) return said(title, want, true) }
         return null
     }
 
