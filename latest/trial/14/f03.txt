@@ -1,17 +1,19 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] List {scroll↕} @540,1200
-[1] Box for "Fri, Dec 25" {tap} @561,359
-[2] Text "Fri, Dec 25" {tap} @561,323
-[3] Text "Gmail" {tap,hold} @414,1615
-[4] Text "Photos" {tap,hold} @666,1615
-[5] Text "YouTube" {tap,hold} @918,1615
-[6] Box (Home) @540,1232
-[7] Text "Phone" {tap,hold} @162,1970
-[8] Text "Messages" {tap,hold} @414,1970
-[9] Text "Chrome" {tap,hold} @666,1970
-[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
-[11] Box (Search) {tap,hold} @539,2207
-[12] Image (Google app) {tap} @149,2207
-[13] Image (Voice search) {tap} @804,2207
-[14] Button (Google Lens) {tap} @930,2207
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Screen timeout) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "15 seconds" {tap} @540,675
+[4] Toggle for "15 seconds" {unchecked} @95,675
+[6] Box for "30 seconds" {tap} @540,830
+[7] Toggle for "30 seconds" {checked} @95,830
+[9] Box for "1 minute" {tap} @540,985
+[10] Toggle for "1 minute" {unchecked} @95,985
+[12] Box for "2 minutes" {tap} @540,1140
+[13] Toggle for "2 minutes" {unchecked} @95,1140
+[15] Box for "5 minutes" {tap} @540,1295
+[16] Toggle for "5 minutes" {unchecked} @95,1295
+[18] Box for "10 minutes" {tap} @540,1450
+[19] Toggle for "10 minutes" {unchecked} @95,1450
+[21] Box for "30 minutes" {tap} @540,1605
+[22] Toggle for "30 minutes" {unchecked} @95,1605
 Screen size: 1080x2400

@@ -1,5 +1,27 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "Search settings" {tap,hold,input,focused} @603,212
-[2] Text "Search settings" @540,525
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Notifications) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Bubbles" {tap} @540,315
+[5] Text "On / Conversations can appear as floating icons" @455,294
+[6] Text "Privacy" @550,443
+[7] Box for "Device & app notifications" {tap} @540,593
+[9] Text "Control which apps and devices can read notifications" @504,628
+[10] Box for "Notifications on lock screen" {tap} @540,799
+[12] Text "Show conversations, default, and silent" @381,834
+[13] Text "General" @550,990
+[14] Box for "Do Not Disturb" {tap} @540,1140
+[16] Text "Off" @88,1175
+[17] Box for "Flash notifications" {tap} @540,1346
+[19] Text "Off" @88,1381
+[20] Box for "Wireless emergency alerts" {tap} @540,1526
+[22] Box for "Hide silent notifications in status bar" {tap} @540,1712
+[24] Toggle for "Hide silent notifications in status bar" {unchecked} @965,1712
+[25] Box for "Allow notification snoozing" {tap} @540,1898
+[27] Toggle for "Allow notification snoozing" {unchecked} @965,1898
+[28] Box for "Notification dot on app icon" {tap} @540,2053
+[30] Toggle for "Notification dot on app icon" {checked} @965,2053
+[31] Box for "Enhanced notifications" {tap} @540,2234
+[33] Toggle (Enhanced notifications) {tap,checked} @943,2234
 Screen size: 1080x2400

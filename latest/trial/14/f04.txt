@@ -1,30 +1,21 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] Text "YouTube" {tap,hold} @177,469
-[1] Text "Settings" {tap,hold} @419,469
-[2] Text "Photos" {tap,hold} @660,469
-[3] Text "Gmail" {tap,hold} @902,469
-[4] Box for "0" {tap} @540,726
-[6] Text "0" (Search null) @242,726
-[7] Box for "1" {tap} @540,873
-[9] Text "1" (Search null) @242,873
-[10] Box for "2" {tap} @540,1020
-[12] Text "2" (Search null) @242,1020
-[13] Box for "3" {tap} @540,1167
-[15] Text "3" (Search null) @242,1167
-[16] Box for "4" {tap} @540,1314
-[18] Text "4" (Search null) @242,1314
-[19] Box for "5" {tap} @540,1461
-[21] Text "5" (Search null) @242,1461
-[22] Box for "6" {tap} @540,1608
-[24] Text "6" (Search null) @242,1608
-[25] Box for "7" {tap} @540,1755
-[27] Text "7" (Search null) @242,1755
-[28] Box for "8" {tap} @540,1902
-[30] Text "8" (Search null) @242,1902
-[31] Box for "9" {tap} @540,2049
-[33] Text "9" (Search null) @242,2049
-[34] Box (Search) @540,228
-[35] Image (Google app) {tap} @130,228
-[36] Field "Search apps, web and more" {tap,hold,input,focused} @618,228
-[37] Box (Home) @540,1232
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Sound & vibration) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Media volume" @613,675
+[5] Slider (Media volume) {at 33%} @613,774
+[6] Text "Call volume" @613,914
+[7] Slider (Call volume) {at 50%} @613,1013
+[8] Text "Ring volume" @613,1153
+[9] Slider (Ring volume) {at 71%} @613,1252
+[10] Text "Notification volume" @613,1392
+[11] Slider (Notification volume) {at 71%} @613,1491
+[12] Text "Alarm volume" @613,1631
+[13] Slider (Alarm volume) {at 83%} @613,1730
+[14] Box for "Do Not Disturb" {tap} @540,1896
+[16] Text "Off" @88,1931
+[17] Box for "Phone ringtone" {tap} @540,2102
+[19] Text "Flutey Phone" @169,2137
+[20] Box for "Live Caption" {tap} @540,2271
 Screen size: 1080x2400

@@ -1,17 +1,19 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] List {scroll↕} @540,1200
-[1] Box for "Fri, Dec 25" {tap} @561,359
-[2] Text "Fri, Dec 25" {tap} @561,323
-[3] Text "Gmail" {tap,hold} @414,1615
-[4] Text "Photos" {tap,hold} @666,1615
-[5] Text "YouTube" {tap,hold} @918,1615
-[6] Box (Home) @540,1232
-[7] Text "Phone" {tap,hold} @162,1970
-[8] Text "Messages" {tap,hold} @414,1970
-[9] Text "Chrome" {tap,hold} @666,1970
-[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
-[11] Box (Search) {tap,hold} @539,2207
-[12] Image (Google app) {tap} @149,2207
-[13] Image (Voice search) {tap} @804,2207
-[14] Button (Google Lens) {tap} @930,2207
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "large mouse pointer" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] Box for "Large mouse pointer" {tap} @540,406
+[6] Text "Accessibility > Color and motion" @329,443
+[7] Toggle for "Large mouse pointer" {tap,unchecked} @944,406
+[8] Box for "Font size" {tap} @540,620
+[10] Text "Display > Display size and text" @312,657
+[11] Box for "Autoclick (dwell timing)" {tap} @540,834
+[13] Text "Accessibility > Timing controls" @313,871
+[14] Box for "Display size" {tap} @540,1048
+[16] Text "Display > Display size and text" @312,1085
+[17] Box for "You can set a connected mouse to click automatically when th" {tap} @540,1294
+[18] Text "You can set a connected mouse to click automatically when the cursor stops moving for a ce" @550,1267
+[19] Text "Accessibility > Timing controls > Autoclick (dwell timing)" @525,1364
+[20] Box for "Search Support for "large mouse pointer"" {tap} @540,1513
 Screen size: 1080x2400

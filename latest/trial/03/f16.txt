@@ -1,25 +1,17 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "show passwords while typing" hint:"Search settings" {tap,hold,input} @529,212
-[2] Button (Clear text) {tap} @1006,212
-[3] List {scroll↕} @540,1349
-[4] List {scroll↕} @540,1349
-[5] Box for "Show passwords" {tap} @540,406
-[7] Text "Security & privacy" @214,443
-[8] Box for "Show typing indicators" {tap} @540,620
-[10] Text "Messages" @147,657
-[11] Box for "Always show icon when in vibrate mode" {tap} @540,834
-[13] Text "Sound & vibration" @210,871
-[14] Box for "Auto-download files while roaming" {tap} @540,1048
-[16] Text "Messages" @147,1085
-[17] Box for "Show full-screen messages" {tap} @540,1262
-[19] Text "Wireless emergency alerts" @285,1299
-[20] Box for "Show media recommendations" {tap} @540,1476
-[22] Text "Sound & vibration > Media" @280,1513
-[23] Toggle for "Show media recommendations" {tap,checked} @944,1476
-[24] Box for "Show all previews" {tap} @540,1690
-[26] Text "Messages" @147,1727
-[27] Box for "Show clipboard access" {tap} @540,1904
-[29] Text "Security & privacy" @214,1941
-[30] Box for "Passwords & accounts" {tap} @540,2118
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Time to take action) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Choose how long to show temporary messages that ask you to take action" @550,666
+[4] Box {tap} @540,1117
+[5] Box for "Default" {tap} @540,1557
+[6] Toggle for "Default" {unchecked} @95,1557
+[8] Box for "10 seconds" {tap} @540,1712
+[9] Toggle for "10 seconds" {unchecked} @95,1712
+[11] Box for "30 seconds" {tap} @540,1867
+[12] Toggle for "30 seconds" {unchecked} @95,1867
+[14] Box for "1 minute" {tap} @540,2022
+[15] Toggle for "1 minute" {checked} @95,2022
+[17] Box for "2 minutes" {tap} @540,2177
+[18] Toggle for "2 minutes" {unchecked} @95,2177
 Screen size: 1080x2400

@@ -1,33 +1,31 @@
-## I don't need to book the train anymore, cancel that reminder
+## if I have anything before 11 tomorrow, set an alarm for 06:48 tomorrow, otherwise one for 08:23
 
 {
  "n": 11,
- "subject": "Her own tools",
- "task": "I don't need to book the train anymore, cancel that reminder",
+ "subject": "If and else",
+ "task": "if I have anything before 11 tomorrow, set an alarm for 06:48 tomorrow, otherwise one for 08:23",
  "points": 10,
  "done": 1,
- "saw": "reminders left: renew my passport",
- "secs": 11,
- "par": 12,
+ "saw": "Choir is at 14:20; the next alarm rings Sat 08:23, asked: Sat 08:23",
+ "secs": 18,
+ "par": 40,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Deleted the reminder: Book the train."
+ "answer": "Alarm set for 08:23 tomorrow — nothing in your calendar before 11:00."
 }
 
 ### Activity
 ```
-[task] I don't need to book the train anymore, cancel that reminder
-[ai] Plan: Tap the Messages icon to open the app → Tap the search box at the top of Messages → Type 'reminder' to search for the reminder → Tap on the reminder result to open it → Tap the delete or cancel button to cancel the reminder → Note what the screen looks like after cancellation (done when: The reminder is cancelled and the Messages app shows the main conversation list)
-[ai] NVIDIA drives with 30 tools (71 used today, ~95% left, ~2.8s) · 3 backups
-[ai] NVIDIA: I'll check your reminders first to find the train booking one, then cancel it.
-[act] list_reminders {} → ⏰ Book the train: today at 22:16
-⏰ Renew my passport: today at 23:56
-[ai] NVIDIA: I found it — "Book the train" set for today at 22:16. Let me cancel that now.
-[act] delete_reminder {"about":"Book the train"} → Deleted the reminder: Book the train.
-[info] One shortcut did the whole task: answering without another AI turn
-[done] Deleted the reminder: Book the train.
-[result] ⏱ 11.0s total · thinking 7.3s · planning 2.6s · waiting for screen 0.6s · doing 0.0s · 🧠 NVIDIA ×3
+[task] if I have anything before 11 tomorrow, set an alarm for 06:48 tomorrow, otherwise one for 08:23
+[ai] Plan: Find calendar events for tomorrow (Fri, Dec 25) → Check if there are any events before 11:00 → If events exist before 11:00, set alarm for 06:48 tomorrow, otherwise set alarm for 08:23 tomorrow (done when: Alarm is set for either 06:48 or 08:23 tomorrow based on calendar events before 11:00)
+[ai] NVIDIA drives with 44 tools (54 used today, ~96% left, ~2.2s) · 3 backups
+[act] calendar_events {"days":2} → Sat 26 Dec 14:20–15:20: Choir
+[act] set_alarm {"hour":8,"minute":23,"day":"tomorrow"} → Alarm set for 08:23 tomorrow.
+[ai] NVIDIA: Alarm set for 08:23 tomorrow — nothing in your calendar before 11:00.
+[done] Alarm set for 08:23 tomorrow — nothing in your calendar before 11:00.
+[result] ⏱ 17.7s total · thinking 13.4s · waiting for screen 2.0s · planning 1.6s · doing 0.0s · 🧠 NVIDIA ×4, Gemini ×1
+[ai] Came over: soul
 ```

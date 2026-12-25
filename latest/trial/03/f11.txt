@@ -1,25 +1,20 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "show passwords while typing" hint:"Search settings" {tap,hold,input} @529,212
-[2] Button (Clear text) {tap} @1006,212
-[3] List {scroll↕} @540,1349
-[4] List {scroll↕} @540,1349
-[5] Box for "Show passwords" {tap} @540,406
-[7] Text "Security & privacy" @214,443
-[8] Box for "Show typing indicators" {tap} @540,620
-[10] Text "Messages" @147,657
-[11] Box for "Always show icon when in vibrate mode" {tap} @540,834
-[13] Text "Sound & vibration" @210,871
-[14] Box for "Auto-download files while roaming" {tap} @540,1048
-[16] Text "Messages" @147,1085
-[17] Box for "Show full-screen messages" {tap} @540,1262
-[19] Text "Wireless emergency alerts" @285,1299
-[20] Box for "Show media recommendations" {tap} @540,1476
-[22] Text "Sound & vibration > Media" @280,1513
-[23] Toggle for "Show media recommendations" {tap,checked} @944,1476
-[24] Box for "Show all previews" {tap} @540,1690
-[26] Text "Messages" @147,1727
-[27] Box for "Show clipboard access" {tap} @540,1904
-[29] Text "Security & privacy" @214,1941
-[30] Box for "Passwords & accounts" {tap} @540,2118
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Accessibility) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Downloaded apps" @550,686
+[5] Box for "Nova" {tap} @540,836
+[7] Text "On" @211,871
+[8] Text "Screen reader" @550,1027
+[9] Box for "TalkBack" {tap} @540,1177
+[11] Text "Off / Speak items on screen" @417,1212
+[12] Text "Display" @550,1368
+[13] Box for "Display size and text" {tap} @540,1492
+[15] Box for "Color and motion" {tap} @540,1647
+[17] Box for "Magnification" {tap} @540,1828
+[19] Text "Off" @214,1863
+[20] Box for "Select to Speak" {tap} @540,2034
+[22] Text "Off / Hear selected text" @380,2069
+[23] Text "Interaction controls" @550,2225
 Screen size: 1080x2400

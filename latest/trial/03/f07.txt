@@ -1,24 +1,21 @@
 Current app: com.google.android.settings.intelligence
 [0] Button (Back) {tap} @63,211
-[1] Field "show passwords while typing" hint:"Search settings" {tap,hold,input} @529,212
+[1] Field "notification duration reminder" hint:"Search settings" {tap,hold,input,focused} @529,212
 [2] Button (Clear text) {tap} @1006,212
 [3] List {scroll↕} @540,1349
 [4] List {scroll↕} @540,1349
-[5] Box for "Show passwords" {tap} @540,406
-[7] Text "Security & privacy" @214,443
-[8] Box for "Show typing indicators" {tap} @540,620
-[10] Text "Messages" @147,657
-[11] Box for "Always show icon when in vibrate mode" {tap} @540,834
-[13] Box for "Auto-download files while roaming" {tap} @540,1048
-[15] Text "Messages" @147,1085
-[16] Box for "Show full-screen messages" {tap} @540,1262
-[18] Text "Wireless emergency alerts" @285,1299
-[19] Box for "Show media recommendations" {tap} @540,1476
-[21] Text "Sound & vibration > Media" @280,1513
-[22] Toggle for "Show media recommendations" {tap,checked} @944,1476
-[23] Box for "Show all previews" {tap} @540,1690
-[25] Text "Messages" @147,1727
-[26] Box for "Show clipboard access" {tap} @540,1904
-[28] Text "Security & privacy" @214,1941
-[29] Box for "Passwords & accounts" {tap} @540,2118
+[5] Box for "Do Not Disturb" {tap} @540,406
+[7] Text "Notifications > Do Not Disturb" @311,443
+[8] Toggle for "Do Not Disturb" {tap,unchecked} @944,406
+[9] Box for "Notifications on lock screen" {tap} @540,620
+[11] Text "Notifications" @168,657
+[12] Box for "Don't pop notifications on screen" {tap} @540,834
+[14] Text "Notifications > Do Not Disturb > Display options for hidden notifications > Custom restric" @550,871
+[15] Box for "Notification dot on app icon" {tap} @540,1048
+[17] Text "Notifications" @168,1085
+[18] Toggle for "Notification dot on app icon" {tap,checked} @944,1048
+[19] Box for "Hide notification dots on app icons" {tap} @540,1262
+[21] Text "Notifications > Do Not Disturb > Display options for hidden notifications > Custom restric" @550,1299
+[22] Box for "Notifications" {tap} @540,1476
+[24] Text "Google Assistant" @330,1513
 Screen size: 1080x2400

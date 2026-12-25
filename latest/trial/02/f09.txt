@@ -1,21 +1,24 @@
 Current app: Settings (com.android.settings)
-[0] Box for "Search settings" {tap} @540,238
-[2] List {scroll↕} @540,1343
-[3] Box for "Notifications" {tap} @540,427
-[5] Text "Notification history, conversations" @467,424
-[6] Box for "Battery" {tap} @540,620
-[8] Text "100%" @234,655
-[9] Box for "Storage" {tap} @540,851
-[11] Text "34% used - 5.31 GB free" @384,886
-[12] Box for "Sound & vibration" {tap} @540,1082
-[14] Text "Volume, haptics, Do Not Disturb" @448,1117
-[15] Box for "Display" {tap} @540,1313
-[17] Text "Dark theme, font size, brightness" @457,1348
-[18] Box for "Wallpaper & style" {tap} @540,1544
-[20] Text "Colors, themed icons, app grid" @437,1579
-[21] Box for "Accessibility" {tap} @540,1775
-[23] Text "Display, interaction, audio" @397,1810
-[24] Box for "Security & privacy" {tap} @540,2006
-[26] Text "App security, device lock, permissions" @499,2041
-[27] Box for "Location" {tap} @540,2229
+[0] List {scroll↕} @540,1168
+[1] Box (Notifications) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Text "Manage" @550,363
+[5] Box for "App notifications" {tap} @540,513
+[7] Text "Control notifications from individual apps" @400,548
+[8] Box for "Notification history" {tap} @540,719
+[10] Text "Show recent and snoozed notifications" @380,754
+[11] Text "Conversation" @550,910
+[12] Box for "Conversations" {tap} @540,1060
+[14] Text "No priority conversations" @269,1095
+[15] Box for "Bubbles" {tap} @540,1266
+[17] Text "On / Conversations can appear as floating icons" @455,1301
+[18] Text "Privacy" @550,1457
+[19] Box for "Device & app notifications" {tap} @540,1607
+[21] Text "Control which apps and devices can read notifications" @504,1642
+[22] Box for "Notifications on lock screen" {tap} @540,1813
+[24] Text "Hide silent conversations and notifications" @411,1848
+[25] Text "General" @550,2004
+[26] Box for "Do Not Disturb" {tap} @540,2154
+[28] Text "Off" @88,2189
 Screen size: 1080x2400

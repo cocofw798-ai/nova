@@ -1,27 +1,28 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] Box for "Snorkli0" {tap} @540,401
-[2] Text "Snorkli0" (Search null) @306,401
-[3] Box for "Snorkli1" {tap} @540,548
-[5] Text "Snorkli1" (Search null) @306,548
-[6] Box for "Snorkli2" {tap} @540,695
-[8] Text "Snorkli2" (Search null) @306,695
-[9] Box for "Snorkli3" {tap} @540,842
-[11] Text "Snorkli3" (Search null) @306,842
-[12] Box for "Snorkli4" {tap} @540,989
-[14] Text "Snorkli4" (Search null) @306,989
-[15] Box for "Snorkli5" {tap} @540,1136
-[17] Text "Snorkli5" (Search null) @306,1136
-[18] Box for "Snorkli6" {tap} @540,1283
-[20] Text "Snorkli6" (Search null) @306,1283
-[21] Box for "Snorkli7" {tap} @540,1430
-[23] Text "Snorkli7" (Search null) @306,1430
-[24] Box for "Snorkli8" {tap} @540,1577
-[26] Text "Snorkli8" (Search null) @306,1577
-[27] Box for "Snorkli9" {tap} @540,1724
-[29] Text "Snorkli9" (Search null) @306,1724
-[30] Box (Search) @540,228
-[31] Image (Google app) {tap} @130,228
-[32] Field "Snorkli" hint:"Search apps, web and more" {tap,hold,input,focused} @550,228
-[33] Button (Clear search box) {tap} @954,228
-[34] Box (Home) @540,1232
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Sound & vibration) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Do Not Disturb" {tap} @540,276
+[5] Box for "Phone ringtone" {tap} @540,380
+[7] Text "Flutey Phone" @169,415
+[8] Box for "Live Caption" {tap} @540,586
+[10] Text "Automatically caption speech" @305,621
+[11] Box for "Now Playing" {tap} @540,792
+[13] Text "Identify songs playing nearby" @303,827
+[14] Box for "Media" {tap} @540,998
+[16] Text "Show player" @163,1033
+[17] Box for "Vibration & haptics" {tap} @540,1204
+[19] Text "On" @85,1239
+[20] Box for "Shortcut to prevent ringing" {tap,disabled} @540,1431
+[22] Text "To enable, first change "Press & hold power button" to the power menu." {disabled} @433,1467
+[23] Toggle (Shortcut to prevent ringing) {tap,unchecked,disabled} @943,1431
+[24] Box for "Default notification sound" {tap} @540,1659
+[26] Text "Pixie Dust" @144,1694
+[27] Box for "Default alarm sound" {tap} @540,1865
+[29] Text "Cesium" @125,1900
+[30] Box for "Dial pad tones" {tap} @540,2045
+[32] Toggle for "Dial pad tones" {checked} @965,2045
+[33] Box for "Screen locking sound" {tap} @540,2200
+[35] Toggle for "Screen locking sound" {checked} @965,2200
 Screen size: 1080x2400

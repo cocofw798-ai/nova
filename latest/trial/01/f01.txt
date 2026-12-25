@@ -9,7 +9,7 @@ Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
 [7] Text "Phone" {tap,hold} @162,1970
 [8] Text "Messages" {tap,hold} @414,1970
 [9] Text "Chrome" {tap,hold} @666,1970
-[10] Text "Nova" (Predicted app: Nova) {tap,hold} @918,1970
+[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
 [11] Box (Search) {tap,hold} @539,2207
 [12] Image (Google app) {tap} @149,2207
 [13] Image (Voice search) {tap} @804,2207

@@ -1,32 +1,29 @@
-## make the screen stay on for 1 minute before it turns off
+## I have to leave at 07:04 tomorrow. Set an alarm 45 minutes before that
 
 {
  "n": 4,
- "subject": "Settings",
- "task": "make the screen stay on for 1 minute before it turns off",
+ "subject": "Clock",
+ "task": "I have to leave at 07:04 tomorrow. Set an alarm 45 minutes before that",
  "points": 10,
  "done": 1,
- "saw": "screen turns off after 60 seconds",
- "secs": 17,
+ "saw": "the next alarm rings Sat 06:19, asked: Sat 06:19",
+ "secs": 2,
  "par": 25,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done — your screen will now stay on for 1 minute before turning off."
+ "answer": "Alarm set for 06:19 tomorrow (\"Leave at 07:04\")."
 }
 
 ### Activity
 ```
-[task] make the screen stay on for 1 minute before it turns off
-[ai] Her visit (soul): Interrupted, a job
-[ai] NVIDIA drives with 26 tools (51 used today, ~96% left, ~1.5s) · 3 backups
-[ai] NVIDIA: Plan: open Settings → Screen timeout → set to 1 minute.
-[act] open_settings {"page":"screen_timeout"} → Opened the screen timeout settings page.
-[act] click {"id":12,"label":"Screen timeout"} → Done.
-[act] click {"id":9,"label":"1 minute"} → Done. You switched "1 minute" on (it was off before).
-[ai] NVIDIA: Done — your screen will now stay on for 1 minute before turning off.
-[done] Done — your screen will now stay on for 1 minute before turning off.
-[result] ⏱ 15.9s total · thinking 5.6s · waiting for screen 3.6s · doing 3.4s · checking 1.4s · 🧠 NVIDIA ×4, Gemini ×1
+[task] I have to leave at 07:04 tomorrow. Set an alarm 45 minutes before that
+[ai] Her visit (soul): Interrupted, busy
+[ai] NVIDIA drives with 47 tools (27 used today, ~98% left, ~1.4s) · 3 backups
+[act] set_alarm {"hour":6,"minute":19,"day":"tomorrow","label":"Leave at 07:04"} → Alarm set for 06:19 tomorrow ("Leave at 07:04").
+[info] One shortcut did the whole task: answering without another AI turn
+[done] Alarm set for 06:19 tomorrow ("Leave at 07:04").
+[result] ⏱ 2.1s total · thinking 1.8s · doing 0.0s · 🧠 NVIDIA ×1
 ```

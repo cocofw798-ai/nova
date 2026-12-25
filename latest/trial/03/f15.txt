@@ -1,1 +1,17 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Time to take action) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Choose how long to show temporary messages that ask you to take action" @550,666
+[4] Box {tap} @540,1117
+[5] Box for "Default" {tap} @540,1557
+[6] Toggle for "Default" {checked} @95,1557
+[8] Box for "10 seconds" {tap} @540,1712
+[9] Toggle for "10 seconds" {unchecked} @95,1712
+[11] Box for "30 seconds" {tap} @540,1867
+[12] Toggle for "30 seconds" {unchecked} @95,1867
+[14] Box for "1 minute" {tap} @540,2022
+[15] Toggle for "1 minute" {unchecked} @95,2022
+[17] Box for "2 minutes" {tap} @540,2177
+[18] Toggle for "2 minutes" {unchecked} @95,2177
+Screen size: 1080x2400

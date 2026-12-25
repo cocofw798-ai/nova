@@ -1,5 +1,9 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "show passwords while typing" hint:"Search settings" {tap,hold,input} @529,212
-[2] Button (Clear text) {tap} @1006,212
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Timing controls) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Touch & hold delay" {tap} @540,701
+[5] Text "Short" @107,736
+[6] Box for "Autoclick (dwell timing)" {tap} @540,1175
+[8] Text "Off" @88,1210
 Screen size: 1080x2400

@@ -1,28 +1,27 @@
-## I want dial pad tones off
+## can you make sure the large mouse pointer is on?
 
 {
  "n": 1,
  "subject": "Settings",
- "task": "I want dial pad tones off",
+ "task": "can you make sure the large mouse pointer is on?",
  "points": 10,
  "done": 1,
- "saw": "dial pad tones: off (dtmf_tone=0)",
- "secs": 26,
+ "saw": "the large mouse pointer: on (accessibility_large_pointer_icon=1)",
+ "secs": 9,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned dial pad tones off."
+ "answer": "⚡ Turned \"Large mouse pointer\" on."
 }
 
 ### Activity
 ```
-[task] I want dial pad tones off
-[act] by hand: turn off dial pad tones → Turned dial pad tones off.
-[done] Done by hand: Turned dial pad tones off.
+[task] can you make sure the large mouse pointer is on?
+[info] Found by searching: "Large mouse pointer" (Accessibility > Color and motion)
+[act] by hand: turn on large mouse pointer → Turned "Large mouse pointer" on.
+[done] Done by hand: Turned "Large mouse pointer" on.
 [result] ⚡ no AI needed
-[ai] Who she is: hates the sound of numbers, silence protector, stubborn about quiet
-[ai] Came over: soul
 ```

@@ -1,21 +1,3 @@
 Current app: Settings (com.android.settings)
-[0] Box for "Search settings" {tap} @540,238
-[2] List {scroll↕} @540,1343
-[3] Box for "Security & privacy" {tap} @540,400
-[4] Text "App security, device lock, permissions" @499,373
-[5] Box for "Location" {tap} @540,567
-[7] Text "On - 4 apps have access to location" @478,602
-[8] Box for "Safety & emergency" {tap} @540,798
-[10] Text "Emergency SOS, medical info, alerts" @484,833
-[11] Box for "Passwords & accounts" {tap} @540,1029
-[13] Text "Saved passwords, autofill, synced accounts" @544,1064
-[14] Box for "Digital Wellbeing & parental controls" {tap} @540,1279
-[16] Text "Screen time, app timers, bedtime schedules" @546,1345
-[17] Box for "Google" {tap} @540,1528
-[19] Text "Services & preferences" @378,1563
-[20] Box for "System" {tap} @540,1759
-[22] Text "Languages, gestures, time, backup" @472,1794
-[23] Box for "About emulated device" {tap} @540,1990
-[25] Text "sdk_gphone64_x86_64" @377,2025
-[26] Box for "Tips & support" {tap} @540,2221
+(no readable elements)
 Screen size: 1080x2400
