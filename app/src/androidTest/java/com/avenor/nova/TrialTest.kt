@@ -136,6 +136,12 @@ class TrialTest : RealNova() {
                         Visits.reset(ctx)
                     }
                     File(dir, "hobby.txt").writeText(o.toString()); inst.runOnMainSync { Agent.say(o.toString()) }
+                } else if (task.startsWith("draw ")) {
+                    // The same drawing by each of her AIs, to see who can draw.
+                    inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)) }
+                    val o = StringBuilder()
+                    withContext(Dispatchers.IO) { for (id in cfg.drivers) { val t = System.currentTimeMillis(); val art = Sketch.of(ctx, task.removePrefix("draw "), listOf(id)); o.append("$id (${System.currentTimeMillis() - t} ms): $art\n") } }
+                    File(dir, "draw.txt").writeText(o.toString()); inst.runOnMainSync { Agent.say(o.toString()) }
                 } else if (task == "opinions") {
                     inst.runOnMainSync { Agent.messages.add(ChatMsg(true, task)) }
                     val o = StringBuilder()

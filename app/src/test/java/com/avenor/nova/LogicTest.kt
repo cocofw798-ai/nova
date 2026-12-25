@@ -1856,6 +1856,15 @@ class RemindersTest {
     }
 
     /** "Make it 8 instead" after an alarm: which eight, and only when that's all you said. */
+    @Test fun sketches() {
+        val blob = "X=FF00FF|..XXXX..|.XX..XX.|X....X|X....X|X....X|X....X|X....X|X....X|.XX..XX.|..XXXX.."
+        assertFalse("an outline", Sketch.good(blob)); assertFalse(Sketch.good(""))
+        val fish = "K=203040;O=FF9040;W=FFFFFF;Y=FFD060|....KKKK....|..KKOOOOKK..K|.KOOOOOOOOKKO|KOWWOOYYOOOOO|KOWKOOYYOOOOO|KOOOOOYYOOOOO|KKKOOOYYOOKKO|..KOOOOOOK.KO|...KKKKKK...K"
+        assertTrue(Sketch.good(fish)); assertNotNull(com.avenor.nova.ui.Signs.unpack(fish))
+        val ex = Sketch.question("a cat").let { it.substring(it.indexOf("{\"rows\""), it.indexOf("}}") + 2) }
+        val cat = com.avenor.nova.ui.Signs.pack(JSONObject(ex)); assertTrue(cat, cat.isNotEmpty()); assertFalse("the example itself isn't hers", Sketch.good(cat))
+    }
+
     @Test fun noSuchApp() {
         val st = listOf(Smarts.step("open_app", "{\"name\":\"Snorkli\"}", "No app called \"Snorkli\" is installed. Closest names: Clock, Nova, TMoble.")); val t = "open the Snorkli app and tell me my score"
         assertTrue(Smarts.noSuchApp("Snorkli isn't installed on your phone — I checked. I can't open it.", t, st)); assertTrue(Smarts.noSuchApp("I couldn’t find Snorkli on your phone.", t, st))

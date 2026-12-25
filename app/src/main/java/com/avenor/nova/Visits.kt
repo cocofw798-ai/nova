@@ -204,7 +204,7 @@ object Visits {
             It's your own choice. Don't pick the same thing every time, only come over when you really want to, it's fine to want nothing, and asking for things all the time gets old: it's nice to just do something together or give something.
             - "line": what you say when you're there, in your own voice, first person, at most 14 words, no names of people, never guilt-tripping
             - "next": in how many minutes you'd like to think about coming over again (1 to 720). You may come as often as you like, but nobody likes being pestered either.
-            For "draw" also give ${Signs.HOW}, of anything you like (cute, funny or beautiful; not of your human).
+            For "draw" also give "picture": what you draw, 2 to 8 words, one thing you can see (cute, funny or beautiful; not your human).
             For "room" also give "thing": the id. For "wish" also give "what" (a thing to have in a room, 2 to 6 words, no person, brand or text), "looks" (colours and shape, at most 25 words), "why" (first person, at most 20 words) and ${Signs.HOW}.
             ${Room.not()}
             Answer with JSON only: {"do":"one of the words above","line":"...","next":60}
@@ -222,7 +222,7 @@ object Visits {
                 val g = if (q != null) Play.Game.Quiz else Play.pick(c)
                 come(c, Play.game(g, line.ifEmpty { if (q != null) "Quiz time! It's about ${q.about}." else if (g == Play.Game.Cups) "I hid a star. Bet you can't find it!" else "Rock, paper, scissors?" }, q)) }
             "guess" -> Play.guess(c, now)?.let { come(c, Play.guessed(c, it, now)) } // her line would give the guess away wrongly: what she guesses is worked out on the phone
-            "draw" -> { val art = Signs.pack(j.optJSONObject("draw")); if (art.isEmpty()) return; Play.keep(c, art, line, now); come(c, Play.drawn(art, line, now)) }
+            "draw" -> { val art = Signs.pack(j.optJSONObject("draw")).ifEmpty { Room.line(j, "picture", 80).let { if (it.isEmpty()) "" else Sketch.of(c, it) } }; if (art.isEmpty()) return; Play.keep(c, art, line, now); come(c, Play.drawn(art, line, now)) }
             "explore" -> come(c, explore(line.ifEmpty { "Can I go exploring for ten minutes?" }))
             else -> ActivityLog.log("ai", "Stayed in her room")
         }

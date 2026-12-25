@@ -110,14 +110,15 @@ object Hobby {
                 - "found": true, or false when there's nothing nice in it (or only sad or cruel things)
                 - "fact": what you tell your human, in your own voice, at most 28 words. Say what it's about, so it makes sense by itself
                 - "quiz": a question about exactly this fact (at most 14 words) with the right answer and two wrong ones that sound possible (each at most 5 words): {"q":"...","right":"...","wrong":["...","..."]}
-                - ${Signs.HOW}: a drawing that goes with it
+                - "picture": what you would draw with it, 2 to 6 words, one thing you can see ("an axolotl with pink gills")
                 - "keep": ${if (had.size + 1 >= STAY) "do you still love this hobby (true), or are you ready to be curious about something else (false)?" else "true"}
-                Answer with JSON only: {"found":true,"fact":"...","quiz":{...},"draw":{...},"keep":true}
+                Answer with JSON only: {"found":true,"fact":"...","quiz":{...},"picture":"...","keep":true}
             """.trimIndent()) ?: return false
             val fact = Room.line(j, "fact", 220)
             val new = j.optBoolean("found", true) && fact.length > 15 && !NOT.containsMatchIn(fact) && truthful(fact, part) && had.none { it.fact.equals(fact, true) }
+            val art = if (!new) "" else Signs.pack(j.optJSONObject("draw")).ifEmpty { Sketch.of(c, Room.line(j, "picture", 80).ifEmpty { t.name } + " (about: ${t.name})") }
             if (new) Agent.onMain {
-                finds.add(Find(t.name, fact, Signs.pack(j.optJSONObject("draw")), now, quiz(j.optJSONObject("quiz"))?.takeIf { truthful(it.right, part) }))
+                finds.add(Find(t.name, fact, art, now, quiz(j.optJSONObject("quiz"))?.takeIf { truthful(it.right, part) }))
                 while (finds.size > 40) finds.removeAt(0)
                 save(c); ActivityLog.log("ai", "Her hobby (${t.name}): found something")
                 Agent.background { runCatching { Room.check(c) } } // the first one gets her a pin board
