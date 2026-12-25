@@ -278,10 +278,10 @@ class PhoneTest {
         val s = svc()
         home(s)
         assertTrue(s.press("quick_settings").startsWith("Opened"))
-        delay(1500)
-        val screen = s.readScreen()
+        val tiles = Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE)
+        s.waitFor(8000) { tiles.containsMatchIn(it) }; val screen = s.readScreen()
         look(s, "j1_quick_settings")
-        assertTrue(screen, Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE).containsMatchIn(screen))
+        assertTrue(screen, tiles.containsMatchIn(screen))
         s.press("back"); delay(800); s.press("back"); delay(800)
         // Back again inside an app returns to where she came from.
         freshSettings(s)

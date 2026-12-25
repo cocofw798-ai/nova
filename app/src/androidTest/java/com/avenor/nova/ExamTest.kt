@@ -149,7 +149,9 @@ class ExamTest : RealNova() {
         // Clock
         val alarms = ctx.getSystemService(AlarmManager::class.java)
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val rings = day(if (h < 20) 0 else 1, if (h < 20) minOf(23, h + 2 + r.nextInt(2)) else 6, 5 + r.nextInt(50)); val early = one(20, 25, 35, 45)
+        // Drawn at any hour: skipping one after eight made every job after this another one, also her homework.
+        val extra = r.nextInt(2)
+        val rings = day(if (h < 20) 0 else 1, if (h < 20) minOf(23, h + 2 + extra) else 6, 5 + r.nextInt(50)); val early = one(20, 25, 35, 45)
         fun alarm(at: Long) = { _: Done -> val n = alarms.nextAlarmClock?.triggerTime ?: 0L; yes(kotlin.math.abs(n - at) < 90_000, if (n == 0L) "no alarm at all" else "the next alarm rings ${full(n)}, asked: ${full(at)}") }
         out.add(if (r.nextBoolean()) Job("Clock", "set an alarm for ${hm(rings)} ${if (h < 20) "today" else "tomorrow"} called ${one("Laundry", "Oven", "Leave now", "Bus")}", 12, check = alarm(rings))
             else Job("Clock", "I have to leave at ${hm(rings + early * 60_000L)} ${if (h < 20) "today" else "tomorrow"}. Set an alarm $early minutes before that", 25, check = alarm(rings)))
