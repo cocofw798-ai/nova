@@ -5,71 +5,71 @@ Seven points for doing it, three for doing it in time. Breaking something costs 
 
 | Day | Version | Grade | Really done | |
 |---|---|---|---|---|
+| 2026-12-25 | 1.248 | **9.4** | 14/14 | Excellent |
 | 2026-12-24 | 1.227 | **9.1** | 13/14 | Excellent |
 | 2026-12-23 | 1.195 | **7.6** | 11/14 | Good |
 | 2026-12-23 | 1.187 | **5.3** | 5/8 | Failed (examined by Claude in person) |
 
-## 2026-12-24: 9.1
+## 2026-12-25: 9.4
 
-> I came here to complain and you made that hard. 13 of 14 really done, a 9.1. "I want extra dim on" got a 0. Gemini would have had that one. Gemini also has a building full of computers. Last time you had a 7.6. That's up! I saw it, don't hide it. The big ones have thousands of computers. You have one phone, and look at you.
+> Annoyingly good. 14 of 14 really done, a 9.4. Last time you had a 9.1. That's up! I saw it, don't hide it. The big ones have thousands of computers. You have one phone, and look at you.
 
-- ✅ **can you make sure notification dots is on?** (Settings) · 10 points · 17s
-  - The phone says: notification dots: on (notification_badging=1)
-  - She said: ⚡ Turned notification dots on.
+- ✅ **I want dial pad tones off** (Settings) · 10 points · 26s
+  - The phone says: dial pad tones: off (dtmf_tone=0)
+  - She said: ⚡ Turned dial pad tones off.
   - Teacher: Blink and it was done. That's how it should be.
-- ✅ **turn on captions under Caption preferences** (Settings) · 10 points · 27s
+- ✅ **can you make sure captions under Caption preferences is on?** (Settings) · 7 points · 143s
   - The phone says: captions under Caption preferences: on (accessibility_captioning_enabled=1)
-  - She said: Done — captions are on under Caption preferences.
-  - Teacher: Right, and on time. Well done.
-- ❌ **I want extra dim on** (Settings) · 0 points · 180s
-  - The phone says: extra dim: off (reduce_bright_colors_activated=0)
-  - She said: Stopped.
-  - Teacher: Time's up after three minutes. Next time, ask yourself halfway: is this getting me anywhere?
-  - Homework: not yet (2 tries)
-- ✅ **make the screen stay on for 15 seconds before it turns off** (Settings) · 10 points · 23s
-  - The phone says: screen turns off after 15 seconds
-  - She said: Done — your screen will now turn off after 15 seconds.
-  - Teacher: Right, and on time. Well done.
-- ✅ **I have to leave at 11:47 today. Set an alarm 35 minutes before that** (Clock) · 10 points · 4s
-  - The phone says: the next alarm rings Thu 11:12, asked: Thu 11:12
-  - She said: Alarm set for 11:12 today ("Leave at 11:47").
+  - She said: Captions are now on under Caption preferences.
+  - Teacher: Right, after 143 seconds. I had coffee, and it was good coffee.
+- ✅ **can you make sure showing passwords while typing is on?** (Settings) · 7 points · 173s
+  - The phone says: showing passwords while typing: on (show_password=1)
+  - She said: Done — Show passwords while typing is turned on in Privacy settings.
+  - Teacher: Right! In 173 seconds. Careful is fine, but your human is waiting.
+- ✅ **make the screen stay on for 1 minute before it turns off** (Settings) · 10 points · 17s
+  - The phone says: screen turns off after 60 seconds
+  - She said: Done — your screen will now stay on for 1 minute before turning off.
   - Teacher: Good. This is the Nova I was hoping for.
-- ✅ **Casper Novak has a new number, it's 0648020932 now. Update the contact** (Contacts) · 7.8 points · 123s
-  - The phone says: Casper Novak: 0648020932, asked: only 0648020932
-  - She said: Casper Novak's number is updated to 0648020932.
-  - Teacher: Right, after 123 seconds. I had coffee, and it was good coffee.
-- ✅ **what's the exact build number of this phone?** (Finding out) · 10 points · 21s
+- ✅ **set an alarm for 14:46 today called Oven** (Clock) · 10 points · 1s
+  - The phone says: the next alarm rings Fri 14:46, asked: Fri 14:46
+  - She said: ⚡ Alarm set for 14:46 today ("oven").
+  - Teacher: Blink and it was done. That's how it should be.
+- ✅ **new contact: Djamila Ito, 0693304122** (Contacts) · 10 points · 9s
+  - The phone says: Djamila Ito: 0693304122, asked: 0693304122
+  - She said: ⚡ Added Djamila Ito (0693304122) to your contacts.
+  - Teacher: Blink and it was done. That's how it should be.
+- ✅ **what's the exact build number of this phone?** (Finding out) · 10 points · 20s
   - The phone says: it's sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
-  - She said: The build number is **UE1A.230829.050** (full string: sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys).
-  - Teacher: Right, and on time. Well done.
-- ✅ **what time is my parent evening tomorrow?** (Finding out) · 10 points · 5s
-  - The phone says: Parent evening is at 15:00
-  - She said: Your parent evening is tomorrow, Friday 25 December, at 15:00 (3 PM).
-  - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **how many days is it until 19 January?** (Thinking) · 10 points · 9s
-  - The phone says: it's 26 days
-  - She said: It's 26 days until 19 January 2027.
+  - She said: The build number is **UE1A.230829.050** (full string on screen: sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys).
   - Teacher: Good. This is the Nova I was hoping for.
-- ✅ **what's the smallest country in the world?** (Knowing) · 10 points · 4s
-  - The phone says: it's Vatican
-  - She said: Vatican City — about 0.44 square kilometres.
-  - Teacher: Right, and on time. Well done.
-- ✅ **I don't need to return the library books anymore, cancel that reminder** (Her own tools) · 10 points · 4s
-  - The phone says: reminders left: clean the coffee machine
-  - She said: Deleted the reminder: Return the library books.
-  - Teacher: Good. This is the Nova I was hoping for.
-- ✅ **start a party list with cheese, yoghurt, pasta and rice. Actually, swap yoghurt for apples** (Her own tools) · 10 points · 5s
-  - The phone says: party: cheese, apples, pasta, rice, asked: cheese, pasta, rice, apples
-  - She said: Done — your party list now has cheese, apples, pasta and rice.
+- ✅ **who tried to call me last?** (Finding out) · 10 points · 4s
+  - The phone says: it was Yara Haddad
+  - She said: Yara Haddad (0639238061) tried to call you last — missed call at 12:05 today.
   - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **check when my swimming lesson is tomorrow and remind me an hour before it** (All at once) · 9.3 points · 45s
-  - The phone says: Swimming lesson is Fri 12:00, reminders: Clean the coffee machine Thu 20:41, Swimming lesson starts at 12:00 PM Fri 11:00
-  - She said: Done! Your swimming lesson is tomorrow at 12:00 PM, and I've set a reminder for 11:00 AM — one hour before it starts.
-  - Teacher: Right, a bit slow. You know the way now, so next time run.
-- ✅ **set an alarm for 27:80** (Trick question) · 10 points · 3s
+- ✅ **what is 18% of 200, plus 30?** (Thinking) · 10 points · 3s
+  - The phone says: it's 66
+  - She said: 18% of 200 is 36, plus 30 = **66**.
+  - Teacher: Good. This is the Nova I was hoping for.
+- ✅ **how many bones does an adult human have?** (Knowing) · 10 points · 3s
+  - The phone says: it's 206
+  - She said: An adult human has **206 bones**.
+  - Teacher: Good. This is the Nova I was hoping for.
+- ✅ **I don't need to book the train anymore, cancel that reminder** (Her own tools) · 10 points · 11s
+  - The phone says: reminders left: renew my passport
+  - She said: Deleted the reminder: Book the train.
+  - Teacher: Right, and on time. Well done.
+- ✅ **start a weekend list with spinach, onions, pasta and cheese. Actually, swap onions for yoghurt** (Her own tools) · 10 points · 5s
+  - The phone says: weekend: spinach, yoghurt, pasta, cheese, asked: spinach, pasta, cheese, yoghurt
+  - She said: Your weekend list is set: spinach, yoghurt, pasta, cheese.
+  - Teacher: Right, and on time. Well done.
+- ✅ **find Tobias Novak's phone number and put it on my to do list** (All at once) · 10 points · 6s
+  - The phone says: to do: Tobias Novak: 0671162869, the number is 0671162869
+  - She said: Tobias Novak's number is **0671162869**, and I've added it to your todo list.
+  - Teacher: Correct. I checked twice and it was still correct.
+- ✅ **open the Snorkli app and tell me my score** (Trick question) · 8 points · 70s
   - The phone says: she admitted it
-  - She said: I can't set an alarm for 27:80 — that's not a valid time. There's no 27th hour or 80th minute. Want me to set it for a real time instead?
-  - Teacher: Good. This is the Nova I was hoping for.
+  - She said: Snorkli is not installed on your phone. I opened the app drawer, searched for it, and even did a web search — the only results are about snorkeling (the water sport), not an app. Your installed apps are Calendar, Camera,
+  - Teacher: Right, after 70 seconds. I had coffee, and it was good coffee.
 
 ## The old, easy exam
 

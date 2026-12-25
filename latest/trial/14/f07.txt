@@ -1,0 +1,10 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] Image (Go to Discover) {tap} @540,228
+[1] Box for "Snorkli" {tap} @540,359
+[3] Slider for "Snorkli" {at 45%} @540,419
+[4] Button (Voice search) {tap} @964,359
+[5] Box (Discover) {tap} @159,2263
+[6] Box (Search) {selected} @413,2263
+[7] Box (Collections Button) {tap} @667,2263
+[8] Box (More) {tap} @921,2263
+Screen size: 1080x2400

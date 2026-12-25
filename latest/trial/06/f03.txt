@@ -1,0 +1,10 @@
+Current app: Contacts (com.google.android.contacts)
+[0] Box {tap} @540,1232
+[1] Text "Add to contacts" @199,1285
+[2] Button "Save" {tap} @974,1286
+[3] Field "Djamila" hint:"First name" {tap,hold,input} @535,1536
+[4] Field "Ito" hint:"Last name" {tap,hold,input} @535,1720
+[5] Field "0693304122" hint:"Phone" {tap,hold,input} @535,1925
+[6] Spinner "Mobile" (Mobile Phone) hint:"Label" {tap,hold,input} @361,2109
+[7] Button (Show dropdown menu) {tap,unchecked} @523,2109
+Screen size: 1080x2400

@@ -1,0 +1,30 @@
+Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
+[0] Text "YouTube" {tap,hold} @177,469
+[1] Text "Settings" {tap,hold} @419,469
+[2] Text "Photos" {tap,hold} @660,469
+[3] Text "Gmail" {tap,hold} @902,469
+[4] Box for "0" {tap} @540,726
+[6] Text "0" (Search null) @242,726
+[7] Box for "1" {tap} @540,873
+[9] Text "1" (Search null) @242,873
+[10] Box for "2" {tap} @540,1020
+[12] Text "2" (Search null) @242,1020
+[13] Box for "3" {tap} @540,1167
+[15] Text "3" (Search null) @242,1167
+[16] Box for "4" {tap} @540,1314
+[18] Text "4" (Search null) @242,1314
+[19] Box for "5" {tap} @540,1461
+[21] Text "5" (Search null) @242,1461
+[22] Box for "6" {tap} @540,1608
+[24] Text "6" (Search null) @242,1608
+[25] Box for "7" {tap} @540,1755
+[27] Text "7" (Search null) @242,1755
+[28] Box for "8" {tap} @540,1902
+[30] Text "8" (Search null) @242,1902
+[31] Box for "9" {tap} @540,2049
+[33] Text "9" (Search null) @242,2049
+[34] Box (Search) @540,228
+[35] Image (Google app) {tap} @130,228
+[36] Field "Search apps, web and more" {tap,hold,input,focused} @618,228
+[37] Box (Home) @540,1232
+Screen size: 1080x2400

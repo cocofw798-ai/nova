@@ -1,0 +1,27 @@
+Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
+[0] Box for "Snorkli0" {tap} @540,401
+[2] Text "Snorkli0" (Search null) @306,401
+[3] Box for "Snorkli1" {tap} @540,548
+[5] Text "Snorkli1" (Search null) @306,548
+[6] Box for "Snorkli2" {tap} @540,695
+[8] Text "Snorkli2" (Search null) @306,695
+[9] Box for "Snorkli3" {tap} @540,842
+[11] Text "Snorkli3" (Search null) @306,842
+[12] Box for "Snorkli4" {tap} @540,989
+[14] Text "Snorkli4" (Search null) @306,989
+[15] Box for "Snorkli5" {tap} @540,1136
+[17] Text "Snorkli5" (Search null) @306,1136
+[18] Box for "Snorkli6" {tap} @540,1283
+[20] Text "Snorkli6" (Search null) @306,1283
+[21] Box for "Snorkli7" {tap} @540,1430
+[23] Text "Snorkli7" (Search null) @306,1430
+[24] Box for "Snorkli8" {tap} @540,1577
+[26] Text "Snorkli8" (Search null) @306,1577
+[27] Box for "Snorkli9" {tap} @540,1724
+[29] Text "Snorkli9" (Search null) @306,1724
+[30] Box (Search) @540,228
+[31] Image (Google app) {tap} @130,228
+[32] Field "Snorkli" hint:"Search apps, web and more" {tap,hold,input,focused} @550,228
+[33] Button (Clear search box) {tap} @954,228
+[34] Box (Home) @540,1232
+Screen size: 1080x2400

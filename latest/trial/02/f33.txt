@@ -1,0 +1,12 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Caption preferences) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Customize caption size and style to make them easier to read" @550,666
+[4] Box for "Show captions" {tap} @540,1620
+[5] Box for "Show captions" {tap} @540,1620
+[7] Toggle for "Show captions" {checked} @912,1620
+[8] Box for "Caption size and style" {tap} @540,1864
+[10] Text "Medium / White on black" @267,1899
+[11] Box for "More options" {tap} @540,2044
+Screen size: 1080x2400

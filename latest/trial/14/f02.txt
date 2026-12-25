@@ -1,0 +1,5 @@
+Current app: SIM Toolkit (com.android.stk)
+[0] Text "TMoble" @131,201
+[1] Box for "SIM Toolkit" {tap,hold} @540,359
+[3] Box for "USIM Card" {tap,hold} @540,530
+Screen size: 1080x2400

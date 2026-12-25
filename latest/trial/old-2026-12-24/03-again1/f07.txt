@@ -1,0 +1,23 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Accessibility) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕,focused} @540,1306
+[4] Box for "TalkBack" {tap} @540,294
+[5] Text "Display" @550,401
+[6] Box for "Display size and text" {tap} @540,525
+[8] Box for "Color and motion" {tap} @540,680
+[10] Box for "Magnification" {tap} @540,861
+[12] Text "Off" @214,896
+[13] Box for "Select to Speak" {tap} @540,1067
+[15] Text "Off / Hear selected text" @380,1102
+[16] Text "Interaction controls" @550,1258
+[17] Box for "Accessibility Menu" {tap} @540,1408
+[19] Text "Off / Control device via large menu" @473,1443
+[20] Box for "Vibration & haptics" {tap} @540,1614
+[22] Text "On" @211,1649
+[23] Box for "Timing controls" {tap} @540,1794
+[25] Box for "System controls" {tap} @540,1949
+[27] Text "Captions" @550,2115
+[28] Box for "Live Caption" {tap} @540,2249
+Screen size: 1080x2400

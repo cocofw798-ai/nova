@@ -1,0 +1,24 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "pointer size" hint:"Search settings" {tap,hold,input} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] Box for "Font size" {tap} @540,406
+[6] Text "Display > Display size and text" @312,443
+[7] Box for "Display size" {tap} @540,620
+[9] Text "Display > Display size and text" @312,657
+[10] Box for "Text size" {tap} @540,834
+[12] Text "Accessibility > Caption preferences > Caption size and style" @550,871
+[13] Box for "Size" {tap} @540,1048
+[15] Text "Accessibility > Accessibility shortcuts" @373,1085
+[16] Box for "Large mouse pointer" {tap} @540,1262
+[18] Text "Accessibility > Color and motion" @329,1299
+[19] Toggle for "Large mouse pointer" {tap,checked} @944,1262
+[20] Box for "Display size and text" {tap} @540,1476
+[22] Text "Display" @123,1513
+[23] Box for "Caption size and style" {tap} @540,1690
+[25] Text "Accessibility > Caption preferences" @356,1727
+[26] Box for "Customize caption size and style to make them easier to read" {tap} @540,1936
+[28] Text "Accessibility > Caption preferences" @356,2006
+[29] Box for "Wallpaper & style" {tap} @540,2183
+Screen size: 1080x2400

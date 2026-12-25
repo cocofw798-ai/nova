@@ -1,0 +1,65 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] Image (Go to Discover) {tap} @540,134
+[1] Box (Open account menu) {tap} @985,108
+[2] Box for "Snorkli" {tap} @540,265
+[4] Button (Voice search) {tap} @964,265
+[5] WebView "Snorkli - Google Search" {scroll,focused} @542,1160
+[6] Box {tap} @542,407
+[7] Box for "All" {tap,scroll} @542,405
+[8] Box for "All" {tap} @1338,405
+[9] Box for "All" {tap} @62,405
+[10] Box (All) {tap,disabled} @62,405
+[12] Box for "Images" {tap} @209,405
+[13] Box (Images) {tap} @209,405
+[15] Box for "Videos" {tap} @389,405
+[16] Box (Videos) {tap} @389,405
+[18] Box for "Shopping" {tap} @586,405
+[19] Box (Shopping) {tap} @586,405
+[21] Box for "Short videos" {tap} @830,405
+[22] Box (Short videos) {tap} @830,405
+[24] Box for "News" {tap} @1043,405
+[25] Box (News) {tap} @1043,405
+[27] Text "Search Results" @2,495
+[28] Box "Did you mean: Snorkl" @542,538
+[29] Text "Did you mean:" @174,539
+[30] Box (Snorkl) {tap} @376,539
+[31] Text "Snorkl" @376,539
+[32] Box for "Raleigh-Durham (Fayetteville) NC" {tap} @542,676
+[34] Button "Choose area" {tap} @787,675
+[35] Button "How location is used" {tap} @1019,690
+[36] Box for "Videos" {tap} @542,1468
+[37] Box {tap} @542,1205
+[38] Box {tap} @542,1205
+[39] Box {tap} @542,1468
+[40] Box {tap} @542,1468
+[41] Text "AI Overview" @186,816
+[42] Box for "Snorkli" {tap} @542,1539
+[43] Box for "Snorkli" {tap} @542,982
+[45] Text "appears to be" @313,920
+[46] Box "[Highlight start]a typo or phonetic spelling for either snorkeling (the water sport) or Sn" @531,983
+[47] Text "." @701,1046
+[48] Box for "1. Snorkeling (Water Activity)" {tap} @542,1155
+[49] Text "1. Snorkeling (Water Activity)" {tap} @542,1155
+[50] Box for "Snorkli" {tap} @542,1449
+[51] Box for "Snorkli" {tap} @542,1444
+[52] List {scroll↕} @541,1444
+[53] Box for "What Is Snorkeling? A Beginner's Guide to Everything You Nee" {tap} @286,1445
+[54] Button "What Is Snorkeling? A Beginner's Guide to Everything You Need ..." {tap} @286,1445
+[55] Box for "Snorkel (swimming) - Wikipedia" {tap} @796,1445
+[56] Button "Snorkel (swimming) - Wikipedia" {tap} @796,1445
+[57] Box for "What is Snorkeling and Why do we Love it? | Snorkel Venture" {tap} @1325,1445
+[58] Button "What is Snorkeling and Why do we Love it? | Snorkel Venture" {tap} @1325,1445
+[59] Button "Show more AI Overview" {tap} @542,1546
+[60] Box for "Snorkeling (snorkelling is the practice of swimming face-dow" {tap} @542,1938
+[61] Box for "Web results" {tap} @542,1938
+[63] Box (Wikipedia https://en.wikipedia.org Snorkeling) {tap} @542,1814
+[64] Text "Wikipedia" @540,1753
+[65] Text "https://en.wikipedia.org" @540,1801
+[66] Box "Snorkeling" {tap} @542,1889
+[67] Button "About this result" {tap} @1016,1769
+[68] Text "Snorkeling (snorkelling is the practice of swimming face-down in a body of water while bre" @384,2051
+[69] Box (Discover) {tap} @159,2263
+[70] Box (Search) {selected} @413,2263
+[71] Box (Collections Button) {tap} @667,2263
+[72] Box (More) {tap} @921,2263
+Screen size: 1080x2400
