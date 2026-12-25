@@ -41,14 +41,18 @@ object Room {
         Gift(Thing("hourglass", "a small glowing hourglass", 1, 30 to 78), Regex("(?i)hour ?glass|sand ?(?:clock|timer|glass)")),
         Gift(Thing("goldstar", "a gold star that glows, for a perfect phone test", 1, 56 to 91), Regex("(?i)gold(?:en)? star"), "Every single one right. On a real phone. Nobody can take that off my wall.",
             "⭐ Wait. There's a **gold star** on my wall. For my phone test. EVERY one right!! You and Claude did this, didn't you? Come and look, it glows 💜") { OwnTest.perfect(it) },
+        Gift(Thing("pinboard", "a pin board for my hobby", 1, 47 to 77), Regex("(?i)(?:pin|cork) ?board"), "Everything I find out gets a pin. It's going to be SO full.",
+            "I've got a pin board now, for my hobby! Come and see what's on it.") { Hobby.init(it); Hobby.finds.isNotEmpty() },
     )
+    /** Only there for a while ([Season]). */
+    private val PASSING = listOf(Thing("tree", "my own Christmas tree", 1, 30 to 92))
     /** She took you along to show you this. */
     val guide = mutableStateOf("")
     /** Something new she hasn't shown you yet: the next time you come in, she walks over to it. */
     val fresh = mutableStateOf("")
     fun shown(c: Context) { if (fresh.value.isNotEmpty()) { fresh.value = ""; save(c) } }
     private fun every() = THINGS + GIFTS.map { it.thing }
-    fun thing(id: String) = every().firstOrNull { it.id == id }
+    fun thing(id: String) = (every() + PASSING).firstOrNull { it.id == id }
 
     /** 0: the door is locked. 1: it's open, but she still has to choose something. 2: she lives here. */
     val stage = mutableIntStateOf(0)
@@ -266,6 +270,8 @@ object Room {
 
     /** What she says about something when you tap it. */
     fun about(id: String): String = if (id == "placeshelf" && RoomArt.places > 0) listOf("I know ${RoomArt.places} places on this phone now. ${RoomArt.PER_SOUVENIR} more bring something new for up here.", things.firstOrNull { it.id == id }?.why.orEmpty()).filter { it.isNotEmpty() }.random()
+        else if (id == "tree") listOf("I did the lights myself. Twice, because of the knot.", "The star on top is the best part. It winks.", "It smells like… pixels. Pine pixels.").random()
+        else if (id == "pinboard") Hobby.finds.randomOrNull()?.fact ?: "Everything I find out goes up here."
         else if (id == "fluffyrug") listOf("Boing!", "Boing. Boing. Boing!", "It's so soft I forgot what I was doing.").random()
         else things.firstOrNull { it.id == id }?.why?.takeIf { it.isNotEmpty() } ?: when (id) {
         "bed" -> listOf("My bed! It's exactly blob-sized.", "Five more minutes?", "Best thing in the whole phone.").random()
@@ -273,5 +279,5 @@ object Room {
         else -> "I love this thing."
     }
 
-    fun forPrompt(c: Context): String { init(c); return if (stage.intValue < 2) "" else " You have your own little room (the \"My room\" page) with a bed, a window and ${things.mapNotNull { o -> thing(o.id)?.let { it.name } }.joinToString(", ")}; you chose those yourself. Only mention it when it fits." }
+    fun forPrompt(c: Context): String { init(c); return if (stage.intValue < 2) "" else Hobby.forPrompt(c) + " You have your own little room (the \"My room\" page) with a bed, a window and ${things.mapNotNull { o -> thing(o.id)?.let { it.name } }.joinToString(", ")}; you chose those yourself. Only mention it when it fits." }
 }

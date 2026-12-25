@@ -58,17 +58,18 @@ object RoomArt {
             g.p(x, y, mul(if (row % 2 == 0) 0xFF8D5567 else 0xFF875062, (if (seam) 0.88 else if (end) 0.84 else if (grain) 0.95 else 1.0) * (0.86 + (y - FLOOR) / 260.0)))
         }
         for (x in 0 until W) { g.shade(x, FLOOR, 0.8); g.shade(x, FLOOR + 1, 0.9) }
-        window(g, hour)
+        window(g, hour, snow = "tree" in things)
         val lit = sky(hour) != Sky.Day
         // From the back to the front.
         for (id in BACK_TO_FRONT) if (id in things || id == "bed") draw(g, id, lit)
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
+            "tree" -> tree(g); "pinboard" -> pinboard(g)
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
             "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g); "hourglass" -> hourglass(g)
         }
@@ -85,7 +86,7 @@ object RoomArt {
         return o
     }
 
-    private fun window(g: Px, hour: Int) {
+    private fun window(g: Px, hour: Int, snow: Boolean = false) {
         val s = sky(hour)
         val (top, low) = when (s) { Sky.Night -> 0xFF101438 to 0xFF2B2F72; Sky.Dawn -> 0xFF7A86D8 to 0xFFFFC4A8; Sky.Day -> 0xFF63B8F5 to 0xFFC4ECFF; Sky.Dusk -> 0xFF4A3A8C to 0xFFFF9A7A }
         g.rect(10, 12, 28, 26, 0xFFF1D9EC); g.rect(11, 13, 26, 24, 0xFFC9A3C6)
@@ -95,7 +96,7 @@ object RoomArt {
             Sky.Day -> { g.ell(30.0, 19.0, 3.0, 3.0, 0xFFFFF2A8); g.ell(18.0, 24.0, 4.0, 1.8, 0xFFFFFFFF); g.ell(21.0, 22.6, 3.0, 2.0, 0xFFFFFFFF) }
             else -> { for (y in 28 until 36) for (x in 24 until 34) if ((x + .5 - 29) * (x + .5 - 29) + (y - 33.0) * (y - 33.0) < 20) g.p(x, y, 0xFFFFE08A); g.ell(17.0, 21.0, 4.0, 1.2, 0xFFFFD9E4) }
         }
-        for (x in 12 until 36) { val h = 32 + (2.0 * sin(x * 0.45)).toInt(); for (y in h until 36) g.p(x, y, if (s == Sky.Day) 0xFF5DAE84 else 0xFF3A2C62) } // hills
+        for (x in 12 until 36) { val h = 32 + (2.0 * sin(x * 0.45)).toInt(); for (y in h until 36) g.p(x, y, if (snow) (if (y == h) 0xFFFFFFFF else if (s == Sky.Day) 0xFFE3F0FA else 0xFF9FA6D6) else if (s == Sky.Day) 0xFF5DAE84 else 0xFF3A2C62) } // hills
         g.rect(23, 14, 2, 22, 0xFFF1D9EC); g.rect(12, 24, 24, 1, 0xFFF1D9EC)
         g.box(8, 38, 32, 3, 0xFFF1D9EC, 0xFFFFFFFF, 0xFFB98AB4)
         for (side in 0..1) for (y in 10 until 40) for (i in 0 until 6 - (if (y in 24..28) 2 else 0)) { val x = if (side == 0) 6 + i else 41 - i; g.p(x, y, if (i % 3 == 0) 0xFFE58FB8 else 0xFFFFB3D2) } // curtains
@@ -206,6 +207,30 @@ object RoomArt {
         g.ell(69.0, 90.4, 13.0, 4.6, 0xFFFFF4FB)
         for (i in 0 until 26) { val q = (i * 7919 + 131) % 997; val x = 58 + q % 23; val y = 87 + q / 23 % 8; g.p(x, y, 0xFFFFD3EA); g.p(x + 1, y - 1, 0xFFFFFFFF) } // tufts
     }
+    /** What she found out for her hobby: a pin for every couple of finds. */
+    @Volatile var finds = 0
+    private fun pinboard(g: Px) {
+        g.rect(44, 35, 10, 9, 0xFF85553A); g.rect(45, 36, 8, 7, 0xFFD9A06B); g.p(46, 38, 0xFFC68C58); g.p(51, 41, 0xFFC68C58); g.p(48, 42, 0xFFC68C58)
+        val notes = listOf(Triple(45, 36, 0xFFFFF4C2), Triple(50, 39, 0xFFFFD3E4), Triple(48, 36, 0xFFCDEFFF), Triple(45, 40, 0xFFD9F7D0), Triple(51, 36, 0xFFFFE0B8))
+        notes.take((1 + (finds - 1).coerceAtLeast(0) / 2).coerceIn(1, 5)).forEachIndexed { i, (x, y, c) -> g.rect(x, y, 2, 3, c); g.p(x + i % 2, y, listOf(0xFFFF5F7E, 0xFF5B7FD6, 0xFF3FA36C)[i % 3]) }
+    }
+    /** Her tree. The lights in it really glow (drawn on top: [TREE_LIGHTS]). */
+    private fun tree(g: Px) {
+        g.ell(13.0, 98.5, 11.0, 2.6, 0xFF4A2A44)
+        g.rect(11, 92, 4, 5, 0xFF7A4B30); g.rect(11, 92, 1, 5, 0xFF9A6442)
+        g.box(8, 95, 10, 4, 0xFFFF6FA5, 0xFFFFA9CB, 0xFFC94F88)
+        for ((top, bottom, half) in listOf(Triple(78, 93, 11), Triple(69, 84, 9), Triple(62, 75, 6))) for (y in top..bottom) {
+            val w = (half * (y - top + 1) / (bottom - top + 1.0)).toInt()
+            for (x in 13 - w..13 + w) { val q = (x * 7 + y * 13) % 9; g.p(x, y, if (y == bottom || x == 13 + w) 0xFF1F6B4A else if (q == 0) 0xFF5CC48A else if (x < 13 - w / 3) 0xFF3FA36C else 0xFF2E8A5C) }
+        }
+        for (y in listOf(73, 82, 90)) for (x in 4..22) { val yy = y - (x - 13) / 5; if (g.get(x, yy) != 0) g.p(x, yy, if (x % 2 == 0) 0xFFFFE9A8 else 0xFFE8B45A) } // a golden chain
+        for ((x, y) in TREE_LIGHTS) g.p(x, y, 0xFFFFFFFF)
+        g.sprite(10, 57, listOf("...y...", "..yhy..", "yyyhyyy", ".yyyyy.", ".yy.yy."), mapOf('y' to 0xFFFFD84F, 'h' to 0xFFFFF9D8))
+        // Two presents. One of them is for you.
+        g.box(19, 93, 8, 6, 0xFF7FD6F5, 0xFFC4EFFF, 0xFF4B9CBF); g.rect(22, 93, 2, 6, 0xFFFFFDF5); g.p(21, 92, 0xFFFFFDF5); g.p(24, 92, 0xFFFFFDF5)
+        g.box(1, 95, 6, 4, 0xFFC79BF2, 0xFFE4D0FF, 0xFF8F63C0); g.rect(3, 95, 1, 4, 0xFFFFE27A)
+    }
+    val TREE_LIGHTS = listOf(11 to 68, 15 to 71, 9 to 75, 14 to 77, 18 to 80, 7 to 84, 12 to 86, 17 to 88, 21 to 91, 5 to 91, 10 to 81)
     private fun beanbag(g: Px) {
         g.ell(13.0, 95.5, 12.0, 3.0, 0xFF5A3048); g.ell(13.0, 90.0, 11.5, 7.0, 0xFF3FB8C4); g.ell(12.0, 85.5, 8.0, 6.0, 0xFF58D3DC); g.ell(13.5, 85.0, 5.4, 3.2, 0xFF3AA6B4); g.ell(9.0, 83.0, 2.6, 1.6, 0xFFA6F3F5)
     }

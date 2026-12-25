@@ -163,11 +163,13 @@ object OwnTest {
     private suspend fun one(svc: AgentService, t: Try): Boolean {
         val t0 = System.currentTimeMillis()
         if (inApps.value) { kotlinx.coroutines.withContext(Dispatchers.Default) { AppsTest.before(svc, t.say) }; AppsTest.lookOnly = true }
+        Helped.inTest = ""
         val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false }
         delay(700)
         // A big app needs a few seconds to open (on a real phone TikTok and YouTube were counted wrong for that).
         if (inApps.value && !stopped && t.say.startsWith("open ")) for (i in 0 until 12) { if (kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { t.check(said).first }.getOrNull() } == true) break; delay(600) }
         val (ok, saw) = if (stopped) false to "you stopped her" else runCatching { if (inApps.value) kotlinx.coroutines.withContext(Dispatchers.Default) { t.check(said) } else t.check(said) }.getOrDefault(null to "it won't tell")
+        val help = Helped.inTest // a hand from you: the report says so, or her mark would be yours
         val steps = ActivityLog.entries.filter { it.time >= t0 }
         var back = t.same()
         if (t.undo && !back) {
@@ -179,7 +181,7 @@ object OwnTest {
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
-        marks.add(Mark(t.say, ok, secs, saw, if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, inApps.value, apps, names, words(t.say) + if (inApps.value) AppsTest.WORDS else emptySet())}" } + (if (inApps.value) listOf("buttons here: " + svc.buttonIds()) else emptyList()), back))
+        marks.add(Mark(t.say, ok, secs, saw + (if (help.isEmpty()) "" else " ($help)"), if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, inApps.value, apps, names, words(t.say) + if (inApps.value) AppsTest.WORDS else emptySet())}" } + (if (inApps.value) listOf("buttons here: " + svc.buttonIds()) else emptyList()), back))
         return stopped
     }
 

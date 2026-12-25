@@ -50,7 +50,7 @@ import kotlin.math.sin
 
 /** Nova at the edge of your screen ([Visits]): first half in, holding up a picture; tapped, she comes in and you answer her. */
 object VisitOverlay {
-    enum class Step { Peek, In, Answered, Gone }
+    enum class Step { Peek, In, Play, Answered, Gone }
     private var view: ComposeView? = null
     private var owner: OverlayOwner? = null
     private var done: CompletableDeferred<Visits.End>? = null
@@ -70,7 +70,7 @@ object VisitOverlay {
         val d = CompletableDeferred<Visits.End>(); done = d
         step.value = Step.Peek; says.value = ""; glad.value = true
         val o = OverlayOwner().also { it.start() }
-        val w = ComposeView(svc).apply { setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o); setContent { Visitor(v, { answer(svc, v, true) }, { answer(svc, v, false) }, { end(Visits.End.Swiped) }) } }
+        val w = ComposeView(svc).apply { setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o); setContent { Visitor(v, { answer(svc, v, true) }, { answer(svc, v, false) }, { end(Visits.End.Swiped) }) { won, about -> finish(Visits.End.Yes, won > 0 || v.game != Play.Game.Quiz, Play.played(svc, v.game ?: return@Visitor, won, about)) } } }
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -86,7 +86,7 @@ object VisitOverlay {
                 if (step.value != was) { was = step.value; quiet = 0 }
                 if (was == Step.Answered) continue
                 if (quiet % 1000 == 0L && !welcome()) end(Visits.End.Interrupted)
-                if (quiet > (if (was == Step.In) 40_000L else WAIT)) end(Visits.End.Ignored)
+                if (quiet > (if (was == Step.In || was == Step.Play) 40_000L else WAIT)) end(Visits.End.Ignored)
             }
             val e = d.await()
             step.value = Step.Gone
@@ -100,10 +100,16 @@ object VisitOverlay {
 
     private fun answer(svc: AgentService, v: Visits.Visit, yes: Boolean) {
         if (step.value == Step.Answered || done?.isCompleted != false) return
+        if (yes && v.game != null) { step.value = Step.Play; return }
         val s = runCatching { if (yes) v.onYes(svc) else v.onNo(svc) }.onFailure { ActivityLog.log("warn", "Her visit (${v.key}): ${it.message}") }.getOrDefault("")
         val e = if (yes) Visits.End.Yes else Visits.End.No
+        finish(e, yes, s)
+    }
+    /** Her last words, and then she goes. */
+    private fun finish(e: Visits.End, happy: Boolean, s: String) {
+        if (step.value == Step.Answered || done?.isCompleted != false) return
         if (s.isEmpty()) { end(e); return }
-        glad.value = yes; says.value = s; step.value = Step.Answered
+        glad.value = happy; says.value = s; step.value = Step.Answered
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ end(e) }, 1600L + s.length * 35L)
     }
 
@@ -121,7 +127,7 @@ object VisitOverlay {
     ) { Pic(p, size * 0.72f) }
 
     @Composable
-    internal fun Visitor(v: Visits.Visit, onYes: () -> Unit, onNo: () -> Unit, onSwipe: () -> Unit) {
+    internal fun Visitor(v: Visits.Visit, onYes: () -> Unit, onNo: () -> Unit, onSwipe: () -> Unit, onPlayed: (Int, String) -> Unit = { _, _ -> }) {
         val s by step; val say by says; val happy by glad
         val time by rememberTime()
         val far = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
@@ -134,7 +140,7 @@ object VisitOverlay {
                 else -> x.animateTo(0f, tween(200))
             }
         }
-        val inside = s == Step.In || s == Step.Answered || (s == Step.Gone && say.isNotEmpty())
+        val inside = s == Step.In || s == Step.Play || s == Step.Answered || (s == Step.Gone && say.isNotEmpty())
         Box(
             Modifier.offset { IntOffset((x.value + minOf(0f, drag)).roundToInt(), 0) }
                 .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { if (drag < -40.dp.toPx()) onSwipe() else drag = 0f }, onDragCancel = { drag = 0f }) { ch, d -> ch.consume(); drag += d } }
@@ -149,6 +155,7 @@ object VisitOverlay {
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f, fill = false)) {
                     if (say.isNotEmpty()) Text(say, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                    else if (s == Step.Play) PlayCard.Table(v, onPlayed)
                     else {
                         Sheet(v.art, 92.dp, -3f, Modifier.padding(4.dp))
                         Text(v.line, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))

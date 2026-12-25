@@ -52,7 +52,7 @@ import kotlin.math.sin
 @Composable
 fun RoomPage() {
     val ctx = LocalContext.current
-    remember { Room.init(ctx); Growth.init(ctx); runCatching { RoomArt.places = Growth.now(ctx).places }; 0 }
+    remember { Room.init(ctx); Growth.init(ctx); Hobby.init(ctx); Play.init(ctx); runCatching { RoomArt.places = Growth.now(ctx).places }; 0 }
     val stage by Room.stage
     LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage < 2) Room.begin(ctx) else { Room.check(ctx); Soul.grow(ctx) } } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -60,6 +60,8 @@ fun RoomPage() {
         if (stage == 0) Door() else Living(hello) { hello = "" }
         if (stage == 2) {
             Wishes { hello = it }
+            HerHobby()
+            Drawings()
             WhoSheIs()
             InHere()
         }
@@ -167,7 +169,8 @@ private fun at(px: Int, py: Int, own: List<String>): String? {
 private fun Living(hello: String, onSaid: () -> Unit) {
     val ctx = LocalContext.current
     val stage by Room.stage
-    val own = Room.things.map { it.id }
+    // While the tree stands there, the beanbag is somewhere behind it.
+    val own = Room.things.map { it.id }.let { l -> Season.things().let { s -> if ("tree" in s) l - "beanbag" + s else l + s } }
     val running by Agent.running
     val asleep by Dreams.asleep
     val x = remember { Animatable(if (stage == 1) 20f else 46f) }; val y = remember { Animatable(86f) }
@@ -292,6 +295,16 @@ private fun Living(hello: String, onSaid: () -> Unit) {
                 drawRect(Color(0xFFFFD98A), Offset(gx * c, (from + (q * (to - from + 1)).toInt()) * c), androidx.compose.ui.geometry.Size(c, c))
             }
             if ("goldstar" in own) glow(60.5f, 40f, 15f, Color(0xFFFFD84F), (0.30f + 0.10f * sin(time * 1.1f)) * if (dark) 1f else 0.55f)
+            if ("tree" in own) {
+                glow(13f, 80f, 24f, Color(0xFFFFC46B), if (dark) 0.26f else 0.10f)
+                RoomArt.TREE_LIGHTS.forEachIndexed { i, (bx, by) ->
+                    val on = (0.55f + 0.45f * sin(time * 1.6f + i * 2.1f)).coerceIn(0.12f, 1f); val col = listOf(Color(0xFFFF6F8E), Color(0xFFFFD84F), Color(0xFF7FD6F5), Color(0xFFC79BF2))[i % 4]
+                    glow(bx + .5f, by + .5f, 4.4f, col, 0.75f * on); drawRect(col.copy(alpha = on), Offset(bx * c, by * c), androidx.compose.ui.geometry.Size(c, c))
+                }
+                glow(13.5f, 59.5f, 8f, Color(0xFFFFE9A8), 0.42f + 0.16f * sin(time * 2.2f))
+                // Snow outside: behind the bars of her window.
+                for (i in 0 until 14) { val fx = (13 + (i * 37 % 22) + (0.9f * sin(time * 0.8f + i)).toInt()); val fy = 14 + ((time * (1.6f + i % 3 * 0.5f) + i * 5.3f) % 18f).toInt(); if (fx in 12..35 && fx != 23 && fx != 24 && fy != 24) drawRect(Color.White.copy(alpha = 0.9f), Offset(fx * c, fy * c), androidx.compose.ui.geometry.Size(c, c)) }
+            }
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
         }
         // On her fluffy rug she can't stand still.
@@ -357,6 +370,51 @@ private fun Wishes(onAnswer: (String) -> Unit) {
         }
     }
 }
+
+/** Her notebook: what she's curious about, and what she found out. */
+@Composable
+private fun HerHobby() {
+    val t by Hobby.topic
+    val finds = Hobby.finds.toList()
+    if (t == null && finds.isEmpty()) return
+    var all by remember { mutableStateOf(false) }
+    Card {
+        Head("HER HOBBY")
+        t?.let {
+            Text(it.name, color = Color.White, fontFamily = Nova.Serif, fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
+            Text("“${it.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp, lineHeight = 20.sp)
+        } ?: Text("She's looking for something new to be curious about.", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        finds.reversed().take(if (all) 40 else 3).forEach { f ->
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Paper(f.art, "book", 52.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(f.fact, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp)
+                    if (f.about != t?.name) Text(f.about, color = Nova.Muted, fontSize = 12.sp)
+                }
+            }
+        }
+        if (finds.size > 3) Text(if (all) "Show less" else "All ${finds.size} finds", color = Nova.PinkLight, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp).clickable { all = !all }.padding(vertical = 6.dp))
+        if (Hobby.past.isNotEmpty()) Text("Before this: ${Hobby.past.takeLast(4).joinToString(", ")}.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("She picked it herself. She reads on Wikipedia while the phone charges.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+    }
+}
+
+/** What she drew for you. */
+@Composable
+private fun Drawings() {
+    val ctx = LocalContext.current
+    val l = Play.drawings.toList().reversed(); val (you, her) = remember(l.size) { Play.score(ctx) }
+    if (l.isEmpty() && you + her == 0) return
+    Card {
+        Head("THE TWO OF YOU")
+        if (you + her > 0) Text("Little games: you won $you, she won $her.", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        if (l.isNotEmpty()) Text("She drew these for you:", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        l.take(12).chunked(4).forEach { row -> Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { Paper(it.art, "heart", 66.dp) } } }
+        l.firstOrNull()?.line?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
+    }
+}
+@Composable
+private fun Paper(art: String, otherwise: String, size: Dp) = Box(Modifier.size(size).clip(RoundedCornerShape(size / 7)).background(Color(0xFFFFF8EC)), contentAlignment = Alignment.Center) { VisitOverlay.Pic(remember(art) { Signs.unpack(art) ?: Signs.of(otherwise) }, size * 0.74f) }
 
 /** What she made of herself so far. There's no button to change it: it's hers. */
 @Composable

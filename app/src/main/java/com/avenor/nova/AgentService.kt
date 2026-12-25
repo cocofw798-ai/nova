@@ -59,7 +59,11 @@ class AgentService : AccessibilityService() {
     }
 
     private val power = object : android.content.BroadcastReceiver() {
-        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Explore.plugged(this@AgentService) } }
+        override fun onReceive(c: android.content.Context, i: Intent) {
+            runCatching { Explore.plugged(this@AgentService) }
+            // In a minute: then it's really charging, and you've probably put it down.
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Agent.background { runCatching { Hobby.maybe(applicationContext) } } }, 60_000)
+        }
     }
     private val unlocked = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) }; runCatching { Visits.awake(this@AgentService) } }
@@ -76,7 +80,7 @@ class AgentService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (Teach.active.value) runCatching { Teach.onEvent(this, event) }
+        if (Teach.active.value) runCatching { Teach.onEvent(this, event) } else runCatching { Helped.onEvent(this, event) }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }

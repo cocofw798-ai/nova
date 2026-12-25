@@ -135,7 +135,7 @@ object Teach {
         return up
     }
 
-    private fun labelOf(e: AccessibilityEvent, src: AccessibilityNodeInfo?): String? {
+    internal fun labelOf(e: AccessibilityEvent, src: AccessibilityNodeInfo?): String? {
         fun clean(s: CharSequence?) = s?.toString()?.replace(Regex("\\s+"), " ")?.trim()?.take(60)?.takeIf { it.isNotEmpty() }
         clean(e.text.joinToString(" "))?.let { return it }
         clean(e.contentDescription)?.let { return it }

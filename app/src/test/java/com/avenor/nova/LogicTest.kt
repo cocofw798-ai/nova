@@ -1799,4 +1799,59 @@ class RemindersTest {
         // Without her hands (no access to the phone) she can't come over: then it's a line in the chat, as before.
         val n = Agent.messages.size; Visits.come(ctx, Visits.Visit("t", Visits.Kind.News, com.avenor.nova.ui.Signs.of("star"), "Hi", "Yes", chat = "hello from the chat") { "" }); idle(); assertEquals("hello from the chat", Agent.messages.drop(n).lastOrNull()?.text)
     }
+
+    /** A hand from you: what she hears about it, and what she keeps. */
+    @Test fun helpingHand() {
+        fun t(l: String) = Helped.Tap(l, "TikTok", 1)
+        assertTrue("\"Search\"" in Helped.note(listOf(t("Search")), "", true)); assertTrue("way out" in Helped.note(listOf(t("Search")), "For You", true)); assertFalse("way out" in Helped.note(listOf(t("Search")), "For You", false))
+        assertEquals("", Helped.note(listOf(t("")), "Search", false)); assertTrue("Don't undo" in Helped.note(listOf(t("")), "Search", true))
+        assertTrue(Helped.tip("Search", "search").startsWith("Tap \"search\"")); assertTrue(Helped.tip("For You", "Search").startsWith("Not \"For You\" but \"Search\""))
+        Procedures.addTip(ctx, "faketok", Helped.tip("For You", "Search")); assertTrue("Search" in Procedures.tipsFor(ctx, "open faketok", false))
+    }
+
+    /** Her hobby: her own choice, only what the page says, and then something else. */
+    @Test fun hobby() {
+        Hobby.reset(ctx); Room.reset(ctx); Room.stage.intValue = 2
+        val page = "== Life ==\n" + "An octopus has three hearts and blue blood. Its eight arms hold about 2,000 suckers. ".repeat(80); val asked = ArrayList<String>()
+        var pick = "Octopus"; var fact = "An octopus has THREE hearts. And up to 2000 suckers!"; var keep = true
+        Hobby.testArticle = { "Octopus" to page }
+        Hobby.testAnswer = { q -> asked.add(q); if ("\"topic\"" in q) "{\"topic\":\"$pick\",\"why\":\"It can squeeze through anything. Like me.\"}" else "{\"found\":true,\"fact\":\"$fact\",\"quiz\":{\"q\":\"How many hearts does an octopus have?\",\"right\":\"Three\",\"wrong\":[\"One\",\"Eight\"]},\"keep\":$keep}" }
+        try {
+            pick = "World War II"; assertFalse(Hobby.work(ctx, 1)); idle(); assertNull(Hobby.topic.value)
+            pick = "Octopus"; assertTrue(Hobby.work(ctx, 2)); idle(); assertEquals("Octopus", Hobby.topic.value?.name); assertEquals(1, Hobby.finds.size); assertEquals("Three", Hobby.finds[0].quiz?.right)
+            assertTrue(asked.last(), "three hearts" in asked.last()); assertFalse("nothing about the user", "the user" in asked.last())
+            fact = "An octopus has 9 brains and that's a lot!"; assertFalse("not in the text", Hobby.work(ctx, 3)); idle(); assertEquals(1, Hobby.finds.size)
+            for (i in 1..3) { fact = "Fact number ${listOf("one", "two", "three")[i - 1]} about its blue blood."; assertTrue(Hobby.work(ctx, 3L + i)); idle() }
+            keep = false; fact = "Its blood is blue, like a very fancy pen."; assertTrue(Hobby.work(ctx, 9)); idle(); assertNull("had enough", Hobby.topic.value); assertEquals(listOf("Octopus"), Hobby.past.toList()); assertEquals(5, Hobby.finds.size)
+            assertFalse("not the same again", Hobby.work(ctx, 10)); idle(); assertNull(Hobby.topic.value)
+            // Shown once each, and not all at once.
+            val now = System.currentTimeMillis(); Visits.reset(ctx); val n = Agent.messages.size; Hobby.show(ctx, now); idle(); Hobby.show(ctx, now + 60_000); idle(); assertEquals(1, Hobby.finds.count { it.shown }); assertEquals(n + 1, Agent.messages.size)
+            // A question about it comes a day later, once.
+            assertNull(Play.quiz(ctx, 10)); val f = Play.quiz(ctx, now + 30 * 3_600_000L); assertNotNull(f); Play.asked(ctx, f!!); assertNull(Play.quiz(ctx, now + 30 * 3_600_000L))
+        } finally { Hobby.testAnswer = null; Hobby.testArticle = null; Hobby.reset(ctx); Play.reset(ctx); Room.reset(ctx); Visits.reset(ctx) }
+        assertTrue(Hobby.truthful("up to 2,000 suckers", "about 2000 suckers")); assertFalse(Hobby.truthful("3 hearts", "three hearts and 8 arms"))
+        assertTrue(Hobby.goodMoment(true, false, Hobby.GAP, 0)); assertFalse(Hobby.goodMoment(false, false, Hobby.GAP, 0)); assertFalse(Hobby.goodMoment(true, false, 60_000, 0)); assertFalse(Hobby.goodMoment(true, false, Hobby.GAP, 2))
+    }
+
+    /** Little moments: fair games, guesses that stay on the phone, drawings she keeps for you. */
+    @Test fun plays() {
+        assertEquals(1, Play.beats(0, 2)); assertEquals(1, Play.beats(1, 0)); assertEquals(1, Play.beats(2, 1)); assertEquals(-1, Play.beats(2, 0)); assertEquals(0, Play.beats(1, 1))
+        Play.reset(ctx); val at = java.util.Calendar.getInstance().apply { set(2026, 5, 20, 15, 0, 0) }.timeInMillis
+        try {
+            assertTrue("You 1, me 0" in Play.played(ctx, Play.Game.Cups, 1)); assertTrue("You 1, me 1" in Play.played(ctx, Play.Game.Hands, -1, "Paper beats rock")); assertTrue("Three" in Play.played(ctx, Play.Game.Quiz, -1, "Three")); assertEquals(1 to 1, Play.score(ctx))
+            Play.testApp = "TikTok" to 90; val g = Play.guess(ctx, at)!!; assertTrue(g.line, "TikTok" in g.line); Play.guessed(ctx, g, at); assertNotEquals("app", Play.guess(ctx, at)?.key)
+            assertFalse("her AI never hears it", "TikTok" in Visits.question(ctx, linkedMapOf("guess" to "make a playful guess about your human's day"), at))
+            val can = setOf("game", "draw", "guess", "nothing"); Visits.reset(ctx)
+            Visits.act(ctx, JSONObject("{\"do\":\"draw\",\"line\":\"For you!\",\"draw\":{\"rows\":[\"..aaaa..\",\".abbbba.\",\"abbbbbba\",\"abbbbbba\",\".abbbba.\",\"..aaaa..\"],\"colours\":{\"a\":\"#FF88CC\",\"b\":\"#FFFFFF\"}}}"), can, at); assertEquals("For you!", Play.drawings.single().line)
+            assertNotNull(Play.game(Play.Game.Cups, "x").game)
+        } finally { Play.reset(ctx); Visits.reset(ctx) }
+    }
+
+    @Test fun seasons() {
+        try {
+            for ((d, w) in listOf((12 to 25) to "christmas", (12 to 14) to "tree", (1 to 1) to "newyear", (1 to 5) to "tree", (1 to 9) to "", (11 to 30) to "")) { Season.testDay = d; assertEquals("$d", w, Season.word(0)) }
+            Season.testDay = 12 to 25; Room.reset(ctx); Room.stage.intValue = 2; Visits.reset(ctx); val n = Agent.messages.size; Season.check(ctx); idle(); Season.check(ctx); idle(); assertEquals("once", n + 1, Agent.messages.size); assertTrue("Merry Christmas" in Agent.messages.last().text)
+            Season.testDay = 12 to 28; Season.check(ctx); idle(); assertEquals("she told you already", n + 1, Agent.messages.size)
+        } finally { Season.testDay = null; Room.reset(ctx); Visits.reset(ctx) }
+    }
 }

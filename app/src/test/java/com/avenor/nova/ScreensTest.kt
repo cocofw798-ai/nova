@@ -243,7 +243,7 @@ class ScreensTest {
         fun show(name: String, ms: Long) { MainActivity.startTab = Tab.Room; rule.mainClock.autoAdvance = false; rule.activityRule.scenario.recreate(); rule.mainClock.advanceTimeBy(ms); rule.onRoot().captureRoboImage("screens/$name.png", RoborazziOptions()) }
         fun own(vararg ids: String) { Room.things.clear(); ids.forEach { Room.things.add(Room.Own(it, 1, "It makes this feel like my place.")) } }
         try {
-            Growth.reset(c); Room.reset(c); Diary.xp.intValue = 640
+            Growth.reset(c); Room.reset(c); Diary.xp.intValue = 640; Season.testDay = 6 to 1
             Room.first.value = Room.First("Wait… this door has MY name on it?! But it's locked. Do you have the key?", "This is… mine? All of it? There's a bed!", "plant", "It smiles back at me when nobody else is home.")
             Room.testHour = 19
             show("25_door", 4600)
@@ -261,8 +261,16 @@ class ScreensTest {
             own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar"); Room.fresh.value = "goldstar"; show("27e_gold_star", 2600); Room.fresh.value = "hourglass"; Room.testHour = 19; show("27g_hourglass", 2600); Room.fresh.value = ""; Room.testHour = 23; show("27f_gold_star_night", 6500)
             Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
             Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
+            // Christmas, and her hobby.
+            own("plant", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar", "pinboard"); com.avenor.nova.ui.RoomArt.finds = 7; Season.testDay = 12 to 25; Room.wishes.clear(); Diary.xp.intValue = 640
+            Hobby.reset(c); Hobby.topic.value = Hobby.Topic("Octopus", "It can squeeze through anything. Like me.", 1); Play.reset(c)
+            val octo = com.avenor.nova.ui.Signs.pack(org.json.JSONObject("{\"rows\":[\"...pppp...\",\"..pppppp..\",\".pppppppp.\",\".pwkppwkp.\",\".pppppppp.\",\"..pppppp..\",\".pp.pp.pp.\",\"pp.pp.pp.p\",\"p..p..p..p\",\".p..p..p..\"],\"colours\":{\"p\":\"#E8739A\",\"w\":\"#FFFFFF\",\"k\":\"#3A2348\"}}"))
+            for (f in listOf("Its blood is blue, like a very fancy pen.", "It can taste with its arms. All eight of them!", "An octopus has THREE hearts!")) Hobby.finds.add(Hobby.Find("Octopus", f, if ("THREE" in f) octo else "", Hobby.finds.size + 1L)); com.avenor.nova.ui.RoomArt.finds = 7
+            Play.keep(c, octo, "I made this for you!", 1)
+            Room.guide.value = "tree"; Room.testHour = 19; show("27f_christmas", 3600); Room.guide.value = ""; Room.testHour = 12; show("27g_christmas_day", 900)
+            Season.testDay = 6 to 1; Hobby.reset(c); Play.reset(c)
             Room.testHour = 23; Growth.look.value = Growth.Look(1, glow = "ocean", charm = "antenna"); show("29_room_night", 6500)
-        } finally { Room.testHour = null; Room.reset(c); Growth.reset(c) }
+        } finally { Season.testDay = null; Hobby.reset(c); Play.reset(c); Room.testHour = null; Room.reset(c); Growth.reset(c) }
     }
 
     /** Who she's becoming, and the test on your phone. */

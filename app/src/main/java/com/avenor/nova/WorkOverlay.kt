@@ -84,7 +84,7 @@ object WorkOverlay {
             if (teaching) WindowManager.LayoutParams.WRAP_CONTENT else WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
             PixelFormat.TRANSLUCENT,
         ).apply {
             if (teaching) {
@@ -104,6 +104,7 @@ object WorkOverlay {
             val i = view { if (teaching) TeachPill() else Island() }
             wm.addView(i, lp)
             island = i; islandLp = lp; owner = o
+            if (!teaching) listen(i)
         }.onFailure { hide(svc) }
     }
 
@@ -116,10 +117,10 @@ object WorkOverlay {
         val v = island ?: return
         val lp = islandLp ?: return
         val f = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-        lp.flags = if (on) lp.flags or f else lp.flags and f.inv()
+        lp.flags = if (on) lp.flags or f else lp.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.inv()
         val since = SystemClock.uptimeMillis()
         @Suppress("ClickableViewAccessibility")
-        v.setOnTouchListener(if (!on) null else android.view.View.OnTouchListener { _, e ->
+        if (!on) listen(v) else v.setOnTouchListener(android.view.View.OnTouchListener { _, e ->
             if (e.action == android.view.MotionEvent.ACTION_OUTSIDE && !Explore.touched) {
                 val own = isOwn(e.eventTime) || e.eventTime < since
                 ActivityLog.log("ai", "Touch while exploring: ${if (own) "mine" else "yours"} (${SystemClock.uptimeMillis() - e.eventTime} ms ago, device ${e.deviceId})")
@@ -142,6 +143,15 @@ object WorkOverlay {
     /** For the tests: how long her finger waits before it goes through her own window, and where that window is. */
     internal var settleMs = 140L
     internal fun where(): String = island?.let { v -> val at = IntArray(2).also { v.getLocationOnScreen(it) }; "${at[0]},${at[1]} ${v.width}x${v.height} vis=${v.visibility} attached=${v.isAttachedToWindow} flags=${islandLp?.flags}" } ?: "no window"
+
+    /** Somebody else than her touched the screen while she works (when). */
+    @Volatile var felt: ((Long) -> Unit)? = null
+    /** She's stuck, and a hand is welcome. */
+    val plea = mutableStateOf("")
+    private fun listen(v: ComposeView) {
+        @Suppress("ClickableViewAccessibility")
+        v.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_OUTSIDE) felt?.invoke(e.eventTime); false }
+    }
 
     /** Is this spot under her own window? */
     fun covers(x: Float, y: Float): Boolean {
@@ -243,6 +253,8 @@ object WorkOverlay {
                     )
                 }
             }
+            // Stuck: a helping hand is welcome, and she says so.
+            if (plea.value.isNotEmpty()) Text(plea.value, color = Color(0xFFFFD9EC), fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
             if (steps.isNotEmpty()) {
                 Column(Modifier.padding(start = 6.dp, top = 8.dp)) {
                     steps.forEachIndexed { i, s ->

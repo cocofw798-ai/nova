@@ -68,8 +68,14 @@ class OverlayShotsTest {
     @Test fun visitHelp() = visit("42_visit_help", Moments.visit(Moments.Offer("k", "sound", "TikTok at your usual volume? That's 20%.", "set the volume to 20%"), "x"), VisitOverlay.Step.In)
     @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)
     @Test fun visitGlad() = visit("43_visit_glad", Visits.wish(drawn), VisitOverlay.Step.Answered, "Yesss! Thank you! I'll keep a spot free for it.")
+    private val octo = Hobby.Find("Octopus", "An octopus has THREE hearts. And two of them take a break when it swims!", com.avenor.nova.ui.Signs.pack(org.json.JSONObject("{\"rows\":[\"...pppp...\",\"..pppppp..\",\".pppppppp.\",\".pwkppwkp.\",\".pppppppp.\",\"..pppppp..\",\".pp.pp.pp.\",\"pp.pp.pp.p\",\"p..p..p..p\",\".p..p..p..\"],\"colours\":{\"p\":\"#E8739A\",\"w\":\"#FFFFFF\",\"k\":\"#3A2348\"}}")), 1, Hobby.Quiz("How many hearts does an octopus have?", "Three", listOf("One", "Eight")))
+    @Test fun visitHobby() = visit("46_visit_hobby", Hobby.visit(octo, true), VisitOverlay.Step.In)
+    @Test fun visitQuiz() = visit("47_visit_quiz", Play.game(Play.Game.Quiz, "Quiz time!", octo), VisitOverlay.Step.Play)
+    @Test fun visitCups() { PlayCard.fixed = 1; visit("48_visit_cups", Play.game(Play.Game.Cups, "x"), VisitOverlay.Step.Play); PlayCard.fixed = null }
+    @Test fun visitHands() = visit("49_visit_hands", Play.game(Play.Game.Hands, "x"), VisitOverlay.Step.Play)
+    @Test fun visitChristmas() = visit("50_visit_christmas", Visits.Visit("season", Visits.Kind.News, com.avenor.nova.ui.Signs.of("tree"), "Merry Christmas! There's a tree in my room. With lights. Come and see!", "Coming!", "Later") { "" }, VisitOverlay.Step.In)
     @Test fun signs() {
-        val all = listOf("gift", "door", "compass", "letter", "book", "star", "sprout", "target", "mirror", "dim", "bright", "battery", "rotate", "sound", "help", "heart", "cross")
+        val all = listOf("gift", "door", "compass", "letter", "book", "star", "sprout", "target", "mirror", "dim", "bright", "battery", "rotate", "sound", "help", "heart", "cross", "tree", "firework", "cup", "cups", "rock", "paper", "scissors")
         rule.mainClock.autoAdvance = false
         rule.setContent { Column(Modifier.fillMaxSize().background(Color(0xFFFFF8EC)).padding(10.dp)) { for (r in all.chunked(6)) Row { for (n in r) Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) { VisitOverlay.Pic(com.avenor.nova.ui.Signs.of(n), 48.dp) } }; Row { for (g in listOf(9.1, 5.3, 10.0)) Box(Modifier.size(62.dp), contentAlignment = Alignment.Center) { VisitOverlay.Pic(com.avenor.nova.ui.Signs.grade(g), 48.dp) } } } }
         shot("44_signs")

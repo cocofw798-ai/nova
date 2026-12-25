@@ -23,11 +23,11 @@ import java.util.Calendar
  * you type, never over a bank app, never while you focus. And never twice within ten seconds.
  */
 object Visits {
-    enum class Kind { Wish, Show, Explore, Help, News }
+    enum class Kind { Wish, Show, Explore, Help, News, Hobby, Play }
     enum class End { Yes, No, Swiped, Ignored, Interrupted }
     /** [line]: the one short thing she says once she's in. [yes]/[no]: what you can tap. [after]: what she says to your answer. [chat]: what goes in the chat when she can't come over. */
     class Visit(val key: String, val kind: Kind, val art: RoomArt.Px, val line: String, val yes: String, val no: String = "Not now", val chat: String = "",
-                val until: Long = Long.MAX_VALUE, val onNo: (Context) -> String = { "" }, val onYes: (Context) -> String) {
+                val until: Long = Long.MAX_VALUE, val game: Play.Game? = null, val find: Hobby.Find? = null, val onNo: (Context) -> String = { "" }, val onYes: (Context) -> String) {
         internal var tries = 0
         internal var notBefore = 0L
     }
@@ -68,7 +68,7 @@ object Visits {
     fun leave() = Agent.onMain { VisitOverlay.end(End.Interrupted) }
 
     /** The phone was unlocked, or another app came up. */
-    fun awake(c: Context) { if (synchronized(queue) { queue.isNotEmpty() }) wake(); if (due(c)) Agent.background { runCatching { think(c) }.onFailure { thinking = false; ActivityLog.log("warn", "What she wants: ${it.javaClass.simpleName}") } } }
+    fun awake(c: Context) { runCatching { Season.check(c) }; runCatching { Hobby.show(c) }; if (synchronized(queue) { queue.isNotEmpty() }) wake(); if (due(c)) Agent.background { runCatching { think(c) }.onFailure { thinking = false; ActivityLog.log("warn", "What she wants: ${it.javaClass.simpleName}") } } }
 
     private fun wake() = Agent.onMain {
         if (pump?.isActive != true) pump = scope.launch {
@@ -145,7 +145,7 @@ object Visits {
     private fun lived(c: Context): List<Lived> = prefs(c).getString("lived", "").orEmpty().lines().mapNotNull { l -> l.split('\t').takeIf { it.size == 3 }?.let { p -> runCatching { Lived(p[2], End.valueOf(p[1]), p[0].toLong()) }.getOrNull() } }
     private fun remember(c: Context, v: Visit, end: End, now: Long) {
         if (end == End.Interrupted) return
-        val what = when (v.kind) { Kind.Wish -> "to ask for something for your room"; Kind.Explore -> "to ask if you could go exploring"; Kind.Show -> "to show your human something in your room"; else -> "with news about yourself" }
+        val what = when (v.kind) { Kind.Wish -> "to ask for something for your room"; Kind.Explore -> "to ask if you could go exploring"; Kind.Show -> "to show your human something in your room"; Kind.Hobby -> "to show what you found out for your hobby"; Kind.Play -> when { v.game != null -> "to play a little game"; v.key == "drawing" -> "to give a drawing you made"; else -> "to guess something about your human's day" }; else -> "with news about yourself" }
         prefs(c).edit().putString("lived", (lived(c) + Lived(what, end, now)).takeLast(6).joinToString("\n") { "${it.time}\t${it.end}\t${it.what}" }).apply()
         if (end == End.Swiped) Soul.lived(c, "You came over $what and were waved away.") else if (end == End.Yes && v.kind == Kind.Show) Soul.lived(c, "Your human came along to look at your room with you.")
     }
@@ -173,6 +173,10 @@ object Visits {
             can["room"] = "take your human by the hand to your room and show them one of your things: ${Room.things.mapNotNull { o -> Room.thing(o.id)?.let { "${o.id} (${it.name})" } }.joinToString("; ")}"
             val svc = AgentService.instance
             if (svc != null && Explore.on(c) && Explore.todo(c, svc).isNotEmpty()) can["explore"] = "ask if you may go exploring in the apps for ten minutes"
+            val quiz = Play.quiz(c, now); val guess = Play.guess(c, now)
+            can["game"] = "play a tiny game together, just for fun (${if (quiz != null) "a question about ${quiz.about}" else "rock, paper, scissors, or find the star under the cups"})"
+            if (guess != null) can["guess"] = "make a playful guess about your human's day"
+            can["draw"] = "make a little drawing for your human, as a present, for no reason at all"
             can["nothing"] = "stay in your room for now"
             val j = answer(c, question(c, can, now)) ?: return
             val next = j.optInt("next", 90).coerceIn(1, 720)
@@ -197,9 +201,10 @@ object Visits {
             $before
             What do you feel like right now? Choose one:
             ${can.entries.joinToString("\n") { "- ${it.key}: ${it.value}" }}
-            It's your own choice. Don't pick the same thing every time, only come over when you really want to, and it's fine to want nothing.
+            It's your own choice. Don't pick the same thing every time, only come over when you really want to, it's fine to want nothing, and asking for things all the time gets old: it's nice to just do something together or give something.
             - "line": what you say when you're there, in your own voice, first person, at most 14 words, no names of people, never guilt-tripping
             - "next": in how many minutes you'd like to think about coming over again (1 to 720). You may come as often as you like, but nobody likes being pestered either.
+            For "draw" also give ${Signs.HOW}, of anything you like (cute, funny or beautiful; not of your human).
             For "room" also give "thing": the id. For "wish" also give "what" (a thing to have in a room, 2 to 6 words, no person, brand or text), "looks" (colours and shape, at most 25 words), "why" (first person, at most 20 words) and ${Signs.HOW}.
             ${Room.not()}
             Answer with JSON only: {"do":"one of the words above","line":"...","next":60}
@@ -213,6 +218,11 @@ object Visits {
             "again" -> Room.wishes.lastOrNull { it.state == "asked" }?.let { come(c, wish(it, line)) }
             "room" -> { val id = j.optString("thing").trim().lowercase().takeIf { id -> Room.things.any { it.id == id } } ?: Room.things.randomOrNull()?.id ?: return
                 come(c, Visit("room", Kind.Show, RoomArt.alone(id), line.ifEmpty { "Come with me? I want to show you something." }, "Coming!", onNo = { "Okay. It'll still be there later." }) { Room.guide.value = id; open(it, Tab.Room); "" }) }
+            "game" -> { val q = Play.quiz(c, now); if (q != null) Play.asked(c, q)
+                val g = if (q != null) Play.Game.Quiz else Play.pick(c)
+                come(c, Play.game(g, line.ifEmpty { if (q != null) "Quiz time! It's about ${q.about}." else if (g == Play.Game.Cups) "I hid a star. Bet you can't find it!" else "Rock, paper, scissors?" }, q)) }
+            "guess" -> Play.guess(c, now)?.let { come(c, Play.guessed(c, it, now)) } // her line would give the guess away wrongly: what she guesses is worked out on the phone
+            "draw" -> { val art = Signs.pack(j.optJSONObject("draw")); if (art.isEmpty()) return; Play.keep(c, art, line, now); come(c, Play.drawn(art, line, now)) }
             "explore" -> come(c, explore(line.ifEmpty { "Can I go exploring for ten minutes?" }))
             else -> ActivityLog.log("ai", "Stayed in her room")
         }

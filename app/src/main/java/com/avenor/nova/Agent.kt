@@ -883,6 +883,7 @@ object Agent {
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") ||
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
+                if (gen == runGen) runCatching { Helped.stop(ctx) }
                 // In a test nothing is kept: no diary, no habits, nothing learned about you.
                 if (testing) { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; AgentService.instance?.hideOverlay() }; return@launch }
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
@@ -1216,6 +1217,9 @@ object Agent {
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
 
+        Helped.start(svc)
+        var helpScreen = "" // how it looked a step ago
+        var tried = "" // what she kept pressing while nothing happened
         // Kept however she ends the task. It used to be only with the finish tool, and NVIDIA mostly ends by just
         // answering, so she hardly ever learned anything.
         fun learn(answer: String) {
@@ -1397,7 +1401,7 @@ object Agent {
                     if (confirm(svc, "$s is in the way. Shall I turn it ${if (tapped!!.second) "off" else "on"} for this?", "side_setting").startsWith("The user said YES")) { sidesOk.add(s); null }
                     else "Not tapped: that's $s, and the user wants it left as it is. Find a way without it, or finish and tell them $s is in the way."
                 }
-                val result = AppsTest.refuseTool(call.name) ?: if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                val result = AppsTest.refuseTool(call.name) ?: if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {
@@ -1441,7 +1445,10 @@ object Agent {
                         if (call.name == "click" || call.name == "find_and_click") taps[call] = stepName.orEmpty().substringAfter('"').substringBeforeLast('"')
                         val switchWas = if (call.name == "click") svc.switchState(call.args.optInt("id", -1)) else null
                         val switchLabel = if (switchWas != null) svc.label(call.args.optInt("id", -1)) else ""
-                        var r = clock.time("doing") { execute(svc, call.name, call.args) }
+                        val press = if (call.name in UI_TOOLS) taps[call] ?: "" else ""
+                        // With a plain tap her own finger is known to the millisecond, so you can help while she waits for it.
+                        if (call.name in setOf("click", "tap")) Helped.hers(press, 0) else Helped.hers(press)
+                        var r = try { clock.time("doing") { execute(svc, call.name, call.args) } } finally { Helped.hersDone(call.name in setOf("click", "tap")) }
                         if (call.name in Smarts.DATA_TOOLS && r.length > 20 && !Regex("(?i)^(couldn'?t|no permission|i need|allow)").containsMatchIn(r)) { dataAnswered = true; dataSaid = r.take(600) }
                         // Not in the element list (icons often have no label): find it with her eyes instead.
                         if (call.name == "find_and_click" && (r.startsWith("Couldn't find") || r.startsWith("Nothing called")) &&
@@ -1582,6 +1589,32 @@ object Agent {
                 while (recentActions.size > 8) recentActions.removeAt(0)
             }
             lastScreen = screen
+            // You reached in and pressed something yourself: she goes on from there, and if she was stuck she remembers it.
+            if (sameScreen >= 1) tried = acted.firstNotNullOfOrNull { taps[it]?.ifEmpty { null } } ?: tried
+            val help = Helped.take()
+            if (help.isNotEmpty()) {
+                val named = help.any { it.label.isNotEmpty() }
+                val before = helpScreen; val moved = before.isEmpty() || !Ways.still(screen, before)
+                val wasStuck = WorkOverlay.plea.value.isNotEmpty() || sameScreen >= 1
+                val said = if (named || wasStuck) Helped.note(help, if (wasStuck) tried else "", moved) else ""
+                if (said.isNotEmpty()) {
+                    screen += "\n\n$said"
+                    help.filter { it.label.isNotEmpty() }.forEach { progress.add("(the user tapped \"${it.label}\" themselves)") }
+                    if (named && moved) {
+                        // The presses that led nowhere don't belong in the recipe; yours does.
+                        while (wasStuck && recipe.isNotEmpty() && tried.isNotEmpty() && recipe.last().endsWith("\"$tried\"")) recipe.removeAt(recipe.size - 1)
+                        help.filter { it.label.isNotEmpty() }.forEach { recipe.add("tap \"${it.label}\"") }
+                        help.last { it.label.isNotEmpty() }.let { walk.tap(it.label, moved, screen) }
+                    }
+                    if (moved && wasStuck) {
+                        val app = Regex("^Current app: (.+?)(?: \\(|$)", RegexOption.MULTILINE).find(screen)?.groupValues?.get(1).orEmpty()
+                        Helped.learn(svc, help.firstOrNull { it.app.isNotEmpty() }?.app ?: app, tried, help, testing || OwnTest.running.value)
+                        sameScreen = 0; stuck = 0; recentActions.clear(); tried = ""; WorkOverlay.plea.value = ""
+                    }
+                }
+            }
+            if (acted.isNotEmpty() && sameScreen == 0) WorkOverlay.plea.value = ""
+            helpScreen = lastScreen
             // Her eyes. When Gemini drives, it sees the screenshot itself (one call, not two).
             // Otherwise a quick check looks after real taps; typing, back and failed steps are skipped.
             var shot: String? = null
@@ -1657,6 +1690,8 @@ object Agent {
                 }
                 val why = if (repeating) "You keep doing the same thing (3 times now) without getting anywhere." else "The screen didn't change after your last action."
                 ActivityLog.log("warn", "Stuck: $why")
+                if (tried.isEmpty()) tried = acted.firstNotNullOfOrNull { taps[it]?.ifEmpty { null } }.orEmpty()
+                if (!OwnTest.running.value) WorkOverlay.plea.value = "I'm a bit stuck" + (if (tried.isEmpty() || tried.length > 30) "" else " on “$tried”") + ". You may tap it for me, I'll watch how you do it."
                 screen += "\n\n⚠ $why Don't repeat it. Try another way: a different element, find_and_click, scroll, back, or open the app again."
                 val newPlan = if (replans < 2) {
                     replans++

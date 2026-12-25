@@ -179,11 +179,11 @@ class PhoneTest {
     }
 
     /** A brain that follows a script instead of asking an AI, so her whole loop can be tested. */
-    class Script(private val turns: List<Turn>) : Brain {
+    class Script(private val turns: List<Turn>, private val before: (Int) -> Unit = {}) : Brain {
         override val name = "Script"
         private var i = 0
         val seen = ArrayList<String>()
-        override fun next(): Turn = turns.getOrElse(i++) { Turn(listOf(Call("f", "finish", JSONObject().put("message", "script ended"))), "") }
+        override fun next(): Turn = turns.getOrElse(i++.also(before)) { Turn(listOf(Call("f", "finish", JSONObject().put("message", "script ended"))), "") }
         override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) { seen.add(results.joinToString { it.second } + "\n" + screen) }
         override fun nudge(text: String) { seen.add("NUDGE: $text") }
     }
@@ -970,6 +970,61 @@ class PhoneTest {
             runBlocking { s.arrive { Skills.run(s, "open_settings", org.json.JSONObject().put("page", "display")) } }
             val list = runBlocking { s.scroll(null, "down") }; assertTrue(list, !list.contains("The next one"))
         } finally { WorkOverlay.settleMs = 140L; InstrumentationRegistry.getInstrumentation().runOnMainSync { s.hideOverlay() }; home(s) }
+    }
+
+    /** She's stuck, and somebody reaches in and presses the right button: she goes on from there, and knows it next time. */
+    @Test fun y9_learnsFromAHelpingHand() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val on = InstrumentationRegistry.getInstrumentation()
+        fun spot(l: String): Pair<Int, Int> {
+            fun find(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? = if (n == null) null else (0 until n.childCount).firstNotNullOfOrNull { find(n.getChild(it)) } ?: n.takeIf { it.text?.toString() == l && it.className?.toString()?.contains("Edit") != true }
+            val r = android.graphics.Rect(); (find(s.windows.firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == "com.avenor.nova.test" }?.root) ?: throw AssertionError("no $l")).getBoundsInScreen(r); return r.centerX() to r.centerY()
+        }
+        fun press(l: String) { val (x, y) = spot(l); shell("input tap $x $y"); Thread.sleep(1200) }
+        fun start() { home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); assertNotNull(runBlocking { s.waitFor(8000) { "For You" in it } }) }
+        val app = s.launchableApps()["com.avenor.nova.test"] ?: "?"
+        try {
+            on.runOnMainSync { Visits.reset(ctx) }; p.edit().putBoolean("visits", true).putBoolean("moments", false).commit(); start()
+            val a = Script(listOf(Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("find_and_click", "text" to "For You")), ""), Turn(listOf(call("wait", "seconds" to 1)), ""),
+                Turn(listOf(call("finish", "message" to "The hidden page is open.")), "")), before = { if (it == 2) { look(s, "y9_help_1_stuck"); press("Search") } })
+            val said = runTask("show me the hidden page in this app", a)
+            val told = a.seen.joinToString("\n--\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_help.txt").writeText("$app: $said\n$told\n" + ActivityLog.entries.takeLast(30).joinToString("\n") { it.kind + " " + it.text })
+            assertTrue(told, "Your human just helped you: they tapped \"Search\"" in told); assertTrue(told, "Skipped: your human just pressed something" in told)
+            assertTrue("remembered for $app: ${Procedures.allTips(ctx)}", Procedures.allTips(ctx).values.flatten().any { "Search" in it && "For You" in it })
+            assertTrue("thanks (${Visits.waiting()})", until(15_000) { VisitOverlay.isOpen || "helped" in Visits.waiting() }); Thread.sleep(1500); look(s, "y9_help_2_thanks")
+            // A button that doesn't say its name: she still feels that somebody helped.
+            on.runOnMainSync { Visits.leave(); Visits.reset(ctx) }; start(); press("Search"); shell("input text panda"); Thread.sleep(800)
+            val b = Script(listOf(Turn(listOf(call("find_and_click", "text" to "You may like")), ""), Turn(listOf(call("find_and_click", "text" to "You may like")), ""), Turn(listOf(call("wait", "seconds" to 1)), ""),
+                Turn(listOf(call("finish", "message" to "There it is.")), "")), before = { if (it == 2) press("Search") })
+            runTask("show me the other hidden page in this app", b); val t2 = b.seen.joinToString("\n--\n")
+            assertTrue(t2, "touched the screen themselves to help you" in t2)
+            // Her own taps are never taken for yours.
+            on.runOnMainSync { Visits.leave(); Visits.reset(ctx) }; start()
+            val d = Script(listOf(Turn(listOf(call("find_and_click", "text" to "Search")), ""), Turn(listOf(call("press", "key" to "back")), ""), Turn(listOf(call("wait", "seconds" to 2)), ""), Turn(listOf(call("finish", "message" to "Done looking.")), "")))
+            runTask("show me the third hidden page in this app", d); val t3 = d.seen.joinToString("\n--\n"); assertFalse(t3, "Your human just" in t3)
+        } finally { p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); on.runOnMainSync { Visits.reset(ctx) }; Procedures.allTips(ctx).forEach { (k, l) -> l.filter { "For You" in it || "You may like" in it }.forEach { Procedures.deleteTip(ctx, k, it) } }; home(s) }
+    }
+
+    /** Little games over an app, played with a real finger. */
+    @Test fun y8_plays() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val dens = ctx.resources.displayMetrics.density
+        fun tap(what: String) { assertTrue("$what (${VisitOverlay.step.value}, ${Visits.blocked(s)})", until(9000) { over(s, what) != null }); Thread.sleep(300); over(s, what)!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") } }
+        fun come(v: Visits.Visit, pic: String) { Visits.leftAt = -Visits.GAP; Visits.come(ctx, v); assertTrue(until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500); look(s, "${pic}_peek"); over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") } }
+        try {
+            runBlocking { freshSettings(s) }; Visits.reset(ctx); Play.reset(ctx); p.edit().putBoolean("visits", true).putBoolean("moments", false).commit()
+            PlayCard.fixed = 2; come(Play.game(Play.Game.Hands, "Rock, paper, scissors?"), "y8_g1"); tap("Let's go!"); Thread.sleep(500); look(s, "y8_g1_hands"); tap("rock")
+            assertTrue("you win: ${VisitOverlay.says.value}", until(5000) { "Rock beats scissors" in VisitOverlay.says.value }); assertEquals(1 to 0, Play.score(ctx)); assertTrue(until(8000) { !VisitOverlay.isOpen })
+            PlayCard.fixed = 1; come(Play.game(Play.Game.Cups, "Bet you can't find my star!"), "y8_g2"); tap("Let's go!"); Thread.sleep(500); look(s, "y8_g2_cups"); assertTrue(until(8000) { over(s, "Where's my star") != null }); tap("Cup 2")
+            assertTrue("answered", until(6000) { VisitOverlay.step.value == VisitOverlay.Step.Answered }); look(s, "y8_g2_done"); assertEquals(2, Play.score(ctx).let { it.first + it.second }); assertTrue(until(8000) { !VisitOverlay.isOpen })
+            val q = Hobby.Find("Octopus", "Three hearts!", "", 1, Hobby.Quiz("How many hearts does an octopus have?", "Three", listOf("One", "Eight")))
+            come(Play.game(Play.Game.Quiz, "Quiz time!", q), "y8_g3"); tap("Let's go!"); Thread.sleep(500); look(s, "y8_g3_quiz"); tap("Eight")
+            assertTrue(VisitOverlay.says.value, until(5000) { "It's Three" in VisitOverlay.says.value }); assertEquals(2, Play.score(ctx).let { it.first + it.second })
+        } finally { PlayCard.fixed = null; p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); Visits.reset(ctx); Play.reset(ctx); home(s) }
+    }
+
+    /** What she reads about her hobby really comes from Wikipedia. */
+    @Test fun y8_reads() {
+        val (title, text) = Hobby.read("Red panda") ?: throw AssertionError("nothing to read"); assertEquals("Red panda", title); assertTrue(text.take(300), "red panda" in text.lowercase() && text.length > 5000)
+        assertNull(Hobby.read("xqzzv qqwxk"))
     }
 
     /** The test on your own phone, on this one: the jobs she does by hand work, and all of it is put back. */

@@ -57,6 +57,13 @@ object Usage {
         return sum(l, from, to).filterKeys { it !in home }
     }
 
+    /** The app you used most today, and for how many minutes. Null when she can't see that. Apps that are nobody's business don't count. */
+    fun top(c: Context): Pair<String, Int>? = runCatching {
+        if (!allowed(c)) return null
+        val now = System.currentTimeMillis(); val day = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0) }.timeInMillis
+        times(c, day, now).entries.sortedByDescending { it.value }.map { Triple(label(c, it.key), it.key, (it.value / 60_000).toInt()) }.firstOrNull { it.second != c.packageName }?.takeIf { !Explore.off(it.first, it.second) }?.let { it.first to it.third }
+    }.getOrNull()
+
     fun length(ms: Long): String { val m = (ms + 30_000) / 60_000; return when { m < 1 -> "less than a minute"; m < 60 -> "$m min"; m % 60 == 0L -> "${m / 60} h"; else -> "${m / 60} h ${m % 60} min" } }
     private fun label(c: Context, pkg: String) = runCatching { c.packageManager.run { getApplicationLabel(getApplicationInfo(pkg, 0)).toString() } }.getOrDefault(pkg.substringAfterLast('.'))
     private fun apps(c: Context) = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }

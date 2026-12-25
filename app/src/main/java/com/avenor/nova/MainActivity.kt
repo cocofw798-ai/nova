@@ -1073,6 +1073,7 @@ private fun SettingsSheet(
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}
             PrefSwitch("Dreams", "At night, while charging, she goes over her day and learns from it.", "dreams") { Dreams.schedule(ctx) }
             var exploreSet by remember { mutableIntStateOf(0) }
+            PrefSwitch("A hobby of her own", "She picks something she's curious about and reads about it on Wikipedia while the phone charges, two or three times a day at most. Only the subject goes out, nothing about you.", "hobby") {}
             PrefSwitch("Ask to explore", "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer.", "explore_ask") { Explore.plan(ctx); exploreSet++ }
             ExploreAsk(exploreSet)
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps she may read") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
