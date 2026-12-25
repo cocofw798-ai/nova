@@ -788,7 +788,7 @@ class PhoneTest {
         val s = svc(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val p = ctx.getSharedPreferences("nova_opinions", Context.MODE_PRIVATE)
         fun mine() = nm.activeNotifications.firstOrNull { it.notification.channelId == "nova_opinions" }
         fun wait(secs: Int, what: () -> Boolean): Boolean { repeat(secs * 4) { if (what()) return true; Thread.sleep(250) }; return what() }
-        fun post(from: String?, msg: String) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); Thread.sleep(1500); runBlocking { s.press("home") } }
+        fun post(from: String?, msg: String) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); /* a slow phone: only go home once it was really sent */ until(8000) { msg.replace(' ', '_') in shell("dumpsys notification --noredact") }; Thread.sleep(1000); runBlocking { s.press("home") } }
         val before = Missed.allowed(ctx)
         try {
             shell("pm grant com.avenor.nova.test android.permission.POST_NOTIFICATIONS"); home(s)
@@ -962,7 +962,7 @@ class PhoneTest {
             for ((extra, says, there) in listOf(Triple("--ei deaf 1 --ez ime false", "second time", true), Triple("--ei deaf 9 --ez ime true", "search key.*", true), Triple("--ei deaf 9 --ez ime false", "didn't start", false))) {
                 home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos $extra"); assertNotNull(runBlocking { s.waitFor(8000) { "For You" in it } })
                 val r = runBlocking(kotlinx.coroutines.Dispatchers.Main) { s.read(); s.click(id("Search")); delay(900); s.type(null, "red panda", false); s.read(); s.click(id("Search")) }
-                assertTrue("$extra: $r", Regex(says).containsMatchIn(r)); assertEquals("$extra: $r", there, "RESULTS FOR red panda" in s.readScreen())
+                assertTrue("$extra: $r", Regex(says).containsMatchIn(r)); if (there) until(4000) { "RESULTS FOR red panda" in s.readScreen() }; assertEquals("$extra: $r", there, "RESULTS FOR red panda" in s.readScreen())
             }
             // The next video in a feed that fills the screen, and she says that's what it is.
             home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); assertNotNull(runBlocking { s.waitFor(8000) { "Video 1 by" in it } })
