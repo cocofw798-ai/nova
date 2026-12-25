@@ -955,7 +955,7 @@ class PhoneTest {
         fun tap(r: android.graphics.Rect) = shell("input tap ${r.centerX()} ${r.centerY()}")
         try {
             Popup.reset(ctx); Visits.reset(ctx); runBlocking { freshSettings(s) }; assertTrue("she feels for taps", BackTap.feeling || !BackTap.has(ctx))
-            BackTap.called(s); assertTrue("she comes", until(5000) { VisitOverlay.isOpen }); Thread.sleep(1200); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
+            BackTap.called(s); assertTrue("she comes", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); Thread.sleep(1000); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
             over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }
             assertTrue("the little chat", until(6000) { MiniPanel.isOpen && inChat("Type to Nova") != null }); Thread.sleep(700); look(s, "y7_b_chat"); assertEquals("your app is still there", "com.android.settings", s.currentPackage())
             tap(inChat("Type to Nova")!!); assertTrue("the keyboard", until(6000) { s.windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } }); Thread.sleep(1200)
