@@ -96,6 +96,7 @@ class AgentService : AccessibilityService() {
             runCatching { Routines.unlocked(this) }
             event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) }; runCatching { Watch.app(this, p) } }
             runCatching { Visits.awake(this) }
+            runCatching { BackTap.check(this) }
         }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString() ?: return

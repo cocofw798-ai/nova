@@ -947,6 +947,17 @@ class PhoneTest {
         } finally { p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Moments.forgetAll(ctx); if (rot() != was) runTask("turn ${if (was == 1) "on" else "off"} auto-rotate", Script(emptyList())); home(s) }
     }
 
+    /** Two made-up knocks from behind, handed over like the sensor does. */
+    private fun knocks() {
+        BackTap.fake = true; val from = android.os.SystemClock.elapsedRealtime(); Thread.sleep(300)
+        for (t in 0L..2200L step 3) {
+            while (from + t > android.os.SystemClock.elapsedRealtime()) Thread.sleep(3)
+            var z = 7.7 + .05 * Math.sin(t * 1.7); for (a in listOf(1000L, 1260L)) { val d = t - a; if (d in 0..12) z += 5 * Math.sin(Math.PI * d / 6.0) }
+            BackTap.reading(from + t, 0.2f, 6f, z.toFloat())
+        }
+        BackTap.fake = false
+    }
+
     /** Two taps on the back: she peeks in and asks, a tap on her opens the little chat over the app, and what you type there gets done. The app stays. */
     @Test fun y7_calledFromTheBack() {
         val s = svc(); val dens = ctx.resources.displayMetrics.density; val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }
@@ -955,18 +966,23 @@ class PhoneTest {
         fun tap(r: android.graphics.Rect) = shell("input tap ${r.centerX()} ${r.centerY()}")
         try {
             Popup.reset(ctx); Visits.reset(ctx); runBlocking { freshSettings(s) }; assertTrue("she feels for taps", BackTap.feeling || !BackTap.has(ctx))
-            BackTap.called(s); assertTrue("she comes", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); Thread.sleep(1000); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
+            // In another app the readings really come in, and she notices that the screen is touched (not where).
+            assertTrue("readings in another app: ${BackTap.rateAway}", !BackTap.has(ctx) || until(8000) { BackTap.rateAway > 20 }); val rate = BackTap.rateAway; val seen = BackTap.touches; shell("input tap 540 20"); assertTrue("a touch, seen", until(5000) { BackTap.touches > seen }); Thread.sleep(500)
+            knocks(); assertTrue("she comes", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); Thread.sleep(1000); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
             over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }
             assertTrue("the little chat", until(6000) { MiniPanel.isOpen && inChat("Type to Nova") != null }); Thread.sleep(700); look(s, "y7_b_chat"); assertEquals("your app is still there", "com.android.settings", s.currentPackage())
             tap(inChat("Type to Nova")!!); assertTrue("the keyboard", until(6000) { s.windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } }); Thread.sleep(1200)
             shell("input text open%sa%swindow%sfor%sClock"); val typed = until(8000) { MiniPanel.typed.value.equals("open a window for Clock", true) }; look(s, "y7_c_typed"); assertTrue("typed: “${MiniPanel.typed.value}”, keys go to ${s.windows.firstOrNull { it.isFocused }?.title}", typed)
             val key = android.graphics.Rect().also { r -> s.windows.first { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }.getBoundsInScreen(r) }; val send = inChat("Send")!!; assertTrue("above the keyboard: $send, $key", send.bottom <= key.top + 4 || key.top <= 0)
             val before = Agent.messages.size; tap(send); assertTrue("an answer", until(40_000) { Agent.messages.size >= before + 2 && !Agent.running.value }); val said = Agent.messages.last().text; Thread.sleep(1500); look(s, "y7_d_window")
-            File(dir, "y7.txt").writeText("$said\ncan ${Popup.can(ctx)}\n" + s.windows.joinToString("\n") { w -> "${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName}" } + "\n" + ActivityLog.entries.takeLast(8).joinToString("\n") { it.text })
+            File(dir, "y7.txt").writeText("$rate readings a second\n$said\ncan ${Popup.can(ctx)}\n" + s.windows.joinToString("\n") { w -> "${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName}" } + "\n" + ActivityLog.entries.takeLast(8).joinToString("\n") { it.text })
             if (Popup.can(ctx)) assertTrue(said, "own window now" in said) else assertTrue(said, "doesn't do floating windows" in said)
             assertTrue("the answer is there to read", until(4000) { inChat("⚡ ") != null || inChat("This phone") != null })
             tap(inChat("✕")!!); assertTrue(until(4000) { !MiniPanel.isOpen })
-        } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { MiniPanel.close() }; Visits.leave(); Visits.reset(ctx); shell("am force-stop com.google.android.deskclock"); home(s) }
+            // The sure way: her own icon, for the side button.
+            shell("am force-stop com.google.android.deskclock"); BackTap.icon(ctx, true); runBlocking { freshSettings(s) }; Visits.reset(ctx); Thread.sleep(1500)
+            val told = shell("am start -n com.avenor.nova/.CallNova"); assertTrue("her icon: $told", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); assertEquals("and the app stays", "com.android.settings", s.currentPackage())
+        } finally { BackTap.fake = false; BackTap.icon(ctx, false); InstrumentationRegistry.getInstrumentation().runOnMainSync { MiniPanel.close() }; Visits.leave(); Visits.reset(ctx); shell("am force-stop com.google.android.deskclock"); home(s) }
     }
 
     /** "Make it 60 instead", "turn it back off", and what she may not do in the test in your apps. */

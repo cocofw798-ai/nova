@@ -73,6 +73,17 @@ class OverlayShotsTest {
         rule.setContent { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF27445C), Color(0xFF7A4E63), Color(0xFFC98A5B)))), contentAlignment = Alignment.BottomCenter) { MiniPanel.ChatCard(l, Mood.Idle, 0f, "", text, false, {}, {}, {}, {}, {}, {}) } }
         shot(name)
     }
+    /** What she feels of your taps, in the settings. */
+    @Config(qualifiers = "w411dp-h420dp-night-xxhdpi")
+    @Test fun feels() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { Box(Modifier.fillMaxSize().background(Color(0xFF1A0E22)).padding(18.dp)) { TapTeach() } }
+        val r = kotlin.random.Random(4); for (i in 0 until BackTap.PIECES) BackTap.wave[i] = r.nextFloat() * .12f
+        for ((k, a) in listOf(60 to 2.6f, 85 to 3.4f, 250 to 3.1f, 276 to 2.8f)) for (d in 0..3) BackTap.wave[k + d] = a * listOf(1f, .7f, .35f, .2f)[d]
+        BackTap.waveAt = 399; BackTap.dots.clear(); for (k in listOf(60L, 85L, 250L, 276L)) BackTap.dots.add(k to true)
+        BackTap.strongest = 3.4f; BackTap.learned.value = "Got it! Now tap twice, like you would to call me."; BackTap.said.value = "two taps!"; BackTap.open.value = true
+        shot("57_taps"); BackTap.open.value = false
+    }
     /** Her faces next to each other, close enough to see. */
     @Test fun faces() {
         rule.mainClock.autoAdvance = false

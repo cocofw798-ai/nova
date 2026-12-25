@@ -1932,24 +1932,35 @@ class RemindersTest {
     }
 
     /** Two taps on the back, made up: a short push from behind that dies out. Not the screen, not one, not a walk. */
+    /** Held in a hand: a sharp knock, then the hand rocks and settles, and it trembles all the time. From the real phone: neat made-up taps weren't enough. */
     @Test fun backTaps() {
-        class E(val at: Double, val amp: Double, val dir: Int)
-        fun run(l: List<E>, ms: Int = 3000, walk: Double = 0.0, sense: TapSense = TapSense()): Int {
-            val r = kotlin.random.Random(7); var n = 0; var t = 0.0
-            while (t < ms) {
-                var z = 8.6; var y = 4.7
-                for (e in l) { val d = (t - e.at) / 1000; if (d in 0.0..0.3) { val w = e.amp * Math.exp(-28 * d) * Math.sin(2 * Math.PI * 45 * d); z += e.dir * w; y -= w * .2 } }
-                if (walk > 0) { z += walk * Math.sin(2 * Math.PI * 1.9 * t / 1000) + walk * .5 * Math.sin(2 * Math.PI * 5.3 * t / 1000); y += walk * Math.sin(2 * Math.PI * 1.9 * t / 1000 + 1) }
-                if (sense.feel(t.toLong(), r.nextDouble(-.08, .08).toFloat(), (y + r.nextDouble(-.08, .08)).toFloat(), (z + r.nextDouble(-.08, .08)).toFloat())) n++
-                t += 5.0
+        class E(val at: Double, val amp: Double, val touch: Boolean = false, val buzz: Double = 0.0)
+        fun run(seed: Int, l: List<E>, ms: Int = 3500, walk: Double = 0.0, rock: Double = .3, sense: TapSense = TapSense(), dir: Int = 1): Int {
+            val r = kotlin.random.Random(seed); var n = 0; val m = DoubleArray(6); val f = r.nextDouble(4.0, 9.0); val w = r.nextDouble(3.0, 8.0); val ph = r.nextDouble(6.0); val told = HashSet<E>(); val pi = Math.PI
+            for (t in 0 until ms) {
+                var x = .3 * Math.sin(t / 250.0 + ph); var y = 6 + .3 * Math.sin(t / 200.0); var z = 7.7 + .15 * Math.sin(t * 2 * pi * 9 / 1000 + ph)
+                for (e in l) { val d = t - e.at; if (d in 0.0..500.0) {
+                    if (e.buzz > 0) { if (d < e.buzz) z += e.amp * Math.sin(2 * pi * 61 * d / 1000) }
+                    else { if (d < 2 * w) { val q = dir * e.amp * Math.sin(pi * d / w) * (if (d > w) .7 else 1.0); z += q; y += q * .4 }; val q = dir * e.amp * rock * Math.exp(-d / 110) * Math.sin(2 * pi * f * d / 1000); z += q; y -= q * .6; x += q * .3 }
+                    if (e.touch && told.add(e)) sense.touched(5000L + t + r.nextInt(50)) } }
+                if (walk > 0) { z += walk * Math.sin(2 * pi * t / 530) + walk * .5 * Math.sin(2 * pi * 5.3 * t / 1000) + (if (t % 530 < 60) walk * 1.5 * Math.exp(-(t % 530) / 15.0) else 0.0); y += walk * Math.sin(2 * pi * t / 530 + 1) }
+                for ((i, v) in listOf(x, y, z).withIndex()) { m[i] += (v - m[i]) * .63; m[i + 3] += (m[i] - m[i + 3]) * .63 }
+                fun g() = r.nextDouble(-.05, .05)
+                if (t % 3 == 0 && sense.feel(5000L + t, (m[3] + g()).toFloat(), (m[4] + g()).toFloat(), (m[5] + g()).toFloat())) n++
             }
             return n
         }
-        assertEquals("two taps", 1, run(listOf(E(1200.0, 7.0, 1), E(1450.0, 7.0, 1)))); assertEquals("one", 0, run(listOf(E(1200.0, 7.0, 1)))); assertEquals("on the screen, like for a like", 0, run(listOf(E(1200.0, 7.0, -1), E(1450.0, 7.0, -1))))
-        assertEquals("drumming", 0, run((0..6).map { E(1200.0 + it * 190, 7.0, 1) })); assertEquals("walking", 0, run(emptyList(), 10_000, 1.8)); assertEquals("too soft", 0, run(listOf(E(1200.0, 2.0, 1), E(1450.0, 2.0, 1))))
-        assertEquals("a phone that feels it the other way", 1, run(listOf(E(1200.0, 7.0, -1), E(1450.0, 7.0, -1)), sense = TapSense(turned = true)))
-        val mine = ArrayList<Pair<Float, Boolean>>(); run((0..5).map { E(1000.0 + it * 700, 4.0, 1) }, 6000, sense = TapSense(1f) { p, b -> mine.add(p to b) }); assertEquals("six taps, six times felt: $mine", 6, mine.size)
-        val (push, turned, _) = BackTap.judge(mine); assertFalse(turned); assertEquals("with your own strength", 1, run(listOf(E(1200.0, 4.0, 1), E(1450.0, 4.0, 1)), sense = TapSense(push, turned)))
+        fun of100(l: (Int) -> Int) = (1..100).count { l(it) == 1 }
+        fun two(i: Int, amp: Double, touch: Boolean = false) = listOf(E(1500.0, amp, touch), E(1500.0 + 170 + i * 37 % 250, amp * .8, touch))
+        for (amp in listOf(3.0, 8.0, 20.0)) for (rock in listOf(0.0, .3, .6)) { val n = of100 { run(it, two(it, amp), rock = rock) }; assertTrue("two taps of $amp, hand rocking $rock: $n of 100", n >= 90) }
+        assertEquals("one", 0, of100 { run(it, listOf(E(1500.0, 8.0))) }); assertEquals("on the screen, like for a like", 0, of100 { run(it, two(it, 8.0, true), dir = -1) })
+        assertEquals("drumming", 0, of100 { run(it, (0..6).map { k -> E(1200.0 + k * 190, 7.0) }) }); assertTrue("walking", of100 { run(it, emptyList(), 8000, 1.8) } <= 3)
+        assertEquals("a phone that buzzes twice", 0, of100 { run(it, listOf(E(1500.0, 2.0, buzz = 200.0), E(1850.0, 2.0, buzz = 200.0))) })
+        assertEquals("typing", 0, of100 { i -> run(i, (0 until 20).map { E(800.0 + it * 180 + (it * i) % 50, 4.0, true) }, 5000, dir = -1) })
+        // Learning yours: six taps felt, and then two of those call her.
+        val mine = ArrayList<Pair<Float, Int>>(); run(3, (0..5).map { E(1000.0 + it * 700, 3.0) }, 6000, sense = TapSense(TapSense.SOFTEST) { _, p, w -> mine.add(p to w) }); assertEquals("six taps, six times felt: $mine", 6, mine.size)
+        val (level, way, _) = BackTap.judge(mine); assertTrue("$level", level in TapSense.SOFTEST..TapSense.HARDEST); assertTrue(of100 { run(it, two(it, 3.0), sense = TapSense(level, way)) } >= 90)
+        assertEquals("not sure which way: then it doesn't count", 0, BackTap.judge(listOf(2f to 1, 2f to 1, 2f to -1, 2f to 1, 2f to 1, 2f to 1)).second)
     }
 
     @Test fun popups() {
