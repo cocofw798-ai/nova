@@ -134,7 +134,7 @@ object MiniPanel {
             setContent { if (chat) Chat(svc) else Panel(svc) }
             // Tapping outside the window closes it (unless Nova is busy).
             setOnTouchListener { _, e ->
-                if (e.action == MotionEvent.ACTION_OUTSIDE && !Agent.running.value) { if (chat && typed.value.isNotBlank()) keys(false) else close() }
+                if (e.action == MotionEvent.ACTION_OUTSIDE && !Agent.running.value) { if (chat && (typing.value || typed.value.isNotBlank())) Unit else close() } // while you type, the keyboard itself is "outside": ✕ and back close it then
                 false
             }
         }
