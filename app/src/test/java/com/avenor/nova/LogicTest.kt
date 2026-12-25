@@ -1863,6 +1863,7 @@ class RemindersTest {
         assertTrue(Sketch.good(fish)); assertNotNull(com.avenor.nova.ui.Signs.unpack(fish))
         val ex = Sketch.question("a cat").let { it.substring(it.indexOf("{\"rows\""), it.indexOf("}}") + 2) }
         val cat = com.avenor.nova.ui.Signs.pack(JSONObject(ex)); assertTrue(cat, cat.isNotEmpty()); assertFalse("the example itself isn't hers", Sketch.good(cat))
+        assertFalse("nor with a tail on it", Sketch.good(cat.split('|').mapIndexed { i, r -> if (i == 0) r else "$r.K" }.joinToString("|")))
     }
 
     @Test fun noSuchApp() {

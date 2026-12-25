@@ -19,7 +19,9 @@ object Sketch {
 
     /** Blocking. Her drawing of [what], packed ([Signs.pack]), or empty. [first]: these AIs before the others. */
     fun of(c: Context, what: String, first: List<String> = FIRST): String {
-        val cfg = Agent.configFrom(c); if (cfg.drivers.isEmpty() || Agent.offline) return ""
+        // Gemini is the one that can draw. Groq made a green blob of an axolotl and NVIDIA handed in the example: rather no drawing than that.
+        val cfg = Agent.configFrom(c).let { if (first == FIRST && it.geminiKey.isNotBlank()) it.copy(groqKey = "", extra = emptyMap()) else it }
+        if (cfg.drivers.isEmpty() || Agent.offline) return ""
         repeat(2) {
             val raw = runCatching { Agent.askText(cfg, question(what), first = first) }.getOrNull() ?: return ""
             val art = Signs.pack(runCatching { JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) }.getOrNull())
@@ -36,7 +38,7 @@ object Sketch {
         val used = rows.joinToString("").filter { it != '.' }; val wide = rows.maxOf { it.trimEnd('.').length }
         if (wide < 8 || used.length < 40 || used.length < rows.size * wide * 0.33) return false
         val most = used.groupingBy { it }.eachCount()
-        return most.size >= 3 && most.values.max() < used.length * 0.85 && rows.none { it in CAT }
+        return most.size >= 3 && most.values.max() < used.length * 0.85 && rows.none { r -> CAT.any { it in r } }
     }
-    private val CAT = setOf("KOKKOOOOKKOK..", "KOKWOOOOKWOK.K")
+    private val CAT = listOf("KOKKOOOOKKOK", "KOKWOOOOKWOK")
 }
