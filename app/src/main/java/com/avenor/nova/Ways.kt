@@ -136,7 +136,7 @@ object Ways {
             var ok = svc.tapPlace(label) != null
             // Further down the page ("Display" in Settings).
             var down = 0
-            while (ok == false && down < 4 && svc.composer() == null) { if (!svc.scroll(null, "down").startsWith("Swiped down.")) break; down++; before = svc.read(); ok = svc.tapPlace(label) != null }
+            while (ok == false && down < 4 && svc.composer() == null) { if (!svc.scroll(null, "down", again = false).startsWith("Swiped down.")) break; down++; before = svc.read(); ok = svc.tapPlace(label) != null }
             // The app came back somewhere deeper than its first page: step back and look again.
             var backs = 0
             while (!ok && i == 1 && backs < 2) { svc.press("back"); svc.settledScreen(); backs++; if (svc.currentPackage() != pkg) break; before = svc.read(); ok = svc.tapPlace(label) != null }

@@ -505,7 +505,7 @@ class PhoneTest {
         fun state() = listOf("system screen_brightness", "system screen_off_timeout", "system font_scale", "global low_power", "global zen_mode", "secure ui_night_mode").map { shell("settings get $it").trim() }
         val before = state()
         val t0 = System.currentTimeMillis()
-        val said = runTask("learn my phone", Script(emptyList()))
+        val said = runTask("learn my phone", Script(emptyList()), 120_000)
         File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "s_school.txt").writeText("${System.currentTimeMillis() - t0} ms\n$said\n\n" + PhoneSchool.pages(ctx).joinToString("\n") { "${it.page}: ${it.rows}" })
         assertEquals("it changed something", before, state())
         assertTrue(said, said.startsWith("🎓") && PhoneSchool.pages(ctx).size >= 5)

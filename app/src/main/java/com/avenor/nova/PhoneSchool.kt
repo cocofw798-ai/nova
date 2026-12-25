@@ -72,7 +72,7 @@ object PhoneSchool {
             if (!isSettings || !said.startsWith("Opened")) { lines += "✗ ${page.replace('_', ' ')}: this phone has no shortcut to it"; continue }
             val rows = LinkedHashSet(rows(screen))
             for (n in 0 until 3) { // the rest of the page
-                val moved = svc.scroll(null, "down")
+                val moved = svc.scroll(null, "down", again = false)
                 if (!moved.startsWith("S") || moved.contains("looks the same")) break
                 kotlinx.coroutines.delay(350)
                 screen = svc.read()

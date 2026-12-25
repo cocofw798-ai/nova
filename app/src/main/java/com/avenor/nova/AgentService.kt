@@ -550,7 +550,7 @@ class AgentService : AccessibilityService() {
                 val hit = folds.indexOfFirst { findAndClick(it, searchList = false).startsWith("Done") }
                 if (hit >= 0) { folds.subList(0, hit + 1).clear(); settledScreen(maxMs = 1500); continue }
                 val was = read()
-                if (!scroll(null, "down").startsWith("Swiped down.")) break
+                if (!scroll(null, "down", again = false).startsWith("Swiped down.")) break
                 settledScreen(null, 1200, before = was)
             }
         }
@@ -988,7 +988,8 @@ class AgentService : AccessibilityService() {
      * Scrolls and checks it really moved. Feeds like TikTok, Reels and Shorts often ignore
      * the accessibility scroll, so then Nova swipes with a "finger" instead.
      */
-    suspend fun scroll(id: Int?, direction: String): String {
+    /** [again]: swipe once more when nothing moved. Not while reading page after page: every page ends, and that would cost two seconds each time. */
+    suspend fun scroll(id: Int?, direction: String, again: Boolean = true): String {
         val dir = direction.lowercase().trim().let { if (it in setOf("up", "left", "right")) it else "down" }
         // Look up the list she meant BEFORE re-reading the screen (re-reading renumbers everything).
         val picked = id?.let { node(it) }
@@ -1036,7 +1037,7 @@ class AgentService : AccessibilityService() {
         kotlinx.coroutines.delay(700)
         var moved = !Ways.still(read(), before)
         // An app that has only just come up can miss the first swipe. (Not upwards: twice at the top could refresh the page.)
-        if (!moved && dir == "down") {
+        if (!moved && again && dir == "down") {
             kotlinx.coroutines.delay(400); moved = !Ways.still(read(), before)
             if (!moved && gesture(w / 2, top + (bottom - top) * 0.8f, w / 2, top + (bottom - top) * 0.2f, 250)) { kotlinx.coroutines.delay(700); moved = !Ways.still(read(), before) }
         }

@@ -165,7 +165,7 @@ object Explore {
         // Settings is one long list: a few screens of it.
         for (screen in 0..(if (rows) 3 else 0)) {
         if (screen > 0) {
-            if (stop() || !svc.scroll(null, "down").startsWith("Swiped down.")) break
+            if (stop() || !svc.scroll(null, "down", again = false).startsWith("Swiped down.")) break
             spots = svc.places(rows, chats).filter { it !in tried }
             if (spots.isEmpty()) continue
             walk.open(label, svc.read())
