@@ -187,45 +187,49 @@ object Routines {
     private const val WAIT_MAX = 2 * 3_600_000L
     private fun prefs(c: Context) = c.getSharedPreferences("nova_routines", Context.MODE_PRIVATE)
 
-    /** Its time has come: run it now, or once the phone is unlocked when it needs the screen (up to 2 hours later). */
-    fun due(c: Context, r: Routine, tries: Int = 0) {
+    /**
+     * Its time has come: run it now, or once the phone is unlocked when it needs the screen (up to 2 hours later).
+     * [own]: not one of your routines but something you asked her to do when something happened ([Watch]).
+     */
+    fun due(c: Context, r: Routine, tries: Int = 0, own: Boolean = false) {
         // She's busy, or waiting for a yes or no: a minute later, not dropped (and never taken for the answer).
         if (Agent.running.value || Agent.pending.value != null) {
-            if (tries < 10) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r, tries + 1) }, 60_000)
+            if (tries < 10) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r, tries + 1, own) }, if (tries == 0) 15_000 else 60_000)
             else ActivityLog.log("warn", "Routine ${r.name} skipped: I was busy for 10 minutes")
             return
         }
         if (locked(c) && !screenless(r.task, Focus.canSilence(c))) {
-            prefs(c).edit().putLong("wait_id", r.id).putLong("wait_at", System.currentTimeMillis()).apply()
-            waiting = true
+            waits(c, waits(c).filter { it.getLong("id") != r.id } + JSONObject().put("id", r.id).put("at", System.currentTimeMillis()).apply { if (own) put("name", r.name).put("task", r.task) })
             ActivityLog.log("info", "Routine ${r.name} waits until the phone is unlocked")
-            Nudges.notify(c, r.name, "It's time for \"${r.name}\". Unlock your phone and I'll do it.", WAIT_NOTE)
+            Nudges.notify(c, r.name, if (own) "I'll do it as soon as you unlock your phone: ${r.task}." else "It's time for \"${r.name}\". Unlock your phone and I'll do it.", WAIT_NOTE)
             return
         }
         Agent.announceAs = r.name
         run(c, r)
     }
     private const val WAIT_NOTE = 7311
+    private fun waits(c: Context): List<JSONObject> = runCatching { JSONArray(prefs(c).getString("waits", "[]")).let { a -> (0 until a.length()).map { a.getJSONObject(it) } } }.getOrDefault(emptyList())
+    private fun waits(c: Context, l: List<JSONObject>) { waiting = l.isNotEmpty(); prefs(c).edit().putString("waits", JSONArray(l.takeLast(6)).toString()).apply() }
 
     /** Is a routine waiting for the unlock? (Kept in memory, so it costs nothing to ask on every screen change.) */
     @Volatile private var waiting: Boolean? = null
 
     /**
-     * Do the routine that was waiting for the unlock, if the phone is really unlocked now. Called on Android's "unlocked"
+     * Do what was waiting for the unlock, if the phone is really unlocked now. Called on Android's "unlocked"
      * signal and on every new screen: found on the test phone, that signal can come before the lock is gone, or not at all.
      */
     fun unlocked(c: Context) {
-        val p = prefs(c)
-        if (waiting == null) waiting = p.getLong("wait_id", -1) >= 0
+        if (waiting == null) waiting = waits(c).isNotEmpty()
         if (waiting != true || locked(c)) return
-        waiting = false
-        val id = p.getLong("wait_id", -1).takeIf { it >= 0 } ?: return
-        val at = p.getLong("wait_at", 0)
-        p.edit().remove("wait_id").remove("wait_at").apply()
+        val l = waits(c); waits(c, emptyList())
         (c.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager).cancel(WAIT_NOTE)
-        if (System.currentTimeMillis() - at > WAIT_MAX) return
-        val r = all(c).firstOrNull { it.id == id && it.enabled } ?: return
-        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r) }, 1200)
+        l.filter { System.currentTimeMillis() - it.optLong("at") <= WAIT_MAX }.forEachIndexed { i, o ->
+            val id = o.getLong("id")
+            val own = o.has("task")
+            val r = if (own) Routine(id, o.optString("name"), o.getString("task"), "", "", "daily", true) else all(c).firstOrNull { it.id == id && it.enabled } ?: return@forEachIndexed
+            // Two at once: the second one starts when the first is done ([due] waits for that).
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ due(c, r, own = own) }, 1200L + i * 2500L)
+        }
     }
 
     internal fun matchesDay(days: String, dow: Int): Boolean = when (days) {

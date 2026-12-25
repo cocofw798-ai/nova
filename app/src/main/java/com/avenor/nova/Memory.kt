@@ -260,10 +260,10 @@ object Learner {
     }
 }
 
-/** Recent notifications (seen by the accessibility service), with the ability to reply. */
+/** Recent notifications (see [Ears]), with the ability to reply. */
 object Notifications {
     data class Item(val time: Long, val app: String, val title: String, val text: String, val canReply: Boolean, val ongoing: Boolean = false)
-    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?, val ongoing: Boolean)
+    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?, val ongoing: Boolean, val key: String = "")
     private val list = ArrayDeque<N>()
     /** Bumped on every change so screens refresh. */
     val version = mutableIntStateOf(0)
@@ -274,11 +274,16 @@ object Notifications {
     }
 
     @Synchronized
-    fun add(app: String, text: String, n: Notification? = null) {
+    fun add(app: String, text: String, n: Notification? = null, time: Long = System.currentTimeMillis(), key: String = "") {
         if (text.isBlank()) return
+        // A download at 41%, 42%, 43%: one thing, with its newest words.
+        val moving = n != null && ((n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE)) != 0 || n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0)
+        if (key.isNotEmpty() && moving) list.removeAll { it.key == key }
         val title = n?.extras?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
             ?: n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
-        list.addLast(N(System.currentTimeMillis(), app, title, text.take(400), n, (n?.flags ?: 0) and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0))
+        // (What was up already when she started listening goes in at its own time.)
+        val at = list.indexOfLast { it.time <= time } + 1
+        list.add(at, N(time, app, title, text.take(400), n, (n?.flags ?: 0) and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0, key))
         while (list.size > 150) list.removeFirst()
         // Older ones keep their words, not the whole notification with its pictures.
         if (list.size > 40) list[list.size - 41].let { if (it.n != null) list[list.size - 41] = it.copy(n = null) }

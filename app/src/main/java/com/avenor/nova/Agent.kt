@@ -360,7 +360,8 @@ object Agent {
         - Shopping lists, to-dos, any list: use list_add / list_show / list_done / list_remove.
         - "What is this", "read this", "translate this sign": use use_camera.
         - "What's in my last screenshot/photo": look_at_photo. "Send my last photo to Mum": share_photo, then pick the app/person on screen.
-        - "Remind me when I get home/leave work": use place_reminder (remember_place saves where they are now).
+        - "Tell me when…", "when X happens, do Y", "keep an eye on…", "remind me when I get home": keep_watch (somebody writes, a package,
+          arriving or leaving, the battery, headphones, opening an app). remember_place saves where they are now.
         - To search inside YouTube, Spotify, YouTube Music, TikTok, Play Store, Maps or Google, use search_in_app:
           it lands straight on the results in one step. Then pick from the results.
         - Anything in Settings: call open_settings with the page first (e.g. storage, about, battery, display,
@@ -2313,7 +2314,7 @@ object Agent {
     /** Tools that only look or think; they don't change the screen. */
     private val INFO_TOOLS = setOf("note", "confirm", "look_at_screen", "look_up", "ask_gemini", "finish", "wait", "remember", "forget",
         "recent_notifications", "phone_info", "copy_text", "use_camera", "look_at_photo", "start_focus", "stop_focus", "focus_status", "media", "list_add", "list_show", "list_done", "list_remove",
-        "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder")
+        "remember_place", "place_reminder", "list_place_reminders", "delete_place_reminder", "keep_watch", "list_watches", "stop_watch")
 
     /** One step in words, for learned recipes. Null for steps not worth repeating. */
     private fun stepText(svc: AgentService, c: Call): String? {

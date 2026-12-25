@@ -81,6 +81,9 @@ object QuickCommands {
         val t = clean(input)
         // "When I say goodnight, ..." / "Every weekday at 7:30, ...": saved as a routine right away.
         Routines.addFromWords(svc, input)?.let { return it }
+        // "Tell me when Sam texts back", "when I get home, turn my sound on"
+        Watch.byHand(svc, input)?.let { return it }
+        if (Ears.ASK.matches(t)) { if (Ears.on.value) return "My better ears are on already 👂"; Ears.ask(svc); return "Here's the page. Put the switch next to Nova on, that one is yours to press." }
 
         // Flashlight
         Regex("^(turn|switch|put) (on|off) (the |my )?(flash ?light|torch|flash)$").find(t)?.let {

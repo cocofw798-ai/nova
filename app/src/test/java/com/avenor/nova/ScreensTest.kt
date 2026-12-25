@@ -118,6 +118,7 @@ class ScreensTest {
         Reminders.reset(c)
         Reminders.add(c, org.json.JSONObject().put("text", "Charge my phone").put("ms", now - now % day + day + 21 * 3_600_000L))
         Reminders.add(c, org.json.JSONObject().put("text", "Take out the trash").put("ms", now - now % day + day + 20 * 3_600_000L).put("repeat", "sun"))
+        Watch.reset(c); for (x in listOf("tell me when Sam texts back", "when I get home, turn my sound on", "whenever my battery is under 20%, turn on power saving")) assertTrue(x, Watch.byHand(c, x)!!.startsWith("Saved!"))
         MainActivity.startTab = Tab.Routines
         rule.activityRule.scenario.recreate()
         shot("13_routines")
@@ -126,7 +127,7 @@ class ScreensTest {
         Reminders.delete(c, Reminders.all(c).first { it.text == "Charge my phone" }.id)
         org.robolectric.shadows.ShadowLooper.idleMainLooper(); rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithText("Charge my phone").assertDoesNotExist(); rule.onNodeWithText("Take out the trash").assertExists()
-        Reminders.reset(c)
+        Reminders.reset(c); Watch.reset(c)
         Routines.all(c).forEach { Routines.delete(c, it.id) }
     }
 

@@ -1889,4 +1889,45 @@ class RemindersTest {
         for (x in listOf("make it 8 and call it Bus", "8 people are coming", "make it louder", "set another one for 8")) assertFalse(x, Alarms.asks(x, "set an alarm for 7"))
         assertFalse(Alarms.asks("make it 8 instead", "set a timer for 7 minutes"))
     }
+
+    /** "Keep an eye on it": what she understands, what she leaves to her AI, and what counts as it happening. */
+    @Test fun watching() {
+        val apps = listOf("TikTok", "Netflix", "Spotify", "Settings"); fun p(x: String) = WatchWords.parse(x, apps)
+        for ((x, e) in listOf("tell me when Sam texts back" to "Sam texts you", "Hey Nova, can you tell me when sam replies on whatsapp?" to "Sam texts you on WhatsApp", "let me know if my girlfriend texts me" to "your girlfriend texts you",
+            "Tell me when my package is out for delivery" to "your package is out for delivery", "let me know when my order from Zalando has been delivered" to "your Zalando package is delivered", "keep an eye on my package" to "your package has news",
+            "tell me when my battery is under 20%" to "your battery drops to 20%", "tell me when my phone is fully charged" to "your phone is full", "tell me when I get an email about tickets" to "you get a notification with \"tickets\"",
+            "tell me when my friend Casper replies" to "Casper texts you", "tell me when I'm at work" to "you get to work", "keep an eye out for a message from Sam" to "Sam texts you")) {
+            val r = p(x); assertNotNull(x, r); assertEquals(x, e, WatchWords.event(r!!)); assertTrue(x, r.task.isEmpty() && r.text.isEmpty() && !r.every)
+        }
+        for ((x, e) in listOf("when I get home, turn my sound on" to "you get home|Turn my sound on|false", "turn my sound on when i get home" to "you get home|Turn my sound on|false", "whenever I get home, turn on wifi and open Spotify" to "you get home|Turn on wifi and open Spotify|true",
+            "when I get to the gym start focus mode" to "you get to the gym|Start focus mode|false", "when I open TikTok, turn the volume down" to "you open TikTok|Turn the volume down|true", "when I plug in my headphones open Spotify" to "you connect your headphones|Open Spotify|true",
+            "when my battery drops below 15%, turn on power saving" to "your battery drops to 15%|Turn on power saving|false")) { val r = p(x); assertNotNull(x, r); assertEquals(x, e, "${WatchWords.event(r!!)}|${r.task}|${r.every}") }
+        assertEquals("Buy milk", p("remind me to buy milk when I leave work")!!.text); assertEquals("Call mum", p("when I get home remind me to call mum")!!.text)
+        for (x in listOf("tell me when the timer is done", "tell me when he texts back", "tell me when it's 5 o'clock", "when I say goodnight, turn on do not disturb", "when I'm bored, tell me a joke", "when is my next appointment", "when does the shop close",
+            "tell Sam I'll call when I get home", "text Sam that I'm home when I get home", "tell me if it rains tomorrow", "when I get up, tell me the weather", "how do I know when Sam texts", "keep an eye on it", "tell me when I can go")) assertNull(x, p(x))
+        for ((x, e) in listOf("PostNL: Je pakket wordt vandaag bezorgd tussen 12:00 en 14:00" to "out", "PostNL: Je pakket is bezorgd" to "here", "Amazon: Delivered: your package was left at the front door" to "here", "Your order has shipped" to "sent", "Your package will be delivered tomorrow" to null, "Sam: I'm on my way" to null)) assertEquals(x, e, WatchWords.parcel(x))
+        val sam = p("tell me when Sam texts back")!!; fun f(pl: WatchWords.Plan, app: String, title: String, sender: String, text: String, m: Boolean = true) = Watch.fits(pl, if (pl.who.isEmpty()) emptyList() else listOf(pl.who), app, title, sender, text, m)
+        assertTrue(f(sam, "WhatsApp", "Sam", "Sam", "Sam: hi")); assertTrue("in a group", f(sam, "WhatsApp", "Friends", "Sam B", "hello")); assertFalse("about Sam, from Bob", f(sam, "WhatsApp", "Bob", "Bob", "did Sam text?"))
+        assertFalse(f(sam, "Samsung", "Samsung Members", "", "news", false)); assertFalse("a like", f(sam, "Instagram", "Sam", "", "Sam liked your photo", false)); assertFalse("the wrong app", f(p("tell me when Sam texts me on whatsapp")!!, "Instagram", "Sam", "Sam", "hi"))
+        val out = p("tell me when my package is out for delivery")!!; assertTrue(f(out, "PostNL", "PostNL", "", "Je pakket wordt vandaag bezorgd", false)); assertFalse(f(out, "PostNL", "PostNL", "", "Je pakket is onderweg", false)); assertFalse("an advert", f(out, "Bol", "Sale", "", "Order now, your package delivered today with 20% off", false))
+        assertEquals("ringer_mode", (Smarts.handJobs("turn my sound on")!!.single() as Smarts.Hand.Skill).name); assertEquals("normal", (Smarts.handJobs("turn the sound back on")!!.single() as Smarts.Hand.Skill).args.getString("mode"))
+    }
+
+    /** Watches are kept, fire once or every time, and never twice for one thing. */
+    @Test fun watches() {
+        Watch.reset(ctx); Visits.reset(ctx); Agent.init(ctx)
+        try {
+            assertTrue(Watch.byHand(ctx, "tell me when Sam texts back")!!.startsWith("Saved!")); assertTrue(Watch.byHand(ctx, "whenever my battery is under 20%, remind me to charge")!!.startsWith("Saved!"))
+            assertTrue(Watch.byHand(ctx, "tell me when Sam texts back")!!.startsWith("Saved!")); assertEquals("asked twice is still once", 2, Watch.all(ctx).size); assertTrue(Watch.byHand(ctx, "what are you watching for?")!!.contains("Sam texts you"))
+            assertEquals(Vault.NO_SECRETS, Watch.byHand(ctx, "when I get home, tell me that my pin code is 4821") ?: Vault.NO_SECRETS)
+            var n = Agent.messages.size; fun told(): Int { idle(); return (Agent.messages.size - n).also { n = Agent.messages.size } }
+            Watch.battery(ctx, 60, false); Watch.battery(ctx, 21, false); assertEquals(0, told()); Watch.battery(ctx, 20, false); assertEquals(1, told()); assertTrue(Agent.messages.last().text, "Charge" in Agent.messages.last().text)
+            Watch.battery(ctx, 19, false); assertEquals("once per discharge", 0, told()); assertEquals("still there for the next time", 2, Watch.all(ctx).size)
+            assertTrue(Watch.byHand(ctx, "tell me when my phone is fully charged")!!.startsWith("Saved!")); Watch.battery(ctx, 100, true); assertEquals(1, told()); assertEquals("done, so gone", 2, Watch.all(ctx).size)
+            assertTrue(Watch.byHand(ctx, "stop watching for Sam")!!.startsWith("Okay")); assertEquals(1, Watch.all(ctx).size); assertTrue(Watch.byHand(ctx, "stop watching everything")!!.startsWith("Okay")); assertEquals(0, Watch.all(ctx).size)
+            // At home already: the next time counts, not this one.
+            Watch.add(ctx, WatchWords.Plan(WatchWords.On.Arrive, place = "home")); val w = Watch.all(ctx).single(); Watch.moved(ctx, w.id, true); assertEquals("was there all along", 0, told()); Watch.moved(ctx, w.id, true); assertEquals(0, told())
+            Watch.moved(ctx, w.id, false); assertTrue(Watch.all(ctx).single().armed)
+        } finally { Watch.reset(ctx); Visits.reset(ctx) }
+    }
 }

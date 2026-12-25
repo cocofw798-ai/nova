@@ -48,6 +48,9 @@ class AgentService : AccessibilityService() {
         runCatching { contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, changes) }
         runCatching { val f = android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"); if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(volume, f, android.content.Context.RECEIVER_NOT_EXPORTED) else registerReceiver(volume, f) }
         runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED)) }
+        runCatching { registerReceiver(charge, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
+        runCatching { Watch.sound.since = System.currentTimeMillis(); getSystemService(android.media.AudioManager::class.java).registerAudioDeviceCallback(Watch.sound, android.os.Handler(android.os.Looper.getMainLooper())) }
+        runCatching { Watch.places(this) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
@@ -65,6 +68,10 @@ class AgentService : AccessibilityService() {
             // In a minute: then it's really charging, and you've probably put it down.
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ Agent.background { runCatching { Hobby.maybe(applicationContext) } } }, 60_000)
         }
+    }
+    /** For "tell me when my battery is at 80%" ([Watch]). */
+    private val charge = object : android.content.BroadcastReceiver() {
+        override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Watch.battery(this@AgentService, i) } }
     }
     private val unlocked = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) }; runCatching { Visits.awake(this@AgentService) } }
@@ -86,19 +93,12 @@ class AgentService : AccessibilityService() {
             event.packageName?.toString()?.let { if (it != packageName) front = it }
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }
-            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) } }
+            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) }; runCatching { Watch.app(this, p) } }
             runCatching { Visits.awake(this) }
         }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString() ?: return
-            if (pkg == packageName || pkg == "android") return
-            val n = event.parcelableData as? android.app.Notification
-            val title = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
-            val body = n?.extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
-            val text = listOfNotNull(title, body).joinToString(": ").ifBlank { event.text.joinToString(" ") }
-            val app = appLabel(pkg).substringBefore(" (")
-            Notifications.add(app, text, n)
-            if (n != null) runCatching { Opinions.heard(this, app, pkg, n) }
+            runCatching { Ears.overheard(this, pkg, event.parcelableData as? android.app.Notification, event.text.joinToString(" ")) }
         }
     }
 
@@ -139,7 +139,8 @@ class AgentService : AccessibilityService() {
     }
 
     private fun cleanup() {
-        runCatching { contentResolver.unregisterContentObserver(changes) }; runCatching { unregisterReceiver(volume) }
+        runCatching { contentResolver.unregisterContentObserver(changes) }; runCatching { unregisterReceiver(volume) }; runCatching { unregisterReceiver(charge) }
+        runCatching { getSystemService(android.media.AudioManager::class.java).unregisterAudioDeviceCallback(Watch.sound) }
         Visits.leave()
         MiniPanel.close()
         Agent.stop()

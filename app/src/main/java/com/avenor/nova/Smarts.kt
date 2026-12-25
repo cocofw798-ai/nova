@@ -83,6 +83,7 @@ object Smarts {
         data class TextSize(val bigger: Boolean) : Hand()
         data class AppNotifications(val app: String, val on: Boolean) : Hand()
     }
+    private val SOUND_ON = Regex("^(?:(?:turn|put|switch|set) (?:the |my )?(?:phone'?s? |ringer |ring )?(?:sound|ringer|ringtone)s? (?:back )?(?:on|to normal)(?: again)?|(?:turn|put|switch) (?:back )?on (?:the |my )?(?:phone'?s? )?(?:sound|ringer|ringtone)s?(?: again)?|unmute (?:my |the )?(?:phone|ringer|sound)|(?:take|put|turn|set|switch) (?:the |my )?phone (?:off (?:silent|vibrate|mute)(?: mode)?|(?:back )?(?:to|on) (?:normal|sound|ring)(?: mode)?)|(?:the |my )?sound (?:back )?on(?: again)?)$")
     private val RINGER = Regex("^(?:(?:turn|put|switch|set) )?(?:on |the phone on |my phone on |to )?(silent|vibrate)(?: mode)?(?: on)?$")
     private val OPEN = Regex("^open (?:the |my )?([\\p{L}\\p{N} ]{2,25}?)(?: app)?$")
     private val TIMEOUT = Regex("^(?:find |set |change |put |make )?(?:the |my )?screen ?time ?out(?: setting)?(?: and (?:set|change|put) it)? (?:to )?(\\d{1,2}) ?(s|secs?|seconds?|m|mins?|minutes?)$")
@@ -252,6 +253,7 @@ object Smarts {
             val tm = TIMEOUT.find(p)
             if (tm != null) { out.add(p to timeout(tm)); continue }
             if (com.avenor.nova.Brief.ASK.matches(p)) { out.add(p to Hand.Brief); continue }
+            if (SOUND_ON.matches(p)) { out.add(p to Hand.Skill("ringer_mode", org.json.JSONObject().put("mode", "normal"))); continue }
             val ringer = RINGER.find(p)
             if (ringer != null) { out.add(p to Hand.Skill("ringer_mode", org.json.JSONObject().put("mode", ringer.groupValues[1]))); continue }
             // Opening an app comes last, or the next job would close it again. On its own it's a quick command already.
@@ -276,10 +278,10 @@ object Smarts {
 
     /** Shortcuts that finish a one-job task by themselves: their answer goes straight to the user. */
     val ONE_SHOT = setOf("set_timer", "set_alarm", "list_add", "list_done", "list_remove", "volume", "flashlight", "ringer_mode",
-        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "remember_place", "send_message", "set_reminder", "delete_reminder", "add_calendar_event")
+        "create_routine", "delete_routine", "remember", "forget", "start_focus", "stop_focus", "copy_text", "place_reminder", "keep_watch", "stop_watch", "remember_place", "send_message", "set_reminder", "delete_reminder", "add_calendar_event")
 
     /** What those shortcuts say when it clearly worked. Anything else goes back to the AI. */
-    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved |Volume set|(?:Alarm|Ring|Notification) volume set|Sent to |Flashlight o|Sound mode:|Copied\\.|Reminder set|Deleted (the|\\d+) reminder|That reminder is already gone)")
+    val ONE_SHOT_OK = Regex("^(Alarm set|Timer started|Added |Those are already|Saved[! ]|Okay, I stopped|I'm not watching|It's at \\d+% already|Volume set|(?:Alarm|Ring|Notification) volume set|Sent to |Flashlight o|Sound mode:|Copied\\.|Reminder set|Deleted (the|\\d+) reminder|That reminder is already gone)")
 
     private val MULTI_STEP = Regex("(?i)(\\b(and|then|after that|also|plus|but)\\b|,)\\s+(?:\\w+\\s+){0,2}?(leave|keep|open|tell|send|text|call|play|turn|set|check|show|read|find|search|go|take|make|start|put|switch|lower|raise|change|reply|message|remind)\\b")
 
@@ -522,6 +524,7 @@ object ToolPick {
         Regex("(?i)\\b(update|updated|security|model|samsung)\\b") to setOf("phone_info", "open_settings"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to
             setOf("create_routine", "list_routines", "delete_routine"),
+        Regex("(?i)\\b(when|whenever|once|as soon as|the moment|next time|keep (?:an )?eye|look out|watch(?:ing)?|let me know|if)\\b") to setOf("keep_watch", "list_watches", "stop_watch"),
         Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone|android|version|notifications?|timeout|font|text|dark|language|keyboard|location|hotspot|airplane|flight|disturb|privacy|security|default)\\b") to
             setOf("flashlight", "volume", "ringer_mode", "open_settings", "phone_info"),
         Regex("(?i)\\b(navigate|directions|drive|route|map|maps|how far|get to|way to|home|work|leave|arrive|place|here)\\b") to

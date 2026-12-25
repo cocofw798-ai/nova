@@ -783,6 +783,31 @@ class PhoneTest {
         }
     }
 
+    /** Android's own notification access: every message once, updates too, and "tell me when Sam texts back" brings her over. */
+    @Test fun y4_keepsAnEye() {
+        val s = svc(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val ears = "com.avenor.nova/com.avenor.nova.NovaEars"; val pr = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE)
+        fun until(ms: Long, what: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (what()) return true; Thread.sleep(150) }; return what() }
+        fun post(from: String?, msg: String) { for (go in 0..1) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); if (until(6000) { Notifications.items().any { msg in it.text.replace('_', ' ') } }) return } }
+        try {
+            shell("pm grant com.avenor.nova.test android.permission.POST_NOTIFICATIONS"); home(s); Watch.reset(ctx); Visits.reset(ctx)
+            shell("cmd notification allow_listener $ears"); assertTrue("her ears are on; allowed ${Ears.allowed(ctx)}", until(15_000) { Ears.on.value })
+            pr.edit().putBoolean("visits", true).putBoolean("moments", false).commit(); Visits.testBlocked = { null }
+            assertTrue(QuickCommands.tryHandle(s, "tell me when Sam texts back")!!.startsWith("Saved!"))
+            post("Bob", "did Sam text you"); post(null, "I wrote this myself"); Thread.sleep(1500); assertFalse("not Bob, and not you", VisitOverlay.isOpen); assertEquals(1, Watch.all(ctx).size)
+            post("Sam", "see you at eight"); assertTrue("she comes over: ${Visits.waiting()}, heard ${Notifications.items().take(4).map { it.text }}", until(12_000) { VisitOverlay.isOpen }); assertEquals("asked for once", 0, Watch.all(ctx).size)
+            Thread.sleep(1200); VisitOverlay.step.value = VisitOverlay.Step.In; Thread.sleep(1200); look(s, "y4_watch"); assertTrue(until(4000) { over(s, "Nova is here. Sam texted you") != null })
+            assertEquals("heard once", 1, Notifications.items().count { "eight" in it.text })
+            Visits.leave(); assertTrue(until(5000) { !VisitOverlay.isOpen }); Visits.reset(ctx)
+            // She can't come (you're typing, or the screen is off): then a notification, right away.
+            Visits.testBlocked = { "typing" }; QuickCommands.tryHandle(s, "tell me when Sam texts back"); post("Sam", "make it nine")
+            assertTrue("a notification", until(8000) { nm.activeNotifications.any { it.notification.channelId == Watch.CHANNEL } })
+            // And doing something when the battery gets there.
+            shell("dumpsys battery set level 60"); shell("dumpsys battery set ac 0"); shell("dumpsys battery set usb 0"); Thread.sleep(1500); val am = ctx.getSystemService(android.media.AudioManager::class.java); val was = am.getStreamVolume(3); val max = am.getStreamMaxVolume(3)
+            assertTrue(QuickCommands.tryHandle(s, "when my battery drops below 30%, set the volume to 40%")!!.startsWith("Saved!")); shell("dumpsys battery set level 29")
+            assertTrue("she did it: ${ActivityLog.entries.takeLast(5).map { it.text }}", until(20_000) { am.getStreamVolume(3) == Math.round(max * 0.4f) }); am.setStreamVolume(3, was, 0)
+        } finally { shell("dumpsys battery reset"); shell("cmd notification disallow_listener $ears"); Visits.testBlocked = null; Visits.leave(); Visits.reset(ctx); Watch.reset(ctx); pr.edit().putBoolean("visits", false).remove("moments").commit(); nm.cancelAll(); home(s) }
+    }
+
     /** A message comes in: a moment later there's a notification with what she thinks, and your tap on it counts. */
     @Test fun y4_opinionOnAMessage() {
         val s = svc(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val p = ctx.getSharedPreferences("nova_opinions", Context.MODE_PRIVATE)

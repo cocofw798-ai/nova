@@ -23,7 +23,7 @@ import java.util.Calendar
  * you type, never over a bank app, never while you focus. And never twice within ten seconds.
  */
 object Visits {
-    enum class Kind { Wish, Show, Explore, Help, News, Hobby, Play }
+    enum class Kind { Wish, Show, Explore, Help, News, Hobby, Play, /** Something you asked her to look out for. */ Watch }
     enum class End { Yes, No, Swiped, Ignored, Interrupted }
     /** [line]: the one short thing she says once she's in. [yes]/[no]: what you can tap. [after]: what she says to your answer. [chat]: what goes in the chat when she can't come over. */
     class Visit(val key: String, val kind: Kind, val art: RoomArt.Px, val line: String, val yes: String, val no: String = "Not now", val chat: String = "",
@@ -52,7 +52,7 @@ object Visits {
     /** She wants to come over. Can't she (no access to the phone, or switched off), then it's a line in the chat, as before. */
     fun come(c: Context, v: Visit) {
         if (AgentService.instance == null || !on(c)) { if (v.chat.isNotEmpty()) { Agent.init(c); Agent.say(v.chat) }; return }
-        synchronized(queue) { queue.removeAll { it.key == v.key }; if (v.kind == Kind.Help) queue.add(0, v) else queue.add(v); while (queue.size > 8) queue.removeAt(queue.lastIndex) }
+        synchronized(queue) { queue.removeAll { it.key == v.key }; if (v.kind == Kind.Help || v.kind == Kind.Watch) queue.add(0, v) else queue.add(v); while (queue.size > 8) queue.removeAt(queue.lastIndex) }
         wake()
     }
     /** Something about her, on one of her own pages: she shows it instead of telling it. */
@@ -95,7 +95,7 @@ object Visits {
 
     private fun ended(c: Context, v: Visit, end: End) {
         val now = System.currentTimeMillis()
-        if (v.kind != Kind.Help) remember(c, v, end, now)
+        if (v.kind != Kind.Help && v.kind != Kind.Watch) remember(c, v, end, now)
         when (end) {
             End.Yes, End.No -> {}
             // Not a no, just not now. What she wanted to show is still on its own page.

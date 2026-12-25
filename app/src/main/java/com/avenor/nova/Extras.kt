@@ -94,6 +94,19 @@ object Extras {
             "text" to prop("STRING", "What to remind them"),
             "when" to prop("STRING", "arrive or leave"),
         ), listOf("place", "text")),
+        fn("keep_watch", "Look out for something and, when it happens, tell the user or do something for them. For every \"tell me when…\", \"when X happens, do Y\", \"keep an eye on…\" that isn't a time of day.", mapOf(
+            "event" to prop("STRING", "message (someone writes), notification (from an app or with certain words), package, arrive, leave, battery_below, battery_above, plugged_in, unplugged, headphones or open_app"),
+            "who" to prop("STRING", "For message: the person's name (empty: anyone)"),
+            "app" to prop("STRING", "Only from this app, or the app that's opened (optional)"),
+            "words" to prop("STRING", "For notification: words it must contain. For package: out, delivered or sent (optional)"),
+            "place" to prop("STRING", "For arrive/leave: home, work, or another saved place"),
+            "percent" to prop("NUMBER", "For battery"),
+            "then" to prop("STRING", "What you do then, as the user would ask it (e.g. 'turn the volume up'). Leave out to just tell them"),
+            "remind" to prop("STRING", "What to remind them of then (optional)"),
+            "every_time" to prop("BOOLEAN", "true for whenever / every time, false for once"),
+        ), listOf("event")),
+        fn("list_watches", "What you're keeping an eye out for."),
+        fn("stop_watch", "Stop looking out for something.", mapOf("about" to prop("STRING", "Words from it, or 'everything'")), listOf("about")),
         fn("list_place_reminders", "List saved places and place reminders."),
         fn("start_focus", "Start focus mode: blocks distracting apps (TikTok, Instagram, YouTube…) and quiets notifications for a while.", mapOf(
             "minutes" to prop("NUMBER", "How long, in minutes (default 60)"),
@@ -125,6 +138,9 @@ object Extras {
             "remember_place" -> Places.rememberHere(ctx, a.optString("name"))
             "place_reminder" -> Places.addReminder(ctx, a.optString("place"), a.optString("text"), a.optString("when", "arrive"))
             "list_place_reminders" -> Places.describe(ctx)
+            "keep_watch" -> Watch.fromTool(ctx, a)
+            "list_watches" -> Watch.describe(ctx)
+            "stop_watch" -> Watch.stop(ctx, a.optString("about"))
             "start_focus" -> Focus.start(ctx, a.optInt("minutes", 60).takeIf { it > 0 } ?: 60, a.optString("block"), a.optString("goal"))
             "stop_focus" -> Focus.stop(ctx, early = true)
             "focus_status" -> Focus.status(ctx)
@@ -373,6 +389,17 @@ object Places {
     private fun saveReminders(c: Context, l: List<Reminder>) = prefs(c).edit().putString("reminders",
         JSONArray().apply { l.forEach { put(JSONObject().put("i", it.id).put("p", it.place).put("la", it.lat).put("lo", it.lon).put("t", it.text).put("l", it.leaving)) } }.toString()).apply()
 
+    /** A place you gave a name; "the gym" and "gym" are the same one. */
+    fun saved(c: Context, name: String): Place? { val n = name.trim().lowercase().removePrefix("the ").removePrefix("my "); return places(c).firstOrNull { it.name.removePrefix("the ").removePrefix("my ") == n } }
+    /** Are you there, as far as the phone knew in the last ten minutes? (It isn't asked to look for you.) */
+    @Suppress("MissingPermission")
+    fun near(c: Context, p: Place, metres: Float): Boolean {
+        if (!hasPermission(c)) return false
+        val lm = c.getSystemService(LocationManager::class.java)
+        val l = lm.getProviders(true).mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.filter { System.currentTimeMillis() - it.time < 10 * 60_000 }.minByOrNull { it.accuracy } ?: return false
+        return FloatArray(1).also { Location.distanceBetween(l.latitude, l.longitude, p.lat, p.lon, it) }[0] < metres + l.accuracy
+    }
+
     private const val NEEDS = "Location is off for Nova. Tell the user to open Nova ⚙ Settings → Location reminders → Allow (and choose \"Allow all the time\")."
 
     @Suppress("MissingPermission")
@@ -401,6 +428,7 @@ object Places {
         val loc = here(c) ?: return "I couldn't get your location right now (is location turned on?)."
         val n = name.trim().lowercase().ifBlank { "here" }
         savePlaces(c, places(c).filter { it.name != n } + Place(n, loc.latitude, loc.longitude))
+        Watch.places(c) // "when I get home" was waiting for this
         return "Saved this spot as \"$n\"."
     }
 
@@ -453,7 +481,7 @@ object Places {
         runCatching { lm.removeProximityAlert(pi(c, r)) }
     }
 
-    fun registerAll(c: Context) = reminders(c).forEach { register(c, it) }
+    fun registerAll(c: Context) { reminders(c).forEach { register(c, it) }; Watch.places(c) }
 
     fun fired(c: Context, id: Int, entering: Boolean) {
         val r = reminders(c).firstOrNull { it.id == id } ?: return
@@ -471,6 +499,8 @@ class PlaceReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             Places.registerAll(ctx); Nudges.schedule(ctx); return
         }
+        val entering = intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, true)
+        intent.getIntExtra("watch", -1).let { if (it >= 0) { Watch.moved(ctx, it, entering); return } }
         Places.fired(ctx, intent.getIntExtra("id", -1), intent.getBooleanExtra(LocationManager.KEY_PROXIMITY_ENTERING, true))
     }
 }

@@ -1079,6 +1079,7 @@ private fun SettingsSheet(
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { QuietPill("Apps she may read") { Missed.choosing.value = true }; QuietPill("Report a problem") { Report.open.value = true } }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) { QuietPill("Test her on this phone") { OwnTest.open.value = true } }
             PrefSwitch("Ask for help", "Stuck for about a minute? Then she asks you to show her once, instead of trying on and on. She remembers it.", "ask_help") {}
+            EarsAllow()
             LocationAllow()
             FocusAllow()
             PhotosAllow()

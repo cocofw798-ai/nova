@@ -320,7 +320,7 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text("Routines", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
-            "Things Nova does by herself at a time, or when you say a phrase, and what she'll remind you of. Just ask her.",
+            "Things Nova does by herself at a time, when you say a phrase, or when something happens, and what she'll remind you of. Just ask her.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
         )
         val rv by Reminders.version
@@ -343,8 +343,30 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
                     }
                 }
             }
-            if (list.isNotEmpty()) { Label("Routines"); Spacer(Modifier.height(8.dp)) }
         }
+        val wv by Watch.version
+        val watching = remember(wv) { Watch.all(ctx) }
+        if (watching.isNotEmpty()) {
+            Label("Keeping an eye out")
+            Spacer(Modifier.height(8.dp))
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 14.dp), padding = 16.dp) {
+                watching.forEachIndexed { i, w ->
+                    if (i > 0) Box(Modifier.fillMaxWidth().padding(vertical = 10.dp).height(1.dp).background(Nova.Border))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("When ${WatchWords.event(w.plan)}", color = Nova.Text, fontSize = 15.sp, lineHeight = 20.sp)
+                            Text(w.plan.task.ifEmpty { w.plan.text.let { if (it.isEmpty()) "I'll come and tell you" else "Reminder: $it" } }, color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp)
+                            Text(if (w.plan.every) "Every time" else "Once", color = Nova.Pink, fontSize = 12.sp)
+                        }
+                        Box(
+                            Modifier.padding(start = 10.dp).clip(RoundedCornerShape(50)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))
+                                .clickable { Watch.delete(ctx, w.id) }.padding(horizontal = 14.dp, vertical = 7.dp),
+                        ) { Text("Stop", color = Nova.Danger, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+        if (list.isNotEmpty() && (watching.isNotEmpty() || reminders.isNotEmpty())) { Label("Routines"); Spacer(Modifier.height(8.dp)) }
         list.forEach { r ->
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -372,7 +394,7 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
         }
         Label((if (list.isEmpty()) "Try one of these" else "More ideas") + " · tap, change it, send")
         Spacer(Modifier.height(8.dp))
-        Routines.IDEAS.forEach { idea ->
+        (listOf("Tell me when Sam texts back", "Tell me when my package is out for delivery", "When I get home, turn my sound on", "When my battery drops below 20%, turn on power saving") + Routines.IDEAS).forEach { idea ->
             Text(
                 idea,
                 color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp,

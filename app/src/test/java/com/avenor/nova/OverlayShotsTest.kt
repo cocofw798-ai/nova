@@ -66,6 +66,7 @@ class OverlayShotsTest {
     @Test fun visitPeek() = visit("40_visit_peek", Visits.wish(drawn), VisitOverlay.Step.Peek)
     @Test fun visitWish() = visit("41_visit_wish", Visits.wish(drawn), VisitOverlay.Step.In)
     @Test fun visitHelp() = visit("42_visit_help", Moments.visit(Moments.Offer("k", "sound", "TikTok at your usual volume? That's 20%.", "set the volume to 20%"), "x"), VisitOverlay.Step.In)
+    @Test fun visitWatch() = visit("47_visit_watch", Visits.Visit("w", Visits.Kind.Watch, com.avenor.nova.ui.Signs.of("letter"), "Sam texted you on WhatsApp!", "Show me", "Okay") { "" }, VisitOverlay.Step.In)
     @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)
     @Test fun visitGlad() = visit("43_visit_glad", Visits.wish(drawn), VisitOverlay.Step.Answered, "Yesss! Thank you! I'll keep a spot free for it.")
     private val octo = Hobby.Find("Octopus", "An octopus has THREE hearts. And two of them take a break when it swims!", com.avenor.nova.ui.Signs.pack(org.json.JSONObject("{\"rows\":[\"...pppp...\",\"..pppppp..\",\".pppppppp.\",\".pwkppwkp.\",\".pppppppp.\",\"..pppppp..\",\".pp.pp.pp.\",\"pp.pp.pp.p\",\"p..p..p..p\",\".p..p..p..\"],\"colours\":{\"p\":\"#E8739A\",\"w\":\"#FFFFFF\",\"k\":\"#3A2348\"}}")), 1, Hobby.Quiz("How many hearts does an octopus have?", "Three", listOf("One", "Eight")))
