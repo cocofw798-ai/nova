@@ -1,0 +1,5 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "vibrate for calls" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+Screen size: 1080x2400

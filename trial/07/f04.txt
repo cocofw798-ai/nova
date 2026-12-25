@@ -1,0 +1,19 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "time to take action" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] List {scroll↕} @540,1349
+[5] Box for "Screen timeout" {tap} @540,406
+[7] Text "Display" @123,443
+[8] Box for "Time to take action (Accessibility timeout)" {tap} @540,652
+[10] Text "Accessibility > Timing controls" @313,722
+[11] Box for "Date & time" {tap} @540,899
+[13] Text "System" @250,936
+[14] Box for "Set time automatically" {tap} @540,1113
+[16] Text "System > Date & time" @240,1150
+[17] Box for "You can set a connected mouse to click automatically when th" {tap} @540,1359
+[18] Text "You can set a connected mouse to click automatically when the cursor stops moving for a ce" @550,1332
+[19] Text "Accessibility > Timing controls > Autoclick (dwell timing)" @525,1429
+[20] Box for "Time zone" {tap} @540,1606
+Screen size: 1080x2400

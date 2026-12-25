@@ -1,0 +1,24 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Accessibility) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕,focused} @540,1306
+[4] Box for "Select to Speak" {tap} @540,370
+[6] Text "Off / Hear selected text" @380,397
+[7] Text "Interaction controls" @550,553
+[8] Box for "Accessibility Menu" {tap} @540,703
+[10] Text "Off / Control device via large menu" @473,738
+[11] Box for "Vibration & haptics" {tap} @540,909
+[13] Text "On" @211,944
+[14] Box for "Timing controls" {tap} @540,1089
+[16] Box for "System controls" {tap} @540,1244
+[18] Text "Captions" @550,1410
+[19] Box for "Live Caption" {tap} @540,1560
+[21] Text "Automatically caption media" @422,1595
+[22] Box for "Caption preferences" {tap} @540,1766
+[24] Text "Off" @214,1801
+[25] Text "Audio" @550,1957
+[26] Box for "Audio description" {tap} @540,2150
+[28] Text "Hear a description of what’s happening on screen in supported movies and shows" @519,2185
+[29] Toggle for "Audio description" {unchecked} @965,2150
+Screen size: 1080x2400

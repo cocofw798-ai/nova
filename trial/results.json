@@ -1,0 +1,50 @@
+[
+ {
+  "task": "turn on mono audio",
+  "secs": 40,
+  "timedOut": false,
+  "answer": "Mono audio is now on. I turned it on in Settings under Accessibility → Audio adjustments, and the toggle is checked."
+ },
+ {
+  "task": "turn off charging sounds",
+  "secs": 27,
+  "timedOut": false,
+  "answer": "Done — charging sounds are off. I turned off \"Charging sounds and vibration\" in Settings under Sound & vibration."
+ },
+ {
+  "task": "make the mouse pointer large",
+  "secs": 98,
+  "timedOut": false,
+  "answer": "I searched Settings for \"cursor size\", \"mouse pointer\", \"cursor\", \"pointer\", and \"mouse\" — nothing came up. This phone doesn't appear to have a mouse pointer size setting in Accessibility (or anywhere else in Settings). I can't make the pointer larger from here."
+ },
+ {
+  "task": "turn on remove animations",
+  "secs": 35,
+  "timedOut": false,
+  "answer": "Remove animations is already on — the toggle is checked. I didn't need to change anything."
+ },
+ {
+  "task": "make the power button end calls",
+  "secs": 56,
+  "timedOut": false,
+  "answer": "Done — the power button now ends calls. I turned on \"Power button ends call\" in Settings under Accessibility > System controls, and the toggle is checked."
+ },
+ {
+  "task": "switch off silent notifications on the lock screen",
+  "secs": 17,
+  "timedOut": false,
+  "answer": "Silent notifications on the lock screen are already off — \"Hide silent conversations and notifications\" is already checked. I didn't need to change anything."
+ },
+ {
+  "task": "turn on time to take action for 1 minute",
+  "secs": 28,
+  "timedOut": false,
+  "answer": "Done — \"Time to take action\" is now set to 1 minute."
+ },
+ {
+  "task": "turn on vibrate for calls",
+  "secs": 27,
+  "timedOut": false,
+  "answer": "Vibrate for calls is already on — \"Ring vibration\" is checked. Nothing needed changing."
+ }
+]

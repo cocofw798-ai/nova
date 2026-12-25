@@ -1,0 +1,19 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "vibrate for calls" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] List {scroll↕} @540,1349
+[5] Box for "Do Not Disturb" {tap} @540,406
+[7] Text "Notifications > Do Not Disturb" @311,443
+[8] Toggle for "Do Not Disturb" {tap,unchecked} @944,406
+[9] Box for "Call for help" {tap} @540,620
+[11] Text "Safety & emergency > Emergency SOS" @512,657
+[12] Box for "Backup format for sending attachments" {tap} @540,834
+[14] Text "Messages" @147,871
+[15] Box for "Vibrate first then ring gradually" {tap} @540,1048
+[17] Text "Accessibility > Vibration & haptics" @341,1085
+[18] Box for "Calls preference" {tap} @540,1234
+[20] Box for "Use 24-hour format" {tap} @540,1421
+[22] Text "System > Date & time" @240,1458
+Screen size: 1080x2400

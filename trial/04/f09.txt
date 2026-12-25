@@ -1,0 +1,19 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Color and motion) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Color inversion" {tap} @540,701
+[5] Text "Off" @214,736
+[6] Box for "Dark theme" {tap} @540,907
+[8] Text "Will never turn on automatically" @446,942
+[9] Toggle (Dark theme) {tap,unchecked} @943,907
+[10] Text "Experimental" @550,1098
+[11] Box for "Color correction" {tap} @540,1248
+[13] Text "Off" @214,1283
+[14] Box for "Remove animations" {tap} @540,1454
+[16] Text "Reduce movement on the screen" @458,1489
+[17] Toggle for "Remove animations" {checked} @965,1454
+[18] Box for "Large mouse pointer" {tap} @540,1660
+[20] Text "Make the mouse pointer more noticeable" @399,1695
+[21] Toggle for "Large mouse pointer" {unchecked} @965,1660
+Screen size: 1080x2400

@@ -1,0 +1,23 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Vibration & haptics) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Use vibration & haptics" {tap} @540,415
+[4] Box for "Use vibration & haptics" {tap} @540,415
+[6] Toggle for "Use vibration & haptics" {checked} @912,415
+[7] Text "Calls" @550,644
+[8] Box for "Ring vibration" {tap} @540,768
+[10] Toggle for "Ring vibration" {checked} @965,768
+[11] Box for "Vibrate first then ring gradually" {tap} @540,923
+[13] Toggle for "Vibrate first then ring gradually" {unchecked} @965,923
+[14] Text "Notifications and alarms" @550,1089
+[15] Box for "Notification vibration" {tap} @540,1213
+[17] Toggle for "Notification vibration" {checked} @965,1213
+[18] Box for "Alarm vibration" {tap} @540,1368
+[20] Toggle for "Alarm vibration" {checked} @965,1368
+[21] Text "Interactive haptics" @550,1534
+[22] Box for "Touch feedback" {tap} @540,1658
+[24] Toggle for "Touch feedback" {checked} @965,1658
+[25] Box for "Media vibration" {tap} @540,1813
+[27] Toggle for "Media vibration" {checked} @965,1813
+Screen size: 1080x2400
