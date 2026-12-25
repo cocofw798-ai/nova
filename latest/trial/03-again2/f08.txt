@@ -1,4 +1,0 @@
-Current app: System UI (com.android.systemui)
-[0] Box (Display brightness) @540,212
-[1] Slider "Display brightness" {at 82%} @540,212
-Screen size: 1080x2400

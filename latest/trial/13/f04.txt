@@ -1,7 +1,0 @@
-Current app: Calendar (com.google.android.calendar)
-[0] List {scroll↔} @540,1168
-[1] Text "Easy to scan and lovely to look at" @540,1542
-[2] Text "Schedule View puts images and maps on your calendar." @540,1731
-[3] Text "Uses device location." @540,1832
-[4] Button "Got it" {tap} @539,2174
-Screen size: 1080x2400

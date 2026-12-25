@@ -1,6 +1,0 @@
-Current app: Contacts (com.google.android.contacts)
-[0] Text "0648871096" @540,1045
-[1] Box for "Copy to clipboard" {tap} @540,1165
-[3] Box for "Edit number before call" {tap} @540,1291
-[5] Box for "Block number" {tap} @540,1417
-Screen size: 1080x2400

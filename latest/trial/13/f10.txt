@@ -1,9 +1,0 @@
-Current app: Calendar (com.google.android.calendar)
-[0] Box {tap} @540,1200
-[1] Button (Close) {tap} @84,201
-[2] Button (Edit) {tap} @867,201
-[3] Image (More options) {tap,hold} @998,201
-[4] Text "Swimming lesson" @413,319
-[5] Text "Tomorrow  •  12:00 – 1:00 PM" (Tomorrow, 12:00 PM – 1:00 PM) @592,401
-[6] Box for "Close" {tap} @540,137
-Screen size: 1080x2400
