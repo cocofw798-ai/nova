@@ -1004,6 +1004,19 @@ class PhoneTest {
         } finally { p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); on.runOnMainSync { Visits.reset(ctx) }; Procedures.allTips(ctx).forEach { (k, l) -> l.filter { "For You" in it || "You may like" in it }.forEach { Procedures.deleteTip(ctx, k, it) } }; home(s) }
     }
 
+    /** Another time for the alarm she just set: the old one off, the new one on, and the phone agrees. */
+    @Test fun y8_alarmMoves() {
+        val s = svc(); home(s); val am = ctx.getSystemService(android.app.AlarmManager::class.java); for (x in listOf("com.google.android.deskclock", "com.android.deskclock")) shell("pm clear $x")
+        val h = java.util.Calendar.getInstance().apply { add(java.util.Calendar.HOUR_OF_DAY, 3) }.get(java.util.Calendar.HOUR_OF_DAY); val h2 = h + 1; org.junit.Assume.assumeTrue("not around midnight", h in 4..21)
+        fun next() = am.nextAlarmClock?.triggerTime?.let { java.util.Calendar.getInstance().apply { timeInMillis = it }.let { x -> x.get(java.util.Calendar.HOUR_OF_DAY) to x.get(java.util.Calendar.MINUTE) } }
+        runBlocking(kotlinx.coroutines.Dispatchers.Main) { Skills.run(s, "set_alarm", JSONObject().put("hour", h).put("minute", 10).put("label", "Bus")) }
+        assertTrue("set: ${next()}", until(12_000) { next() == h to 10 }); val t0 = System.currentTimeMillis()
+        val r = runBlocking(kotlinx.coroutines.Dispatchers.Main) { Alarms.move(s, "make it %02d:20 instead".format(h2)) }
+        File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y8_alarm.txt").writeText("$r in ${System.currentTimeMillis() - t0} ms, next ${next()}\n"); look(s, "y8_alarm")
+        assertNotNull("couldn't move it, next ${next()}", r); assertEquals(h2 to 20, next())
+        home(s)
+    }
+
     /** Little games over an app, played with a real finger. */
     @Test fun y8_plays() {
         val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val dens = ctx.resources.displayMetrics.density

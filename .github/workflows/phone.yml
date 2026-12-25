@@ -58,6 +58,9 @@ jobs:
             sleep 5
             adb shell dumpsys accessibility | grep -iE "nova|bound|enabled|installed" | head -30
             adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            # A phone that just started is still busy with itself: let it open Settings once before anything is measured.
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am start -W -a android.settings.SETTINGS; sleep 6; adb shell am start -W -a android.settings.DEVICE_INFO_SETTINGS; sleep 4; adb shell am start -W -a android.settings.DISPLAY_SETTINGS; sleep 3; adb shell input keyevent HOME; sleep 3
             (adb logcat -v time > live.txt 2>&1 &)
             (while sleep 3; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ') $(free -m | sed -n 2p)"; done > host.txt 2>&1 &)
             adb shell am instrument -w -r $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true

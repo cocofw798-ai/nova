@@ -700,6 +700,7 @@ object Agent {
         val plainNo = if (talks && whole == null) Talk.afterNo(said).takeIf { it.isNotEmpty() && it != said.trim() && (Smarts.handParts(it) != null || Regex("(?i)^open \\w+$").matches(it)) } else null
         val fix = talks && whole == null && plainNo == null && (Talk.wrong(said) || Talk.another(said, lastTask))
         val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else whole ?: plainNo ?: if (fix) Talk.corrected(lastTask, said) else tryTaught ?: routine?.task ?: said
+        val otherTime = fix && Alarms.asks(said, lastTask) // before lastTask becomes this one
         if (whole != null || fix) ActivityLog.log("ai", "About the job before: $prompt")
         // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
         val wantsUndo = Undo.ASK.matches(said)
@@ -800,6 +801,13 @@ object Agent {
         val gen = ++runGen
         job = scope.launch {
             try {
+                if (otherTime) {
+                    setStatus(svc, "changing the alarm")
+                    Alarms.move(svc, said)?.let { r ->
+                        ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed"); Undo.remember(emptyList(), listOf("the alarm"))
+                        reply("⚡ $r"); return@launch
+                    }
+                }
                 (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
                     val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))

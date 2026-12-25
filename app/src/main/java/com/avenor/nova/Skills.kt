@@ -219,6 +219,7 @@ object Skills {
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                 (onDay?.let { listOf(it) } ?: repeat).takeIf { it.isNotEmpty() }?.let { i.putIntegerArrayListExtra(AlarmClock.EXTRA_DAYS, ArrayList(it)) }
                 start(ctx, i)
+                Alarms.last = if (repeat.isEmpty() && onDay == null) Alarms.Last(h, m, label, System.currentTimeMillis()) else null
                 "Alarm set for $at " + (when { onDay != null -> day; repeat.isEmpty() -> rings; else -> "every week (${a.optString("repeat")})" }) +
                     (if (label.isNotBlank()) " (\"$label\")." else ".") +
                     if (onDay != null) " Your clock app saves that as a weekly ${AlarmDays.name(onDay)} alarm, so switch it off after it rings." else ""

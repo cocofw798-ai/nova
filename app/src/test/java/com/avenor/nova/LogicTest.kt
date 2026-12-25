@@ -1812,7 +1812,7 @@ class RemindersTest {
     /** Her hobby: her own choice, only what the page says, and then something else. */
     @Test fun hobby() {
         Hobby.reset(ctx); Room.reset(ctx); Room.stage.intValue = 2
-        val page = "== Life ==\n" + "An octopus has three hearts and blue blood. Its eight arms hold about 2,000 suckers. ".repeat(80); val asked = ArrayList<String>()
+        val page = "== Life ==\n" + "An octopus has three hearts and blue blood. Its eight arms hold about 2,000 suckers. ".repeat(400); val asked = ArrayList<String>()
         var pick = "Octopus"; var fact = "An octopus has THREE hearts. And up to 2000 suckers!"; var keep = true
         Hobby.testArticle = { "Octopus" to page }
         Hobby.testAnswer = { q -> asked.add(q); if ("\"topic\"" in q) "{\"topic\":\"$pick\",\"why\":\"It can squeeze through anything. Like me.\"}" else "{\"found\":true,\"fact\":\"$fact\",\"quiz\":{\"q\":\"How many hearts does an octopus have?\",\"right\":\"Three\",\"wrong\":[\"One\",\"Eight\"]},\"keep\":$keep}" }
@@ -1853,5 +1853,14 @@ class RemindersTest {
             Season.testDay = 12 to 25; Room.reset(ctx); Room.stage.intValue = 2; Visits.reset(ctx); val n = Agent.messages.size; Season.check(ctx); idle(); Season.check(ctx); idle(); assertEquals("once", n + 1, Agent.messages.size); assertTrue("Merry Christmas" in Agent.messages.last().text)
             Season.testDay = 12 to 28; Season.check(ctx); idle(); assertEquals("she told you already", n + 1, Agent.messages.size)
         } finally { Season.testDay = null; Room.reset(ctx); Visits.reset(ctx) }
+    }
+
+    /** "Make it 8 instead" after an alarm: which eight, and only when that's all you said. */
+    @Test fun otherTime() {
+        assertEquals(20 to 0, Alarms.time("make it 8 instead", 19, 30)); assertEquals(8 to 0, Alarms.time("make it 8 instead", 7, 30)); assertEquals(8 to 15, Alarms.time("no, 8:15 is better", 7, 30)); assertEquals(6 to 45, Alarms.time("make it 06:45", 22, 0))
+        assertEquals(19 to 0, Alarms.time("make it 7pm", 8, 0)); assertEquals(0 to 30, Alarms.time("make it 12:30 am", 23, 0)); assertNull("two times", Alarms.time("8 or 9", 7, 0)); assertNull("could be either", Alarms.time("make it 1", 7, 0)); assertNull(Alarms.time("make it 10 minutes", 7, 0))
+        for (x in listOf("make it 8 instead", "no, 8:15 is better", "actually, 7:45 please", "Make it 6.30 am")) assertTrue(x, Alarms.asks(x, "set an alarm for 7"))
+        for (x in listOf("make it 8 and call it Bus", "8 people are coming", "make it louder", "set another one for 8")) assertFalse(x, Alarms.asks(x, "set an alarm for 7"))
+        assertFalse(Alarms.asks("make it 8 instead", "set a timer for 7 minutes"))
     }
 }

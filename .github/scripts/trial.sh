@@ -5,7 +5,9 @@ adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
 adb shell settings put secure accessibility_enabled 1
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-sleep 5
+# A phone that just started is still busy with itself: that isn't her fault, so it warms up first.
+adb shell settings put global hide_error_dialogs 1
+adb shell am start -W -a android.settings.SETTINGS; sleep 6; adb shell am start -W -a android.settings.DISPLAY_SETTINGS; sleep 4; adb shell input keyevent HOME; sleep 3
 # adb shell joins everything into one remote command line: quote each value for the phone's shell.
 q() { local v=${1//\'/\'\\\'\'}; printf "'%s'" "$v"; }
 if [ -n "${EXAM:-}" ]; then
