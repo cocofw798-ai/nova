@@ -160,7 +160,7 @@ class AgentService : AccessibilityService() {
      * A page of Settings that stays unreadable: Android keeps it from assistants on purpose (its Privacy page, where it warns about apps
      * with full access). She doesn't go around that by tapping from a picture: that page is her human's.
      */
-    fun shielded(): Boolean = blindSince > 0L && System.currentTimeMillis() - blindSince > 2500 && front.contains("settings")
+    fun shielded(): Boolean = blindSince > 0L && System.currentTimeMillis() - blindSince > 2500 && (front.contains("settings") || front.contains("permissioncontroller"))
 
     private fun screenRoot(): AccessibilityNodeInfo? {
         val ws = runCatching { windows }.getOrNull().orEmpty()
