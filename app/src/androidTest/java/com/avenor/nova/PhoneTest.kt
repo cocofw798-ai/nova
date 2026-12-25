@@ -1275,7 +1275,7 @@ class PhoneTest {
         Explore.lockAfter = false
         try {
             Vault.reset(ctx); home(s); val was = state()
-            shell("am start -a android.settings.SETTINGS"); Thread.sleep(2500)
+            shell("am start --activity-clear-task -a android.settings.SETTINGS"); Thread.sleep(4000)
             val first = runBlocking { s.places(true, false) }
             log.writeText("Rows: ${runBlocking { s.places(true, false) }}\n${s.readScreen()}\n\n"); home(s)
             // Somebody left another page open: she still starts at the front.
