@@ -49,7 +49,7 @@ class AgentService : AccessibilityService() {
         runCatching { val f = android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION"); if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(volume, f, android.content.Context.RECEIVER_NOT_EXPORTED) else registerReceiver(volume, f) }
         runCatching { registerReceiver(power, android.content.IntentFilter(Intent.ACTION_POWER_CONNECTED)) }
         runCatching { registerReceiver(charge, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
-        runCatching { Watch.sound.since = System.currentTimeMillis(); getSystemService(android.media.AudioManager::class.java).registerAudioDeviceCallback(Watch.sound, android.os.Handler(android.os.Looper.getMainLooper())) }
+        runCatching { Watch.soundSince = System.currentTimeMillis(); getSystemService(android.media.AudioManager::class.java).registerAudioDeviceCallback(Watch.sound, android.os.Handler(android.os.Looper.getMainLooper())) }
         runCatching { Watch.places(this) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)

@@ -31,7 +31,7 @@ import com.avenor.nova.ui.Nova
  * What she may do with them stays the same: only the apps you chose go to an AI, never banks, codes or locked people.
  */
 class NovaEars : NotificationListenerService() {
-    override fun onListenerConnected() { instance = this; Ears.on.value = true; runCatching { Ears.catchUp(this, activeNotifications.orEmpty()) } }
+    override fun onListenerConnected() { instance = this; Ears.on.value = true; runCatching { Ears.catchUp(this, activeNotifications?.filterNotNull().orEmpty()) } }
     override fun onListenerDisconnected() { instance = null; Ears.on.value = false; if (Ears.allowed(this)) runCatching { requestRebind(ComponentName(this, NovaEars::class.java)) } }
     override fun onDestroy() { instance = null; Ears.on.value = false; super.onDestroy() }
     override fun onNotificationPosted(sbn: StatusBarNotification?, ranking: RankingMap?) {
@@ -100,7 +100,7 @@ object Ears {
     }
 
     /** Just switched on, or the phone restarted: what's still up in your status bar she knows too now. No opinions, no visits about those. */
-    internal fun catchUp(c: Context, l: Array<StatusBarNotification>) = l.sortedBy { it.postTime }.forEach { s ->
+    internal fun catchUp(c: Context, l: List<StatusBarNotification>) = l.sortedBy { it.postTime }.forEach { s ->
         val n = s.notification; val text = words(n)
         if (!mine(c, s.packageName) && !summary(n) && text.isNotBlank() && fresh(s.key, "$text|${stamp(n)}")) Notifications.add(app(c, s.packageName), text, n, s.postTime, s.key)
     }

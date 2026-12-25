@@ -189,10 +189,10 @@ object Watch {
 
     private val BUDS = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, 26 /* BLE headset */)
     /** Android tells what's there already as soon as you start listening: that isn't putting them on. */
-    val sound = object : android.media.AudioDeviceCallback() {
-        @Volatile var since = Long.MAX_VALUE
+    @Volatile var soundSince = Long.MAX_VALUE
+    val sound: android.media.AudioDeviceCallback = object : android.media.AudioDeviceCallback() {
         override fun onAudioDevicesAdded(l: Array<out AudioDeviceInfo>) {
-            if (System.currentTimeMillis() - since < 2000) return
+            if (System.currentTimeMillis() - soundSince < 2000) return
             val c = AgentService.instance ?: return
             if (l.any { it.isSink && it.type in BUDS }) some(c, On.Headphones).forEach { fire(c, it) }
         }
