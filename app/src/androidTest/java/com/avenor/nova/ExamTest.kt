@@ -356,6 +356,7 @@ class ExamTest : RealNova() {
         ctx.getSharedPreferences("nova", 0).edit().putBoolean(WhatsNew.KEY, true).apply()
         val out = JSONArray(); val again = JSONArray()
         fun save() = File(dir, "exam.json").writeText(JSONObject().put("day", day).put("level", 2).put("jobs", JSONArray(out.toString()).also { a -> for (i in 0 until a.length()) a.getJSONObject(i).remove("log") }).put("homework", again).toString(1))
+        warmUp(s)
         val today = jobs(Random(day.hashCode()))
         today.forEachIndexed { i, j ->
             if (only.isNotEmpty() && i + 1 !in only) return@forEachIndexed

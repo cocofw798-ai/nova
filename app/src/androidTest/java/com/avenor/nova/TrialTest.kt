@@ -39,6 +39,7 @@ class TrialTest : RealNova() {
         }
         File(out, "providers.md").writeText(probes.toString())
 
+        if (tasks.any { Finder.ABOUT.containsMatchIn(it) }) warmUp(s)
         val results = org.json.JSONArray()
         tasks.forEachIndexed { i, task ->
             val dir = File(out, String.format("%02d", i + 1)).apply { mkdirs() }

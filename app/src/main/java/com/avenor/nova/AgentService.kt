@@ -622,13 +622,17 @@ class AgentService : AccessibilityService() {
     /** Settings' own search: finds what no shortcut goes to. */
     suspend fun searchSettings(query: String): String {
         val field: (String) -> Boolean = { s -> Regex("\\{[^}\\n]*\\binput\\b").containsMatchIn(s) }
-        var ok = runCatching { startActivity(Intent("android.settings.APP_SEARCH_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess && waitFor(3500, field) != null
+        // Already on the search page: only other words. (Opened anew, the old page was still there for a moment, she typed into that one, and the new one came up empty.)
+        var ok = read().let { it.contains("settings.intelligence") && field(it) } || runCatching { startActivity(Intent("android.settings.APP_SEARCH_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess && waitFor(3500, field) != null
         if (!ok) {
             arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", "main")) }
             ok = findAndClick("Search", searchList = false).startsWith("Done") && waitFor(3500, field) != null
         }
         if (!ok) return "Settings has no search I can use here. Open the page with open_settings instead."
-        val r = type(null, query, false)
+        var r = type(null, query, false)
+        kotlinx.coroutines.delay(400)
+        // The words are gone again: the page wasn't done coming up. Once more.
+        if (r.startsWith("Typed") && read().let { field(it) && !it.contains(query.trim(), true) }) { settledScreen(maxMs = 1500); r = type(null, query, false) }
         if (!r.startsWith("Typed")) return r
         // The results take a moment, the first time even a few seconds.
         val q = query.trim().lowercase().split(' ').filter { it.length > 2 }

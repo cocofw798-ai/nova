@@ -53,6 +53,13 @@ abstract class RealNova {
         Agent.testPlanner = null
     }
 
+    /** The settings search of a phone that has only just started is empty for the first minutes. That isn't her fault, so the clock starts after it. */
+    protected fun warmUp(s: AgentService): Boolean = runBlocking {
+        val end = System.currentTimeMillis() + 240_000; var ready = false
+        while (!ready && System.currentTimeMillis() < end) { ready = "nothing came up" !in s.searchSettings("mono audio"); if (!ready) { s.press("home"); delay(8000) } }
+        s.press("home"); delay(1000); ready
+    }
+
     class Done(val answer: String, val secs: Int, val timedOut: Boolean, val screens: Int, val log: String) {
         val noAi get() = "no AI needed" in log || "Quick command" in log
     }

@@ -764,12 +764,12 @@ class PhoneTest {
         val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_search.txt"); log.writeText("")
         fun read(cmd: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)).bufferedReader().readText().trim()
         // The search box of a phone that has only just started knows nothing yet: give it a moment to read its own settings.
-        val ready = (0 until 6).any { val r = runBlocking { s.searchSettings("mono audio") }; if ("nothing came up" in r) Thread.sleep(5000); "nothing came up" !in r }
+        val ready = (0 until 24).any { val r = runBlocking { s.searchSettings("mono audio") }; if ("nothing came up" in r) Thread.sleep(5000); "nothing came up" !in r }
         log.appendText("search knows something: $ready\n"); var right = 0; val wrong = ArrayList<String>()
         for ((name, key, on, off) in listOf(listOf("mono audio", "system master_mono", "1", "0"), listOf("charging sounds", "secure charging_sounds_enabled", "1", "0"), listOf("the option that the power button ends a call", "secure incall_power_button_behavior", "2", "1"), listOf("the large mouse pointer", "secure accessibility_large_pointer_icon", "1", "0"),
             listOf("remove animations", "global animator_duration_scale", "0", "1"), listOf("screen locking sounds effect", "system lockscreen_sounds_enabled", "1", "0"), listOf("audio descriptions", "secure enabled_accessibility_audio_description_by_default", "1", "0"), listOf("media recommendations", "secure qs_media_recommend", "1", "0"))) for (want in listOf(true, false)) {
             read("settings put $key ${if (want) off else on}"); home(s)
-            val t0 = System.currentTimeMillis(); val r = runTask("turn ${if (want) "on" else "off"} $name", Script(emptyList()), 40_000); val now = read("settings get $key").removeSuffix(".0"); val ok = now == (if (want) on else off)
+            val t0 = System.currentTimeMillis(); val r = runTask("turn ${if (want) "on" else "off"} $name", Script(emptyList()), 75_000); val now = read("settings get $key").removeSuffix(".0"); val ok = now == (if (want) on else off)
             if (ok) right++ else if (r.startsWith("⚡") && "yours" !in r) wrong.add("$name $want: $now, she said $r")
             log.appendText("$name ${if (want) "on" else "off"}: ${if (ok) "ok" else "no ($now)"} ${System.currentTimeMillis() - t0} ms: $r\n" + (if (ok) "" else "  ${s.lastFind}\n${s.readScreen().take(2500)}\n"))
         }
