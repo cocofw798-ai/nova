@@ -25,7 +25,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** How Nova looks right now. */
-enum class Face { Rest, Think, Work, Happy, Stuck, Sleep }
+enum class Face { Rest, Think, Work, Happy, Stuck, Sleep, Sleepy, Grumpy }
 
 /** Her face from what she's doing; after a task she looks happy (done) or worried (stuck) for a few seconds. */
 @Composable
@@ -34,6 +34,12 @@ fun currentFace(): Face {
     val running by Agent.running
     val outcome by Agent.outcome
     var fresh by remember { mutableStateOf(false) }
+    // What the day does to her; excited, she jumps now and then.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val feels by com.avenor.nova.Moods.now
+    var jump by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { while (true) { runCatching { com.avenor.nova.Moods.refresh(ctx) }; delay(60_000) } }
+    LaunchedEffect(feels) { jump = false; if (feels == com.avenor.nova.Moods.State.Excited) while (true) { delay(4200); jump = true; delay(1600); jump = false } }
     LaunchedEffect(outcome) {
         val o = outcome ?: return@LaunchedEffect
         val left = 4000 - (System.currentTimeMillis() - o.second)
@@ -47,7 +53,7 @@ fun currentFace(): Face {
         mood == Mood.Speaking -> Face.Happy
         fresh && outcome?.first == true -> Face.Happy
         fresh && outcome?.first == false -> Face.Stuck
-        else -> Face.Rest
+        else -> feels.let { com.avenor.nova.Moods.face(jump) }
     }
 }
 
@@ -60,7 +66,7 @@ fun currentFace(): Face {
  */
 @Composable
 fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true, look: Growth.Look = Growth.look.value, shadow: Boolean = false) {
-    val time = rememberTime(when (face) { Face.Think -> 1.3f; Face.Sleep -> 0.5f; else -> 1f })
+    val time = rememberTime(when (face) { Face.Think -> 1.3f; Face.Sleep -> 0.5f; Face.Sleepy -> 0.65f; else -> 1f })
     Canvas(modifier) {
         val t = time.value
         val s = size.minDimension
@@ -117,7 +123,10 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
                 } else {
                     // Closed eyes are exactly one row of pixels: any thinner and they'd vanish between two rows.
                     val row = floor(((by - 0.04f + eyes.second) / 0.78f + 1) / 2 * cells).toInt()
-                    if (blink || face == Face.Sleep) j == row && abs(ex) < (if (face == Face.Sleep) 0.08f else 0.045f)
+                    // Grumpy: eyebrows that slant down to the middle. Sleepy: eyelids that hang halfway, and long blinks.
+                    if (face == Face.Grumpy) abs(ey + 0.085f + ex * 0.75f) < 0.032f && abs(ex) < 0.1f || !blink && abs(ex) < 0.045f && ey > -0.02f && ey < 0.075f
+                    else if (face == Face.Sleepy) j == row && abs(ex) < 0.08f || (t % 5f) > 1.1f && abs(ex) < 0.045f && ey > 0f && ey < 0.075f
+                    else if (blink || face == Face.Sleep) j == row && abs(ex) < (if (face == Face.Sleep) 0.08f else 0.045f)
                     else abs(ex) < 0.045f && abs(ey) < (if (face == Face.Stuck) 0.035f else 0.075f)
                 }
                 if (eye) { col = Color(0xFF160C22); k = 1f; sz = 0.9f }
@@ -137,6 +146,8 @@ object Blob {
         var cy = 0f; var cr = 0.40f + 0.015f * sin(t * 2.1f)
         if (face == Face.Happy) cy = -abs(sin(t * 4)) * 0.12f + 0.05f
         if (face == Face.Stuck) { cy = 0.06f; cr = 0.37f }
+        if (face == Face.Sleepy) { cy = 0.03f + 0.03f * abs(sin(t * 0.7f)); cr = 0.39f + 0.02f * sin(t * 1.4f) } // nodding off
+        if (face == Face.Grumpy) { cy = 0.05f; cr = 0.395f }
         if (face == Face.Sleep) { cy = 0.05f; cr = 0.38f + 0.035f * sin(t * 2f) } // slow, deep breaths
         out[0] = 0f; out[1] = cy; out[2] = cr
         for (i in 0 until 5) {
@@ -148,6 +159,8 @@ object Blob {
                 Face.Happy -> { sp = 1f; rad = 0.36f }
                 Face.Stuck -> { sp = 0.25f; rad = 0.3f }
                 Face.Sleep -> { sp = 0.15f; rad = 0.26f }
+                Face.Sleepy -> { sp = 0.25f; rad = 0.28f }
+                Face.Grumpy -> { sp = 0.35f; rad = 0.27f }
                 Face.Rest -> {}
             }
             var a = ph + t * sp * (if (i % 2 == 1) 1 else -1) * 0.8f + t * sp * 0.4f
@@ -178,6 +191,8 @@ object Blob {
         Face.Happy -> 0f to -0.02f
         Face.Stuck -> -0.02f to 0.06f
         Face.Sleep -> 0f to 0.05f
+        Face.Sleepy -> 0f to 0.02f
+        Face.Grumpy -> sin(t * 0.4f) * 0.03f to 0.02f
     }
 
     fun tint(face: Face, t: Float): Color = if (face == Face.Stuck) Pal.Blue else Pal.at(t * 0.04f)

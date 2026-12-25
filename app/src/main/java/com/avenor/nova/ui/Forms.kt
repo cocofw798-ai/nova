@@ -117,9 +117,11 @@ object Forms {
             }
         }
         // Eyes: columns 9 and 10, rows 12 to 14, and their mirror.
-        val closed = face == Face.Sleep || (face != Face.Happy && t % 4.2f < 0.14f)
+        val closed = face == Face.Sleep || (face != Face.Happy && t % 4.2f < 0.14f) || (face == Face.Sleepy && t % 5f < 1.1f)
         when {
             closed -> for (x in 8..10) both(x, 13) { DARK }
+            face == Face.Sleepy -> { for (x in 8..11) both(x, 13) { DARK }; for (x in 9..10) both(x, 14) { DARK } }
+            face == Face.Grumpy -> { both(8, 10) { DARK }; both(9, 11) { DARK }; both(10, 11) { DARK }; both(11, 12) { DARK }; for (y in 13..14) for (x in 9..10) both(x, y) { DARK } }
             face == Face.Happy -> { both(8, 13) { DARK }; both(9, 12) { DARK }; both(10, 12) { DARK }; both(11, 13) { DARK } }
             else -> {
                 for (y in (if (sad) 13 else 12)..14) for (x in 9..10) both(x, y) { if (isGirl && y == 14) mul(at(pal, 0.5f), 0.85f) else DARK }

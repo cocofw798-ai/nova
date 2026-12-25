@@ -177,6 +177,7 @@ object Watch {
     fun battery(c: Context, i: Intent) {
         val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / maxOf(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100))
         battery(c, level, i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
+        Moods.battery(c, level, i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
     }
     internal fun battery(c: Context, level: Int, plug: Boolean) {
         val was = plugged; plugged = plug

@@ -142,6 +142,7 @@ object Exams {
             Diary.init(c)
             Diary.examined(e.grade, thought, rule)
         }
+        if (e.grade >= 8.5) Moods.cheer(c, "I got a ${show(e.grade)}!!")
         Agent.init(c)
         Visits.news(c, "exam", com.avenor.nova.ui.Signs.grade(e.grade), "My exam is back! $thought", Tab.Exams, told)
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)

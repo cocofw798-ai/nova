@@ -58,6 +58,7 @@ object Soul {
         if (Vault.secret(what)) return
         synchronized(this) { lived.addLast(what.replace(Regex("\\s+"), " ").take(180)); while (lived.size > 30) lived.removeFirst() }
         save(c)
+        runCatching { Scrapbook.note(c, what) }
     }
 
     private const val DAY = 20 * 3_600_000L

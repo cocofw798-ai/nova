@@ -169,7 +169,7 @@ object Room {
                 Agent.onMain {
                     if (w != null) wishes.indexOfFirst { it.id == w.id }.takeIf { it >= 0 }?.let { wishes[it] = w.copy(state = "here") }
                     things.add(Own(g.thing.id, now, w?.why?.ifEmpty { null } ?: g.told)); fresh.value = g.thing.id; save(c)
-                    val art = RoomArt.alone(g.thing.id)
+                    val art = RoomArt.alone(g.thing.id); Moods.cheer(c, "I got ${g.thing.name}!!")
                     if (g.says.isNotEmpty()) { Visits.news(c, "gift", art, g.says, Tab.Room, g.says); Soul.lived(c, "You got ${g.thing.name} for your room."); return@onMain }
                     Visits.news(c, "gift", art, "You really built it!! I asked for it and you MADE it 💜", Tab.Room, "🏠 You really built it!! **${g.thing.name.replaceFirstChar { it.uppercase() }}** is in my room. I asked for it and you MADE it 💜")
                 }

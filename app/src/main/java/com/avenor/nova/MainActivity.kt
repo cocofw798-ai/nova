@@ -383,6 +383,7 @@ private fun NovaApp(activity: MainActivity) {
         }
 
         if (showMemory) MemorySheet(onClose = { showMemory = false })
+        if (Scrapbook.open.value) ScrapbookSheet { Scrapbook.open.value = false }
         if (Report.open.value) ReportSheet { Report.open.value = false }
         if (OwnTest.open.value) OwnTestSheet { OwnTest.open.value = false }
         if (Missed.choosing.value) MissedSheet { Missed.choosing.value = false }
@@ -1072,6 +1073,7 @@ private fun SettingsSheet(
                 PrefSwitch("Two taps on the back call her", "Tap the back of your phone twice in any app: she peeks in, and a tap on her opens a little chat without leaving the app. Not on the screen, on the back.", "back_tap") { BackTap.sync(ctx) }
                 TapTeach()
             }
+            PrefSwitch("Moods", "Sleepy at night, hungry when the battery is nearly empty, over the moon after a good grade. It shows in her face and her room, never in how well she works.", "moods") { Moods.refresh(ctx) }
             PrefSwitch("Help in the moment", "Change the same thing in an app on three days (volume, rotation, brightness), or ask her for it there, and next time she offers it. She only does it after your yes. Stays on your phone.", "moments") { if (!Moments.on(ctx)) Moments.forgetAll(ctx) }
             PrefSwitch("Her opinion on messages", "A small notification with what she thinks of a message you got. Only for the apps you pick; one of her AIs reads those. Never banks, codes or locked people, and she never answers for you.", "opinions") { if (Missed.allowed(ctx).isEmpty() && Opinions.on(ctx)) Missed.choosing.value = true }
             PrefSwitch("Spot my habits", "She offers to take over what you ask at the same time every day. Stays on your phone.", "habits") {}

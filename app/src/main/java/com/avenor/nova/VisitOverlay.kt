@@ -78,7 +78,7 @@ object VisitOverlay {
         ).apply { gravity = Gravity.TOP or Gravity.START; y = (svc.resources.displayMetrics.heightPixels * 0.24f).toInt(); title = "Nova visiting" }
         val wm = svc.getSystemService(WindowManager::class.java)
         if (runCatching { wm.addView(w, lp) }.isFailure) { o.stop(); done = null; return Visits.End.Interrupted }
-        view = w; owner = o
+        view = w; owner = o; runCatching { Moods.refresh(svc) }
         if (v.kind == Visits.Kind.Called) w.post { runCatching { w.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) } } // "I felt that"
         try {
             var quiet = 0L; var was = step.value // how long nobody has touched her
@@ -149,12 +149,12 @@ object VisitOverlay {
         ) {
             if (!inside) Box(Modifier.padding(vertical = 8.dp).size(if (v.kind == Visits.Kind.Called) 236.dp else 118.dp, 100.dp).clickable(remember { MutableInteractionSource() }, null) { if (v.kind == Visits.Kind.Called) onYes() else step.value = Step.In }) {
                 // Half of her is still behind the edge.
-                NovaBlob(Face.Rest, Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
+                NovaBlob(Moods.face(), Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
                 if (v.kind == Visits.Kind.Called) Text(v.line, color = Color(0xFF5A1F45), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.offset(58.dp, (26 + 2.5f * sin(time * 2.2f)).dp).widthIn(max = 170.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)).background(Color(0xFFFFF1F8)).padding(horizontal = 13.dp, vertical = 10.dp))
                 else Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
             } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Face.Rest, Modifier.size(76.dp))
+                NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Moods.face(), Modifier.size(76.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f, fill = false)) {
                     if (say.isNotEmpty()) Text(say, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)

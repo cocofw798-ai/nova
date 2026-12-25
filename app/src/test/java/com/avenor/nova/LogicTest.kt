@@ -1986,4 +1986,34 @@ class RemindersTest {
         assertNull("a message isn't a search", Procedures.other(Procedures.Recipe("tell Sam I'm late", listOf("open WhatsApp", "look up \"I'm late\""), 5, 3), "tell Sam I'm home"))
         assertTrue(Procedures.lookedUp("red pandas", "Search", "search for red pandas on Instagram")); assertFalse(Procedures.lookedUp("hi there", "Message", "say hi there to Sam")); assertFalse(Procedures.lookedUp("tigers", "Search", "search for red pandas"))
     }
+
+    @Test fun moods() {
+        fun m(h: Int, b: Int, ch: Boolean = false, cheer: Long = 0) = Moods.of(h, b, ch, cheer, 1000)
+        assertNull(m(14, 60)); assertEquals(Moods.State.Sleepy, m(23, 60)); assertEquals(Moods.State.Sleepy, m(2, 60)); assertNull(m(7, 60)); assertEquals(Moods.State.Grumpy, m(14, 9)); assertNull("on the charger", m(14, 9, true))
+        assertEquals(Moods.State.Excited, m(23, 60, cheer = 5000)); assertNull("it's over", m(14, 60, cheer = 500)); assertEquals("hungry comes first", Moods.State.Grumpy, m(14, 5, cheer = 5000)); assertNull("battery not known yet", m(14, -1))
+        try {
+            Moods.reset(ctx); Moods.battery(ctx, 8, false); assertEquals(Moods.State.Grumpy, Moods.now.value); assertEquals(com.avenor.nova.ui.Face.Grumpy, Moods.face()); assertTrue(Moods.forPrompt(ctx), "never at your human" in Moods.forPrompt(ctx) && "work as well as always" in Moods.forPrompt(ctx)); assertTrue(Moods.lines().any { "8%" in it })
+            ctx.getSharedPreferences("nova", 0).edit().putBoolean("moods", false).commit(); assertEquals("", Moods.forPrompt(ctx)); Moods.refresh(ctx); assertNull("switched off", Moods.now.value)
+        } finally { Moods.reset(ctx) }
+    }
+
+    /** A page a week, only with things of hers, made once, and there without an AI too. */
+    @Test fun scrapbook() {
+        fun at(d: Int, h: Int) = java.util.Calendar.getInstance().apply { clear(); set(2026, java.util.Calendar.JUNE, d, h, 0) }.timeInMillis
+        val mon = at(8, 0) // 8 June 2026 is a Monday
+        assertEquals(mon, Scrapbook.week(at(10, 15))); assertEquals(mon, Scrapbook.week(mon)); assertEquals(mon, Scrapbook.week(at(14, 23))); assertEquals(at(15, 0), Scrapbook.next(mon))
+        assertEquals("Sunday afternoon: last week's", at(1, 0), Scrapbook.due(at(14, 15))); assertEquals("Sunday evening: this week's", mon, Scrapbook.due(at(14, 19))); assertEquals("missed Sunday", mon, Scrapbook.due(at(16, 9)))
+        assertEquals("I was stuck on a button, and you reached in and pressed it for me.", Scrapbook.mine("You were stuck on a button, and your human reached in and pressed it for you."))
+        assertEquals("I picked a hobby for myself: Octopus.", Scrapbook.mine("You picked a hobby for yourself: Octopus.")); assertEquals("You came along to look at my room with me.", Scrapbook.mine("Your human came along to look at your room with you."))
+        try {
+            Scrapbook.reset(ctx); Hobby.reset(ctx); Play.reset(ctx); Room.reset(ctx); Growth.reset(ctx); Exams.reset(ctx); Exams.init(ctx); Exams.list.clear(); Visits.reset(ctx); var asked = ""
+            Scrapbook.testAnswer = { asked = it; null }
+            assertFalse("nothing to glue in", Scrapbook.maybe(ctx, at(14, 20)))
+            Hobby.finds.add(Hobby.Find("Octopus", "An octopus has THREE hearts!", "", at(10, 12))); Play.keep(ctx, "x", "For you!", at(11, 12)); Hobby.finds.add(Hobby.Find("Octopus", "Too late", "", at(15, 12)))
+            Scrapbook.note(ctx, "Your human let you do a test on their own phone.", at(12, 12))
+            assertTrue(Scrapbook.maybe(ctx, at(14, 20))); val p = Scrapbook.pages.single(); assertEquals(mon, p.week); assertEquals("The week of the octopus", p.title); assertEquals(listOf(Scrapbook.Kind.Drawing, Scrapbook.Kind.Find, Scrapbook.Kind.Moment), p.pieces.map { it.kind }); assertFalse("Too late" in p.pieces.joinToString())
+            assertTrue(asked, "THREE hearts" in asked); assertFalse("only once", Scrapbook.maybe(ctx, at(14, 22))); assertFalse(Scrapbook.maybe(ctx, at(17, 9)))
+            Scrapbook.testAnswer = { """{"title":"A new page","words":"We did it.","moment":0}""" }; Play.keep(ctx, "x", "Again!", at(16, 12)); assertTrue(Scrapbook.maybe(ctx, at(21, 20))); assertEquals(listOf("The week of the octopus", "A new page"), Scrapbook.pages.map { it.title })
+        } finally { Scrapbook.testAnswer = null; Scrapbook.reset(ctx); Hobby.reset(ctx); Play.reset(ctx); Room.reset(ctx); Growth.reset(ctx); Exams.reset(ctx); Visits.reset(ctx) }
+    }
 }

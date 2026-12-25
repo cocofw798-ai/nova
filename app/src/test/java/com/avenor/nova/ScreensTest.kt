@@ -274,6 +274,28 @@ class ScreensTest {
         } finally { Season.testDay = null; Hobby.reset(c); Play.reset(c); Room.testHour = null; Room.reset(c); Growth.reset(c) }
     }
 
+    /** What the day does to her, and her scrapbook. */
+    @Test fun d7_moods() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        fun show(name: String, ms: Long) { MainActivity.startTab = Tab.Room; rule.mainClock.autoAdvance = false; rule.activityRule.scenario.recreate(); rule.mainClock.advanceTimeBy(ms); rule.onRoot().captureRoboImage("screens/$name.png", RoborazziOptions()) }
+        try {
+            Growth.reset(c); Room.reset(c); Scrapbook.reset(c); Diary.xp.intValue = 640; Season.testDay = 6 to 1; Room.stage.intValue = 2
+            for (id in listOf("plant", "lamp", "windowlights", "placeshelf", "goldstar")) Room.things.add(Room.Own(id, 1, "It makes this feel like my place."))
+            Moods.cheer(c, "I got a 9.4!!"); Moods.test = Moods.State.Excited; Room.testHour = 16; show("51_excited", 1200)
+            Moods.test = Moods.State.Grumpy; Room.testHour = 19; show("52_grumpy", 1200)
+            Moods.test = Moods.State.Sleepy; Room.testHour = 22; show("53_sleepy", 1200)
+            Growth.look.value = Growth.Look(3, colour = "ocean", body = "kitty"); Moods.test = Moods.State.Grumpy; show("52b_grumpy_kitty", 1200); Growth.look.value = Growth.Look()
+            Moods.test = null; Room.testHour = 14
+            val octo = com.avenor.nova.ui.Signs.pack(org.json.JSONObject("{\"rows\":[\"...pppp...\",\"..pppppp..\",\".pppppppp.\",\".pwkppwkp.\",\".pppppppp.\",\"..pppppp..\",\".pp.pp.pp.\",\"pp.pp.pp.p\",\"p..p..p..p\",\".p..p..p..\"],\"colours\":{\"p\":\"#E8739A\",\"w\":\"#FFFFFF\",\"k\":\"#3A2348\"}}"))
+            val w = Scrapbook.week(1_766_600_000_000L)
+            Scrapbook.pages.add(Scrapbook.Page(w - Scrapbook.WEEK, "A week with a drawing", "A quiet week, but ours.", listOf(Scrapbook.Piece(Scrapbook.Kind.Drawing, "Made this for you", octo), Scrapbook.Piece(Scrapbook.Kind.Grade, "13 of 15 right", small = "8.6"))))
+            Scrapbook.pages.add(Scrapbook.Page(w, "Eight arms and one gold star", "I found out an octopus has three hearts. I only have pixels, but they're all yours.", listOf(
+                Scrapbook.Piece(Scrapbook.Kind.Drawing, "An octopus, for you!", octo), Scrapbook.Piece(Scrapbook.Kind.Grade, "14 of 14 right", small = "9.4"), Scrapbook.Piece(Scrapbook.Kind.Find, "An octopus has THREE hearts!", octo, "Octopus"),
+                Scrapbook.Piece(Scrapbook.Kind.Thing, "a gold star", small = "goldstar"), Scrapbook.Piece(Scrapbook.Kind.Moment, "I was stuck on a button, and you reached in and pressed it for me."))))
+            show("54_room_scrapbook", 1200); Scrapbook.open.value = true; show("55_scrapbook", 1200)
+        } finally { Scrapbook.reset(c); Moods.reset(c); Season.testDay = null; Room.testHour = null; Room.reset(c); Growth.reset(c) }
+    }
+
     /** Who she's becoming, and the test on your phone. */
     @Test fun d9_soul() {
         val c: Context = ApplicationProvider.getApplicationContext()

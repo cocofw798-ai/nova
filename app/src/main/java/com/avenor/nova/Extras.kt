@@ -659,6 +659,7 @@ class NudgeReceiver : BroadcastReceiver() {
             runCatching { Agent.init(ctx); Soul.grow(ctx) }.onFailure { ActivityLog.log("warn", "Who she is: ${it.message}") }
             runCatching { Explore.plan(ctx) }.onFailure { ActivityLog.log("warn", "Asking to explore: ${it.message}") }
             runCatching { Hobby.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Her hobby: ${it.message}") }
+            runCatching { Agent.init(ctx); Scrapbook.maybe(ctx) }.onFailure { ActivityLog.log("warn", "Her scrapbook: ${it.message}") }
             runCatching { Nudges.check(ctx) }.onFailure { ActivityLog.log("warn", "Nudge: ${it.message}") }
             r.finish()
         }.start()

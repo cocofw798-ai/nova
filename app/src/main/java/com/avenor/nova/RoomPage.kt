@@ -60,6 +60,7 @@ fun RoomPage() {
         if (stage == 0) Door() else Living(hello) { hello = "" }
         if (stage == 2) {
             Wishes { hello = it }
+            ScrapbookCard()
             HerHobby()
             Drawings()
             WhoSheIs()
@@ -228,7 +229,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
         target.value?.let { (id, spot) ->
             target.value = null
             when {
-                id == "her" -> { if (pose == Pose.Bed) { walk(50f, 86f); tell("Huh? What? I'm awake!") } else tell(TICKLE.random(), happy = true) }
+                id == "her" -> { if (pose == Pose.Bed) { walk(50f, 86f); tell("Huh? What? I'm awake!") } else tell((if (Moods.now.value == Moods.State.Grumpy) GRUMP else TICKLE).random(), happy = Moods.now.value != Moods.State.Grumpy) }
                 running -> {}
                 id == "bed" -> { walk(56f, 82f); tell(Room.about("bed")); bed(); delay(20_000) }
                 else -> { walk(spot.first, spot.second); if (id != null) tell(Room.about(id), happy = Room.things.any { it.id == id }) }
@@ -243,9 +244,10 @@ private fun Living(hello: String, onSaid: () -> Unit) {
             repeat((3..5).random()) {
                 delay((1500L..4500L).random())
                 val t = Room.things.toList().randomOrNull()?.takeIf { (0..2).random() == 0 }
-                if (t != null) { Room.thing(t.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; if ((0..1).random() == 0) tell(MUSE.random()) else delay(1500) }
-                else { val ty = (76..92).random().toFloat(); walk((if (ty > 82) (30..62).random() else (14..56).random()).toFloat(), ty) }
+                if (t != null) { Room.thing(t.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; if ((0..1).random() == 0) tell(Moods.lines().ifEmpty { MUSE }.random(), happy = Moods.now.value == Moods.State.Excited) else delay(1500) }
+                else { val ty = (76..92).random().toFloat(); walk((if (ty > 82) (30..62).random() else (14..56).random()).toFloat(), ty); if (Moods.now.value != null && (0..2).random() == 0) tell(Moods.lines().random(), happy = Moods.now.value == Moods.State.Excited) }
             }
+            if (Moods.now.value == Moods.State.Excited) continue // no naps today
             bed(); delay((25_000L..45_000L).random())
             walk(48f, 86f)
         }
@@ -255,9 +257,10 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     val img = remember(own, hour) { picture(RoomArt.room(own, hour)) }
     val cover = remember { picture(RoomArt.cover()) }
     val inBed = pose == Pose.Bed
+    val feels by Moods.now
     val face = when { inBed -> Face.Sleep; glee -> Face.Happy; hmm -> Face.Think; pose == Pose.Walk -> Face.Rest; else -> currentFace() }
     val dark = RoomArt.sky(hour) != RoomArt.Sky.Day
-    Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else "Nova's room", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+    Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else when (feels) { Moods.State.Sleepy -> "She's getting sleepy"; Moods.State.Grumpy -> "She's hungry: charge the phone"; Moods.State.Excited -> "She's over the moon"; null -> "Nova's room" }, color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
     Stage { cell ->
         val time by rememberTime()
         Pixels(img, Modifier.fillMaxSize().pointerInput(own, inBed) {
@@ -278,6 +281,8 @@ private fun Living(hello: String, onSaid: () -> Unit) {
         Canvas(Modifier.fillMaxSize()) {
             val c = size.width / RoomArt.W
             if (inBed) drawRect(Color(0xFF0A0620).copy(alpha = 0.42f))
+            // Hardly any power left: her lights are low, and flicker now and then.
+            else if (feels == Moods.State.Grumpy) drawRect(Color(0xFF0A0620).copy(alpha = 0.30f + if ((time * 0.9f) % 5f < 0.18f) 0.2f else 0f))
             fun glow(gx: Float, gy: Float, r: Float, col: Color, a: Float) = drawCircle(Brush.radialGradient(listOf(col.copy(alpha = a), Color.Transparent), Offset(gx * c, gy * c), r * c), r * c, Offset(gx * c, gy * c))
             if ("lamp" in own && dark) glow(5f, 44f, 34f, Color(0xFFFFD27A), if (inBed) 0.12f else 0.34f)
             if ("moon" in own && dark) glow(66f, 13f, 22f, Color(0xFFFFE9A8), 0.26f + 0.05f * sin(time * 1.3f))
@@ -305,6 +310,11 @@ private fun Living(hello: String, onSaid: () -> Unit) {
                 // Snow outside: behind the bars of her window.
                 for (i in 0 until 14) { val fx = (13 + (i * 37 % 22) + (0.9f * sin(time * 0.8f + i)).toInt()); val fy = 14 + ((time * (1.6f + i % 3 * 0.5f) + i * 5.3f) % 18f).toInt(); if (fx in 12..35 && fx != 23 && fx != 24 && fy != 24) drawRect(Color.White.copy(alpha = 0.9f), Offset(fx * c, fy * c), androidx.compose.ui.geometry.Size(c, c)) }
             }
+            // Confetti, for the day she got a good grade.
+            if (feels == Moods.State.Excited && !inBed) for (i in 0 until 34) {
+                val fy = (time * (7f + i % 5 * 1.7f) + i * 13.7f) % 104f - 4f; val fx = (i * 29.3f) % 96f + 2.2f * sin(time * 1.4f + i)
+                drawRect(listOf(Color(0xFFFF8FCE), Color(0xFFFFD84F), Color(0xFF7FE3F0), Color(0xFFB9F2A0), Color(0xFFC79BF2))[i % 5].copy(alpha = 0.9f), Offset(fx * c, fy * c), androidx.compose.ui.geometry.Size(c * if (i % 2 == 0) 1.1f else 0.7f, c * if (i % 2 == 0) 0.7f else 1.1f))
+            }
             if ("aquarium" in own) for (i in 0 until 3) { val q = (time * 0.35f + i * 0.37f) % 1f; drawRect(Color(0xCCEFFBFF), Offset((79 + i * 4) * c, (93 - q * 9) * c), androidx.compose.ui.geometry.Size(c * 0.8f, c * 0.8f)) }
         }
         // On her fluffy rug she can't stand still.
@@ -320,6 +330,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
 }
 private fun hour() = Room.testHour ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 private val TICKLE = listOf("Hihi, that tickles!", "Hey! Hi! It's you!", "Boop yourself.", "You came to visit me 💜", "Careful, I'm made of light.")
+private val GRUMP = listOf("Hey! Not on an empty battery.", "Poke the charger, not me.", "Hmpf. …okay, that was a bit funny.")
 private val MUSE = listOf("I love it here.", "Hmm, should this go a bit to the left?", "Mine, mine, mine.", "La la la…", "This is my favourite spot. Today.")
 
 // ---------- Her wishes, and what's in here ----------

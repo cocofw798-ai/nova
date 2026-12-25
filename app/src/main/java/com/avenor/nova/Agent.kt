@@ -297,7 +297,7 @@ object Agent {
         val style = Memory.style(ctx)
         val must = Diary.mustRules()
         return (if (must.isEmpty()) "" else "MUST (you broke these before and were told off twice; never again):\n" + must.joinToString("\n") { "- MUST: $it" } + "\n\n") +
-            PERSONA + "\n" + runCatching { Soul.forPrompt(ctx) }.getOrDefault("") + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") + runCatching { Room.forPrompt(ctx) }.getOrDefault("") +
+            PERSONA + "\n" + runCatching { Soul.forPrompt(ctx) }.getOrDefault("") + "\n\nRight now: " + Diary.feeling().prompt + " (Level ${Diary.level}, ${Diary.xp.intValue} XP.)" + runCatching { Moods.forPrompt(ctx) }.getOrDefault("") + runCatching { Growth.forPrompt(ctx) }.getOrDefault("") + runCatching { Room.forPrompt(ctx) }.getOrDefault("") +
             "\n\nNow: " + now +
             "\n\nWhat you know about the user (your memory):\n" + Memory.asPrompt(ctx, task) +
             (if (style.isNotBlank()) "\nHow to talk to this user (learned): $style\n" else "") +
