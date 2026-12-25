@@ -1542,7 +1542,7 @@ object Agent {
                 } else if (call.name in setOf("click", "find_and_click") && !Smarts.wantsSignIn(prompt) && Smarts.signsIn(if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text"))) {
                     "Not tapped: that starts signing in, and that's the user's to do. Look for a way on without an account (\"Skip\", \"Not now\", \"Use without an account\"). If there's none, tell the user this app wants them to sign in first."
                 } else if (call.name in setOf("type_text", "search_in_app") && emptySearches >= 3 && Smarts.nothingFound(lastScreenRaw) != null) {
-                    "Not searched again: you looked $emptySearches times and it isn't there. That's the answer. Call finish and tell the user you looked and didn't find it."
+                    "Not searched again: you looked $emptySearches times and it isn't there. That's the answer. Call finish and tell the user you looked and didn't find it. This last search didn't happen: don't say you searched for that."
                 } else if (call.name in setOf("set_reminder", "set_alarm") && !calendarSeen && Smarts.needsCalendar(prompt)) {
                     // In her exam she used the times from earlier in the chat: one appointment had moved, one was missing.
                     calendarSeen = true
