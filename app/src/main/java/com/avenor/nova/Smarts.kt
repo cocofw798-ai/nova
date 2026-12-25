@@ -149,7 +149,7 @@ object Smarts {
 
     /** Something she was asked to make and hasn't: a list, a reminder, an alarm. What to tell her, or null. */
     fun forgot(task: String, said: String, steps: List<String>): String? {
-        val t = task.lowercase(); if (Regex("\\b(?:if|when|unless|whenever|once)\\b").containsMatchIn(t) || Regex("(?i)\\b(?:couldn.t|could not|can.t|cannot|isn.t|no such|nothing|not (?:find|found|in|set|there)|don.t)\\b|\\?").containsMatchIn(said)) return null
+        val t = task.lowercase(); if (Regex("\\b(?:if|unless|whenever|once)\\b|(?<!\\b(?:check|see|look|find|look up|find out|calendar) )\\bwhen\\b").containsMatchIn(t) || Regex("(?i)\\b(?:couldn.t|could not|can.t|cannot|isn.t|no such|nothing|not (?:find|found|in|set|there)|don.t)\\b|\\?").containsMatchIn(said)) return null
         fun did(vararg n: String) = steps.any { s -> n.any { s.startsWith("$it(") } }
         return when {
             Regex("\\b(?:make|start|create|put|add|write)\\b.{0,80}\\b(?:list|lijst)\\b").containsMatchIn(t) && !Regex("\\bplaylist\\b").containsMatchIn(t) && !did("list_add", "list_remove", "list_done", "type_text") -> "the list the user asked for isn't made yet: call list_add with its name and everything that belongs on it"

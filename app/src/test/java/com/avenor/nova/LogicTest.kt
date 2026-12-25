@@ -2008,7 +2008,7 @@ Screen size: 1080x2400
         for ((x, y) in listOf("I'm proud of you" to "I've never been so happy!", "good night" to "Okay, sleep well!", "thanks" to "Sure, any time!", "I love your room" to "I have the best dad.")) assertFalse(y, Smarts.emptyDone(x, y, emptyList()))
         for (y in listOf("Okay, moved it to 13:00.", "I've set it to 13:00.", "All set!", "✅ I’ve moved it.")) assertTrue(y, Smarts.emptyDone("hmm, an hour later please", y, emptyList()))
         val ask = "look in my calendar who I'm meeting tomorrow and make a people list with their names"; assertNotNull(Smarts.forgot(ask, "Tomorrow you're meeting Mateo.", cal)); assertNull(Smarts.forgot(ask, "Your people list has Mateo.", cal + "list_add({}) → Added Mateo"))
-        assertNotNull(Smarts.forgot("check when my swimming is and remind me an hour before it", "Your swimming is at 14:00.", cal)); assertNull(Smarts.forgot("if I'm busy, set an alarm for 7", "You're free.", cal)); assertNull(Smarts.forgot("set an alarm before my flight", "I couldn't find a flight in your calendar.", cal)); assertNull(Smarts.forgot("what's on my list?", "Milk.", cal))
+        assertNotNull(Smarts.forgot("check when my swimming is and remind me an hour before it", "Your swimming is at 14:00.", cal)); assertNull(Smarts.forgot("set an alarm when the train is late", "You're all set.", cal)); assertNull(Smarts.forgot("if I'm busy, set an alarm for 7", "You're free.", cal)); assertNull(Smarts.forgot("set an alarm before my flight", "I couldn't find a flight in your calendar.", cal)); assertNull(Smarts.forgot("what's on my list?", "Milk.", cal))
         assertEquals("Switch the 24-hour clock on", WatchWords.parse("once my battery drops under 27 percent, switch the 24-hour clock on for me")!!.task)
     }
 
