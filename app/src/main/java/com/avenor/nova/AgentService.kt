@@ -492,8 +492,9 @@ class AgentService : AccessibilityService() {
         fun pick(w: String): AccessibilityNodeInfo? { val re = Regex("(?i)^$w(?: mode| theme)?(?:,.*)?$"); return nodes.firstOrNull { it.isVisibleToUser && re.matches((it.text ?: it.contentDescription)?.toString()?.trim().orEmpty()) } }
         // Both have to be there, or it's some other page.
         if (waitFor(5000) { pick("light") != null && pick("dark") != null } == null) return null
+        settledScreen(maxMs = 1500) // was the page open already? Then this is the old one, about to be swapped for a new one
         for (way in 0..1) {
-            readScreen()
+            waitFor(3000) { pick("light") != null && pick("dark") != null }
             val n = pick(if (want) "dark" else "light") ?: return null
             var c: AccessibilityNodeInfo? = n
             for (up in 0 until 4) { if (c == null || c.isClickable || c.isScrollable) break; c = c.parent }
