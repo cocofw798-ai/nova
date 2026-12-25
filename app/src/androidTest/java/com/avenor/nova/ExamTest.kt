@@ -76,7 +76,18 @@ class ExamTest : RealNova() {
     }
     private var calendar = 0L
     /** Nothing in the calendar but what this job is about. */
-    private fun clearCalendar() { sh("content delete --uri content://com.android.calendar/events") }
+    private fun clearCalendar() {
+        val own = "caller_is_syncadapter=true&account_name=exam&account_type=LOCAL"; var said = ""
+        fun empty() = PhoneData.run(ctx, "calendar_events", org.json.JSONObject().put("days", 14)).startsWith("Nothing")
+        // One of these does it. (The first alone did nothing at all, and she was marked wrong for seeing an appointment that really was there.)
+        for (c in listOf("content delete --uri content://com.android.calendar/events --where '_id>0'", "content delete --uri 'content://com.android.calendar/events?$own' --where '_id>0'", "content delete --uri 'content://com.android.calendar/calendars?$own' --where \"account_name='exam'\"")) {
+            if (empty()) return
+            said += sh("$c 2>&1").take(200); if ("calendars?" in c) calendar = 0L
+            until(3000, ::empty)
+        }
+        check(empty()) { "the exam couldn't empty the calendar: $said" }
+        android.util.Log.i("Nova", "calendar emptied: $said")
+    }
     private fun address(name: String, where: String) = sh("""
         id=${'$'}(content query --uri content://com.android.contacts/raw_contacts --projection _id --sort "_id DESC" | head -1 | sed 's/.*_id=//')
         content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:${'$'}id --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind data1:s:"$where" --bind data2:i:1
