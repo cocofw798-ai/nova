@@ -979,7 +979,7 @@ class PhoneTest {
             fun find(n: android.view.accessibility.AccessibilityNodeInfo?): android.view.accessibility.AccessibilityNodeInfo? = if (n == null) null else (0 until n.childCount).firstNotNullOfOrNull { find(n.getChild(it)) } ?: n.takeIf { it.text?.toString() == l && it.className?.toString()?.contains("Edit") != true }
             val r = android.graphics.Rect(); (find(s.windows.firstOrNull { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName == "com.avenor.nova.test" }?.root) ?: throw AssertionError("no $l")).getBoundsInScreen(r); return r.centerX() to r.centerY()
         }
-        fun press(l: String) { val (x, y) = spot(l); shell("input tap $x $y"); Thread.sleep(1200) }
+        fun press(l: String) { until(5000) { runCatching { spot(l) }.isSuccess }; val (x, y) = spot(l); shell("input tap $x $y"); Thread.sleep(1200) }
         fun start() { home(s); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime false"); assertNotNull(runBlocking { s.waitFor(8000) { "For You" in it } }) }
         val app = s.launchableApps()["com.avenor.nova.test"] ?: "?"
         try {
