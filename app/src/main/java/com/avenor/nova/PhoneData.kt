@@ -77,12 +77,12 @@ object PhoneData {
     }
 
     val declarations: List<JSONObject> = listOf(
-        fn("find_contact", "Look up a contact's phone numbers and email by name (also nicknames like mum, if saved that way).",
+        fn("find_contact", "Look up a contact's phone numbers, email and home address by name (also nicknames like mum, if saved that way).",
             mapOf("name" to prop("STRING", "Name to search for")), listOf("name")),
         fn("new_contact", "Open the phone's 'new contact' form with the name, number and email already filled in. Then tap Save on screen. Much faster than tapping through the Contacts app.",
             mapOf("name" to prop("STRING", "Full name"), "phone" to prop("STRING", "Phone number"), "email" to prop("STRING", "Email (optional)")), listOf("name")),
-        fn("calendar_events", "Read the user's calendar: events from today for a number of days.",
-            mapOf("days" to prop("INTEGER", "1 = today, 7 = this week")), emptyList()),
+        fn("calendar_events", "Read the user's calendar: events from today for a number of days, with when they start and end, where, and the notes in them.",
+            mapOf("days" to prop("INTEGER", "1 = today, 2 = today and tomorrow, 7 = this week")), emptyList()),
         fn("recent_calls", "Read recent phone calls (who, when, missed or not).",
             mapOf("count" to prop("INTEGER", "How many, default 10")), emptyList()),
         fn("apps_by_size", "The apps on this phone, biggest first, with size and when each was installed. Use it for 'which app is biggest', 'which apps could I delete', 'what takes space'.",
@@ -140,6 +140,13 @@ object PhoneData {
         )?.use { c ->
             while (c.moveToNext()) out[c.getString(0) ?: "?"]?.add(c.getString(1) ?: "")
         }
+        ctx.contentResolver.query(
+            ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.StructuredPostal.DISPLAY_NAME, ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS),
+            "${ContactsContract.CommonDataKinds.StructuredPostal.DISPLAY_NAME} LIKE ?", arrayOf("%$q%"), null,
+        )?.use { c ->
+            while (c.moveToNext() && out.size < 8) c.getString(1)?.trim()?.takeIf { it.isNotEmpty() }?.let { out.getOrPut(c.getString(0) ?: "?") { LinkedHashSet() }.add("lives at " + it.replace(Regex("\\s*\\n\\s*"), ", ")) }
+        }
         if (out.isEmpty()) return "No contact matching \"$q\". If it's someone like mum, check memory or ask the user for the name."
         return out.entries.joinToString("\n") { (n, v) -> "$n: ${v.filter { it.isNotBlank() }.joinToString(", ")}" }
     }
@@ -152,12 +159,12 @@ object PhoneData {
             ContentUris.appendId(it, start); ContentUris.appendId(it, end)
         }.build()
         val fmt = SimpleDateFormat("EEE d MMM HH:mm", Locale.getDefault())
-        val day = SimpleDateFormat("EEE d MMM", Locale.getDefault())
+        val day = SimpleDateFormat("EEE d MMM", Locale.getDefault()); val hour = SimpleDateFormat("HH:mm", Locale.getDefault())
         val lines = ArrayList<String>()
         ctx.contentResolver.query(
             uri,
             arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END,
-                CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION),
+                CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION),
             null, null, "${CalendarContract.Instances.BEGIN} ASC",
         )?.use { c ->
             while (c.moveToNext() && lines.size < 40) {
@@ -165,11 +172,19 @@ object PhoneData {
                 val begin = c.getLong(1)
                 val allDay = c.getInt(3) == 1
                 val loc = c.getString(4).orEmpty()
-                lines.add((if (allDay) day.format(Date(begin)) + " all day" else fmt.format(Date(begin))) + ": " + title +
-                    if (loc.isNotBlank()) " @ $loc" else "")
+                val stop = c.getLong(2).takeIf { !allDay && it > begin }?.let { "–" + (if (it - begin < 72_000_000L) hour else fmt).format(Date(it)) }.orEmpty()
+                lines.add((if (allDay) day.format(Date(begin)) + " all day" else fmt.format(Date(begin)) + stop) + ": " + title +
+                    (if (loc.isNotBlank()) " @ $loc" else "") + notes(c.getString(5).orEmpty()))
             }
         }
         return if (lines.isEmpty()) "Nothing in the calendar for ${if (days == 1) "today" else "the next $days days"}." else lines.joinToString("\n")
+    }
+
+    /** What's written in an appointment, short. Links, codes and passwords (every video meeting has them) stay on the phone. */
+    internal fun notes(s: String): String {
+        val t = s.replace(Regex("<[^>]*>"), " ").lines().map { it.trim() }.filter { l -> l.isNotEmpty() && !Regex("(?i)https?://|www\\.|passcode|password|wachtwoord|\\bpin\\b|meeting id|\\bcode\\b").containsMatchIn(l) && !Vault.secret(l) }
+            .joinToString(" ").replace(Regex("\\s+"), " ").take(140).trim()
+        return if (t.isEmpty()) "" else " (note: $t)"
     }
 
     private fun calls(ctx: Context, count: Int): String {

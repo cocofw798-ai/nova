@@ -244,7 +244,7 @@ object Smarts {
             // "Turn on color inversion": a switch somewhere in Settings.
             val m = ONOFF.find(ENABLE.find(p)?.let { "turn ${if (it.groupValues[1] in setOf("enable", "activate")) "on" else "off"} ${it.groupValues[2]}" } ?: p)
             val what = m?.let { (it.groupValues[2] + it.groupValues[3]).removePrefix("the ").removePrefix("my ") }.orEmpty()
-            if (m != null && (SettingsPages.row(what) != null || Finder.isOne(what))) {
+            if (m != null && SettingsPages.row(what) != null) {
                 val on = (m.groupValues[1] + m.groupValues[4]) == "on"
                 last = on
                 out.add("turn ${if (on) "on" else "off"} $what" to Hand.Setting(what, on))
@@ -272,7 +272,13 @@ object Smarts {
                 val pct = m.groupValues[1].toInt()
                 if (pct > 100) return null
                 out.add(p to Hand.Skill("volume", org.json.JSONObject().put("percent", pct)))
-            } ?: nudge(p)?.let { out.add(p to it) } ?: QuickCommands.timeJob(p, said = task)?.let { (n, a) -> out.add(p to Hand.Skill(n, a)) } ?: return null
+            } ?: nudge(p)?.let { out.add(p to it) } ?: QuickCommands.timeJob(p, said = task)?.let { (n, a) -> out.add(p to Hand.Skill(n, a)) } ?: run {
+                // Nothing she knows by name, but it sounds like a switch in Settings: search for it.
+                if (m == null || !Finder.isOne(what)) return null
+                val on = (m.groupValues[1] + m.groupValues[4]) == "on"
+                last = on
+                out.add("turn ${if (on) "on" else "off"} $what" to Hand.Setting(what, on))
+            }
         }
         return out
     }

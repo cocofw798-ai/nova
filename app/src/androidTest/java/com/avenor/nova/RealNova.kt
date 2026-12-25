@@ -58,9 +58,10 @@ abstract class RealNova {
     }
 
     /** She does [task]; every new screen is saved in [dir]. */
-    protected fun work(s: AgentService, task: String, dir: File, maxSecs: Int): Done = runBlocking {
+    protected fun work(s: AgentService, task: String, dir: File, maxSecs: Int, stage: () -> Unit = {}): Done = runBlocking {
         dir.mkdirs()
         repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1500)
+        stage() // the app you're in when you ask her
         val logStart = ActivityLog.entries.size; val msgStart = Agent.messages.size
         val t0 = System.currentTimeMillis(); var frames = 0
         val watcher = launch(Dispatchers.Default) {

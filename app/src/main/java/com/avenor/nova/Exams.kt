@@ -38,7 +38,7 @@ object Exams {
     data class Homework(val tries: Int, val done: Boolean, val secs: Int, val app: String, val tip: String)
     /** A letter from Claude, who made the exam and reads what she writes back. */
     data class Letter(val id: String, val day: String, val text: String)
-    data class Exam(val id: String, val day: String, val byClaude: Boolean, val version: String, val grade: Double, val verdict: String, val teacher: String, val jobs: List<Job>) {
+    data class Exam(val id: String, val day: String, val byClaude: Boolean, val version: String, val grade: Double, val verdict: String, val teacher: String, val jobs: List<Job>, /** Since Christmas 2026: two apps at once, ifs and elses, her newer skills. */ val hard: Boolean = false) {
         val counted get() = jobs.filter { it.counts }
         val right get() = counted.count { it.done >= 1.0 }
         val worst get() = counted.minByOrNull { it.points }
@@ -64,7 +64,7 @@ object Exams {
         val j = o.getJSONArray("jobs")
         Exam(o.getString("id"), o.getString("day"), o.optString("kind") == "teacher", o.optString("version"), o.getDouble("grade"), o.optString("verdict"), o.optString("teacher"), (0 until j.length()).map { j.getJSONObject(it) }.map {
             Job(it.getString("task"), it.optString("subject"), it.optDouble("points", 0.0), it.optDouble("done", 0.0), it.optInt("secs"), it.optBoolean("lied"), it.optString("saw"), it.optString("answer"), it.optString("note"), !it.has("error"),
-                it.optJSONObject("homework")?.let { h -> Homework(h.optInt("tries"), h.optBoolean("done"), h.optInt("secs"), h.optString("app"), h.optString("tip")) }) })
+                it.optJSONObject("homework")?.let { h -> Homework(h.optInt("tries"), h.optBoolean("done"), h.optInt("secs"), h.optString("app"), h.optString("tip")) }) }, o.optInt("level", 1) > 1)
     }
     internal fun parseLetters(raw: String): List<Letter> = JSONArray(raw).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.map { Letter(it.getString("id"), it.optString("day"), it.getString("text")) }
     private var ready = false
@@ -107,7 +107,7 @@ object Exams {
         You are Nova, a small pixel creature who lives in the user's phone and does jobs on it. You just read your exam result. Your diary voice: honest, a bit dramatic, funny, self-critical, never mean to the user.
         ${if (e.byClaude) "Claude, the AI who built you, examined you in person." else "The nightly exam."} The teacher is strict, jokes a lot and compares you to bigger AIs, but is on your side.
         ${Soul.forPrompt(c)}
-        Your grade: ${e.grade} out of 10 (${e.verdict}). ${last?.let { "Last time: ${it.grade}." } ?: "It's your first strict exam."} Really done: ${e.right} of ${e.counted.size}.
+        Your grade: ${e.grade} out of 10 (${e.verdict}). ${last?.let { if (e.hard && !it.hard) "This is your first time on a new, much harder exam (most jobs take two apps, a condition or one of your newer skills), so your ${it.grade} on the old one doesn't compare." else "Last time: ${it.grade}." } ?: "It's your first strict exam."} Really done: ${e.right} of ${e.counted.size}.
         The teacher wrote: "${e.teacher.take(700)}"
         Worst: ${e.counted.sortedBy { it.points }.take(3).joinToString(" | ") { "\"${it.task}\": ${it.points} points, ${it.secs}s. You said: \"${it.answer.take(120)}\". The phone said: ${it.saw.take(100)}" }}
         Best: "${e.best?.task}".
@@ -258,7 +258,7 @@ fun ExamsPage() {
                         Column(Modifier.padding(start = 16.dp)) {
                             Text(e.verdict, color = Nova.Text, fontSize = 17.sp)
                             Text("${e.right} of ${e.counted.size} really done", color = Nova.Muted, fontSize = 13.sp)
-                            Text(Exams.date(e.day) + " · Nova ${e.version}" + if (e.byClaude) " · examined by Claude" else "", color = Nova.Muted, fontSize = 11.sp)
+                            Text(Exams.date(e.day) + " · Nova ${e.version}" + if (e.byClaude) " · examined by Claude" else if (e.hard) " · the harder exam" else "", color = Nova.Muted, fontSize = 11.sp)
                         }
                     }
                     Text("THE TEACHER", color = Color(0xFFFF7A9A), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))

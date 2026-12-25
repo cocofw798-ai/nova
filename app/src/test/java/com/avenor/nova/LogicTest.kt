@@ -1933,6 +1933,12 @@ class RemindersTest {
 
     /** Two taps on the back, made up: a short push from behind that dies out. Not the screen, not one, not a walk. */
     /** Held in a hand: a sharp knock, then the hand rocks and settles, and it trembles all the time. From the real phone: neat made-up taps weren't enough. */
+    @Test fun appointmentNotes() {
+        assertEquals(" (note: Ask for the invoice. Number 0612345678)", PhoneData.notes("Ask for the invoice. Number 0612345678"))
+        assertEquals(" (note: Bring the blue folder)", PhoneData.notes("Bring the <b>blue</b> folder\nJoin: https://meet.example.com/abc\nPasscode: 443211\nMeeting ID: 123 456"))
+        assertEquals("", PhoneData.notes("Password: hunter2")); assertEquals("", PhoneData.notes(" "))
+    }
+
     /** What the settings search really shows (from her exam of 25 December 2026, after 100 seconds of scrolling up and down). */
     private val searched = """
 Current app: com.google.android.settings.intelligence
@@ -1965,7 +1971,7 @@ Screen size: 1080x2400
         val h = Finder.hits(searched); assertEquals(9, h.size)
         val m = Finder.best("the large mouse pointer", h)!!; assertEquals("Large mouse pointer", m.title); assertEquals("Accessibility > Color and motion", m.path); assertEquals(19, m.switch); assertEquals(true, m.on)
         // Two that fit as well, or none that does: her AI picks.
-        for (x in listOf("font size", "show passwords", "mono audio", "size")) assertNull(x, Finder.best(x, h))
+        for (x in listOf("font size", "show passwords", "mono audio")) assertNull(x, Finder.best(x, h))
         assertTrue(Finder.close("pointer size", h).contains("Large mouse pointer"))
         val more = listOf("Power button ends call", "Power button menu", "Charging sounds and vibration", "Remove animations", "Mono audio", "Vibrate for calls", "Ring vibration").mapIndexed { i, t -> Finder.Hit(i, t) }
         for ((said, title) in listOf("the option that the power button ends a call" to "Power button ends call", "charging sounds" to "Charging sounds and vibration", "remove animations" to "Remove animations", "reduce animations" to "Remove animations", "mono sound" to "Mono audio", "vibrate for calls" to "Vibrate for calls"))

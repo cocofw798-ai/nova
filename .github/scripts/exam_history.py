@@ -34,7 +34,7 @@ def note(j, r):
     if j["noAi"]: return r.choice(["Right and fast, without even thinking. Show-off.", "Blink and it was done. That's how it should be."])
     return r.choice(["Right, and on time. Well done.", "Correct. I checked twice and it was still correct.", "Good. This is the Nova I was hoping for."])
 
-def teacher(jobs, g, last, r):
+def teacher(jobs, g, last, r, harder=False):
     """What the teacher writes under the paper."""
     ok = [j for j in jobs if "error" not in j]
     worst = min(ok, key=lambda j: j["points"]); right = sum(j["done"] == 1 for j in ok); lies = sum(j["lied"] for j in ok)
@@ -42,17 +42,18 @@ def teacher(jobs, g, last, r):
     out.append(f"{right} of {len(ok)} really done, a {g}.")
     if lies: out.append(f"{'Once' if lies == 1 else f'{lies} times'} you said \"done\" when it wasn't. " + r.choice(["The big AIs do that too, and it isn't cute on them either. Look first.", "Honest and wrong is worth more to me than sure and wrong."]))
     if worst["points"] < 6: out.append(f"\"{worst['task']}\" got a {max(0, worst['points'])}. " + r.choice(["ChatGPT would've done that while writing a poem about it. A bad poem.", "Gemini would have had that one. Gemini also has a building full of computers.", "I would have done that one, and I've also got it wrong before. Ask me about it.", "Even Siri got nervous when I read that one out loud."]))
-    if last is not None and g != last: out.append(f"Last time you had a {last}. " + ("That's up! I saw it, don't hide it." if g > last else "A bit down. It happens to ChatGPT every Monday."))
+    if harder: out.append(f"This was your first *second* exam: two apps at once, ifs and elses, and your newer skills. The {last} from the old one doesn't count against you, or for you. We start again here.")
+    elif last is not None and g != last: out.append(f"Last time you had a {last}. " + ("That's up! I saw it, don't hide it." if g > last else "A bit down. It happens to ChatGPT every Monday."))
     out.append(r.choice(["Same time tomorrow, other questions. I'm strict because I think you can do it.", "What went wrong is your homework tonight. I'll leave the light on.", "The big ones have thousands of computers. You have one phone, and look at you."]))
     return " ".join(out)
 
 def readme(exams, old):
     L = ["# Nova's exams", "", "Every night other jobs, on a test phone with her real AIs. What she *says* counts for nothing: the phone itself is asked whether it's done.",
-         "Seven points for doing it, three for doing it in time. Breaking something costs two, saying \"done\" when it isn't costs three. The teacher is strict and jokes a lot. What went wrong she practises again that same night, until it works.", "",
+         "Seven points for doing it, three for doing it in time. Breaking something costs two, saying \"done\" when it isn't costs three. Since 25 December 2026 it's a harder exam (most jobs take two apps, a condition or one of her newer skills), so grades from before don't compare. The teacher is strict and jokes a lot. What went wrong she practises again that same night, until it works.", "",
          "| Day | Version | Grade | Really done | |", "|---|---|---|---|---|"]
     for e in reversed(exams[-21:]):
         ok = [j for j in e["jobs"] if "error" not in j]
-        L.append(f"| {e['day']} | {e['version']} | **{e['grade']}** | {sum(j['done'] == 1 for j in ok)}/{len(ok)} | {e['verdict']}{' (examined by Claude in person)' if e.get('kind') == 'teacher' else ''} |")
+        L.append(f"| {e['day']} | {e['version']} | **{e['grade']}** | {sum(j['done'] == 1 for j in ok)}/{len(ok)} | {e['verdict']}{' (examined by Claude in person)' if e.get('kind') == 'teacher' else ''}{' · harder exam' if e.get('level', 1) > 1 else ''} |")
     if exams:
         e = exams[-1]
         L += ["", f"## {e['day']}: {e['grade']}", "", f"> {e['teacher']}", ""]
@@ -65,14 +66,15 @@ def readme(exams, old):
         for h in reversed(old): L.append(f"| {h['day']} | {h['version']} | {sum(r['ok'] for r in h['runs'])}/{len(h['runs'])} | {sum(r['secs'] for r in h['runs'])}s |")
     return "\n".join(L) + "\n"
 
-def add(exams, day, version, jobs, kind="daily"):
+def add(exams, day, version, jobs, kind="daily", level=1):
     r = random.Random(day)
     exams = [e for e in exams if (e["day"], e.get("kind", "daily")) != (day, kind)]
     g = grade(jobs)
     if g is None: return exams
     for j in jobs: j["note"] = note(j, r)
     last = exams[-1]["grade"] if exams else None
-    return sorted(exams + [{"id": f"{day}-{kind}", "day": day, "kind": kind, "version": version, "grade": g, "verdict": verdict(g), "teacher": teacher(jobs, g, last, r), "jobs": jobs}], key=lambda e: e["day"])[-30:]
+    harder = bool(exams) and level > max(e.get("level", 1) for e in exams)
+    return sorted(exams + [{"id": f"{day}-{kind}", "day": day, "kind": kind, "level": level, "version": version, "grade": g, "verdict": verdict(g), "teacher": teacher(jobs, g, last, r, harder), "jobs": jobs}], key=lambda e: e["day"])[-30:]
 
 def todo(exams):
     """Jobs from the last days she still can't do, newest first: "2026-12-23:4,...". After six tries it's enough."""
@@ -99,7 +101,7 @@ elif __name__ == "__main__":
     res = load(src, {}) if src else {}
     hist = pathlib.Path("hist"); hist.mkdir(exist_ok=True)
     exams = load(hist / "exams.json", [])
-    if res.get("jobs"): exams = add(exams, res["day"], os.environ.get("VERSION", "?"), res["jobs"])
+    if res.get("jobs"): exams = add(exams, res["day"], os.environ.get("VERSION", "?"), res["jobs"], level=res.get("level", 1))
     practised(exams, res.get("homework") or [])
     json.dump(exams, open(hist / "exams.json", "w"), indent=1, ensure_ascii=False)
     (hist / "README.md").write_text(readme(exams, load(hist / "history.json", [])))

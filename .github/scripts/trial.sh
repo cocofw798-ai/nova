@@ -1,6 +1,11 @@
 #!/bin/bash
 # Runs inside the emulator job: installs Nova, gives her the keys from the repo's secrets, and lets her try the tasks.
 set -u
+# Her exam has small windows in it, like on a Samsung; that setting needs a restart.
+if [ -n "${EXAM:-}" ]; then
+  adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; adb reboot; sleep 8; adb wait-for-device
+  for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 12; adb shell input keyevent 82
+fi
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
 adb shell settings put secure accessibility_enabled 1
