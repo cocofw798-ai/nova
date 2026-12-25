@@ -855,6 +855,10 @@ object Agent {
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I got stuck at this part: ${o?.left?.firstOrNull()?.let { Lane.ask(it) } ?: "open the app first"}. For the rest I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
                     if (o != null && o.did.isNotEmpty()) laneNote = "Already done just now by hand: ${o.did.joinToString(", ") { Lane.say(it) }}. Go on from the screen as it is now. Still to do: ${o.left.joinToString(", then ") { Lane.ask(it) }}.\n\n"
                 }
+                // "An hour later please", right after a reminder was set. (Her AI once said "Done." and moved nothing.)
+                (if (fix) null else Smarts.shift(prompt))?.let { min -> messages.lastOrNull { !it.fromUser }?.text?.let { Reminders.shift(svc, it, min) } }?.let { r ->
+                    ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return@launch
+                }
                 // Deleting somebody who isn't there: said right away. (Looking for them in the app she once planned to delete the next one in the list.)
                 (if (fix) null else Smarts.dropContact(prompt))?.takeIf { Vault.relation(it) == null }?.let { who ->
                     val (there, near) = withContext(Dispatchers.IO) { PhoneData.called(svc, who) to PhoneData.nearly(svc, who) }
@@ -1288,7 +1292,7 @@ object Agent {
         var dataAnswered = false
         var dataSaid = "" // what her last look-up said, in case her AI can't put it into words
         var noProof = 0
-        var unsavedNumber = 0; var quitOnce = false; var calendarSeen = false
+        var forgotOnce = false; var unsavedNumber = 0; var quitOnce = false; var calendarSeen = false
         var sameScreen = 0
         var stuck = 0
         val seenScreens = HashSet<Int>()
@@ -1428,6 +1432,18 @@ object Agent {
             if (ending) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
                 val nr = Smarts.claimsNumber(prompt, said)?.takeIf { withContext(Dispatchers.IO) { PhoneData.knows(svc, it) } == false }
+                val lack = if (forgotOnce) null else if (Smarts.emptyDone(prompt, said, progress)) "you haven't done anything yet: no tool has changed anything. Do it now, then tell the user what you did" else Smarts.forgot(prompt, said, progress)
+                if (nr == null && lack != null) {
+                    forgotOnce = true
+                    ActivityLog.log("warn", "Not finished: $lack")
+                    val m = "Not finished: $lack. If it can't be done, say so honestly."
+                    if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
+                    continue
+                }
+                if (nr == null && forgotOnce && Smarts.emptyDone(prompt, said, progress)) {
+                    pendingPlan?.cancel(); ActivityLog.log("done", "Nothing was done"); ActivityLog.log("result", clock.report() + aisUsed())
+                    reply("Sorry, I didn't manage that: nothing has changed. Can you say it once more in other words?"); return
+                }
                 val quit = nr == null && !quitOnce && Smarts.givesUpOnSetting(said) && progress.none { "this one is yours" in it }
                 if (nr != null || quit) {
                     ActivityLog.log("warn", if (nr != null) "Said it's saved, but $nr isn't in the contacts" else "Gave up on something she can do")
@@ -1523,6 +1539,8 @@ object Agent {
                     Smarts.signInWall(lastScreen) && !Smarts.wantsSignIn(prompt)) {
                     // Found on the test phone: Calendar wanted a Google sign-in and she kept tapping the email field.
                     "Not done: this is a sign-in screen. You never sign in for the user. Tell them plainly that this app needs them to sign in first (they do that themselves), then finish."
+                } else if (call.name in setOf("type_text", "search_in_app") && emptySearches >= 3 && Smarts.nothingFound(lastScreenRaw) != null) {
+                    "Not searched again: you looked $emptySearches times and it isn't there. That's the answer. Call finish and tell the user you looked and didn't find it."
                 } else if (call.name in setOf("set_reminder", "set_alarm") && !calendarSeen && Smarts.needsCalendar(prompt)) {
                     // In her exam she used the times from earlier in the chat: one appointment had moved, one was missing.
                     calendarSeen = true

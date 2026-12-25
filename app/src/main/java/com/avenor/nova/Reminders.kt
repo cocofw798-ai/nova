@@ -206,6 +206,18 @@ object Reminders {
         return if (hit.size == 1) "Deleted the reminder: ${hit[0].text}." else "Deleted ${hit.size} reminders."
     }
 
+    /** Moves the reminder that [said] ("Reminder set: Book the train, Sunday at 12:00.") was about. Null when it wasn't about one. */
+    fun shift(c: Context, said: String, min: Int): String? {
+        if (!Regex("(?i)reminder (?:is )?set|^\\W*moved|remind you|\\breminder\\b").containsMatchIn(said)) return null
+        val r = all(c).filter { said.contains(it.text, true) }.let { l -> l.singleOrNull() ?: l.maxByOrNull { it.id } } ?: return null
+        val at = r.at + min * 60_000L
+        if (at <= System.currentTimeMillis()) return "That would be in the past: \"${r.text}\" stays ${words(r)}."
+        val new = r.copy(at = at)
+        synchronized(this) { load(c).removeAll { it.id == r.id }; load(c).add(new) }
+        cancel(c, r.id); save(c); arm(c, new)
+        return "Moved: ${new.text}, ${words(new)}."
+    }
+
     fun describe(c: Context): String = all(c).let { l -> if (l.isEmpty()) "No reminders right now." else l.joinToString("\n") { "⏰ ${it.text}: ${words(it)}" } }
 
     private val LIST = Regex("^(?:what are|what'?s|show(?: me)?|list|read(?: me)?|which are)(?: all)?(?: of)? my reminders?$|^(?:what|which) reminders (?:do i have|are set|are there)$|^do i have (?:any )?reminders?$|^my reminders$")

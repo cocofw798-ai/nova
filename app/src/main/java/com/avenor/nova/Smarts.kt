@@ -138,6 +138,35 @@ object Smarts {
         return nr.takeIf { Regex("(?i)\\b(?:updated|saved|added|changed|replaced|is now|now has|done)\\b").containsMatchIn(said) && !Regex("(?i)\\b(?:already|couldn.t|could not|wasn.t|not (?:saved|changed|updated)|unable|failed)\\b").containsMatchIn(said) }
     }
 
+    private val LOOK_ONLY = setOf("calendar_events", "find_contact", "recent_calls", "recent_notifications", "phone_info", "list_show", "list_reminders", "list_routines", "list_watches", "screen_time", "apps_by_size", "note", "wait", "look_at_screen", "look_up", "ask_gemini", "focus_status")
+    /** What she really did, without what only looked and what didn't work. */
+    private fun acts(steps: List<String>) = steps.filter { s -> s.substringBefore('(') !in LOOK_ONLY && !Regex("→ (?:Not |Skipped|Couldn't|No |Nothing|Unknown)").containsMatchIn(s) }
+
+    /** "Done.", with nothing done at all. (She once "moved" a reminder that way.) */
+    fun emptyDone(task: String, said: String, steps: List<String>): Boolean = !isQuestion(task) && acts(steps).isEmpty() && steps.none { "already" in it.substringAfter("→ ") } &&
+        !Regex("(?i)\\b(?:already|couldn.t|could not|can.t|cannot|isn.t|not|nothing|no)\\b|\\?").containsMatchIn(said) &&
+        Regex("(?i)^[^\\p{L}]*(?:done|all set|all done|okay|ok|sure|set|saved|updated|changed|moved|added|removed|deleted|turned|i(?:'|\u2019)?ve|i have)\\b").containsMatchIn(said)
+
+    /** Something she was asked to make and hasn't: a list, a reminder, an alarm. What to tell her, or null. */
+    fun forgot(task: String, said: String, steps: List<String>): String? {
+        val t = task.lowercase(); if (Regex("\\b(?:if|when|unless|whenever|once)\\b").containsMatchIn(t) || Regex("(?i)\\b(?:couldn.t|could not|can.t|cannot|isn.t|no such|nothing|not (?:find|found|in|set|there)|don.t)\\b|\\?").containsMatchIn(said)) return null
+        fun did(vararg n: String) = steps.any { s -> n.any { s.startsWith("$it(") } }
+        return when {
+            Regex("\\b(?:make|start|create|put|add|write)\\b.{0,80}\\b(?:list|lijst)\\b").containsMatchIn(t) && !Regex("\\bplaylist\\b").containsMatchIn(t) && !did("list_add", "list_remove", "list_done", "type_text") -> "the list the user asked for isn't made yet: call list_add with its name and everything that belongs on it"
+            Regex("\\bremind me\\b|\\b(?:set|make|create) (?:me )?(?:a |an )?reminder").containsMatchIn(t) && !did("set_reminder", "place_reminder", "keep_watch", "create_routine", "add_calendar_event") -> "the reminder isn't set yet: call set_reminder"
+            Regex("\\bset (?:me )?(?:an |the |my )?alarm\\b|\\bi need an alarm\\b").containsMatchIn(t) && !did("set_alarm", "click", "tap") -> "the alarm isn't set yet: call set_alarm"
+            else -> null
+        }
+    }
+
+    /** "Hmm, an hour later please", right after something was set: by how many minutes (earlier is below zero). */
+    fun shift(task: String): Int? {
+        val m = Regex("(?i)^(?:(?:hmm+|no|actually|wait|sorry|oh)[,.]? )*(?:(?:can you )?(?:make|move|set|put|do) (?:it|that|this|the reminder) )?(?:to )?(half an hour|an hour and a half|(\\d{1,3}|an?|one|two|three|four|five|ten|fifteen|twenty|thirty) ?(minutes?|mins?|hours?|days?)) (later|earlier|sooner)(?: instead)?$").find(plain(task)) ?: return null
+        val n = m.groupValues[2].lowercase().let { it.toIntOrNull() ?: mapOf("a" to 1, "an" to 1, "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "ten" to 10, "fifteen" to 15, "twenty" to 20, "thirty" to 30)[it] ?: 0 }
+        val min = when { m.groupValues[1].lowercase() == "half an hour" -> 30; "half" in m.groupValues[1].lowercase() -> 90; m.groupValues[3].lowercase().startsWith("h") -> n * 60; m.groupValues[3].lowercase().startsWith("d") -> n * 1440; else -> n }
+        return (if (m.groupValues[4].lowercase() == "later") min else -min).takeIf { it != 0 }
+    }
+
     /** What has to be set depends on what's in the calendar now, not on what was said about it earlier. */
     fun needsCalendar(task: String) = Regex("(?i)\\b(?:calendar|agenda|appointments?|meetings?)\\b|\\bbefore (?:my|tomorrow's|today's|the) (?!bed|sleep)").containsMatchIn(task.replace('\u2019', '\''))
 
