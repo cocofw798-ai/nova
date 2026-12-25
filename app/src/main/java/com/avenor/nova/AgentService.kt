@@ -627,13 +627,15 @@ class AgentService : AccessibilityService() {
             click(h.id)
             waitFor(4000) { "settings.intelligence" !in it && "\"${h.title}\"" in it }
             settledScreen(maxMs = 1200)
+            val choices = Regex("\"${Regex.escape(value)}\"", RegexOption.IGNORE_CASE)
             fun option() = nodes.filter { it.isCheckable && it.isVisibleToUser }.firstOrNull { n -> Finder.isChoice((n.text ?: n.contentDescription)?.toString() ?: rowLabel(n).orEmpty(), value) }
             for (t in 0..2) {
                 read(); val o = option()
                 if (o == null) { // its row on the page: that opens the choices
                     if (t > 0 && nodes.any { it.isCheckable && it.isVisibleToUser }) break
                     if (!findAndClick(h.title, searchList = false).startsWith("Done")) break
-                    settledScreen(maxMs = 1500); continue
+                    // The list can take a moment: the page before it has switches of its own, so "no such choice" was said too soon.
+                    waitFor(4000) { choices.containsMatchIn(it) }; settledScreen(maxMs = 1000); continue
                 }
                 if (o.isChecked) { press("back"); return "\"${h.title}\" was already on ${value.replaceFirstChar { it.uppercase() }}." }
                 val b = Rect().also { o.getBoundsInScreen(it) }

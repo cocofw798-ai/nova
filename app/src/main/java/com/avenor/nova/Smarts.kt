@@ -361,6 +361,8 @@ object Smarts {
         val m = WEB.find(task.trim()) ?: return null
         val q = m.groupValues[2].trim().removeSurrounding("\"").trim()
         if (q.isEmpty() || Regex("(?i)\\b(on|in) (youtube|spotify|tiktok|maps|instagram|play store|amazon|ebay|netflix)\\b|\\band\\b.*\\b(tell|send|open|tap|play)\\b").containsMatchIn(q)) return null
+        // "Search for tiny houses here, open the first one": that's for the app in front, and there's more to do.
+        if (Regex("(?i)\\bhere\\b|(?:,| and| then) (?:then |and )?(?:open|play|tap|click|skip|scroll|send|tell|show|watch|read|save|pick|compare)\\b").containsMatchIn(q)) return null
         val app = (m.groupValues[1].ifEmpty { m.groupValues[3] }).lowercase()
         // "Look up the number of Bram": that's in the contacts, not on Google. (In her exam she googled him.)
         if (app.isEmpty() && !Regex("(?i)^\\s*(?:please\\s+)?(?:google|search (?:the web|google|online))\\b").containsMatchIn(task) && OWN.containsMatchIn(q)) return null

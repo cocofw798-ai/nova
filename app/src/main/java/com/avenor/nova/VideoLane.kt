@@ -18,6 +18,8 @@ object VideoLane {
         val here = front()
         if (p.app == null && (here == null || !APPS.matches(here) && here != alsoIn)) return null
         val did = ArrayList<Lane.Move>()
+        // "Here": the app in front.
+        val app = p.app ?: when { here!!.contains("youtube") -> "YouTube"; Regex("musically|ugc").containsMatchIn(here) -> "TikTok"; else -> "" }
         // "Search for cats on YouTube": the app comes along with its search. Reels and Shorts need it open first.
         val moves = p.moves.let { l -> if (p.app != null && l[0] !is Lane.Move.Open && l[0] !is Lane.Move.Search && front()?.let { svc.launchableApps()[it]?.startsWith(p.app, true) } != true) listOf(Lane.Move.Open(p.app)) + l else l }
         // Opening it isn't needed when the next thing is a search: that goes there by itself.
@@ -26,7 +28,7 @@ object VideoLane {
             status(Lane.ask(m))
             val ok = when (m) {
                 is Lane.Move.Open -> svc.openApp(m.app).let { r -> val pkg = svc.lastOpenedPkg; svc.lastOpenedPkg = null; if (pkg == null || Regex("(?i)couldn't|can't|no app").containsMatchIn(r)) false else { svc.settledScreen(pkg); front() == pkg } }
-                is Lane.Move.Search -> Skills.searchIntent(p.app ?: "", m.q).let { go -> go != null && runCatching { svc.startActivity(go.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess && svc.settledScreen(go.`package`).let { s -> front() == go.`package` && !Smarts.signInWall(s) } }
+                is Lane.Move.Search -> if (app.isEmpty()) searchHere(svc, m.q) else Skills.searchIntent(app, m.q).let { go -> go != null && runCatching { svc.startActivity(go.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess && svc.settledScreen(go.`package`).let { s -> front() == go.`package` && !Smarts.signInWall(s) } }
                 is Lane.Move.Go -> tab(svc, m.tab)
                 is Lane.Move.Pick -> pick(svc, m.n)
                 is Lane.Move.Next -> { var n = 0; while (n < m.times) { val r = svc.scroll(null, if (m.back) "up" else "down"); if (r.startsWith("Couldn't") || "looks the same" in r) break; n++; if (n < m.times) delay(250) }; n == m.times }
@@ -36,6 +38,17 @@ object VideoLane {
             did += m
         }
         return Out(did, emptyList())
+    }
+
+    /** An app without a straight way to its search: her finger on Search, the words, enter. */
+    private suspend fun searchHere(svc: AgentService, q: String): Boolean {
+        val field: (String) -> Boolean = { s -> Regex("\\{[^}\\n]*\\binput\\b").containsMatchIn(s) }
+        val before = svc.read()
+        if (!field(before) && (svc.pressNamed("Search") != true || svc.waitFor(3000, field) == null)) return false
+        val r = svc.type(null, q, true)
+        if (!r.startsWith("Typed") || "Pressed enter" !in r) return false
+        val now = svc.settledScreen(null, 3000, before)
+        return Ways.moved(before, now) || !Ways.same(before, now)
     }
 
     private suspend fun tab(svc: AgentService, t: Lane.Tab): Boolean {

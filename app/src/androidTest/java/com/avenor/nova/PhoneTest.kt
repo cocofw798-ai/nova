@@ -1125,6 +1125,10 @@ class PhoneTest {
                 val t0 = System.currentTimeMillis(); val r = runTask(job, script); out.append("$job: $r, ${System.currentTimeMillis() - t0} ms\n"); File(dir, "y8_videos.txt").writeText("$out")
                 assertTrue(r, r.startsWith("⚡")); assertTrue("$job: ${s.readScreen()}", sees in s.readScreen()); assertTrue("no AI", script.seen.isEmpty())
             }
+            // And with the search in the same sentence, in the app that's open.
+            home(s); shell("am force-stop com.avenor.nova.test"); shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); assertNotNull(runBlocking { s.waitFor(8000) { "Video 1 by" in it } })
+            val t0 = System.currentTimeMillis(); val r = runTask("search for tiny houses here, open the first video and skip to the next one", script); out.append("here: $r, ${System.currentTimeMillis() - t0} ms\n"); File(dir, "y8_videos.txt").writeText("$out")
+            assertTrue(r, r.startsWith("⚡")); assertTrue(s.readScreen(), "Video 21 by" in s.readScreen()); assertTrue("no AI", script.seen.isEmpty())
         } finally { VideoLane.alsoIn = null; home(s) }
     }
 

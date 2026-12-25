@@ -1999,6 +1999,8 @@ Screen size: 1080x2400
         assertEquals("Bram" to "I checked your apps.", Smarts.wrongName("Bram, I checked your apps.")); assertEquals("Bram" to "I've updated Rashid Dekker's number to 0657987892!", Smarts.wrongName("I've updated Rashid Dekker's number to 0657987892, Bram!"))
         for (x in listOf("Added Casper, Yara and Sven.", "You're meeting Casper, Yara!", "Bram, Yara and Sven are coming.", "Saved!")) assertNull(x, Smarts.wrongName(x))
         assertNull(Smarts.notChosen("if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes", "[11] CheckedTextView \"10 minutes\" {tap,unchecked} @540,1417"))
+        assertEquals(listOf(Lane.Move.Search("tiny houses"), Lane.Move.Pick(1), Lane.Move.Next(1)), Lane.parse("search for tiny houses here, open the first video and skip to the next one")!!.moves); assertNull(Lane.parse("search for tiny houses, open the first video"))
+        for (x in listOf("search for tiny houses here, open the first video and skip to the next one", "search for cats and open the first one", "look up shoes here")) assertNull(x, Smarts.webSearch(x)); assertEquals("salt and pepper", Smarts.webSearch("search for salt and pepper")!!.first)
         assertEquals("Switch the 24-hour clock on", WatchWords.parse("once my battery drops under 27 percent, switch the 24-hour clock on for me")!!.task)
     }
 

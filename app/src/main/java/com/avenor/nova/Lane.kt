@@ -40,9 +40,11 @@ object Lane {
         val t = QuickCommands.clean(said).replace(Regex("\\btik tok\\b"), "tiktok")
         if (t.length > 160 || '?' in said) return null
         var app: String? = null
-        val moves = ArrayList<Move>()
+        val moves = ArrayList<Move>(); var here = false
         fun at(a: String): Boolean { if (a.isEmpty()) return true; val n = name(a); if (app != null && app != n) return false; app = n; return true }
-        for (part in CUT.split(t).map { it.trim() }.filter { it.isNotEmpty() }) {
+        for (part0 in CUT.split(t).map { it.trim() }.filter { it.isNotEmpty() }) {
+            // "Search for tiny houses here": in the app that's open.
+            val part = part0.replace(Regex("^((?:search|look|find)\\b.*?) (?:in )?here$"), "$1").also { if (it != part0) here = true }
             val m = one(part)
             if (m == null) {
                 // "search for salt and pepper": still what to look for.
@@ -61,7 +63,7 @@ object Lane {
         if (app == "Instagram" && moves.any { it is Move.Search }) return null
         // Reels are Instagram's, Shorts are YouTube's.
         if (app == null) (moves.firstOrNull { it is Move.Go } as? Move.Go)?.let { app = when (it.tab) { Tab.Reels -> "Instagram"; Tab.Shorts -> "YouTube"; else -> return null } }
-        if (app == null && moves.any { it is Move.Search }) return null
+        if (app == null && moves.any { it is Move.Search } && !(here && moves[0] is Move.Search && moves.size > 1)) return null
         return Plan(app, moves)
     }
     private fun one(p: String): Pair<String, List<Move>>? {
