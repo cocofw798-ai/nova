@@ -634,8 +634,10 @@ class AgentService : AccessibilityService() {
         val q = query.trim().lowercase().split(' ').filter { it.length > 2 }
         val hit: (String) -> Boolean = { t -> t.lines().any { l -> !l.contains("input") && !l.contains("(Clear") && !l.contains("Search Support for") && Smarts.nothingFound(l) == null && q.any { l.lowercase().contains(it) } } }
         // Seen twice: while it's still searching, something can flash by that isn't a result.
-        var got = false
-        for (t in 0 until 2) { if (waitFor(6000, hit) == null) break; kotlinx.coroutines.delay(700); if (hit(readScreen())) { got = true; break } }
+        var got = false; var none = 0L
+        // The page saying "No results" for a second and a half is an answer too: no need to wait the full six.
+        val answered: (String) -> Boolean = { t -> hit(t) || Smarts.nothingFound(t) != null && System.currentTimeMillis().let { now -> if (none == 0L) none = now; now - none > 1500 } }
+        for (t in 0 until 2) { val seen = waitFor(6000, answered); if (seen == null || !hit(seen)) break; kotlinx.coroutines.delay(700); if (hit(read())) { got = true; break } }
         if (!got) return "Searched the settings for \"$query\", but nothing came up. Try other words once, or open the page with open_settings."
         return "Searched the settings for \"$query\". Tap the result that fits; if nothing fits, search once more with other words."
     }

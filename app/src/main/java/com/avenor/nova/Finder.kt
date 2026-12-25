@@ -33,7 +33,7 @@ object Finder {
     }
 
     private val FILLERS = ("the a an my your this that these it its to of on in at under for from with and or is are be when while if so by as i me you we " +
-        "option options setting settings switch toggle feature thing mode phone phone's phones please back again up down little small use using show shows showing display's enable enabled").split(' ').toSet()
+        "option options setting settings switch toggle feature effect effects thing mode phone phone's phones please back again up down little small use using show shows showing display's enable enabled").split(' ').toSet()
     /** The same thing, said by people, by Android and by Samsung. */
     private val SAME = listOf(listOf("colour", "color"), listOf("vibrate", "vibration", "vibrating", "haptic", "buzz"), listOf("large", "larger", "big", "bigger"), listOf("text", "font", "letter"), listOf("animation", "animate"),
         listOf("remove", "reduce"), listOf("sound", "tone", "audio"), listOf("tap", "touch"), listOf("lockscreen", "lock"), listOf("end", "hang", "finish"), listOf("picture", "photo"), listOf("mouse", "cursor"), listOf("dark", "night"), listOf("charge", "charging"), listOf("side", "power"))

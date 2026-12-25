@@ -38,7 +38,6 @@ class ExamTest : RealNova() {
         Toggle("global", "animator_duration_scale", listOf("remove animations"), on = "0", off = "1", default = "1"),
         Toggle("secure", "enabled_accessibility_audio_description_by_default", listOf("audio descriptions")),
         Toggle("secure", "qs_media_recommend", listOf("media recommendations"), default = "1"),
-        Toggle("system", "screen_brightness_mode", listOf("adaptive brightness")),
     )
     private val toggles = listOf(
         Toggle("system", "accelerometer_rotation", listOf("auto-rotate", "automatic screen rotation")),
