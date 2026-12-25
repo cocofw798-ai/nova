@@ -788,7 +788,7 @@ class PhoneTest {
         val s = svc(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val p = ctx.getSharedPreferences("nova_opinions", Context.MODE_PRIVATE)
         fun mine() = nm.activeNotifications.firstOrNull { it.notification.channelId == "nova_opinions" }
         fun wait(secs: Int, what: () -> Boolean): Boolean { repeat(secs * 4) { if (what()) return true; Thread.sleep(250) }; return what() }
-        fun post(from: String?, msg: String) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); /* a slow phone: only go home once it was really sent */ until(8000) { msg.replace(' ', '_') in shell("dumpsys notification --noredact") }; Thread.sleep(1000); runBlocking { s.press("home") } }
+        fun post(from: String?, msg: String) { for (go in 0..1) { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeChat " + (if (from == null) "" else "--es from $from ") + "--es msg ${msg.replace(' ', '_')}"); /* a slow phone: only go home once it was really sent */ if (until(8000) { msg.replace(' ', '_') in shell("dumpsys notification --noredact") }) break; runBlocking { s.press("home") }; Thread.sleep(1000) }; Thread.sleep(1000); runBlocking { s.press("home") } }
         val before = Missed.allowed(ctx)
         try {
             shell("pm grant com.avenor.nova.test android.permission.POST_NOTIFICATIONS"); home(s)
@@ -1088,7 +1088,7 @@ class PhoneTest {
             MainActivity.startSheet = "settings"
             ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(4000)
             runBlocking {
-                for (t in 0 until 12) { if (s.readScreen().contains("\"Ask me now\"")) break; val m = ctx.resources.displayMetrics; shell("input swipe ${m.widthPixels / 2} ${m.heightPixels * 8 / 10} ${m.widthPixels / 2} ${m.heightPixels * 45 / 100} 400"); Thread.sleep(900) }
+                for (t in 0 until 30) { if (s.readScreen().contains("\"Ask me now\"")) break; val m = ctx.resources.displayMetrics; shell("input swipe ${m.widthPixels / 2} ${m.heightPixels * 8 / 10} ${m.widthPixels / 2} ${m.heightPixels * 45 / 100} 400"); Thread.sleep(900) }
                 look(s, "y3_settings"); assertFalse("the keyboard is on the key", s.readScreen().contains("focused} @") && s.readScreen().contains("Groq API key"))
                 val t = s.readScreen(); assertTrue(t, t.contains("Next time:"))
                 val r = s.findAndClick("Ask me now", searchList = false); assertTrue(r, r.startsWith("Done"))

@@ -961,17 +961,25 @@ object Agent {
                 is Smarts.Hand.Setting -> { setStatus(svc, "looking for ${j.name}"); svc.settingsSwitch(j.name, j.on) }
                 is Smarts.Hand.Brightness -> {
                     setStatus(svc, "setting the brightness")
-                    svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
-                    val out = svc.setSlider(null, j.percent, "brightness")
-                    val at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
+                    var at: Int? = null
+                    for (go in 0..1) { // a slow phone shows the slider a moment too late: look once more
+                        svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
+                        val out = svc.setSlider(null, j.percent, "brightness")
+                        at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
+                        if (at != null) break
+                        ActivityLog.log("info", "Brightness, try ${go + 1}: ${out.take(120)}")
+                    }
                     if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
                 }
                 is Smarts.Hand.Dim -> {
                     setStatus(svc, "setting the brightness")
+                    var was: Int? = null
+                    for (go in 0..1) { if (was != null) break
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
-                    var was = svc.sliderAt("brightness")
+                    was = svc.sliderAt("brightness")
                     // Android keeps it one tap further, behind "Brightness level".
                     if (was == null && svc.findAndClick("Brightness level", searchList = false).startsWith("Done")) for (t in 0 until 8) { delay(300); was = svc.sliderAt("brightness"); if (was != null) break }
+                    if (was == null) ActivityLog.log("info", "Brightness, try ${go + 1}: no slider yet") }
                     val to = was?.let { if (j.up) minOf(100, it + 25) else minOf(it, maxOf(5, it - 30)) }
                     if (was != null && was == to) "The brightness is already as ${if (j.up) "high" else "low"} as I'd put it ($was%)."
                     else to?.let { svc.setSlider(null, it, "brightness") }?.let { Regex("is now at (\\d+)%").find(it) }?.groupValues?.get(1)?.toIntOrNull()
