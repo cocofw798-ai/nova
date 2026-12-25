@@ -73,6 +73,12 @@ class OverlayShotsTest {
         rule.setContent { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF27445C), Color(0xFF7A4E63), Color(0xFFC98A5B)))), contentAlignment = Alignment.BottomCenter) { MiniPanel.ChatCard(l, Mood.Idle, 0f, "", text, false, {}, {}, {}, {}, {}, {}) } }
         shot(name)
     }
+    /** Her faces next to each other, close enough to see. */
+    @Test fun faces() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { Column(Modifier.fillMaxSize().background(Color(0xFF1A0E22))) { for (l in listOf(Growth.Look(), Growth.Look(3, colour = "ocean", body = "kitty"))) for (f in listOf(com.avenor.nova.ui.Face.Rest, com.avenor.nova.ui.Face.Sleepy, com.avenor.nova.ui.Face.Grumpy).chunked(3)) androidx.compose.foundation.layout.Row { f.forEach { com.avenor.nova.ui.NovaBlob(it, Modifier.size(130.dp), look = l) } } } }
+        rule.mainClock.advanceTimeBy(2000); shot("56_faces")
+    }
     @Test fun chatEmpty() = chat("49_little_chat", emptyList())
     @Test fun chatTalking() = chat("50_little_chat_talking", listOf(ChatMsg(true, "Open a window for YouTube"), ChatMsg(false, "⚡ YouTube has its own window now. You can drag it by its top edge.")), "And search for lofi")
     @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)

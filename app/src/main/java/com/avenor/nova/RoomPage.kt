@@ -258,7 +258,7 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     val cover = remember { picture(RoomArt.cover()) }
     val inBed = pose == Pose.Bed
     val feels by Moods.now
-    val face = when { inBed -> Face.Sleep; glee -> Face.Happy; hmm -> Face.Think; pose == Pose.Walk -> Face.Rest; else -> currentFace() }
+    val face = when { inBed -> Face.Sleep; glee -> Face.Happy; hmm -> Face.Think; pose == Pose.Walk -> Moods.face(); else -> currentFace() }
     val dark = RoomArt.sky(hour) != RoomArt.Sky.Day
     Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else when (feels) { Moods.State.Sleepy -> "She's getting sleepy"; Moods.State.Grumpy -> "She's hungry: charge the phone"; Moods.State.Excited -> "She's over the moon"; null -> "Nova's room" }, color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
     Stage { cell ->
