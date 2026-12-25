@@ -947,6 +947,28 @@ class PhoneTest {
         } finally { p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Moments.forgetAll(ctx); if (rot() != was) runTask("turn ${if (was == 1) "on" else "off"} auto-rotate", Script(emptyList())); home(s) }
     }
 
+    /** Two taps on the back: she peeks in and asks, a tap on her opens the little chat over the app, and what you type there gets done. The app stays. */
+    @Test fun y7_calledFromTheBack() {
+        val s = svc(); val dens = ctx.resources.displayMetrics.density; val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }
+        fun inChat(text: String): android.graphics.Rect? { fun find(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int): android.view.accessibility.AccessibilityNodeInfo? = if (n == null || d > 30) null else if (listOf(n.text, n.contentDescription).any { it?.toString()?.startsWith(text) == true }) n else (0 until n.childCount).firstNotNullOfOrNull { find(n.getChild(it), d + 1) }
+            return s.windows.filter { it.title?.toString() == "Nova chat" }.firstNotNullOfOrNull { find(it.root, 0) }?.let { n -> android.graphics.Rect().also { n.getBoundsInScreen(it) } } }
+        fun tap(r: android.graphics.Rect) = shell("input tap ${r.centerX()} ${r.centerY()}")
+        try {
+            Popup.reset(ctx); Visits.reset(ctx); runBlocking { freshSettings(s) }; assertTrue("she feels for taps", BackTap.feeling || !BackTap.has(ctx))
+            BackTap.called(s); assertTrue("she comes", until(5000) { VisitOverlay.isOpen }); Thread.sleep(1200); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
+            over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }
+            assertTrue("the little chat", until(6000) { MiniPanel.isOpen && inChat("Type to Nova") != null }); Thread.sleep(700); look(s, "y7_b_chat"); assertEquals("your app is still there", "com.android.settings", s.currentPackage())
+            tap(inChat("Type to Nova")!!); assertTrue("the keyboard", until(6000) { s.windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } }); Thread.sleep(1200)
+            shell("input text open%sa%swindow%sfor%sClock"); assertTrue("typed", until(5000) { MiniPanel.typed.value == "open a window for Clock" }); look(s, "y7_c_typed")
+            val key = android.graphics.Rect().also { r -> s.windows.first { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }.getBoundsInScreen(r) }; val send = inChat("Send")!!; assertTrue("above the keyboard: $send, $key", send.bottom <= key.top + 4 || key.top <= 0)
+            val before = Agent.messages.size; tap(send); assertTrue("an answer", until(40_000) { Agent.messages.size >= before + 2 && !Agent.running.value }); val said = Agent.messages.last().text; Thread.sleep(1500); look(s, "y7_d_window")
+            File(dir, "y7.txt").writeText("$said\ncan ${Popup.can(ctx)}\n" + s.windows.joinToString("\n") { w -> "${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName}" } + "\n" + ActivityLog.entries.takeLast(8).joinToString("\n") { it.text })
+            if (Popup.can(ctx)) assertTrue(said, "own window now" in said) else assertTrue(said, "doesn't do floating windows" in said)
+            assertTrue("the answer is there to read", until(4000) { inChat("⚡ ") != null || inChat("This phone") != null })
+            tap(inChat("✕")!!); assertTrue(until(4000) { !MiniPanel.isOpen })
+        } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { MiniPanel.close() }; Visits.leave(); Visits.reset(ctx); shell("am force-stop com.google.android.deskclock"); home(s) }
+    }
+
     /** "Make it 60 instead", "turn it back off", and what she may not do in the test in your apps. */
     @Test fun y8_followsYou() {
         val s = svc(); val am = ctx.getSystemService(android.media.AudioManager::class.java); val m = android.media.AudioManager.STREAM_MUSIC; val loud = am.getStreamVolume(m)

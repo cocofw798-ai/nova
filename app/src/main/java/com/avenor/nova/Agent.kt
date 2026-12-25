@@ -420,6 +420,7 @@ object Agent {
         }
         JSONArray()
             .put(fn("open_app", "Open an installed app by its name.", mapOf("name" to prop("STRING", "App name, e.g. WhatsApp")), listOf("name")))
+            .put(fn("open_window", "Open an app in a small floating window (pop-up view) on top of the app the user is in.", mapOf("name" to prop("STRING", "App name"), "search" to prop("STRING", "What to search for in it (YouTube, Spotify, Maps, TikTok, Play Store), optional")), listOf("name")))
             .put(fn("click", "Tap an element on screen.", mapOf("id" to prop("INTEGER", "Element id")), listOf("id")))
             .put(fn("find_and_click", "Find an element by its visible text or label (scrolls down to find it) and tap it.",
                 mapOf("text" to prop("STRING", "Text or label on the button/item, e.g. Settings or Send")), listOf("text")))
@@ -770,15 +771,16 @@ object Agent {
         val msg = if (hand != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
         val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
+        val pop = if (fix) null else Popup.asked(prompt)
         // What she does by hand needs no AI, so no key either.
-        if (counts == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
+        if (counts == null && pop == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && !fix && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && counts == null && hand == null && msg == null && way == null) {
+        if (!online(svc) && counts == null && pop == null && hand == null && msg == null && way == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -821,6 +823,13 @@ object Agent {
                             return@launch
                         }
                     }
+                }
+                // "Open a window for YouTube": floating over the app you're in.
+                pop?.let { (app, q) ->
+                    setStatus(svc, "opening a window")
+                    val r = Popup.open(svc, app, q)
+                    ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed")
+                    reply(if ("own window now" in r) "⚡ $r" else r); return@launch
                 }
                 (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
@@ -2140,6 +2149,7 @@ object Agent {
 
     private suspend fun execute(svc: AgentService, name: String, a: JSONObject): String = when (name) {
         "open_app" -> svc.openApp(a.optString("name"))
+        "open_window" -> Popup.open(svc, a.optString("name"), a.optString("search").let { if (it == "null") "" else it })
         "find_and_click" -> svc.findAndClick(a.optString("text"))
         "click" -> svc.click(a.optInt("id", -1))
         "long_click" -> svc.click(a.optInt("id", -1), long = true)
@@ -2337,6 +2347,7 @@ object Agent {
 
     private fun describe(name: String, a: JSONObject) = when (name) {
         "open_app" -> "opening ${a.optString("name")}"
+        "open_window" -> "opening a window"
         "find_and_click" -> "tapping ${a.optString("text")}"
         "type_text" -> "typing"
         "scroll" -> "scrolling"

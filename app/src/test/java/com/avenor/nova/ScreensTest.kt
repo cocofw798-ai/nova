@@ -118,7 +118,7 @@ class ScreensTest {
         Reminders.reset(c)
         Reminders.add(c, org.json.JSONObject().put("text", "Charge my phone").put("ms", now - now % day + day + 21 * 3_600_000L))
         Reminders.add(c, org.json.JSONObject().put("text", "Take out the trash").put("ms", now - now % day + day + 20 * 3_600_000L).put("repeat", "sun"))
-        Watch.reset(c); for (x in listOf("tell me when Sam texts back", "when I get home, turn my sound on", "whenever my battery is under 20%, turn on power saving")) assertTrue(x, Watch.byHand(c, x)!!.startsWith("Saved!"))
+        Watch.reset(c); for (x in listOf("tell me when Sam texts back", "when I get home, turn my sound on", "whenever my battery is under 20%, turn on power saving")) org.junit.Assert.assertTrue(x, Watch.byHand(c, x)!!.startsWith("Saved!"))
         MainActivity.startTab = Tab.Routines
         rule.activityRule.scenario.recreate()
         shot("13_routines")

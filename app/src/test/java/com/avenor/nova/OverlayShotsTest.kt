@@ -67,6 +67,14 @@ class OverlayShotsTest {
     @Test fun visitWish() = visit("41_visit_wish", Visits.wish(drawn), VisitOverlay.Step.In)
     @Test fun visitHelp() = visit("42_visit_help", Moments.visit(Moments.Offer("k", "sound", "TikTok at your usual volume? That's 20%.", "set the volume to 20%"), "x"), VisitOverlay.Step.In)
     @Test fun visitWatch() = visit("47_visit_watch", Visits.Visit("w", Visits.Kind.Watch, com.avenor.nova.ui.Signs.of("letter"), "Sam texted you on WhatsApp!", "Show me", "Okay") { "" }, VisitOverlay.Step.In)
+    @Test fun visitCalled() = visit("48_called", Visits.Visit("called", Visits.Kind.Called, com.avenor.nova.ui.Signs.of("heart"), "Knock knock! You called?", "Yes", "") { "" }, VisitOverlay.Step.Peek)
+    private fun chat(name: String, l: List<ChatMsg>, text: String = "") {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF27445C), Color(0xFF7A4E63), Color(0xFFC98A5B)))), contentAlignment = Alignment.BottomCenter) { MiniPanel.ChatCard(l, Mood.Idle, 0f, "", text, false, {}, {}, {}, {}, {}, {}) } }
+        shot(name)
+    }
+    @Test fun chatEmpty() = chat("49_little_chat", emptyList())
+    @Test fun chatTalking() = chat("50_little_chat_talking", listOf(ChatMsg(true, "Open a window for YouTube"), ChatMsg(false, "⚡ YouTube has its own window now. You can drag it by its top edge.")), "And search for lofi")
     @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)
     @Test fun visitGlad() = visit("43_visit_glad", Visits.wish(drawn), VisitOverlay.Step.Answered, "Yesss! Thank you! I'll keep a spot free for it.")
     private val octo = Hobby.Find("Octopus", "An octopus has THREE hearts. And two of them take a break when it swims!", com.avenor.nova.ui.Signs.pack(org.json.JSONObject("{\"rows\":[\"...pppp...\",\"..pppppp..\",\".pppppppp.\",\".pwkppwkp.\",\".pppppppp.\",\"..pppppp..\",\".pp.pp.pp.\",\"pp.pp.pp.p\",\"p..p..p..p\",\".p..p..p..\"],\"colours\":{\"p\":\"#E8739A\",\"w\":\"#FFFFFF\",\"k\":\"#3A2348\"}}")), 1, Hobby.Quiz("How many hearts does an octopus have?", "Three", listOf("One", "Eight")))

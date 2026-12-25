@@ -24,6 +24,24 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -76,6 +94,7 @@ internal class OverlayOwner : SavedStateRegistryOwner {
 /**
  * The little Nova window that slides up over any app when you say "Hey Nova".
  * It listens, answers, shrinks away while Nova works, then shows the reply.
+ * Called with two taps on the back it's a little chat instead: type or talk, and the app you're in stays where it is.
  */
 object MiniPanel {
     private var view: ComposeView? = null
@@ -87,14 +106,21 @@ object MiniPanel {
     private val reply = mutableStateOf("")
     private val closing = mutableStateOf(false)
     private var startCount = 0
+    /** The little chat: where in the messages it began, and whether the keyboard may come up (only then the window takes the keys from your app). */
+    private var chat = false
+    private var chatFrom = 0
+    internal val typed = mutableStateOf("")
+    private val typing = mutableStateOf(false)
+    private var params: WindowManager.LayoutParams? = null
 
     val isOpen get() = view != null
 
-    fun show(svc: AgentService) {
+    fun show(svc: AgentService, chat: Boolean = false) {
         if (view != null) {
-            listen(svc)
+            if (!chat) listen(svc)
             return
         }
+        this.chat = chat; chatFrom = Agent.messages.size; startCount = chatFrom; typed.value = ""; typing.value = false
         Visits.leave()
         transcript.value = ""
         hint.value = ""
@@ -105,10 +131,10 @@ object MiniPanel {
         val v = ComposeView(svc).apply {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
-            setContent { Panel(svc) }
+            setContent { if (chat) Chat(svc) else Panel(svc) }
             // Tapping outside the window closes it (unless Nova is busy).
             setOnTouchListener { _, e ->
-                if (e.action == MotionEvent.ACTION_OUTSIDE && !Agent.running.value) close()
+                if (e.action == MotionEvent.ACTION_OUTSIDE && !Agent.running.value) { if (chat && typed.value.isNotBlank()) keys(false) else close() }
                 false
             }
         }
@@ -119,15 +145,32 @@ object MiniPanel {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                (if (chat) 0 else WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS),
             PixelFormat.TRANSLUCENT,
-        ).apply { gravity = Gravity.BOTTOM }
+        ).apply { gravity = Gravity.BOTTOM; title = "Nova chat"; if (chat) @Suppress("DEPRECATION") { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE } }
         runCatching {
             svc.getSystemService(WindowManager::class.java).addView(v, lp)
             view = v
             owner = o
-            listen(svc)
+            params = lp
+            if (!chat) listen(svc)
         }.onFailure { o.stop() }
+    }
+
+    /** Takes the keyboard, or gives it back to the app underneath. */
+    private fun keys(on: Boolean) {
+        val v = view ?: return; val lp = params ?: return
+        val f = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        lp.flags = if (on) lp.flags and f.inv() else lp.flags or f
+        runCatching { AgentService.instance?.getSystemService(WindowManager::class.java)?.updateViewLayout(v, lp) }
+        typing.value = on
+    }
+    internal fun send(svc: AgentService, text: String, byVoice: Boolean = false) {
+        val t = text.trim()
+        if (t.isEmpty() || Agent.running.value) return
+        typed.value = ""; keys(false); reply.value = ""; hint.value = ""; transcript.value = ""
+        startCount = Agent.messages.size
+        Agent.run(t, Agent.configFrom(svc), byVoice = byVoice)
     }
 
     private fun listen(svc: AgentService) {
@@ -139,6 +182,7 @@ object MiniPanel {
             svc,
             onPartial = { transcript.value = it },
             onFinal = { text ->
+                if (chat) { send(svc, text, byVoice = true); return@VoiceInput }
                 transcript.value = text
                 startCount = Agent.messages.size
                 Agent.run(text, Agent.configFrom(svc), byVoice = true)
@@ -164,6 +208,7 @@ object MiniPanel {
         voice?.destroy()
         voice = null
         view = null
+        params = null
         owner = null
         WakeService.resume()
     }
@@ -257,6 +302,80 @@ object MiniPanel {
                 }
             }
         }
+    }
+
+    /** The little chat over your app. */
+    @Composable
+    internal fun Chat(svc: AgentService) {
+        val mood by Agent.mood; val level by Agent.level; val running by Agent.running
+        val count = Agent.messages.size
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        LaunchedEffect(closing.value) { if (closing.value) { shown = false; delay(300); remove() } }
+        val here = Agent.messages.drop(minOf(chatFrom, count)).takeLast(8)
+        // She did what you asked and you're back in your app: the chat goes by itself, unless you're still talking.
+        LaunchedEffect(count, running, typing.value, typed.value, mood) {
+            if (!running && !typing.value && typed.value.isEmpty() && mood == Mood.Idle && here.lastOrNull()?.fromUser == false) { delay(12_000); close() }
+        }
+        AnimatedVisibility(visible = shown && !running, enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = 320f)) { it } + fadeIn(), exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(260))) {
+            ChatCard(here, mood, level, if (mood == Mood.Listening) transcript.value.ifEmpty { "Listening…" } else hint.value, typed.value, typing.value,
+                onType = { typed.value = it }, onKeys = { voice?.cancel(); hint.value = ""; keys(true) }, onSend = { send(svc, it) },
+                onMic = { when (mood) { Mood.Listening -> voice?.stop(); Mood.Speaking -> Speaker.stop(); else -> { keys(false); WakeService.pause(); listen(svc) } } },
+                onOpen = { close(); svc.startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }, onClose = { if (typing.value) keys(false); close() })
+        }
+    }
+
+    private val TRY = listOf("Open a window for YouTube", "What's on my screen?", "Set a timer for 10 minutes")
+
+    @Composable
+    internal fun ChatCard(l: List<ChatMsg>, mood: Mood, level: Float, note: String, text: String, keys: Boolean, onType: (String) -> Unit, onKeys: () -> Unit, onSend: (String) -> Unit, onMic: () -> Unit, onOpen: () -> Unit, onClose: () -> Unit) {
+        val focus = remember { FocusRequester() }
+        val board = LocalSoftwareKeyboardController.current
+        LaunchedEffect(keys) { if (keys) { delay(120); runCatching { focus.requestFocus() }; delay(80); board?.show() } }
+        Box(
+            Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(28.dp))
+                .onPreviewKeyEvent { if (it.key == Key.Back) { onClose(); true } else false },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("✦", color = Nova.Pink, fontSize = 14.sp); Spacer(Modifier.width(6.dp))
+                    Text("Nova", fontFamily = Nova.Serif, fontSize = 20.sp, color = Nova.Text); Spacer(Modifier.weight(1f))
+                    SmallButton("Open", onOpen); Spacer(Modifier.width(8.dp)); SmallButton("✕", onClose)
+                }
+                val scroll = rememberScrollState()
+                LaunchedEffect(l.size, l.lastOrNull()?.text) { delay(60); scroll.animateScrollTo(scroll.maxValue) }
+                Column(Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(max = 230.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (l.isEmpty()) Bubble("Hey! What can I do for you?", false)
+                    l.forEach { Bubble(it.text.replace("**", ""), it.fromUser) }
+                }
+                if (note.isNotEmpty()) Text(note, color = Nova.PinkLight, fontSize = 14.sp, fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
+                if (l.isEmpty() && text.isEmpty()) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { TRY.forEach { t -> SmallButton(t) { onSend(t) } } }
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0x1FFFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) Text("Tell me…", color = Nova.Faint, fontSize = 15.sp)
+                        BasicTextField(text, onType, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Message to Nova" }, enabled = keys, textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp), cursorBrush = SolidColor(Nova.Pink), maxLines = 3,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences), keyboardActions = KeyboardActions(onSend = { onSend(text) }))
+                        // The first tap asks for the keyboard; until then your app keeps it.
+                        if (!keys) Box(Modifier.matchParentSize().clickable(onClick = onKeys).semantics { contentDescription = "Type to Nova" })
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    if (text.isNotBlank()) Box(Modifier.size(46.dp).clip(CircleShape).background(Nova.PinkGradient).clickable { onSend(text) }.semantics { contentDescription = "Send" }, contentAlignment = Alignment.Center) { Text("➤", color = Nova.OnPink, fontSize = 17.sp) }
+                    else Box(Modifier.size(46.dp).scale(if (mood == Mood.Listening) 1f + level * 0.2f else 1f).clip(CircleShape).background(if (mood == Mood.Listening) Brush.radialGradient(listOf(Color(0xFFFBD9EA), Color(0xFFEE9CC8), Color(0xFFC2418F))) else Nova.PinkGradient).clickable(onClick = onMic).semantics { contentDescription = "Talk to Nova" }, contentAlignment = Alignment.Center) { Mic() }
+                }
+            }
+        }
+    }
+    @Composable
+    private fun Mic() = Canvas(Modifier.size(20.dp)) {
+        val c = Nova.OnPink; val s = size.width; val st = Stroke(s * 0.09f)
+        drawRoundRect(c, Offset(s * 0.34f, s * 0.04f), androidx.compose.ui.geometry.Size(s * 0.32f, s * 0.54f), androidx.compose.ui.geometry.CornerRadius(s * 0.16f))
+        drawArc(c, 0f, 180f, false, Offset(s * 0.2f, s * 0.2f), androidx.compose.ui.geometry.Size(s * 0.6f, s * 0.56f), style = st)
+        drawLine(c, Offset(s * 0.5f, s * 0.76f), Offset(s * 0.5f, s * 0.95f), s * 0.09f)
+    }
+    @Composable
+    private fun Bubble(t: String, yours: Boolean) = Row(Modifier.fillMaxWidth(), horizontalArrangement = if (yours) Arrangement.End else Arrangement.Start) {
+        Text(t, color = if (yours) Color(0xFF5A1F45) else Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 12, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (yours) Color(0xFFFFE3F0) else Color(0x1FFFFFFF)).padding(horizontal = 13.dp, vertical = 9.dp))
     }
 
     @Composable

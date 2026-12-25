@@ -524,6 +524,7 @@ object ToolPick {
         Regex("(?i)\\b(update|updated|security|model|samsung)\\b") to setOf("phone_info", "open_settings"),
         Regex("(?i)\\b(routine|routines|every|whenever|when i say|goodnight|good night|good morning)\\b") to
             setOf("create_routine", "list_routines", "delete_routine"),
+        Regex("(?i)\\b(window|pop-?up|floating|split)\\b") to setOf("open_window"),
         Regex("(?i)\\b(when|whenever|once|as soon as|the moment|next time|keep (?:an )?eye|look out|watch(?:ing)?|let me know|if)\\b") to setOf("keep_watch", "list_watches", "stop_watch"),
         Regex("(?i)\\b(flash|flashlight|torch|light|volume|loud|louder|quiet|quieter|mute|silent|vibrate|ringer|setting|settings|wifi|wi-fi|bluetooth|battery|brightness|data|storage|phone|android|version|notifications?|timeout|font|text|dark|language|keyboard|location|hotspot|airplane|flight|disturb|privacy|security|default)\\b") to
             setOf("flashlight", "volume", "ringer_mode", "open_settings", "phone_info"),

@@ -128,16 +128,7 @@ object Skills {
     private fun searchInApp(ctx: Context, app: String, query: String): String {
         val q = Uri.encode(query.trim())
         if (q.isEmpty()) return "Say what to search for."
-        data class Target(val pkg: String?, val uri: String, val name: String)
-        val t = when (app.lowercase().replace(" ", "_")) {
-            "youtube" -> Target("com.google.android.youtube", "https://www.youtube.com/results?search_query=$q", "YouTube")
-            "youtube_music" -> Target("com.google.android.apps.youtube.music", "https://music.youtube.com/search?q=$q", "YouTube Music")
-            "spotify" -> Target("com.spotify.music", "spotify:search:$q", "Spotify")
-            "play_store", "playstore" -> Target("com.android.vending", "market://search?q=$q", "Play Store")
-            "maps", "google_maps" -> Target("com.google.android.apps.maps", "geo:0,0?q=$q", "Maps")
-            "tiktok" -> Target("com.zhiliaoapp.musically", "https://www.tiktok.com/search?q=$q", "TikTok")
-            else -> Target(null, "https://www.google.com/search?q=$q", "Google")
-        }
+        val t = target(app, q)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (t.pkg != null) intent.setPackage(t.pkg)
         try {
@@ -151,6 +142,18 @@ object Skills {
         lastShortcutPkg = t.pkg
         return "Opened ${t.name} search results for \"$query\"."
     }
+    private data class Target(val pkg: String?, val uri: String, val name: String)
+    /** Straight to the search results in an app that can do that, for [Popup]; null for other apps. */
+    fun searchIntent(app: String, query: String): Intent? = target(app, Uri.encode(query.trim())).takeIf { it.pkg != null && query.isNotBlank() }?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it.uri)).setPackage(it.pkg) }
+    private fun target(app: String, q: String): Target = when (app.lowercase().replace(" ", "_")) {
+            "youtube" -> Target("com.google.android.youtube", "https://www.youtube.com/results?search_query=$q", "YouTube")
+            "youtube_music" -> Target("com.google.android.apps.youtube.music", "https://music.youtube.com/search?q=$q", "YouTube Music")
+            "spotify" -> Target("com.spotify.music", "spotify:search:$q", "Spotify")
+            "play_store", "playstore" -> Target("com.android.vending", "market://search?q=$q", "Play Store")
+            "maps", "google_maps" -> Target("com.google.android.apps.maps", "geo:0,0?q=$q", "Maps")
+            "tiktok" -> Target("com.zhiliaoapp.musically", "https://www.tiktok.com/search?q=$q", "TikTok")
+            else -> Target(null, "https://www.google.com/search?q=$q", "Google")
+        }
 
     fun run(ctx: Context, name: String, a: JSONObject): String = runCatching {
         when (name) {

@@ -23,7 +23,7 @@ jobs:
           - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 0" }
           - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 1" }
           - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 3 -e shardIndex 2" }
-          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight" }
+          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -52,6 +52,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            # One of the phones can do floating windows (like a Samsung); the setting needs a restart.
+            [ "${{ matrix.part }}" != room ] || (adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; adb reboot; sleep 8; adb wait-for-device; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 12; adb shell input keyevent 82)
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
             adb shell settings put secure accessibility_enabled 1

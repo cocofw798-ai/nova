@@ -23,7 +23,7 @@ import java.util.Calendar
  * you type, never over a bank app, never while you focus. And never twice within ten seconds.
  */
 object Visits {
-    enum class Kind { Wish, Show, Explore, Help, News, Hobby, Play, /** Something you asked her to look out for. */ Watch }
+    enum class Kind { Wish, Show, Explore, Help, News, Hobby, Play, /** Something you asked her to look out for. */ Watch, /** You called her with two taps on the back. */ Called }
     enum class End { Yes, No, Swiped, Ignored, Interrupted }
     /** [line]: the one short thing she says once she's in. [yes]/[no]: what you can tap. [after]: what she says to your answer. [chat]: what goes in the chat when she can't come over. */
     class Visit(val key: String, val kind: Kind, val art: RoomArt.Px, val line: String, val yes: String, val no: String = "Not now", val chat: String = "",
@@ -102,6 +102,31 @@ object Visits {
             End.Swiped -> if (v.kind == Kind.Help) v.onNo(c)
             End.Interrupted -> { v.notBefore = now + 15_000; if (++v.tries < 6) synchronized(queue) { if (queue.none { it.key == v.key }) queue.add(v) } }
             End.Ignored -> if (v.kind != Kind.Help && ++v.tries < 3) { v.notBefore = now + v.tries * 10 * 60_000L; synchronized(queue) { if (queue.none { it.key == v.key }) queue.add(v) } }
+        }
+    }
+
+    // ---------- When you call her ----------
+
+    private var calling: Job? = null
+    private val HELLO = listOf("You called?", "Did you call me?", "Knock knock! You called?", "That tickles! You called?", "Here I am! You called?")
+    /** Two taps on the back of the phone. No ten seconds this time, and a full-screen video or the keyboard doesn't stop her: you asked. */
+    fun called(svc: AgentService) = Agent.onMain {
+        val why = when {
+            testBlocked?.invoke()?.let { it == "locked" } ?: svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked -> "locked"
+            MiniPanel.isOpen || calling?.isActive == true || Agent.running.value || Agent.pending.value != null || Teach.active.value || Agent.testing || OwnTest.running.value -> "busy"
+            MainActivity.inFront -> "already with you"
+            svc.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL -> "call"
+            else -> null
+        }
+        ActivityLog.log("info", "Two taps on the back" + if (why != null) ", $why" else "")
+        if (why == null) calling = scope.launch {
+            val pkg = kotlinx.coroutines.withContext(Dispatchers.Default) { svc.currentPackage() }
+            if (pkg != null && private(svc, pkg)) return@launch
+            // She was here already for something else: that can wait.
+            if (VisitOverlay.isOpen) { VisitOverlay.end(End.Interrupted); while (VisitOverlay.isOpen) delay(50); delay(80) }
+            val end = VisitOverlay.show(svc, Visit("called", Kind.Called, Signs.of("heart"), HELLO.random(), "Yes", "") { "" }) { !Agent.running.value && !svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked }
+            leftAt = SystemClock.elapsedRealtime()
+            if (end == End.Yes) MiniPanel.show(svc, chat = true)
         }
     }
 

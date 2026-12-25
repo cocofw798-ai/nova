@@ -1930,4 +1930,31 @@ class RemindersTest {
             Watch.moved(ctx, w.id, false); assertTrue(Watch.all(ctx).single().armed)
         } finally { Watch.reset(ctx); Visits.reset(ctx) }
     }
+
+    /** Two taps on the back, made up: a short push from behind that dies out. Not the screen, not one, not a walk. */
+    @Test fun backTaps() {
+        class E(val at: Double, val amp: Double, val dir: Int)
+        fun run(l: List<E>, ms: Int = 3000, walk: Double = 0.0, sense: TapSense = TapSense()): Int {
+            val r = kotlin.random.Random(7); var n = 0; var t = 0.0
+            while (t < ms) {
+                var z = 8.6; var y = 4.7
+                for (e in l) { val d = (t - e.at) / 1000; if (d in 0.0..0.3) { val w = e.amp * Math.exp(-28 * d) * Math.sin(2 * Math.PI * 45 * d); z += e.dir * w; y -= w * .2 } }
+                if (walk > 0) { z += walk * Math.sin(2 * Math.PI * 1.9 * t / 1000) + walk * .5 * Math.sin(2 * Math.PI * 5.3 * t / 1000); y += walk * Math.sin(2 * Math.PI * 1.9 * t / 1000 + 1) }
+                if (sense.feel(t.toLong(), r.nextDouble(-.08, .08).toFloat(), (y + r.nextDouble(-.08, .08)).toFloat(), (z + r.nextDouble(-.08, .08)).toFloat())) n++
+                t += 5.0
+            }
+            return n
+        }
+        assertEquals("two taps", 1, run(listOf(E(1200.0, 7.0, 1), E(1450.0, 7.0, 1)))); assertEquals("one", 0, run(listOf(E(1200.0, 7.0, 1)))); assertEquals("on the screen, like for a like", 0, run(listOf(E(1200.0, 7.0, -1), E(1450.0, 7.0, -1))))
+        assertEquals("drumming", 0, run((0..6).map { E(1200.0 + it * 190, 7.0, 1) })); assertEquals("walking", 0, run(emptyList(), 10_000, 1.8)); assertEquals("too soft", 0, run(listOf(E(1200.0, 2.0, 1), E(1450.0, 2.0, 1))))
+        assertEquals("a phone that feels it the other way", 1, run(listOf(E(1200.0, 7.0, -1), E(1450.0, 7.0, -1)), sense = TapSense(turned = true)))
+        val mine = ArrayList<Pair<Float, Boolean>>(); run((0..5).map { E(1000.0 + it * 700, 4.0, 1) }, 6000, sense = TapSense(1f) { p, b -> mine.add(p to b) }); assertEquals("six taps, six times felt: $mine", 6, mine.size)
+        val (push, turned, _) = BackTap.judge(mine); assertFalse(turned); assertEquals("with your own strength", 1, run(listOf(E(1200.0, 4.0, 1), E(1450.0, 4.0, 1)), sense = TapSense(push, turned)))
+    }
+
+    @Test fun popups() {
+        for ((x, e) in listOf("hey nova open a window for YouTube" to ("youtube" to ""), "Open YouTube in a window" to ("youtube" to ""), "open a small window for the TikTok app" to ("tiktok" to ""), "open youtube in a pop-up view and search for lofi beats" to ("youtube" to "lofi beats"),
+            "put Spotify in a floating window" to ("spotify" to ""), "open a window for youtube and play lofi" to ("youtube" to "lofi"), "show me maps in its own window" to ("maps" to ""), "open this app in a popup" to ("this app" to ""), "pop out YouTube" to ("youtube" to ""))) assertEquals(x, e, Popup.asked(x))
+        for (x in listOf("open youtube", "close the window", "open a private window in chrome", "how do I open a window for youtube", "what's the weather", "put it in a window", "open the window", "open a window for youtube and tiktok")) assertNull(x, Popup.asked(x))
+    }
 }

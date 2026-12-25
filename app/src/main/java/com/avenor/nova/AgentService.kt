@@ -51,6 +51,7 @@ class AgentService : AccessibilityService() {
         runCatching { registerReceiver(charge, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)) }
         runCatching { Watch.soundSince = System.currentTimeMillis(); getSystemService(android.media.AudioManager::class.java).registerAudioDeviceCallback(Watch.sound, android.os.Handler(android.os.Looper.getMainLooper())) }
         runCatching { Watch.places(this) }
+        runCatching { BackTap.watch(this) }
         Agent.serviceOn.value = true
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)
@@ -142,6 +143,7 @@ class AgentService : AccessibilityService() {
         runCatching { contentResolver.unregisterContentObserver(changes) }; runCatching { unregisterReceiver(volume) }; runCatching { unregisterReceiver(charge) }
         runCatching { getSystemService(android.media.AudioManager::class.java).unregisterAudioDeviceCallback(Watch.sound) }
         Visits.leave()
+        runCatching { BackTap.unwatch(this) }
         MiniPanel.close()
         Agent.stop()
         hideOverlay()
