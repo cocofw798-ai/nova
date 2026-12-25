@@ -256,7 +256,7 @@ object Explore {
         ask(svc, "Can I go exploring?", "$line $PROMISE")
         val told = "🧭 $line Say **yes** and put the phone down, or **no** and I'll wait a few days."
         // You asked her in the chat: then she answers there. Otherwise she waits at the edge of your screen for when you pick the phone up.
-        if (inChat) Agent.say(told) else Visits.come(c, Visits.explore(line).let { v -> Visits.Visit(v.key, v.kind, v.art, v.line, v.yes, v.no, told, now + 8 * 3_600_000L, v.onNo, v.onYes) })
+        if (inChat) Agent.say(told) else Visits.come(c, Visits.explore(line).let { v -> Visits.Visit(v.key, v.kind, v.art, v.line, v.yes, v.no, told, now + 8 * 3_600_000L, onNo = v.onNo, onYes = v.onYes) })
         ActivityLog.log("ai", "Asked for time to explore")
     }
 

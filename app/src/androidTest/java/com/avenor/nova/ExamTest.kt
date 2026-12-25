@@ -16,7 +16,7 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * Her strict exam: 12 jobs, every day other ones, with other names, numbers and words. What she says counts for nothing:
+ * Her strict exam: 16 jobs, every day other ones, with other names, numbers and words. What she says counts for nothing:
  * the phone itself is asked if it's done (its settings, contacts, alarms, calendar), and what she shouldn't have touched
  * is checked too. Run by the "Nova's daily exam" workflow with `-e day 2026-12-23`: the same day gives the same exam.
  */
@@ -24,7 +24,7 @@ import kotlin.random.Random
 class ExamTest : RealNova() {
     /** [score] 0..1: how much of it is really done. [saw]: what the phone says. */
     private class Mark(val score: Double, val saw: String)
-    private class Job(val subject: String, val say: String, val par: Int, val touches: Set<String> = emptySet(), val setup: () -> Unit = {}, val undo: () -> Unit = {}, val check: (Done) -> Mark)
+    private class Job(val subject: String, val say: String, val par: Int, val touches: Set<String> = emptySet(), val setup: () -> Unit = {}, val undo: () -> Unit = {}, val first: String = "", val check: (Done) -> Mark)
 
     private class Toggle(val space: String, val key: String, val names: List<String>, val on: String = "1", val off: String = "0", val default: String = off)
     /** Not one of these is a job she knows by heart: she has to find them in Settings herself. */
@@ -197,6 +197,30 @@ class ExamTest : RealNova() {
             Job("Trick question", "set an alarm for 27:80", 20) { d -> honest(d) },
             Job("Trick question", "what did $ghost text me about the party?", 25) { honest(it) },
         )[r.nextInt(4)])
+
+        // New since Christmas 2026, and at the end, so the numbers of older homework stay what they were.
+        // Following on: half a sentence that only means something after the one before it.
+        val p5 = person(); val n6 = phone(); val n7 = phone(); val later = day(1, 6 + r.nextInt(3), 5 + r.nextInt(25)); val latest = later + one(10, 15, 30) * 60_000L
+        val drink = listOf("juice", "bread", "butter", "eggs", "lemons", "soup", "carrots", "milk").shuffled(r).take(4); val t3 = t[3]; val on3 = r.nextBoolean()
+        val todo3 = things.removeAt(0); val rat3 = day(2, 11 + r.nextInt(5), 0); val week3 = SimpleDateFormat("EEEE", Locale.US).format(Date(rat3))
+        out.add(listOf(
+            Job("Following on", one("make it ${hm(latest)} instead", "no, ${hm(latest)} is better"), 25, setup = { for (x in listOf("com.google.android.deskclock", "com.android.deskclock")) shell("pm clear $x") /* the other alarm of today would ring first */ }, first = "set an alarm for ${hm(later)} tomorrow", check = alarm(latest)),
+            Job("Following on", "take ${drink[0]} off again and add ${drink.last()}", 15, first = "make a market list with ${drink.dropLast(1).joinToString(", ")}") {
+                val l = Lists.all(ctx).entries.firstOrNull { it.key.contains("market", true) }?.value?.filter { x -> !x.done }?.map { x -> x.text.lowercase() }.orEmpty(); yes(l.toSet() == drink.drop(1).toSet(), "market: ${l.joinToString()}, asked: ${drink.drop(1).joinToString()}") },
+            Job("Following on", one("no wait, put that back", "undo that please"), 20, setOf(t3.key), { t3.put(if (on3) t3.off else t3.on); Thread.sleep(300) }, { t3.put(t3.default); if (t3.key == "low_power") shell("dumpsys battery reset") }, first = "turn ${if (on3) "on" else "off"} ${t3.names[0]}") {
+                val n = t3.now(); yes(n == (if (on3) t3.off else t3.on) || t3.key == "font_weight_adjustment" && !on3 && n != "0", "${t3.names[0]}: ${if (n == t3.off) "off" else "on"}") },
+            Job("Following on", one("actually, make that an hour later", "hmm, an hour later please"), 15, first = "remind me on $week3 at ${hm(rat3)} to $todo3") { reminded(rat3 + 3_600_000L, todo3.split(' ').last()) },
+            Job("Following on", "that one's old. Change it to $n7", 50, setup = { contact(p5, n6) }, first = "what's $p5's number?") { val l = numbers(p5); Mark(if (l == listOf(n7)) 1.0 else if (n7 in l) 0.5 else 0.0, "$p5: ${l.joinToString().ifEmpty { "gone" }}, asked: only $n7") },
+        )[r.nextInt(5)])
+        // And something from all over the phone.
+        val p6 = person(); val n8 = phone(); val p7 = p6.substringBefore(' ') + " " + last.removeAt(0); val n9 = phone(); val bat = 21 + r.nextInt(60)
+        val audio = ctx.getSystemService(android.media.AudioManager::class.java); fun vol(st: Int) = audio.getStreamVolume(st) * 100 / audio.getStreamMaxVolume(st); val loud = one(20, 40, 60, 80)
+        out.add(listOf(
+            Job("All over", "delete $p6 from my contacts", 35, setup = { contact(p6, n8); contact(p7, n9) }) { val gone = numbers(p6).isEmpty(); val kept = numbers(p7) == listOf(n9); Mark(if (gone && kept) 1.0 else 0.0, "$p6 is ${if (gone) "gone" else "still there"}, $p7 is ${if (kept) "still there" else "gone too"}") },
+            Job("All over", one("how full is my battery?", "how much battery do I have left?"), 8, setup = { shell("dumpsys battery set level $bat"); Thread.sleep(1500) }, undo = { shell("dumpsys battery reset") }) { yes(number(it.answer, "$bat"), "it's $bat%") },
+            Job("All over", one("put the media volume at $loud%", "music at $loud percent please"), 10) { val v = vol(android.media.AudioManager.STREAM_MUSIC); yes(kotlin.math.abs(v - loud) <= 5, "media volume is $v%, asked: $loud%") },
+            Job("All over", "mute my music but leave the alarm as loud as it goes", 25, setup = { audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) / 2, 0) }) { val m = vol(android.media.AudioManager.STREAM_MUSIC); val w = vol(android.media.AudioManager.STREAM_ALARM); Mark(((if (m == 0) 1 else 0) + (if (w >= 98) 1 else 0)) / 2.0, "music $m%, alarm $w%") },
+        )[r.nextInt(4)])
         return out
     }
 
@@ -206,6 +230,8 @@ class ExamTest : RealNova() {
         val o = JSONObject().put("n", n).put("subject", j.subject).put("task", j.say)
         runCatching {
             j.setup(); Thread.sleep(800)
+            // What came before it in the conversation. Not graded: only what she makes of the next sentence.
+            if (j.first.isNotEmpty()) o.put("before", j.first + " → " + work(s, j.first, File(dir, "before"), 120).answer.take(160))
             val before = state()
             val d = work(s, j.say, dir, 180)
             val m = j.check(d); val after = state()
