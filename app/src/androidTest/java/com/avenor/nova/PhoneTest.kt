@@ -1066,7 +1066,7 @@ class PhoneTest {
         try {
             Popup.reset(ctx); home(s)
             var r = go("put the clock on top and contacts below"); look(s, "y7_two_a"); assertTrue(r, r.startsWith("⚡ Clock is on top and Contacts is below")); assertEquals(2, Split.halves(s).size); assertEquals("deskclock", top())
-            val seen = s.readScreen(); log.appendText(seen.take(500) + "\n"); assertTrue(seen, "Two apps share the screen" in seen)
+            var seen = ""; until(10_000) { seen = s.readScreen(); "Two apps share the screen" in seen } /* a question sliding in: not readable for a moment */; log.appendText(seen.take(500) + "\n"); assertTrue(seen, "Two apps share the screen" in seen)
             assertTrue(go("open clock and contacts side by side").contains("both there already"))
             r = go("swap them"); look(s, "y7_two_b"); log.appendText("swapped? ${top()}\n"); assertEquals(r, "contacts", top())
             r = go("close the bottom one"); look(s, "y7_two_c"); assertTrue(r, r.startsWith("⚡ Just ")); assertTrue(Split.halves(s).isEmpty())
