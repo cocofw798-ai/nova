@@ -631,6 +631,8 @@ object Nudges {
             }
         }
 
+        // In the middle of a job her good night can wait for the next time she looks. (It once landed right in an answer.)
+        if (Agent.running.value) return
         // While you focus, she keeps the chit-chat for later (battery and meetings still get through).
         val focusing = Focus.isOn(c)
 

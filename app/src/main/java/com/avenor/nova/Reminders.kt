@@ -180,6 +180,8 @@ object Reminders {
         }
         if (days.isNotEmpty() && at <= now) at = next(at, days, now)
         if (at <= now) return "Not set: that time has already passed. Ask the user which day they mean."
+        // The very same one twice is a slip, not a wish.
+        synchronized(this) { load(c).firstOrNull { it.text.equals(text, true) && it.at / 60_000 == at / 60_000 && it.days == days } }?.let { return "Reminder set: ${it.text}, ${words(it)}. (It was already there, so there's still one.)" }
         val r = Reminder(a.optLong("id").takeIf { it > 0 } ?: newId(c), text.replaceFirstChar { it.uppercase() }, at, days)
         synchronized(this) { load(c).removeAll { it.id == r.id }; load(c).add(r) }
         save(c); arm(c, r)

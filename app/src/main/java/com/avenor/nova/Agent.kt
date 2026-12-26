@@ -2429,7 +2429,8 @@ object Agent {
         "open_window" -> Popup.open(svc, a.optString("name"), a.optString("search").let { if (it == "null") "" else it })
         "split_screen" -> Split.apps(svc, Split.Ask(a.optString("top"), a.optString("bottom"), true))?.let { (x, y) -> Split.open(svc, x, y, true) } ?: "I need two different apps that are on this phone. Closest: ${AppMatch.suggest(a.optString("top"), svc.launchableApps().values.toList()).joinToString(", ")}, ${AppMatch.suggest(a.optString("bottom"), svc.launchableApps().values.toList()).joinToString(", ")}."
         "find_and_click" -> svc.findAndClick(a.optString("text"))
-        "click" -> svc.click(a.optInt("id", -1))
+        // "click" with a place instead of a number: she means a tap there. (In her big exam that failed nine times in a row.)
+        "click" -> if (a.optInt("id", -1) < 0 && a.has("x") && a.has("y")) svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat()) else svc.click(a.optInt("id", -1))
         "long_click" -> svc.click(a.optInt("id", -1), long = true)
         "type_text" -> svc.type(if (a.has("id")) a.optInt("id") else null, a.optString("text"), a.optBoolean("submit"))
         "scroll" -> {
