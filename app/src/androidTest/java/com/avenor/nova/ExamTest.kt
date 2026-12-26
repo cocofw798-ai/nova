@@ -377,6 +377,15 @@ class ExamTest : RealNova() {
         val out = JSONArray(); val again = JSONArray()
         fun save() = File(dir, "exam.json").writeText(JSONObject().put("day", day).put("level", 2).put("jobs", JSONArray(out.toString()).also { a -> for (i in 0 until a.length()) a.getJSONObject(i).remove("log") }).put("homework", again).toString(1))
         warmUp(s)
+        // 99: the hard exam she does on your own phone, with her real AIs, and then practising what went wrong.
+        if (99 in only) {
+            val i = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation(); val t = File(dir, "hard.txt")
+            i.runOnMainSync { OwnTest.choose(false, true); OwnTest.start(ctx) }; Thread.sleep(1500)
+            val end = System.currentTimeMillis() + 15 * 60_000; while (OwnTest.running.value && System.currentTimeMillis() < end) Thread.sleep(1000)
+            t.writeText(OwnTest.report.value + "\n\n" + OwnTest.marks.joinToString("\n") { m -> "${m.ok} ${m.secs}s/${m.par} back=${m.putBack} ${m.say}" })
+            if (OwnTest.misses.intValue > 0) { i.runOnMainSync { OwnTest.practise(ctx) }; Thread.sleep(1500); while (OwnTest.running.value && System.currentTimeMillis() < end + 8 * 60_000) Thread.sleep(1000); t.appendText("\n\n=== after practising\n" + OwnTest.report.value.substringAfter("Practised afterwards", "(nothing)")) }
+            return
+        }
         val today = jobs(Random(day.hashCode()))
         today.forEachIndexed { i, j ->
             if (only.isNotEmpty() && i + 1 !in only) return@forEachIndexed
