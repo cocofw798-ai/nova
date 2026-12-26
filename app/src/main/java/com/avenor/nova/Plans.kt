@@ -16,6 +16,9 @@ class PlanTrack(steps: List<String>, doneWhen: String) {
     /** What she found along the way (messages seen, prices, names), for her final answer. */
     val notes = ArrayList<String>()
 
+    /** On from her notebook. */
+    fun back(p: Notebook.Page) { steps = p.steps; doneWhen = p.doneWhen; at = p.at.coerceIn(0, p.steps.size); p.notes.forEach { if (it !in notes) notes.add(it) }; changed() }
+
     fun replace(newSteps: List<String>, newDoneWhen: String) {
         steps = newSteps; doneWhen = newDoneWhen; at = 0
         changed()
@@ -46,7 +49,7 @@ class PlanTrack(steps: List<String>, doneWhen: String) {
         val t = text.trim().take(300)
         if (t.isEmpty()) return "Nothing to note."
         if (notes.none { it.equals(t, true) }) notes.add(t)
-        while (notes.sumOf { it.length } > 2500) notes.removeAt(0)
+        while (notes.sumOf { it.length } > 4000) notes.removeAt(0)
         return "Noted (${notes.size} note${if (notes.size == 1) "" else "s"} so far)."
     }
 

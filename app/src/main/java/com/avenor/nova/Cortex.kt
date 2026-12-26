@@ -73,6 +73,8 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
 
     /** What she makes of it, surest first. */
     fun guess(said: String): List<Pair<String, Float>> = think(see(said)).p.let { p -> p.indices.sortedByDescending { p[it] }.take(3).map { names[it] to p[it] } }
+    /** Which cells light up. */
+    fun lights(said: String): FloatArray = think(see(said)).h.copyOf()
     fun sure(said: String, name: String): Float = names.indexOf(name).let { if (it < 0) 0f else think(see(said)).p[it] }
 
     /** One lesson: this sentence means [name]. Gives back how surprised she was. */

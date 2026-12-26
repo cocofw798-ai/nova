@@ -1057,6 +1057,37 @@ class PhoneTest {
         home(s)
     }
 
+    /** A big job: more than 30 steps, a call halfway, her notebook after a restart, and never "done" without proof. Her own brain does what it's sure of. */
+    @Test fun y7_bigJob() {
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_big.txt"); log.writeText("")
+        val s = svc(); ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(2500)
+        try {
+            // 36 looks around with a finding now and then: that used to stop at 30.
+            val turns = (1..36).map { i -> if (i % 6 == 0) Turn(listOf(call("note", "text" to "finding $i")), "") else if (i in 8..11) Turn(listOf(call("scroll", "direction" to "down")), "") else Turn(listOf(call("phone_info")), "") } + Turn(listOf(call("calc", "sum" to "12,50 + 3.95")), "") + Turn(listOf(call("finish", "message" to "I looked at 6 things.")), "")
+            var calls = 0; val began = System.currentTimeMillis()
+            val script = Script(turns) { i -> if (i == 8) { val until = System.currentTimeMillis() + 3000; Between.pretend = { if (System.currentTimeMillis() < until) "call".also { calls++ } else null } } }
+            val a = runTask("look at the pages of the settings and compare them, then tell me", script, 240_000); log.appendText("big job: $a ${System.currentTimeMillis() - began} ms\n")
+            assertTrue(a, "6 things" in a); assertTrue("waited for the call", calls > 1 && script.seen.any { "a phone call, it's over now" in it }); assertTrue(script.seen.any { "= 16.45" in it }); assertTrue("her notes stay with her", script.seen.takeLast(3).any { "finding 30" in it })
+            assertNull("the notebook is closed when it's done", Notebook.read(ctx))
+            // Android stopped her halfway: "keep going" knows the plan and the notes again.
+            Notebook.write(ctx, Notebook.Page("compare the lamps in my shops", listOf("Look in Kiosko", "Look in Fjord"), 1, "", listOf("Kiosko: lamp 12.95"), listOf("open_app → Opened Kiosko", "click → Done"), System.currentTimeMillis(), true))
+            assertTrue(Notebook.interrupted(ctx)!!.contains("compare the lamps"))
+        } finally { Between.pretend = null; Notebook.close(ctx); Agent.testBrain = null; Mishaps.reset(ctx); home(s) }
+    }
+
+    @Test fun y7_ownBrain() {
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_brain.txt"); log.writeText("")
+        val s = svc(); assertNotNull(OwnBrain.wake(ctx)); val none = Script(listOf(Turn(listOf(call("finish", "message" to "an AI did it")), "")))
+        try {
+            val t = System.nanoTime(); repeat(50) { OwnBrain.think("my eyes hurt from this screen") }; log.appendText("own brain: ${(System.nanoTime() - t) / 50_000} us a thought\n")
+            // Everything it knows can really be done by hand, without an AI. (Not the ones that cut the test phone off.)
+            val bad = ArrayList<String>()
+            for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents") }) {
+                val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a) bad += m.name }
+            assertTrue("$bad", bad.isEmpty())
+        } finally { Agent.testBrain = null; shell("cmd uimode night no"); shell("settings put system font_scale 1.0"); shell("settings put system screen_brightness 120"); shell("cmd notification set_dnd off"); shell("settings put system accelerometer_rotation 0"); shell("svc wifi enable"); home(s) }
+    }
+
     /** Two apps at once: who is on top, what she sees in each, swapping them, one of them closed again, and from the app you're in. */
     @Test fun y7_twoApps() {
         val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = File(dir, "y7_two.txt"); log.writeText(""); val none = Script(emptyList())

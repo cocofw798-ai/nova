@@ -215,7 +215,7 @@ object Lists {
         val m = all(c)
         val k = find(m, list) ?: key(list)
         val l = m.getOrPut(k) { mutableListOf() }
-        val new = items.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() && l.none { x -> x.text.equals(it, true) } }
+        val new = items.split(Regex("(?<!\\d),|,(?!\\d{2}(?!\\d))|\n")).map { it.trim() }.filter { it.isNotEmpty() && l.none { x -> x.text.equals(it, true) } }
         l.addAll(new.map { Item(it, false) })
         save(c, m)
         val open = l.count { !it.done }

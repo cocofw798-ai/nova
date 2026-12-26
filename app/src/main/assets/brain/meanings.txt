@@ -1,0 +1,51 @@
+torch_on|turn on the flashlight|turning on the phone's flashlight
+torch_off|turn off the flashlight|turning off the phone's flashlight
+bright_up|make the screen brighter|making the screen brighter
+bright_down|make the screen darker|making the screen darker or dimmer
+bright_set|set the brightness to #%|setting the screen brightness to an exact percentage
+vol_up|turn the volume up|making the sound or music louder
+vol_down|turn the volume down|making the sound or music softer
+vol_set|set the volume to #%|setting the volume to an exact percentage
+mute|mute|muting the media sound completely
+silent|silent mode|putting the phone in silent mode so it doesn't ring
+vibrate|vibrate mode|putting the phone on vibrate
+sound_on|turn the sound back on|putting the ringer sound back to normal
+dark_on|turn on dark mode|turning on dark mode
+dark_off|turn off dark mode|turning off dark mode, back to light
+wifi_on|turn on wifi|turning on wi-fi
+wifi_off|turn off wifi|turning off wi-fi
+bt_on|turn on bluetooth|turning on bluetooth
+bt_off|turn off bluetooth|turning off bluetooth
+plane_on|turn on airplane mode|turning on airplane mode
+plane_off|turn off airplane mode|turning off airplane mode
+dnd_on|turn on do not disturb|turning on do not disturb
+dnd_off|turn off do not disturb|turning off do not disturb
+saver_on|turn on battery saver|turning on battery saver / power saving
+saver_off|turn off battery saver|turning off battery saver / power saving
+rotate_on|turn on auto-rotate|turning on auto-rotate of the screen
+rotate_off|turn off auto-rotate|turning off auto-rotate of the screen
+data_on|turn on mobile data|turning on mobile data
+data_off|turn off mobile data|turning off mobile data
+gps_on|turn on location|turning on location / GPS
+gps_off|turn off location|turning off location / GPS
+text_up|make the text bigger|making the text bigger
+text_down|make the text smaller|making the text smaller
+pause|pause the music|pausing the music or video that's playing
+play|resume the music|playing or resuming the music
+next|next song|skipping to the next song
+prev|previous song|going back to the previous song
+song|what song is this|what song is playing now
+battery|how full is my battery|how much battery is left on the phone
+brief|give me my brief|a short overview of the day: weather, appointments, messages
+phone_time|how long was i on my phone today|how long the user was on the phone today
+home|go home|going to the phone's home screen
+back|go back|going back one screen
+recents|recent apps|showing the recently used apps
+notifs|show notifications|pulling down the notifications
+focus_on|focus mode|starting a focus session without distractions
+focus_off|stop focus|ending the focus session
+reminders|show my reminders|listing the reminders that are set
+lists|show my lists|showing all the lists that were made
+scroll_down|scroll down|scrolling down
+scroll_up|scroll up|scrolling up
+timer|set a timer for #|setting a countdown timer for a number of minutes, seconds or hours

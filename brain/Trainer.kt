@@ -23,5 +23,10 @@ fun main(args: Array<String>) {
     for (t in listOf(0.5f, 0.7f, 0.8f, 0.9f, 0.95f)) { val act = g.filter { it.got != "other" && it.p >= t }; println("  sure from $t: does ${100 * jobs.count { it.got == it.want && it.p >= t } / maxOf(1, jobs.size)}% of the jobs herself; wrong ${act.count { it.got != it.want }} of ${act.size} times (${act.count { it.want == "other" }} on 'other')") }
     g.filter { it.got != "other" && it.p >= 0.8f && it.got != it.want }.sortedByDescending { it.p }.take(40).forEach { println("   ✗ %.2f %s, was %s: %s".format(it.p, it.got, it.want, it.s)) }
     if (args.getOrNull(3) == "low") jobs.filter { it.got != it.want || it.p < 0.8f }.take(60).forEach { println("   ? %.2f %s, was %s: %s".format(it.p, it.got, it.want, it.s)) }
-    if (!half) File(assets, "own.bin").writeBytes(out.toByteArray())
+    if (!half) {
+        File(assets, "own.bin").writeBytes(out.toByteArray())
+        File(assets, "meanings.txt").writeText(File(root, "brain/lessons.txt").readLines().filter { it.startsWith("= ") }.joinToString("\n") { it.drop(2).split("|").joinToString("|") { x -> x.trim() } })
+        // What she repeats while she learns something new, so she doesn't lose it.
+        File(assets, "keep.tsv").writeText(names.indices.flatMap { n -> learn.filter { it.first == n }.map { it.second }.distinct().shuffled(r).take(if (n == names.lastIndex) 120 else 9).map { names[n] to it } }.joinToString("\n") { "${it.first}\t${it.second}" })
+    }
 }

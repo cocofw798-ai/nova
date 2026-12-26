@@ -111,6 +111,17 @@ class ScreensTest {
         shot("3_lists")
     }
 
+    @Test fun c3_ownBrain() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        java.io.File(c.filesDir, "own_lessons.json").delete()
+        org.junit.Assert.assertNotNull(OwnBrain.wake(c))
+        OwnBrain.teach(c, "goodnight little one", "dnd_on", "you"); OwnBrain.teach(c, "it's a cave in here", "torch_on", "ai")
+        MainActivity.startTab = Tab.Brain; MainActivity.brainSays = "my eyes hurt from this screen"
+        rule.activityRule.scenario.recreate()
+        shot("58_own_brain")
+        MainActivity.brainSays = ""
+    }
+
     @Test fun c2_routines() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Routines.addFromWords(c, Routines.IDEAS[0]); Routines.addFromWords(c, Routines.IDEAS[1])

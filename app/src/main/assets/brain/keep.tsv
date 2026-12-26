@@ -1,0 +1,579 @@
+torch_on	i can't see where i'm walking in this room
+torch_on	light up the room
+torch_on	please put on the flash light on please
+torch_on	the power went out, i need light
+torch_on	gimme some light in here
+torch_on	i dropped my keys in the dark and can't see it
+torch_on	it's pitch black in here
+torch_on	it's pitch black out here
+torch_on	i can't see where i'm walking here
+torch_off	turn off the flash off
+torch_off	turn off that flashlight
+torch_off	no more the light now
+torch_off	turn off that torch now
+torch_off	why is my torch on
+torch_off	stop that torch
+torch_off	the lamp on my phone is still on
+torch_off	cut flashlight
+torch_off	switch off the flash now
+bright_up	i can hardly see what's on my screen out here
+bright_up	screen brightness more
+bright_up	screen brightness up
+bright_up	brighten my display please
+bright_up	please make display much brighter
+bright_up	please turn phone a bit brighter
+bright_up	backlight higher
+bright_up	light up the screen please
+bright_up	light up the screen a bit
+bright_down	turn my display way less bright
+bright_down	my display is blinding me
+bright_down	display is really glaring
+bright_down	make it a bit less bright
+bright_down	my screen is too light
+bright_down	dim the phone a little
+bright_down	dim the screen
+bright_down	dim screen
+bright_down	the screen is really glaring
+bright_set	i want the # percent brightness at #
+bright_set	give me the # percent brightness on #%
+bright_set	i want the screen brightness at #
+bright_set	make my screen backlight at # ?%
+bright_set	i want brightness on # percent
+bright_set	make backlight # ?
+bright_set	set brightness # ?
+bright_set	i want screen brightness at # percent
+bright_set	set my screen backlight at # ?percent
+vol_up	please make the video louder please
+vol_up	turn the volume up
+vol_up	raise my sound a little
+vol_up	make my sound louder a bit
+vol_up	turn this up to the roof
+vol_up	pump the music up a notch
+vol_up	bump it up a notch
+vol_up	please make my song up please
+vol_up	turn the volume up to the roof
+vol_down	quieter
+vol_down	quieter please
+vol_down	less loud pls
+vol_down	please make my music quieter a little
+vol_down	softer pls
+vol_down	please turn the sound quieter a little
+vol_down	take music down a notch
+vol_down	turn volume quieter a bit
+vol_down	take the volume down a bit
+vol_set	music to #%
+vol_set	give me volume to #
+vol_set	i want the volume at #
+vol_set	give me sound at # percent
+vol_set	volume to # percent
+vol_set	turn media volume at # ?percent
+vol_set	music on #%
+vol_set	i want music at #
+vol_set	give me music to #
+mute	volume off right now
+mute	sound off
+mute	turn off volume completely
+mute	switch volume completely
+mute	turn volume off
+mute	kill off audio
+mute	turn off all audio
+mute	cut off the sound completely
+mute	switch all volume off
+silent	silence my phone on
+silent	make sure it won't ring tonight
+silent	make sure it can't ring tonight
+silent	my phone can't ring
+silent	my phone doesn't ring in here
+silent	silent mode
+silent	silence the ringer please
+silent	i'm going into an exam, no ringing
+silent	going into a meeting, phone on silent
+vibrate	set my phone to vibrate mode only
+vibrate	vibrate only from now on
+vibrate	just buzz mode
+vibrate	vibration
+vibrate	don't ring, just buzz
+vibrate	i want it to buzz, not ring
+vibrate	switch the phone to vibrate mode
+vibrate	vibration mode
+vibrate	set the phone on buzz only
+sound_on	ringer on
+sound_on	put phone's ringtone back on again
+sound_on	put the phone's sound on again
+sound_on	put ringer on again
+sound_on	unsilence the phone
+sound_on	i need to hear it when they call
+sound_on	turn the ringer back on please
+sound_on	i want to hear it when they call
+sound_on	i need to hear my phone
+dark_on	can you turn the dark theme
+dark_on	switch everything to black background
+dark_on	can you put on the black theme
+dark_on	i hate white background
+dark_on	can you put the dark theme on
+dark_on	can you turn the dark theme on
+dark_on	put on black theme
+dark_on	make everything black mode
+dark_on	change to dark
+dark_off	give me my light mode back
+dark_off	turn off the dark theme off
+dark_off	go everything back to light
+dark_off	give me light screens again
+dark_off	can you put dark mode off
+dark_off	go back to white
+dark_off	light theme
+dark_off	day mode again
+dark_off	please put dark mode off
+wifi_on	turn wi-fi on
+wifi_on	wifi on please
+wifi_on	connect the wifi
+wifi_on	get me on wi-fi
+wifi_on	can you turn on the wifi
+wifi_on	please turn on wi fi
+wifi_on	connect the wi-fi
+wifi_on	connect to home wifi
+wifi_on	enable the wi-fi
+wifi_off	get me off wi-fi
+wifi_off	turn off my wi-fi
+wifi_off	turn off the wifi
+wifi_off	this wifi is useless, turn it off
+wifi_off	turn wi fi off
+wifi_off	kill wifi
+wifi_off	wi-fi off
+wifi_off	shut off wi-fi
+wifi_off	drop wi-fi
+bt_on	bluetooth on please
+bt_on	please switch the blutooth on
+bt_on	i want to pair my speaker
+bt_on	please switch on bluetooth on
+bt_on	let me use my buds
+bt_on	put blutooth on
+bt_on	i want to connect my airpods
+bt_on	please turn the blutooth
+bt_on	please turn on my bluetooth on
+bt_off	turn off the bluetooth
+bt_off	cut the bluetooth
+bt_off	disconnect my airpods
+bt_off	switch off my bluetooth
+bt_off	can you switch blutooth off
+bt_off	drop my headphones
+bt_off	can you put the blutooth off
+bt_off	please switch the blutooth off
+bt_off	switch off the bluetooth
+plane_on	turn off all my connections
+plane_on	my phone in airplane mode
+plane_on	put flight mode
+plane_on	flight mode on
+plane_on	flight mode
+plane_on	turn aeroplane mode on
+plane_on	turn the plane mode
+plane_on	put on plane mode
+plane_on	put on the aeroplane mode on
+plane_off	take me off airplane mode
+plane_off	the plane landed, i'm back online
+plane_off	we just landed, i'm back online
+plane_off	turn off flight mode
+plane_off	put the aeroplane mode off
+plane_off	just landed, i'm back online
+plane_off	take my phone out of flight mode
+plane_off	put off flight mode off
+plane_off	switch off airplane mode off
+dnd_on	i don't want to be disturb me
+dnd_on	put on the do not disturb
+dnd_on	don't disturb
+dnd_on	hold my notifications for now
+dnd_on	dnd please
+dnd_on	stop all these notifications
+dnd_on	switch don't disturb on
+dnd_on	pause all the notifications
+dnd_on	nobody should disturbed
+dnd_off	switch the don't disturb off
+dnd_off	take out of dnd
+dnd_off	switch off dnd
+dnd_off	put off dnd off
+dnd_off	allow my notifications through
+dnd_off	allow my notifications come through again
+dnd_off	get my phone out of dnd
+dnd_off	get off do not disturb
+dnd_off	allow the notifications through
+saver_on	help my battery last longer longer
+saver_on	save my power please
+saver_on	no charger on me, save it
+saver_on	power saving please
+saver_on	turn on power saving mode on
+saver_on	stretch the power please
+saver_on	put on the power saver
+saver_on	spare some battery
+saver_on	help my battery to last until i'm home
+saver_off	stop save battery anymore
+saver_off	switch off the power saving off
+saver_off	turn off the low power mode
+saver_off	put the power saver off
+saver_off	switch off power saving
+saver_off	turn off power saver
+saver_off	turn off power saving mode
+saver_off	put off battery saver off
+saver_off	turn off low power mode off
+rotate_on	put on the auto rotate
+rotate_on	screen doesn't turning
+rotate_on	put the rotation on
+rotate_on	the phone won't rotate when i tilt it
+rotate_on	let display turn when i turn it
+rotate_on	the screen isn't turn
+rotate_on	put on auto-rotate on
+rotate_on	make my display rotate when i turn it
+rotate_on	switch on auto rotation
+rotate_off	disable the screen rotation
+rotate_off	turn off the rotation
+rotate_off	switch off screen rotation
+rotate_off	put the rotation off
+rotate_off	put the auto-rotate off
+rotate_off	stop my screen from flipping
+rotate_off	turn off auto rotate off
+rotate_off	turn off the auto-rotate
+rotate_off	switch the auto-rotate off
+data_on	put on my 5g on
+data_on	mobile data on
+data_on	put on the mobile data
+data_on	there's no wifi here, use my data
+data_on	turn on my cell data back on
+data_on	switch on 4g on
+data_on	turn on my my data back on
+data_on	put on the mobile data on
+data_on	turn the my data
+data_off	stop using mobile data
+data_off	save cellular
+data_off	switch the mobile data off
+data_off	i'm nearly out of data
+data_off	don't use my cellular
+data_off	switch off cellular data
+data_off	put off the 5g off
+data_off	stop using cellular
+data_off	switch off the cellular data
+gps_on	activate my location services
+gps_on	enable my gps
+gps_on	location on
+gps_on	turn my location services on
+gps_on	turn on my gps
+gps_on	put on the location services on
+gps_on	put on my gps
+gps_on	turn on gps on
+gps_on	put on location
+gps_off	turn off my gps off
+gps_off	location off
+gps_off	turn off the location services
+gps_off	turn my location off
+gps_off	put location off
+gps_off	put my location services off
+gps_off	disable my gps
+gps_off	switch the location services off
+gps_off	switch location services off
+text_up	i forgot my glasses
+text_up	larger text please
+text_up	turn the font a little larger
+text_up	i can't read the text
+text_up	the letters are way too tiny
+text_up	turn the font size much larger
+text_up	these letters are way too small
+text_up	these letters are so tiny
+text_up	these letters are too small
+text_down	make all font a little smaller
+text_down	turn the writing a little smaller
+text_down	the letters are way too large
+text_down	shrink text please
+text_down	smaller the text size
+text_down	make all words size a little smaller
+text_down	the letters are so huge
+text_down	these fonts are so big
+text_down	reduce the text size
+pause	music off please
+pause	pause that
+pause	no more music for now
+pause	stop that song please
+pause	hold music
+pause	hold this music
+pause	hold the podcast please
+pause	stop that song for now
+pause	hush, pause the music
+play	music please
+play	put my music back on please
+play	put the music back on again
+play	put music back on
+play	get music on please
+play	start video again
+play	resume my podcast please
+play	continue playing
+play	put my music back on again
+next	not feeling this song, next
+next	i don't like this one, next
+next	i'm tired of this, skip
+next	sick of this song, skip
+next	skip
+next	play this track
+next	i hate this, next
+next	not feeling this
+next	next
+prev	play the last track again
+prev	go to the last one
+prev	previous song
+prev	put on last one again
+prev	play previous track
+prev	back a song please
+prev	i liked the last one, go back
+prev	go back a song please
+prev	put on last song
+song	what's the name of this song right now
+song	which tune is this
+song	what's this song now
+song	whats the name of this song
+song	whats the name of this song now
+song	which music is on
+song	who's this by
+song	who's singing
+song	tell me what i'm listening to
+battery	how many percent juice is left
+battery	hows my charge doing
+battery	how many percent power is there still
+battery	will my phone make it with this battery
+battery	hows my battery level
+battery	how's my battery level now
+battery	how is my battery doing
+battery	how much power have i got
+battery	am i running out of battery
+brief	whats up for me today
+brief	what's on for me today
+brief	start my day
+brief	show me overview
+brief	what's going on today
+brief	tell me about my day
+brief	give me a daily brief for today
+brief	what's a overview of today
+brief	walk me through my day
+phone_time	am i on my phone too much
+phone_time	how long was i on my phone today
+phone_time	how much time did i spend on my phone so far today
+phone_time	how long did i sit on my phone today
+phone_time	show my screen ?time
+phone_time	show me my screen ?time today
+phone_time	screen ?time
+phone_time	show my screen ?time today
+phone_time	how many hours have i been on my phone today
+home	go my start screen
+home	back to my home screen
+home	return to the start screen
+home	home please
+home	back to beginning
+home	go to the homescreen
+home	back to my beginning
+home	homescreen please
+home	return to start screen
+back	previous page
+back	take me back one step
+back	bring me back a page
+back	back one page please
+back	back one screen please
+back	hit back
+back	press back
+back	back one
+back	go back one page please
+recents	my recents
+recents	show the open apps
+recents	open my recents
+recents	let me switch apps
+recents	show me my open apps
+recents	open the app switcher
+recents	what apps are running
+recents	open my app switcher
+recents	which apps are open
+notifs	what was that notification
+notifs	pull down me my notification bar
+notifs	check me my notification panel
+notifs	let me see my notification bar
+notifs	what just beeped
+notifs	show me the notification shade
+notifs	any any new notifications
+notifs	any new notifications
+notifs	check me notification panel
+focus_on	start focus mode
+focus_on	keep me off distracting apps so i can work
+focus_on	begin focus time
+focus_on	turn on the focus time
+focus_on	i want to study for a while
+focus_on	keep me off instagram and tiktok
+focus_on	i want the focus
+focus_on	turn on a focus
+focus_on	turn on a focus session
+focus_off	cancel focus session
+focus_off	i'm finished studying for today
+focus_off	cancel the focus
+focus_off	i'm done focusing for today
+focus_off	give me my apps back
+focus_off	cancel focus mode
+focus_off	focus mode off
+focus_off	quit my focus mode
+focus_off	i'm done with my homework for today
+reminders	tell me reminders
+reminders	what are the reminders
+reminders	do i have any reminders set
+reminders	what were my reminders
+reminders	tell my reminders
+reminders	do i have any reminders
+reminders	any reminders set
+reminders	show my reminders
+reminders	what are my reminders for this week
+lists	open me my lists
+lists	open lists
+lists	what lists are there
+lists	show lists
+lists	show me lists
+lists	do i have any lists
+lists	read my lists
+lists	which lists do i have
+lists	all lists please
+scroll_down	show me the rest of the page
+scroll_down	further down
+scroll_down	go down more
+scroll_down	move down a little
+scroll_down	i want to see the rest
+scroll_down	go down please
+scroll_down	go down
+scroll_down	scroll
+scroll_down	scroll further
+scroll_up	scroll up more
+scroll_up	go up more
+scroll_up	go up
+scroll_up	go back up a bit
+scroll_up	move up again
+scroll_up	further up
+scroll_up	scroll back up a little
+scroll_up	scroll back up more
+scroll_up	go back up a little
+timer	start a countdown on # seconds
+timer	set a timer of # minutes
+timer	i'm taking a nap, wake me after # minutes
+timer	time # minutes please
+timer	pizza has to cook for # minutes
+timer	the laundry need for # more minutes
+timer	set an countdown on # seconds
+timer	time down # seconds
+timer	wake me in # min
+other	find a screen protector online
+other	who's made you
+other	once sam texts me, put my phone on silent
+other	google a dark coat online
+other	order two tickets
+other	cancel my netflix subscription
+other	who did the train stop
+other	how do i find wifi on my laptop
+other	change ringtone to something darker
+other	my tv is stuck in dark mode
+other	change alarm tone to french
+other	pause following sam
+other	was the do not disturb off or not
+other	i am very stressed
+other	how many data does netflix use
+other	are the alarm off right now
+other	remind me to cancel netflix in an hour
+other	why are you
+other	the next train in my calendar
+other	show a selfie please
+other	dim oven
+other	buy my flight for tonight
+other	explain wifi 6 do
+other	how far is a blue whale
+other	tell my boss it's too loud here
+other	watch the match highlights
+other	add milk on the packing list
+other	are the bluetooth off
+other	how loud is a rock concert
+other	we turned off the wifi last night
+other	facetime to lisa back
+other	should i use of my wallpaper
+other	thanks nova
+other	put light bulbs on the shopping list
+other	pay for the light bulb please
+other	take me home from here the fastest way
+other	set language to something darker
+other	dim lamp
+other	take me to sam's house
+other	alarm # tomorrow
+other	set ringtone to something darker
+other	turn off bold text
+other	whats the capital of peru
+other	i lost my charger last night
+other	make a song about volume
+other	hello
+other	tell lisa it's dark already
+other	my tv is too bright
+other	put earbuds to packing list
+other	uninstall my shopping list
+other	where won the match
+other	send lisa turn off the lights
+other	book my flight online
+other	the concert was pitch black
+other	are my dark mode safe
+other	was wifi off right now
+other	my watch is too bright
+other	set wifi and text sam
+other	delete all notifications from sam
+other	yesterday was really quiet
+other	look up a new battery on amazon
+other	hey nova
+other	return my flight for tonight
+other	last exit what time
+other	set the volume and set an alarm for 7
+other	what is on tv tonight
+other	take my wifi password please
+other	we paused the movie again
+other	we muted him last night
+other	no my friend
+other	we paused the movie last night
+other	wake me up # in the morning
+other	show the next episode please
+other	the concert was so loud
+other	show me how to turn off the volume on my tv
+other	are alarm turned on or not
+other	next friday when is it
+other	share a photo to mum
+other	should i use of loud music
+other	pause the backup
+other	when i plug in my charger put my phone on silent
+other	how dark should my screen be at night
+other	yes my friend
+other	start chrome please
+other	wake me up # pm
+other	change password
+other	the next month when is it
+other	who's are you
+other	open the lights please
+other	put milk to my to do list
+other	was the do not disturb safe or not
+other	when i plug in my charger, turn on dark mode
+other	share a screenshot please
+other	stop the washing machine
+other	how do i find notifications on an iphone
+other	put a flashlight on packing list
+other	if sam texts me turn the volume down
+other	book two tickets
+other	open my kitchen lights at home
+other	go home from here
+other	do you prefer this song
+other	draft a poem about silence
+other	how deep is a blue whale
+other	how does power saving for
+other	don't let me forget to dim the lights at 6
+other	i am a bit bored
+other	when my battery is low, turn on dark mode
+other	i lost my charger yesterday
+other	remind me to charge my phone on friday
+other	should i get of my wallpaper
+other	close the garage
+other	do you like dark mode
+other	remind me to pause my gym membership
+other	raise wifi and text sam
+other	whatsapp my mom to it's dark already
+other	previous week in my calendar
+other	my neighbour won't connect
+other	change my pin to french
+other	love you girl
+other	turn on adaptive battery

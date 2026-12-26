@@ -112,6 +112,7 @@ class MainActivity : ComponentActivity() {
         val listenRequests = mutableIntStateOf(0)
         /** Screenshot tests open a given tab / sheet straight away. */
         internal var startTab: Tab? = null
+        internal var brainSays = "" // for the pictures
         internal var startSheet: String? = null
         /** Test hook: show the backup brains list opened. */
         internal var backupsOpen = false
@@ -346,6 +347,7 @@ private fun NovaApp(activity: MainActivity) {
                         Tab.Diary -> DiaryPage()
                         Tab.Room -> RoomPage()
                         Tab.Exams -> ExamsPage()
+                        Tab.Brain -> BrainPage(MainActivity.brainSays)
                         Tab.Vault -> VaultPage(onMemories = { showMemory = true })
                         Tab.Lists -> ListsPage(onSuggest = { input = it; tab = Tab.Chat })
                         Tab.Routines -> RoutinesPage(onSuggest = { input = it; tab = Tab.Chat })
