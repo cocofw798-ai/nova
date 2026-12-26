@@ -64,14 +64,33 @@ object Split {
 
     // ---------- What's on the screen ----------
 
-    /** One half of the screen. */
+    /** One half of the screen. No [pkg]: a pop-up covers it, so she can't see whose it is. */
     class Half(val pkg: String, val at: Rect)
     /** The two apps that share the screen, the top (or left) one first; empty when there's just one. */
     fun halves(svc: AgentService): List<Half> {
         val m = svc.realSize(); val all = m.first.toLong() * m.second
-        val l = runCatching { svc.windows }.getOrNull().orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { w -> val r = Rect().also { w.getBoundsInScreen(it) }; w.root?.packageName?.toString()?.let { Half(it, r) } }
+        val windows = runCatching { svc.windows }.getOrNull().orEmpty()
+        val l = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { w -> val r = Rect().also { w.getBoundsInScreen(it) }; w.root?.packageName?.toString()?.let { Half(it, r) } }
             .filter { h -> h.pkg != svc.packageName && h.at.width().toLong() * h.at.height() in all * 12 / 100..all * 82 / 100 }.sortedByDescending { it.at.width().toLong() * it.at.height() }.distinctBy { it.pkg } // an app's own little menu isn't its half
-        return pair(l.map { listOf(it.at.left, it.at.top, it.at.right, it.at.bottom) }, m.first, m.second)?.let { (a, b) -> listOf(l[a], l[b]) }.orEmpty()
+        pair(l.map { listOf(it.at.left, it.at.top, it.at.right, it.at.bottom) }, m.first, m.second)?.let { (a, b) -> return listOf(l[a], l[b]) }
+        // The bar is there, but one of them hides behind a question ("Allow Contacts to send you notifications?"): then its half is what's left over.
+        val bar = bar(windows) ?: return emptyList(); val one = l.firstOrNull() ?: return emptyList(); val h = one.at
+        val rest = when {
+            h.width() > m.first * 0.8 && h.bottom <= bar.centerY() + 40 -> Rect(0, bar.centerY() + 13, m.first, m.second)
+            h.width() > m.first * 0.8 && h.top >= bar.centerY() - 40 -> Rect(0, 0, m.first, bar.centerY() - 13)
+            h.height() > m.second * 0.6 && h.right <= bar.centerX() + 40 -> Rect(bar.centerX() + 13, 0, m.first, m.second)
+            h.height() > m.second * 0.6 && h.left >= bar.centerX() - 40 -> Rect(0, 0, bar.centerX() - 13, m.second)
+            else -> return emptyList()
+        }
+        return if (rest.top < h.top || rest.left < h.left) listOf(Half("", rest), one) else listOf(one, Half("", rest))
+    }
+    /** The bar between two apps: the surest sign that the screen is shared. */
+    private fun bar(l: List<AccessibilityWindowInfo>): Rect? = l.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER }?.let { w -> Rect().also { w.getBoundsInScreen(it) } }
+    /** The same two, with the hidden one's name filled in: it can only be the other of [a] and [b]. Null when it's somebody else. */
+    internal fun known(l: List<Half>, a: String, b: String): List<Half>? {
+        if (l.size != 2) return null
+        val x = l.map { h -> if (h.pkg.isNotEmpty()) h else Half(if (l.any { it.pkg == a }) b else a, h.at) }
+        return x.takeIf { it.map { h -> h.pkg }.toSet() == setOf(a, b) }
     }
     /** Which two of these lie next to each other and fill the screen together? (Small windows lie over something.) Left, top, right, bottom. */
     internal fun pair(l: List<List<Int>>, w: Int, h: Int): Pair<Int, Int>? {
@@ -82,7 +101,7 @@ object Split {
     }
     /** For her AIs, on top of what's on the screen: there's another app here too. */
     internal fun note(svc: AgentService, front: String?): String {
-        val l = halves(svc); if (l.size < 2 || front == null) return ""
+        val l = halves(svc); if (l.size < 2 || front == null || l.any { it.pkg.isEmpty() }) return ""
         val o = l.firstOrNull { it.pkg != front } ?: return ""; val mine = l.firstOrNull { it.pkg == front } ?: return ""
         return "(Two apps share the screen. This is ${side(mine, o)}; ${svc.appLabel(o.pkg)} is ${side(o, mine)}. open_app \"${svc.appLabel(o.pkg)}\" to work in that one.)\n"
     }
@@ -92,7 +111,7 @@ object Split {
     private suspend fun both(svc: AgentService, a: String, b: String, ms: Long): List<Half> {
         val from = System.currentTimeMillis()
         while (true) {
-            val l = look(svc); if (l.map { it.pkg }.toSet() == setOf(a, b)) return l
+            known(look(svc), a, b)?.let { return it }
             val now = System.currentTimeMillis(); val asked = BesideActivity.asked
             if (now > from + 16_000 || asked > 0 && now > asked + ms) return emptyList()
             delay(200)
@@ -113,7 +132,7 @@ object Split {
 
     suspend fun open(svc: AgentService, x: Pair<String, String>, y: Pair<String, String>, order: Boolean): String {
         val (a, an) = x; val (b, bn) = y
-        look(svc).let { l -> if (l.map { it.pkg } == listOf(a, b) || !order && l.map { it.pkg }.toSet() == setOf(a, b)) return "They're both there already 😊" }
+        look(svc).let { x -> known(x, a, b) ?: x }.let { l -> if (l.map { it.pkg } == listOf(a, b) || !order && l.map { it.pkg }.toSet() == setOf(a, b)) return "They're both there already 😊" }
         if (svc.realSize().let { minOf(it.first, it.second) } < 320) return "This screen is too small for two apps."
         val go = svc.packageManager.getLaunchIntentForPackage(a) ?: return "I can't open $an."; if (svc.packageManager.getLaunchIntentForPackage(b) == null) return "I can't open $bn."
         // Two other apps are sharing the screen: those make room first.
@@ -137,7 +156,7 @@ object Split {
             if (look(svc).isNotEmpty() || withContext(Dispatchers.Default) { svc.currentPackage() } != a) { svc.press("home"); delay(700); runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; front(svc, a, 5000); delay(500) }
         }
         // Slow, but there after all?
-        delay(1200); look(svc).takeIf { l -> l.map { it.pkg }.toSet() == setOf(a, b) }?.let { return done(svc, it, a, order) }
+        delay(1200); known(look(svc), a, b)?.let { return done(svc, it, a, order) }
         // Not side by side, then on top of each other: better than nothing, and she says so.
         if (Popup.can(svc)) { val r = Popup.open(svc, bn); if ("own window now" in r) return "I couldn't split the screen, so $bn has a small window over $an. You can drag it by its top edge." }
         runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -145,8 +164,8 @@ object Split {
     }
 
     private suspend fun done(svc: AgentService, l: List<Half>, a: String, order: Boolean): String {
-        var now = l
-        if (order && now[0].pkg != a) { now = still(svc) ?: now; swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
+        var now = l; val b = l.first { it.pkg != a }.pkg
+        if (order && now[0].pkg != a) { now = still(svc)?.let { known(it, a, b) } ?: now; swap(svc, now); delay(900); known(look(svc), a, b)?.let { now = it } }
         val s = "${name(svc, now[0].pkg)} is ${side(now[0], now[1])} and ${name(svc, now[1].pkg)} is ${side(now[1], now[0])}."
         return if (order && now[0].pkg != a) "$s I couldn't swap them." else s
     }
@@ -157,17 +176,17 @@ object Split {
         return look(svc).takeIf { it.size == 2 }
     }
     /** Only one app left, and it stays that way (halfway through sliding away it can look like that for a moment). */
-    private suspend fun alone(svc: AgentService): Boolean { var n = 0; for (i in 0 until 14) { delay(250); if (look(svc).isEmpty()) { if (++n == 3) return true } else n = 0 }; return false }
-    private fun name(svc: AgentService, pkg: String) = svc.appLabel(pkg).substringBefore(" ($pkg)")
+    private suspend fun alone(svc: AgentService): Boolean { var n = 0; for (i in 0 until 14) { delay(250); if (withContext(Dispatchers.Default) { halves(svc).isEmpty() && bar(runCatching { svc.windows }.getOrNull().orEmpty()) == null }) { if (++n == 3) return true } else n = 0 }; return false }
+    private fun name(svc: AgentService, pkg: String) = if (pkg.isEmpty()) "the other app" else svc.appLabel(pkg).substringBefore(" ($pkg)")
     /** The bar between the two. */
     private fun middle(l: List<Half>): Pair<Float, Float> { val (a, b) = l; return if (a.at.bottom <= b.at.top + 60) a.at.exactCenterX() to (a.at.bottom + b.at.top) / 2f else (a.at.right + b.at.left) / 2f to a.at.exactCenterY() }
     /** Tapping the bar twice changes them round; Samsung shows a button for it after one tap. */
     private suspend fun swap(svc: AgentService, l: List<Half>): Boolean {
         val was = l[0].pkg
         for (n in 1..3) { // right after another change the bar doesn't listen for a moment
-            val now = still(svc) ?: return false; if (now[0].pkg != was) return true
+            val now = still(svc) ?: return false; if (now[0].pkg.isNotEmpty() && now[0].pkg != was) return true
             val (x, y) = middle(now); svc.tap(x, y); delay(60); svc.tap(x, y)
-            for (i in 0 until 8) { delay(250); if (look(svc).let { it.size == 2 && it[0].pkg != was }) return true }
+            for (i in 0 until 8) { delay(250); if (look(svc).let { it.size == 2 && (it[0].pkg.isNotEmpty() && it[0].pkg != was || it[1].pkg == was) }) return true }
         }
         return false
     }
@@ -182,7 +201,8 @@ object Split {
         val keep = if (m == Move.KeepFirst || m == Move.Close && front != l[1].pkg) 0 else 1
         val (x, y) = middle(still(svc) ?: l); val (w, h) = svc.realSize(); val upDown = l[0].at.bottom <= l[1].at.top + 60
         svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
-        if (!alone(svc)) { svc.press("home"); delay(700); svc.packageManager.getLaunchIntentForPackage(l[keep].pkg)?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
-        return if (alone(svc)) "Just ${if (keep == 0) an else bn} again." else "I couldn't close it. Drag the bar between them all the way to the edge."
+        val gone = alone(svc)
+        if (!gone) { svc.press("home"); delay(700); l[keep].pkg.takeIf { it.isNotEmpty() }?.let { svc.packageManager.getLaunchIntentForPackage(it) }?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
+        return if (gone || alone(svc)) "Just ${if (keep == 0) an else bn} again." else "I couldn't close it. Drag the bar between them all the way to the edge."
     }
 }

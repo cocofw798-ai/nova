@@ -1044,10 +1044,10 @@ class PhoneTest {
             listOf("config_supportsMultiWindow", "config_supportsSplitScreenMultiWindow").joinToString { n -> n + "=" + runCatching { ctx.resources.getBoolean(ctx.resources.getIdentifier(n, "bool", "android")) }.getOrElse { e -> "$e" } } + "\n")
         // Which timing always works? A few times each, from cold.
         val sum = StringBuilder()
-        for (round in 1..3) for ((settle, stay) in listOf(400L to 1500L, 1200L to 1500L, 2500L to 1500L, 400L to 6000L, 1200L to 6000L)) {
+        for (round in 1..8) for ((settle, stay) in listOf(400L to 1500L)) {
             shell("am force-stop $clock"); shell("am force-stop $people"); home(s); Thread.sleep(700); shell("logcat -c")
             BesideActivity.settle = settle; BesideActivity.stay = stay; val t0 = System.currentTimeMillis(); BesideActivity.ask(s, clock, people)
-            val ok = until(14_000) { Split.halves(s).size == 2 }; val t = System.currentTimeMillis() - t0; val asked = BesideActivity.asked - t0; Thread.sleep(1500); val stays = Split.halves(s).size == 2
+            val ok = until(14_000) { Split.known(Split.halves(s), clock, people) != null }; val t = System.currentTimeMillis() - t0; val asked = BesideActivity.asked - t0; Thread.sleep(1500); val stays = Split.halves(s).size == 2
             sum.append("$settle/$stay round $round: ${if (ok) "split" else "NO"} after $t ms (asked at $asked) stays=$stays\n")
             if (!ok || !stays) { sum.append(s.windows.joinToString("\n") { w -> "    ${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName}" } + "\n" +
                 shell("logcat -d").lines().filter { l -> Regex("START u0|StageCoord|SplitScreen|Adjacent|Displayed|finishing|ANR").containsMatchIn(l) }.takeLast(24).joinToString("\n") { "    " + it.drop(6).take(230) } + "\n"); look(s, "x_no_${settle}_${stay}_$round") }
