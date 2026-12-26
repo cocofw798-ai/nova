@@ -1,0 +1,6 @@
+Current app: Fjord (app.fjord)
+[0] Text "Clothes" @540,189
+[1] Text "Nordkap wool sweater" {tap} @540,471
+[2] Text "Solvik rain jacket" {tap} @540,618
+[3] Text "Vesper wool sweater" {tap} @540,765
+Screen size: 1080x2400

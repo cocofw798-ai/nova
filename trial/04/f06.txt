@@ -1,0 +1,10 @@
+Current app: Pendel (app.pendel)
+[0] Text "Where to?" @540,189
+[1] Field "Station" {tap,hold,input} @540,310
+[2] Text "Almer" {tap} @540,442
+[3] Text "Brandwijk" {tap} @540,589
+[4] Text "Corveen" {tap} @540,736
+[5] Text "Delfland" {tap} @540,883
+[6] Text "Eikrode" {tap} @540,1030
+[7] Text "Fennemeer" {tap} @540,1177
+Screen size: 1080x2400

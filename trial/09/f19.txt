@@ -1,0 +1,17 @@
+Current app: Fjord (app.fjord)
+[0] Text "Lunde rain jacket" @540,189
+[1] Text "Good for years. Made with care." @540,304
+[2] Text "€ 34,90" @540,419
+[3] Text "Delivery and returns ▾" {tap,focused} @540,554
+[4] Text "Colour" @540,681
+[5] Toggle "Blue" {tap,unchecked} @109,777
+[6] Toggle "Green" {tap,unchecked} @278,777
+[7] Toggle "Red" {tap,unchecked} @443,777
+[8] Text "Size" @540,872
+[9] Toggle "S" {tap,unchecked} @84,968
+[10] Toggle "M" {tap,unchecked} @195,968
+[11] Toggle "L" {tap,unchecked} @305,968
+[12] Toggle "XL (sold out)" {tap,unchecked,disabled} @504,968
+[13] Text "Add to bag" {tap} @540,1094
+[14] Text "Order now" {tap} @540,1241
+Screen size: 1080x2400

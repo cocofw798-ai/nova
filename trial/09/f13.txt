@@ -1,0 +1,5 @@
+Current app: Zuma (app.zuma)
+[0] Text "Search" @540,189
+[1] Field "Search Zuma" {tap,hold,input} @540,310
+[2] Text "Show results" {tap} @540,453
+Screen size: 1080x2400

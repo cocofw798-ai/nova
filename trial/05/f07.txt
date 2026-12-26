@@ -1,0 +1,15 @@
+Current app: Contacts (com.google.android.contacts)
+[0] Field "Search contacts" {tap} @540,212
+[1] Button (Open navigation drawer) {tap} @116,212
+[2] Text "Search contacts" @332,212
+[3] Box (Signed in as Device Account and settings.) {tap} @971,212
+[4] List {scroll↔} @540,371
+[5] Button "Phone contacts" {tap,unchecked} @241,371
+[6] Button "Email contacts" {tap,unchecked} @651,371
+[7] Button "Company" {tap,unchecked} @971,371
+[8] Text "No contacts yet" @540,1527
+[9] Button (Create contact) {tap} @943,2011
+[10] Box (Contacts) {selected} @180,2232
+[11] Box (Highlights) {tap} @540,2232
+[12] Box (Fix & manage) {tap} @900,2232
+Screen size: 1080x2400

@@ -1,0 +1,5 @@
+Current app: Pendel (app.pendel)
+[0] Text "Fennemeer to Brandwijk" @540,189
+[1] Text "Something went wrong. Check your connection." @540,304
+[2] Text "Try again" {tap} @540,442
+Screen size: 1080x2400

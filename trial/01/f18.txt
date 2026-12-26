@@ -1,0 +1,15 @@
+Current app: Kiosko (app.kiosko)
+[0] Text "Kiosko" @540,189
+[1] Text "Find" {tap} @944,314
+[2] Text "My basket" {tap} @540,450
+[3] Text "Popular today" @540,577
+[4] Text "Tarn camping lamp € 61,75" {tap} @540,710
+[5] Text "Lunde rain jacket € 68,90" {tap} @540,869
+[6] Text "Ember blanket € 64,90" {tap} @540,1028
+[7] Text "Nordkap wool sweater € 54,90" {tap} @540,1187
+[8] Text "Vesper wool sweater € 32,75" {tap} @540,1346
+[9] Box for "10% off your first order!" {tap} @540,1232
+[11] Text "Leave your email and never miss a deal." @540,603
+[12] Text "Yes, sign me up" {tap} @540,741
+[13] Text "✕" {tap} @1006,306
+Screen size: 1080x2400

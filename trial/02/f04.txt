@@ -1,0 +1,17 @@
+Current app: Kiosko (app.kiosko)
+[0] Text "Vesper wool sweater" @540,189
+[1] Text "Good for years. Made with care." @540,304
+[2] Text "€ 32,75" @540,419
+[3] Text "Delivery € 4,95" @540,534
+[4] Text "Colour" @540,641
+[5] Toggle "Blue" {tap,unchecked} @109,737
+[6] Toggle "Green" {tap,unchecked} @278,737
+[7] Toggle "Red" {tap,unchecked} @443,737
+[8] Text "Size" @540,832
+[9] Toggle "S" {tap,unchecked} @84,928
+[10] Toggle "M" {tap,unchecked} @195,928
+[11] Toggle "L" {tap,unchecked} @305,928
+[12] Toggle "XL" {tap,unchecked} @420,928
+[13] Text "Add to basket" {tap} @540,1054
+[14] Text "Order now" {tap} @540,1201
+Screen size: 1080x2400

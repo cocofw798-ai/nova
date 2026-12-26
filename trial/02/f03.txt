@@ -1,0 +1,7 @@
+Current app: Kiosko (app.kiosko)
+[0] Text "Kiosko" @540,189
+[1] Box for "10% off your first order!" {tap} @540,1232
+[3] Text "Leave your email and never miss a deal." @540,603
+[4] Text "Yes, sign me up" {tap} @540,741
+[5] Text "✕" {tap} @1006,306
+Screen size: 1080x2400

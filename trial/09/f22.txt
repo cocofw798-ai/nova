@@ -1,0 +1,4 @@
+Current app: Zuma (app.zuma)
+[0] Text "Results for Lunde rain jacket XL" @540,189
+[1] Text "We found nothing for Lunde rain jacket XL" @540,304
+Screen size: 1080x2400

@@ -1,0 +1,5 @@
+Current app: Notely (app.notely)
+[0] Text "Notely" @540,189
+[1] Text "Ideas a garden with a pond" {tap} @540,330
+[2] Text "+" {tap} @949,2180
+Screen size: 1080x2400

@@ -1,0 +1,4 @@
+Current app: Zuma (app.zuma)
+[0] Text "Results for Lunde desk lamp" @540,189
+[1] Text "Lunde desk lamp € 68,50" {tap} @540,330
+Screen size: 1080x2400

@@ -1,0 +1,7 @@
+Current app: Fjord (app.fjord)
+[0] Text "Lights" @540,189
+[1] Text "Lunde desk lamp" {tap} @540,324
+[2] Text "Vesper camping lamp" {tap} @540,471
+[3] Text "Tarn camping lamp" {tap} @540,618
+[4] Text "Tarn desk lamp" {tap} @540,765
+Screen size: 1080x2400

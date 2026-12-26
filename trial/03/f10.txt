@@ -1,0 +1,8 @@
+Current app: Zuma (app.zuma)
+[0] Text "Vesper backpack" @540,189
+[1] Text "Good for years. Made with care." @540,304
+[2] Text "€ 46,90" @540,419
+[3] Text "Free delivery from € 40, otherwise € 3,50" @540,534
+[4] Text "Add to cart" {tap} @540,672
+[5] Text "Order now" {tap} @540,819
+Screen size: 1080x2400

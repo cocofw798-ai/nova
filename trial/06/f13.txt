@@ -1,0 +1,6 @@
+Current app: Notely (app.notely)
+[0] Text "New note" @540,189
+[1] Field "November travel" hint:"Title" {tap,hold,input} @540,310
+[2] Field "Write something" {tap,hold,input,focused} @540,510
+[3] Text "Save" {tap} @540,736
+Screen size: 1080x2400

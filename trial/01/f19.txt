@@ -1,0 +1,7 @@
+Current app: Kiosko (app.kiosko)
+[0] Text "Kiosko" @540,189
+[1] Field "Lunde desk lamp" hint:"What are you looking for?" {tap,hold,input} @435,314
+[2] Text "Find" {tap} @944,314
+[3] Text "My basket" {tap} @540,450
+[4] Text "Lunde desk lamp € 52,90" {tap} @540,603
+Screen size: 1080x2400

@@ -1,0 +1,6 @@
+Current app: Pendel (app.pendel)
+[0] Text "17:11 to Brandwijk" @540,189
+[1] Text "Leaves Fennemeer at 17:11 from platform 1" @540,304
+[2] Text "Arrives in Brandwijk at 18:19" @540,411
+[3] Text "Buy a ticket" {tap} @540,549
+Screen size: 1080x2400

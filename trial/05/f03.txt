@@ -1,0 +1,6 @@
+Current app: Notely (app.notely)
+[0] Text "Note" @540,189
+[1] Field "Before the trip" hint:"Title" {tap,hold,input} @540,310
+[2] Field "- save Jorik Lindqvist in my contacts, 0684876826 - remind me tomorrow at 16:30 to water t" hint:"Write something" {tap,hold,input} @540,593
+[3] Text "Save" {tap} @540,901
+Screen size: 1080x2400

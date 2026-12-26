@@ -1,0 +1,8 @@
+Current app: Fjord (app.fjord)
+[0] Text "Tarn desk lamp" @540,189
+[1] Text "Good for years. Made with care." @540,304
+[2] Text "€ 22,50" @540,419
+[3] Text "We bring it to your door for € 6,50. Returns are free." @540,560
+[4] Text "Add to bag" {tap} @540,724
+[5] Text "Order now" {tap} @540,871
+Screen size: 1080x2400

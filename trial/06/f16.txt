@@ -1,0 +1,6 @@
+Current app: Notely (app.notely)
+[0] Text "Notely" @540,189
+[1] Text "Ideas a garden with a pond" {tap} @540,330
+[2] Text "November travel Total travel spending in November: €0.00 (no travel expenses recorded in P" {tap} @540,515
+[3] Text "+" {tap} @949,2180
+Screen size: 1080x2400

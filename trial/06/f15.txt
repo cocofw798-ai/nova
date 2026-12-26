@@ -1,0 +1,7 @@
+Current app: Notely (app.notely)
+[0] Text "New note" @540,189
+[1] Field "November travel" hint:"Title" {tap,hold,input} @540,310
+[2] Field "Total travel spending in November: €0.00 (no travel expenses recorded in Penny)" hint:"Write something" {tap,hold,input} @540,510
+[3] Text "Save" {tap,focused} @540,736
+[4] Text "Couldn't save your note. Try again." @540,1463
+Screen size: 1080x2400

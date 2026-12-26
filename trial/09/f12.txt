@@ -1,0 +1,9 @@
+Current app: Zuma (app.zuma)
+[0] Text "Zuma" @540,189
+[1] Image {tap} @824,319
+[2] Image {tap} @981,319
+[3] Text "New this week" @540,440
+[4] Text "Tarn camping lamp" {tap} @540,567
+[5] Text "Ember blanket" {tap} @540,714
+[6] Text "Vesper backpack" {tap} @540,861
+Screen size: 1080x2400

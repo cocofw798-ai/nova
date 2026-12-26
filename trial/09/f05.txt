@@ -1,0 +1,7 @@
+Current app: Fjord (app.fjord)
+[0] Text "Fjord" @540,189
+[1] Text "Things for outside and in" @540,304
+[2] Text "Departments" {tap} @540,431
+[3] Text "Your bag" {tap} @540,578
+[4] Text "Stores near you" {tap} @540,725
+Screen size: 1080x2400

@@ -1,0 +1,17 @@
+Current app: Contacts (com.google.android.contacts)
+[0] Button (Cancel) {tap} @73,211
+[1] Text "Create contact" @354,211
+[2] Button "Save" {tap} @838,211
+[3] Image (More options) {tap,hold} @1017,211
+[4] List {scroll↕} @540,964
+[5] Box (Add contact photo) {tap} @539,436
+[6] Button "Add picture" {tap} @539,640
+[7] Field "Jorik Lindqvist" hint:"First name" {tap,hold,input} @535,845
+[8] Field "Last name" {tap,hold,input} @535,1030
+[9] Box for "Show more name fields" {tap} @1006,829
+[10] Image (Show more name fields) @1006,829
+[11] Field "Company" {tap,hold,input} @535,1236
+[12] Field "Phone" {tap,hold,input,focused} @535,1442
+[13] Spinner "Mobile" (Mobile Phone) hint:"Label" {tap,hold,input} @361,1593
+[14] Button (Show dropdown menu) {tap,unchecked} @523,1598
+Screen size: 1080x2400

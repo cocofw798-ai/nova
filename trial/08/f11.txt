@@ -1,0 +1,8 @@
+Current app: Fjord (app.fjord)
+[0] Text "Vesper camping lamp" @540,189
+[1] Text "Good for years. Made with care." @540,304
+[2] Text "€ 68,25" @540,419
+[3] Text "Delivery and returns ▾" {tap} @540,554
+[4] Text "Add to bag" {tap} @540,712
+[5] Text "Order now" {tap} @540,859
+Screen size: 1080x2400

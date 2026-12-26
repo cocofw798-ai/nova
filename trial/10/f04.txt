@@ -1,0 +1,6 @@
+Current app: Notely (app.notely)
+[0] Text "Note" @540,189
+[1] Field "Party" hint:"Title" {tap,hold,input} @540,310
+[2] Field "Saturday at mine! Ilse Marchetti Ruben Castelijn Tamsin Oyelaran Pelle Andrade bring music" hint:"Write something" {tap,hold,input} @540,565
+[3] Text "Save" {tap} @540,846
+Screen size: 1080x2400
