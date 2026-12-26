@@ -656,7 +656,7 @@ object ToolPick {
     /** Tool names to send for this task (plus the recent chat, so "yes, send it" still has its tools). */
     fun names(task: String): Set<String> {
         val s = HashSet(CORE)
-        if (Seen.FOLLOWS.containsMatchIn(task)) return s + GROUPS.flatMap { it.second }
+        if (Looked.FOLLOWS.containsMatchIn(task)) return s + GROUPS.flatMap { it.second }
         GROUPS.forEach { (re, tools) -> if (re.containsMatchIn(task)) s += tools }
         return s
     }

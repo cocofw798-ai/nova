@@ -78,18 +78,18 @@ class BrainTest {
     private fun screen(app: String, vararg l: String) = "Current app: $app (app.x)\n" + l.withIndex().joinToString("\n") { "[${it.index}] Text \"${it.value}\" @540,${200 + 100 * it.index}" } + "\nScreen size: 1080x2400"
 
     @Test fun remembersWhatSheSaw() {
-        val s = Seen(); val a = screen("Penny", "Spent in November", "Paint · Food € 3,25", "Cinema · Food € 27,00", "Market · Home € 22,75"); val b = screen("Penny", "Spent in November", "Bakery · Food € 37,25", "Corner shop · Food € 33,95")
+        val s = Looked(); val a = screen("Penny", "Spent in November", "Paint · Food € 3,25", "Cinema · Food € 27,00", "Market · Home € 22,75"); val b = screen("Penny", "Spent in November", "Bakery · Food € 37,25", "Corner shop · Food € 33,95")
         s.add(a); s.add(b); val r = s.render(screen("Notely", "Notes")); for (x in listOf("3,25", "27,00", "37,25", "33,95")) assertTrue("$x in $r", x in r)
         assertFalse("what's on the screen now isn't repeated", "33,95" in s.render(b)); assertTrue(s.render("", 300).length < 420); assertEquals(setOf("Penny"), s.apps)
         s.add("Current app: Kiosko (app.kiosko)\n[0] Text \"Vesper jacket\" @1,1\n[1] Toggle \"M\" {tap,checked} @1,2\n[2] Toggle \"XL sold out\" {tap,unchecked} @1,3"); assertTrue("M (on)" in s.text && "XL sold out (off)" in s.text)
-        assertTrue(Seen.honestNo("I'm afraid XL is sold out in all three.", s.text)); assertFalse(Seen.honestNo("It's in your basket.", s.text)); assertFalse(Seen.honestNo("It's sold out", "nothing"))
-        assertEquals("", Seen().render("")); assertTrue("earlier" in Seen("- Kiosko: earlier").render(""))
+        assertTrue(Looked.honestNo("I'm afraid XL is sold out in all three.", s.text)); assertFalse(Looked.honestNo("It's in your basket.", s.text)); assertFalse(Looked.honestNo("It's sold out", "nothing"))
+        assertEquals("", Looked().render("")); assertTrue("earlier" in Looked("- Kiosko: earlier").render(""))
     }
 
     @Test fun looksBeforeSheSaysNo() {
         val apps = listOf("Flock", "Kiosko", "Clock"); val t = "Flock bothers me too much. Turn off everything it can notify me about"
-        assertEquals("Flock", Seen.neverLooked(t, "Flock doesn't send any notifications, so there's nothing to turn off!", setOf("Settings"), apps)); assertNull(Seen.neverLooked(t, "Flock doesn't have that.", setOf("Settings", "Flock"), apps)); assertNull(Seen.neverLooked(t, "All off now!", setOf("Settings"), apps))
-        assertTrue(Seen.FOLLOWS.containsMatchIn("open my note \"Before the trip\" in Notely and do everything that's on it")); assertFalse(Seen.FOLLOWS.containsMatchIn("add milk to my shopping list"))
+        assertEquals("Flock", Looked.neverLooked(t, "Flock doesn't send any notifications, so there's nothing to turn off!", setOf("Settings"), apps)); assertNull(Looked.neverLooked(t, "Flock doesn't have that.", setOf("Settings", "Flock"), apps)); assertNull(Looked.neverLooked(t, "All off now!", setOf("Settings"), apps))
+        assertTrue(Looked.FOLLOWS.containsMatchIn("open my note \"Before the trip\" in Notely and do everything that's on it")); assertFalse(Looked.FOLLOWS.containsMatchIn("add milk to my shopping list"))
         val n = ToolPick.names("open my note \"Before the trip\" in Notely and do everything that's on it"); assertTrue("$n", listOf("new_contact", "set_reminder", "list_add", "change_setting", "calc").all { it in n })
     }
 

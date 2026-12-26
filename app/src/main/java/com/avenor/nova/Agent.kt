@@ -1296,7 +1296,7 @@ object Agent {
         val track = PlanTrack.empty()
         track.listener = { st, at -> onMain { planSteps.value = st; planAt.intValue = at } }
         val startScreen = svc.read()
-        val seenAll = Seen(carried?.takeIf { it.task == prompt }?.seen.orEmpty()).apply { add(startScreen) }
+        val seenAll = Looked(carried?.takeIf { it.task == prompt }?.seen.orEmpty()).apply { add(startScreen) }
         // The plan is made alongside her first steps: she waits a few seconds for it, then starts without it and
         // follows it from the moment it arrives. Found on the test phone: planning often spent its whole 10s and
         // gave up, with her standing still the whole time.
@@ -1551,7 +1551,8 @@ object Agent {
             // "There's nothing to turn off in Flock", and she never opened Flock.
             if (ending && !looked && !dataAnswered) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
-                if (!said.trimEnd().endsWith("?") && !Smarts.noSuchApp(said, prompt, progress)) Seen.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values)?.let { n ->
+                val n = if (said.trimEnd().endsWith("?") || Smarts.noSuchApp(said, prompt, progress)) null else Looked.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values)
+                if (n != null) {
                     looked = true; ActivityLog.log("warn", "Gave up without looking in $n")
                     val m = "Not finished: you haven't looked in $n itself. Open it and look there first. (An app's own settings are inside the app: a profile picture, a gear, a menu, often two or three pages deep.)"
                     if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
@@ -1788,7 +1789,7 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> Seen.honestNo(m, seenAll.text) || Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> Looked.honestNo(m, seenAll.text) || Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && !svc.shielded() && !Smarts.noSuchApp(finishMsg!!, prompt, progress) && (unseen != null || checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")

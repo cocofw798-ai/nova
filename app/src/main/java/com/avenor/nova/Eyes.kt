@@ -5,7 +5,7 @@ package com.avenor.nova
  * gone unless she thought of writing it down. (In her big exam she had the €33.95 on her screen, scrolled on and forgot it.)
  * Kept in memory for this job; a short version goes along in her notebook.
  */
-class Seen(private val before: String = "") {
+class Looked(private val before: String = "") {
     private val pages = LinkedHashMap<String, LinkedHashSet<String>>()
     val apps get() = pages.keys.map { it.substringBefore(" · ") }.toSet()
     val text get() = before + "\n" + pages.values.joinToString("\n") { it.joinToString("\n") }
