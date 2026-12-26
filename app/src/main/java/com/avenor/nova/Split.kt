@@ -3,7 +3,6 @@ package com.avenor.nova
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
-import android.os.Build
 import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -110,7 +109,7 @@ object Split {
         val (a, an) = x; val (b, bn) = y
         look(svc).let { l -> if (l.map { it.pkg } == listOf(a, b) || !order && l.map { it.pkg }.toSet() == setOf(a, b)) return "They're both there already 😊" }
         if (svc.realSize().let { minOf(it.first, it.second) } < 320) return "This screen is too small for two apps."
-        val go = svc.packageManager.getLaunchIntentForPackage(a) ?: return "I can't open $an."; val next = svc.packageManager.getLaunchIntentForPackage(b) ?: return "I can't open $bn."
+        val go = svc.packageManager.getLaunchIntentForPackage(a) ?: return "I can't open $an."; if (svc.packageManager.getLaunchIntentForPackage(b) == null) return "I can't open $bn."
         // Two other apps are sharing the screen: those make room first.
         if (look(svc).isNotEmpty()) { svc.press("home"); delay(900) }
         if (withContext(Dispatchers.Default) { svc.currentPackage() } != a) {
@@ -120,10 +119,10 @@ object Split {
         val ways = listOf("ask", "key", "hand").filter { it != "hand" || Samsung.isSamsung }.let { l -> prefs(svc).getString("split", "").orEmpty().let { w -> if (w in l) listOf(w) + (l - w) else l } }
         for (w in ways) {
             val l = when (w) {
-                "ask" -> { beside(svc, next); both(svc, a, b, if (Samsung.isSamsung) 4000 else 8000) }
+                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, if (Samsung.isSamsung) 4000 else 8000) }
                 // Android's own "split the screen" button, and then the second app into the empty half.
-                "key" -> if (svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { delay(1500); beside(svc, next); both(svc, a, b, 5000) } else emptyList()
-                else -> if (Popup.viaRecents(svc, an, Regex("(?i)split[- ]?(?:screen|view)|gesplitst|gedeeld scherm"))) { delay(1200); beside(svc, next); both(svc, a, b, 5000) } else emptyList()
+                "key" -> if (svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { delay(1500); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
+                else -> if (Popup.viaRecents(svc, an, Regex("(?i)split[- ]?(?:screen|view)|gesplitst|gedeeld scherm"))) { delay(1200); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
             }
             ActivityLog.log(if (l.isEmpty()) "warn" else "act", "Two apps ($w): " + if (l.isEmpty()) "didn't work" else l.joinToString(" and ") { it.at.toShortString() })
             if (l.isNotEmpty()) { prefs(svc).edit().putString("split", w).apply(); return done(svc, l, a, order) }
@@ -135,7 +134,6 @@ object Split {
         runCatching { svc.startActivity(go) }
         return "I tried, but I couldn't get $an and $bn on the screen together" + (if (Samsung.isSamsung) ". By hand: open Recents, tap the little $an icon above its card, then \"Open in split screen view\", and pick $bn." else ". Not every app can share the screen.")
     }
-    private fun beside(svc: AgentService, i: Intent) = runCatching { svc.startActivity(Intent(i).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or (if (Build.VERSION.SDK_INT >= 24) Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT else 0))) }.onFailure { ActivityLog.log("warn", "Next to it: ${it.message?.take(120)}") }
 
     private suspend fun done(svc: AgentService, l: List<Half>, a: String, order: Boolean): String {
         var now = l

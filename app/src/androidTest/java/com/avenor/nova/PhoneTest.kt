@@ -1042,14 +1042,10 @@ class PhoneTest {
         log.appendText("supports " + shell("cmd package has-feature android.software.multi_window") + "low_ram=" + shell("getprop ro.config.low_ram").trim() + " " + shell("cat /proc/meminfo").lines().first() + " lowRamDevice=" + ctx.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice + "\n" + shell("dumpsys activity activities").lines().filter { l -> Regex("(?i)supports|resizable|freeform").containsMatchIn(l) }.take(20).joinToString("\n") + "\n" +
             listOf("config_supportsMultiWindow", "config_supportsSplitScreenMultiWindow").joinToString { n -> n + "=" + runCatching { ctx.resources.getBoolean(ctx.resources.getIdentifier(n, "bool", "android")) }.getOrElse { e -> "$e" } } + "\n")
         way("1 adjacent") { s.startActivity(go(people).addFlags(adj)) }
-        way("2 adjacent multiple") { s.startActivity(go(people).addFlags(adj or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK)) }
-        way("3 mode 6") { s.startActivity(go(people).addFlags(adj), android.app.ActivityOptions.makeBasic().toBundle().apply { putInt("android.activity.windowingMode", 6) }) }
-        way("4 toggle") { log.appendText("toggle: ${s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)}\n") }
-        way("5 toggle and adjacent") { s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN); Thread.sleep(2500); s.startActivity(go(people).addFlags(adj)) }
-        way("6 shell pair") { log.appendText(shell("am start -f 0x10001000 -n $people/com.android.contacts.activities.PeopleActivity") + "\n") }
-        way("7 recents") { s.press("recents") }
-        way("8 wmshell") { log.appendText(shell("dumpsys activity service SystemUIService WMShell help").take(6000) + "\n") }
-        way("9 shortcut keys") { shell("input keycombination 117 113 20") } // meta + ctrl + down
+        way("2 first and next") { BesideActivity.ask(s, clock, people) }
+        way("3 only next") { BesideActivity.ask(s, null, people) }
+        way("4 the other way round") { BesideActivity.ask(s, people, clock) }
+        log.appendText(shell("logcat -d -t 3000").lines().filter { l -> Regex("(?i)adjacent|splitscreen|StageCoord|BAL|background activity").containsMatchIn(l) }.takeLast(40).joinToString("\n") { it.take(260) } + "\n")
         home(s)
     }
 

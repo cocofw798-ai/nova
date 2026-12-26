@@ -128,6 +128,14 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Asks Android to put a second app next to the first; it only listens to that from a screen, not from a service -->
+        <activity
+            android:name=".BesideActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:resizeableActivity="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity-alias
             android:name=".CallNova"
             android:targetActivity=".CallActivity"
