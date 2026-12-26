@@ -1,0 +1,11 @@
+When I say goodnight, turn on do not disturb, set the brightness to 10% and set an alarm for 7:00: 538 ms → ⚡ Saved! Say "goodnight" and I'll do this: Turn on do not disturb, set the brightness to 10% and set an alarm for 7:00.
+
+good night: 11146 ms → ⚡ Turned Do Not Disturb on. Brightness is at 9%. Alarm set for 07:00 tomorrow.
+
+turn off do not disturb and set the brightness to 60%: 3555 ms → ⚡ Turned Do not disturb off. Brightness is at 60%.
+
+brief me: 2528 ms → ⚡ Good evening! Here's your brief:
+☀️ 8° now, clear, 7° to 10° today, 100% chance of rain ☂
+📅 Nothing left on your calendar today
+⏰ Next alarm: Sun 07:00
+

@@ -1,0 +1,19 @@
+Text my girlfriend that I'll be late: 1015 ms: I don't know your girlfriend yet. What's the name? I'll keep it in the vault.
+Aliza: 1015 ms: How do I reach Aliza? Tell me the Instagram username or phone number and I'll keep it in the vault.
+aliza.x: asked 'First message to Aliza (@aliza.x on Instagram): “I'll be late”. Send it?', said no: Okay, I didn't send it. If @aliza.x is wrong, just tell me the right one.
+Text my girlfriend that I'll be late: asked 'First message to Aliza (@aliza.x on Instagram): “I'll be late”. Send it?', said yes: ⚡ Sent to Aliza on Instagram: “I'll be late”
+let Aliza know I'm on my way: 5582 ms: ⚡ Sent to Aliza on Instagram: “I'm on my way”
+map: Messages✓ in Instagram, Aliza✓ in Messages
+text Aliza that I'm nearly there: 4023 ms: ⚡ Sent to Aliza on Instagram: “I'm nearly there”
+open my messages on Instagram: 2516 ms: ⚡ Instagram → Messages
+open Aliza's chat on Instagram: 3032 ms: ⚡ Instagram → Messages → Aliza
+open Aliza's chat on Instagram: 6523 ms: ⚡ Instagram → Messages → Aliza
+map: Messages✓ in Instagram, Aliza✓ in Messages, Explore✓ in Instagram, Bob Other✓ in Messages
+go to explore on instagram: 2532 ms: ⚡ Instagram → Explore
+text Aliza that the door is open: 9020 ms: ⚡ Sent to Aliza on Instagram: “The door is open”
+map: Messages✓ in Instagram, Aliza? in Messages, Explore✓ in Instagram, Bob Other✓ in Messages
+Tell my girlfriend that I love her a lot: asked 'Send to Aliza on Instagram: “I love you so much”. Send it?', said yes: Sent to Aliza on Instagram: “I love you so much”
+Swappy's Instagram is swap.x: 514 ms: Got it 💜 Swappy's Instagram is @swap.x. Now you can say "text Swappy that…"
+text Swappy that hi there friend: asked 'First message to Swappy (@swap.x on Instagram): “Hi there friend”. Send it?', said yes: A chat opened, but I can't see that it's really Swappy's, so I didn't type anything.
+Goney's Instagram is gone.x: 515 ms: Got it 💜 Goney's Instagram is @gone.x. Now you can say "text Goney that…"
+text Goney that hello you: asked 'First message to Goney (@gone.x on Instagram): “Hello you”. Send it?', said yes: Instagram doesn't know @gone.x. What's Goney's right username?

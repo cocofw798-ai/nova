@@ -1,0 +1,24 @@
+39229 ms
+🎓 I looked around your Google sdk_gphone64_x86_64 (Android 14). I changed nothing.
+✓ display: 20 settings, 1.6s
+✓ text size: 17 settings, 1.5s
+✓ dark mode: 4 settings, 1.1s
+✓ sound: 28 settings, 1.2s
+✓ do not disturb: 16 settings, 1.1s
+✓ battery: 9 settings, 1.1s
+✓ battery saver: 8 settings, 1.5s
+✓ notifications: 22 settings, 1.2s
+✓ accessibility: 32 settings, 1.2s
+
+I now know where 140 settings live.
+Everything I do by hand has its place here ✓
+
+display: [Display, Brightness, Brightness level, Lock display, Lock screen, Show all notification content, Screen timeout, After 2 minutes of inactivity, Appearance, Dark theme, Will never turn on automatically, Screen saver, On / Clock, Display size and text, Navigation mode, Gesture navigation, Color, Colors, Other display controls, Auto-rotate screen]
+text_size: [Display size and text, Preview, Camera, Chrome, Drive, Maps, Messages, Settings, Font size, Make text bigger or smaller, Make smaller, Make larger, Display size, Make everything bigger or smaller, Bold text, High contrast text, Reset settings]
+dark_mode: [Dark theme, Use Dark theme, Schedule, None]
+sound: [Sound & vibration, Media volume, Call volume, Ring volume, Notification volume, Alarm volume, Do Not Disturb, Off, Phone ringtone, Flutey Phone, Live Caption, Automatically caption speech, Now Playing, Identify songs playing nearby, Media, Show player, Vibration & haptics, Shortcut to prevent ringing, To enable, first change, Default notification sound, Pixie Dust, Default alarm sound, Cesium, Dial pad tones, Screen locking sound, Charging sounds and vibration, Tap & click sounds, Always show icon when in vibrate mode]
+do_not_disturb: [Do Not Disturb, Turn on now, What can interrupt Do Not Disturb, People, Some people can interrupt, Apps, No apps can interrupt, Alarms & other interruptions, Alarms and media can interrupt, General, Schedules, None, Duration for Quick Settings, Until you turn off, Display options for hidden notifications, Partially hidden]
+battery: [Battery, Charged, Battery usage, View usage since last full charge, Battery Saver, Off, Battery percentage, Show battery percentage in status bar, Battery widget]
+battery_saver: [Battery Saver, Use Battery Saver, Standard Battery Saver, Extreme Battery Saver, Schedule and reminders, Manage when Battery Saver turns on, Adaptive Battery, Learn more about Battery Saver]
+notifications: [Notifications, Manage, App notifications, Notification history, Show recent and snoozed notifications, Conversation, Conversations, No priority conversations, Bubbles, Privacy, Device & app notifications, Notifications on lock screen, General, Do Not Disturb, Off, Flash notifications, Wireless emergency alerts, Hide silent notifications in status bar, Allow notification snoozing, Notification dot on app icon, Enhanced notifications, Get suggested actions, replies, and more]
+accessibility: [Accessibility, Downloaded apps, Nova, Screen reader, TalkBack, Off / Speak items on screen, Display, Display size and text, Color and motion, Magnification, Off, Select to Speak, Off / Hear selected text, Interaction controls, Accessibility Menu, Off / Control device via large menu, Vibration & haptics, Timing controls, System controls, Captions, Live Caption, Automatically caption media, Caption preferences, Audio, Audio description, Flash notifications, Hearing devices, No hearing devices connected, Audio adjustment, General, Accessibility shortcuts, Text-to-speech output]

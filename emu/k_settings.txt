@@ -1,0 +1,39 @@
+the battery percentage on: ok 4615 ms: ⚡ Turned battery percentage on.
+the battery percentage off: ok 3564 ms: ⚡ Turned battery percentage off.
+tap and click sounds on: ok 11136 ms: ⚡ Turned tap & click sounds on.
+tap and click sounds off: ok 9081 ms: ⚡ Turned tap & click sounds off.
+dial pad tones on: ok 6544 ms: ⚡ Turned dial pad tones on.
+dial pad tones off: ok 7603 ms: ⚡ Turned dial pad tones off.
+color inversion on: ok 9541 ms: ⚡ Turned color inversion on.
+color inversion off: ok 3043 ms: ⚡ Turned color inversion off.
+color correction on: ok 9037 ms: ⚡ Turned color correction on.
+color correction off: ok 3069 ms: ⚡ Turned color correction off.
+bold text on: ok 5091 ms: ⚡ Turned bold text on.
+bold text off: ok 4580 ms: ⚡ Turned bold text off.
+notification dots on: ok 5102 ms: ⚡ Turned notification dots on.
+notification dots off: ok 5044 ms: ⚡ Turned notification dots off.
+adaptive battery on: ok 4034 ms: ⚡ Turned adaptive battery on.
+adaptive battery off: ok 4058 ms: ⚡ Turned adaptive battery off.
+the 24-hour clock on: ok 3037 ms: ⚡ Turned 24-hour clock on.
+the 24-hour clock off: ok 3049 ms: ⚡ Turned 24-hour clock off.
+extra dim on: ok 8594 ms: ⚡ Turned extra dim on.
+extra dim off: ok 3085 ms: ⚡ Turned extra dim off.
+high contrast text on: ok 4038 ms: ⚡ Turned high contrast text on.
+high contrast text off: ok 4033 ms: ⚡ Turned high contrast text off.
+captions on: ok 3053 ms: ⚡ Turned captions on.
+captions off: ok 3060 ms: ⚡ Turned captions off.
+⚡ Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap "Set automatically" under Time zone.
+Searched the settings for "extra dim", but nothing came up. Try other words once, or open the page with open_settings.
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "extra dim" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] Box for "Brightness level" {tap} @540,406
+[6] Text "Display" @123,443
+[7] Box for "Screen options at bedtime" {tap} @540,620
+[9] Text "Digital Wellbeing > Bedtime mode > Screen options at bedtime" @550,657
+[10] Box for "Bedtime mode" {tap} @540,834
+[12] Text "Digital Wellbeing > Bedtime mode" @344,871
+[13] Box for "Search Support for "extra dim"" {tap} @540,1020
+Screen size: 1080x2400

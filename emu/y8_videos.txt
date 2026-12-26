@@ -1,0 +1,3 @@
+open the first video and scroll to the next one: ⚡ Opened the first video and went to the next one., 2523 ms
+skip two videos: ⚡ Went 2 videos on., 3021 ms
+here: ⚡ Searched for "tiny houses", opened the first video and went to the next one., 3605 ms

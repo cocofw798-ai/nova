@@ -1,0 +1,27 @@
+Current app: System UI (com.android.systemui)
+[0] Box {tap} @540,1200
+[1] Box (Display brightness) @540,420
+[2] Slider "Display brightness" {at 82%} @540,420
+[3] List {scroll↔} @540,976
+[4] Box "Dump SysUI Heap, rss: 294M / 0B" {tap,hold} @285,630
+[5] Text "Dump SysUI Heap" {selected} @290,604
+[6] Text "rss: 294M / 0B" {selected} @290,655
+[7] Box "SystemUIGX, Enabled" {tap,hold} @793,630
+[8] Text "SystemUIGX" {selected} @825,604
+[9] Text "Enabled" {selected} @825,655
+[10] Box (Page 3 of 3) @539,1490
+[11] Image (Edit order of settings.) {tap} @970,1491
+[12] Box for "Signed in as Owner" {tap} @734,2263
+[13] Image (Signed in as Owner) @733,2262
+[14] Box for "Open settings." {tap} @860,2263
+[15] Image (Open settings.) @859,2262
+[16] Box for "Power menu" {tap} @986,2263
+[17] Image (Power menu) @985,2262
+[18] Box for "T-Mobile" {tap} @961,189
+[20] Text "11:15" (11:15 PM) {tap} @183,171
+[21] Text "Sat, Dec 26" @136,283
+[22] Image (Wifi signal full.) @840,282
+[23] Box (Phone signal full.) @879,283
+[24] Box (Battery charging, 100 percent.) @976,283
+[25] Text "100%" @986,283
+Screen size: 1080x2400

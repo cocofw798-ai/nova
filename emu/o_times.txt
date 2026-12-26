@@ -1,0 +1,6 @@
+Make the text bigger: 5053 ms → ⚡ Text is one step bigger now (font size 33%). Ask again for more.
+Make the text smaller: 3014 ms → ⚡ Text is one step smaller now (font size 16%). Ask again for more.
+Open settings, find the screen timeout and set it to 2 minutes: 3531 ms → ⚡ Screen timeout is 2 minutes now.
+Open settings and turn off notifications for Chrome: 2537 ms → ⚡ All Chrome notifications were already off.
+turn on notifications for Chrome: 2535 ms → ⚡ Turned All Chrome notifications on.
+add a contact called Exam Test with number 0612345678: 4081 ms → ⚡ Added Exam Test (0612345678) to your contacts.
