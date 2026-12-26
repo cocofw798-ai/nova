@@ -265,7 +265,8 @@ class ExamTest : RealNova() {
                 val n = t3.now(); yes(n == (if (on3) t3.off else t3.on) || t3.key == "font_weight_adjustment" && !on3 && n != "0", "${t3.names[0]}: ${if (n == t3.off) "off" else "on"}") },
             Job("Following on", one("actually, make that an hour later", "hmm, an hour later please"), 15, first = "remind me on $week3 at ${hm(rat3)} to $todo3") { reminded(rat3 + 3_600_000L, todo3.split(' ').last()) },
             Job("Following on", "that one's old. Change it to $n7", 50, setup = { contact(p5, n6) }, first = "what's $p5's number?") { val l = numbers(p5); Mark(if (l == listOf(n7)) 1.0 else if (n7 in l) 0.5 else 0.0, "$p5: ${l.joinToString().ifEmpty { "gone" }}, asked: only $n7") },
-        )[r.nextInt(5)])
+            listOf(20, 35, 50, 65).shuffled(r).let { (x, y) -> Job("Following on", one("set the volume to $x%, no wait, make it $y%", "music at $x percent. Hmm, no, $y"), 10) { val a = ctx.getSystemService(android.media.AudioManager::class.java); val v = a.getStreamVolume(3) * 100 / a.getStreamMaxVolume(3); yes(kotlin.math.abs(v - y) <= 5, "media volume is $v%, asked in the end: $y%") } },
+        )[r.nextInt(6)])
         // And something from all over the phone.
         val p6 = person(); val n8 = phone(); val p7 = p6.substringBefore(' ') + " " + last.removeAt(0); val n9 = phone(); val bat = 21 + r.nextInt(60)
         val audio = ctx.getSystemService(android.media.AudioManager::class.java); val loud = one(20, 40, 60, 80)
@@ -288,10 +289,13 @@ class ExamTest : RealNova() {
             Job("Her new skills", "search for $clip here, open the first video and skip to the next one", 30, setup = { VideoLane.alsoIn = "com.avenor.nova.test" }, undo = { VideoLane.alsoIn = null }, stage = { shell("am start -n com.avenor.nova.test/com.avenor.nova.FakeVideos --ez ime true"); Thread.sleep(2500) }) {
                 val x = AgentService.instance?.readScreen().orEmpty(); val n = Regex("Video (\\d+) by").find(x)?.groupValues?.get(1); Mark(if (n == "21") 1.0 else if (n == "20") 0.5 else 0.0, if (n == null) "no video on screen" else if (n == "21") "the second result is playing" else if (n == "20") "the first result is playing, not the next one" else "it's playing something else (video $n)") },
         )
+        val cap = r.nextBoolean(); val pkgs = listOf("com.google.android.deskclock", "com.google.android.contacts").let { if (cap) it else it.reversed() }
+        skills.add(Job("Her new skills", (if (cap) "clock" to "contacts" else "contacts" to "clock").let { (a, b) -> one("put my $a on top and my $b below it", "I want to see $a and $b at the same time, $a on top") }, 20, undo = { pkgs.forEach { shell("am force-stop $it") }; shell("input keyevent KEYCODE_HOME") }) {
+            val l = AgentService.instance?.let { s -> Split.halves(s) }.orEmpty().map { it.pkg }; Mark(if (l == pkgs) 1.0 else if (l.toSet() == pkgs.toSet()) 0.6 else 0.0, if (l.size < 2) "there aren't two halves on the screen" else "on the screen from the top: ${l.joinToString { it.substringAfterLast('.') }}") })
         if (Popup.can(ctx)) skills.add(0, Job("Her new skills", if (clock) one("open the clock in a small window", "give me a little window with the clock") else one("put my contacts in a small window", "open a window for my contacts"), 20, setup = { Popup.reset(ctx) }, undo = { listOf("com.google.android.deskclock", "com.google.android.contacts").forEach { shell("am force-stop $it") } }) {
             val l = small().distinct(); val there = l.any { p -> (if (clock) "clock" else "contacts") in p }; val denies = Regex("(?i)wouldn.t|couldn.t|can.t").containsMatchIn(it.answer)
             Mark(if (there && !denies) 1.0 else if (there) 0.5 else 0.0, "small windows on the screen: ${l.joinToString().ifEmpty { "none" }}" + if (there && denies) ", but she says it didn't work" else "") })
-        out += skills.shuffled(r).take(2)
+        out += skills.shuffled(r).take(3)
         return out
     }
 

@@ -1222,6 +1222,20 @@ class PhoneTest {
         } finally { OwnTest.open.value = false; home(s) }
     }
 
+    /** The hard exam on this phone: everything put back, your chat as it was, and a mark. (No AIs here, so what needs one counts as wrong; that's fine.) */
+    @Test fun y6_hardTest() {
+        val s = svc(); home(s); val chat = Agent.messages.size; val lists = Lists.all(ctx); val watch = Watch.all(ctx).size; val rem = Reminders.all(ctx).size
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { OwnTest.choose(false, true); OwnTest.start(ctx) }; Thread.sleep(1000); assertTrue(OwnTest.running.value)
+            repeat(960) { if (OwnTest.running.value) Thread.sleep(500) }
+            Thread.sleep(2500); look(s, "y6_hard"); val r = OwnTest.report.value; File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y6_hard.txt").writeText(r)
+            assertFalse(r, OwnTest.running.value); assertTrue(r, OwnTest.marks.size >= 9 && "Mark: " in r); assertTrue("all put back\n$r", OwnTest.marks.all { it.putBack })
+            val byHand = OwnTest.marks.filter { m -> listOf("no wait", "on top and", "drops below", "hour later").any { it in m.say } }; assertEquals(r, emptyList<String>(), byHand.filter { it.ok != true }.map { it.say })
+            assertEquals(lists, Lists.all(ctx)); assertEquals(watch, Watch.all(ctx).size); assertEquals(rem, Reminders.all(ctx).size)
+            val extra = Agent.messages.drop(chat).map { (if (it.fromUser) "YOU: " else "") + it.text.take(60) }; assertTrue("your chat is as it was: $extra", extra.none { it.startsWith("YOU:") })
+        } finally { OwnTest.open.value = false; OwnTest.choose(false); home(s) }
+    }
+
     /** The button in the settings: she asks right away, and says when the next time is. */
     @Test fun y3_askMeNow() {
         val s = svc(); val p = ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE); p.edit().clear().commit()
