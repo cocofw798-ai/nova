@@ -1768,6 +1768,17 @@ class RemindersTest {
         for (a in listOf("set the volume to 20%", "text Sam I'll be there at 5, no wait, 6", "set the volume to 20% and the brightness to 30%", "what's 5 times 10", "there are no 20 apps", "make it 45", "send 5, no 6 stars to Mia", "is 20 more than 30")) assertNull(a, Talk.mind(a))
     }
 
+    @Test fun listsFollowOn() {
+        val was = Lists.all(ctx); fun now() = Lists.all(ctx)["moon picnic"]!!.map { it.text }
+        try {
+            var last = Lists.add(ctx, "moon picnic", "honey, stars, jam")
+            for ((s, l) in listOf("take stars off again and add rice" to listOf("honey", "jam", "rice"), "actually, take the honey off" to listOf("jam", "rice"), "add milk and eggs too" to listOf("jam", "rice", "milk", "eggs"), "swap milk for tea" to listOf("jam", "rice", "eggs", "tea"),
+                "remove jam and add bread and butter" to listOf("rice", "eggs", "tea", "bread", "butter"), "and put salt on it" to listOf("rice", "eggs", "tea", "bread", "butter", "salt"))) { last = Lists.change(ctx, s, last) ?: throw AssertionError("$s after: $last"); assertEquals(s, l, now()) }
+            val l = now(); for (s in listOf("take a screenshot", "remove the duplicates", "add mum to my contacts", "take rice off and set an alarm for 7", "swap them", "change the volume to 30%", "add a reminder too", "delete it", "take tea off and add", "take off")) { assertNull(s, Lists.change(ctx, s, last)); assertEquals(s, l, now()) }
+            assertNull("about something else", Lists.change(ctx, "take tea off again", "⚡ Volume set to 40%."))
+        } finally { Lists.restore(ctx, was) }
+    }
+
     /** A full activity list still shows what she's doing now (on a real phone it was full, and the report had no steps). */
     @Test fun aFullLogStillCounts() {
         ActivityLog.init(ctx); ActivityLog.entries.clear(); val was = Agent.taskLogStart.value

@@ -240,6 +240,26 @@ object Lists {
         return (if (l[i].done) "Ticked off " else "Unticked ") + l[i].text + "."
     }
 
+    private const val HI = "(?:(?:hey|ok|okay|and|now|so|oh|wait|sorry|actually|nova|please|can you|could you),? +)*"
+    private val OFF = Regex("(?i)^\\s*$HI(?:take|cross|scratch|remove|delete|drop|leave)(?: out| off)? (?:the )?(.{2,40}?)(?: off| out)?(?: (?:of|from) (?:it|that|the list|that list))?(?: again)?(?:(?:,| and| then|, and)+ (?:add|put)(?: on)? (.{2,80}?)(?: on)?(?: (?:to|on) (?:it|that|the list|that list))?(?: instead)?)?[.!? ]*$")
+    private val SWAP = Regex("(?i)^\\s*$HI(?:swap|change|replace) (?:the )?(.{2,40}?) (?:for|to|with|by) (.{2,40}?)[.!? ]*$")
+    private val MORE = Regex("(?i)^\\s*$HI(?:add|put) (.{2,80}?)(?: (?:to|on) (?:it|that|the list|that list)(?: too)?| too| as well)[.!? ]*$")
+    /** "Take jam off again and add cheese", right after a list: [last] is what she said then, with the list's name in it. Null when it isn't about that list. */
+    fun change(c: Context, said: String, last: String): String? {
+        val m = all(c); val k = m.keys.filter { Regex("(?i)(?<![\\p{L}])${Regex.escape(it)}(?: list|[.:]|$)").containsMatchIn(last) }.maxByOrNull { it.length } ?: return null
+        val l = m[k]!!; val g = (SWAP.find(said) ?: OFF.find(said))?.groupValues
+        val out = g?.get(1)?.trim()?.let { x -> x.split(Regex(",| and ")).map { it.trim().removePrefix("the ") }.filter { it.isNotEmpty() } }.orEmpty()
+        val new = (g?.get(2) ?: MORE.find(said)?.groupValues?.get(1) ?: return null).split(Regex(",| and ")).map { it.trim() }.filter { it.isNotEmpty() }
+        if (new.any { Regex("(?i)\\b(?:remind\\w*|alarm|timer|event|contact|volume|brightness|send|text|call|open|then|but|if|to my)\\b").containsMatchIn(it) }) return null
+        // Everything that has to go is really on it, under exactly that name. Otherwise it was about something else.
+        val gone = out.map { x -> l.singleOrNull { it.text.equals(x, true) } ?: return null }
+        if (gone.isEmpty() && new.isEmpty()) return null
+        l.removeAll(gone); val add = new.filter { n -> l.none { it.text.equals(n, true) } }; l.addAll(add.map { Item(it, false) }); save(c, m)
+        fun names(x: List<String>) = if (x.size < 2) x.firstOrNull().orEmpty() else x.dropLast(1).joinToString(", ") + " and " + x.last()
+        return listOfNotNull(names(gone.map { it.text }).takeIf { it.isNotEmpty() }?.let { "took $it off" }, names(add).takeIf { it.isNotEmpty() }?.let { "added $it" }).joinToString(" and ").replaceFirstChar { it.uppercase() }.ifEmpty { "That was on it already" } +
+            ". On your $k list now: ${names(l.filter { !it.done }.map { it.text }).ifEmpty { "nothing" }}."
+    }
+
     fun remove(c: Context, list: String, item: String): String {
         val m = all(c)
         val k = find(m, list) ?: return "No list called $list."

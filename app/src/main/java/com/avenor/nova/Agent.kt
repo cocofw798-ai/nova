@@ -778,6 +778,10 @@ object Agent {
             return
         }
         // "An hour later please", right after a reminder was set. (Her AI once said "Done." and moved nothing.)
+        // "Take jam off again and add cheese": the list she just had in her hands. (Her plan was once to open her own app for that: 57 seconds.)
+        (if (fix || wantsUndo) null else messages.lastOrNull { !it.fromUser }?.text?.let { Lists.change(svc, prompt, it) })?.let { r ->
+            ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return
+        }
         (if (fix) null else Smarts.shift(prompt))?.let { min -> messages.lastOrNull { !it.fromUser }?.text?.let { Reminders.shift(svc, it, min) } }?.let { r ->
             ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return
         }
