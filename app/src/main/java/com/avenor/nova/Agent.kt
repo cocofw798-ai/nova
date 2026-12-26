@@ -1237,28 +1237,64 @@ object Agent {
             (if (out.size > shown.size) "(the first ${out.size - shown.size} are not shown)\n" else "") + shown.withIndex().joinToString("\n") { "${it.index + 1 + out.size - shown.size}. ${it.value}" } + "\n\n"
     }
 
-    private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
-        val first = buildString {
-            append("Task: ").append(prompt).append("\n")
-            Smarts.language(prompt)?.let { append("(The user wrote this in ").append(it).append(": every word you say to them is in ").append(it).append(", whatever language names or other texts are in.)\n") }
-            if (Smarts.ownList(prompt)) append("(Lists are your own: list_add, list_show, list_done, list_remove. Not the calendar, not a notes app." + (if (Smarts.secondThought(prompt)) " The user changes their mind in this message: only the final version goes on the list." else "") + ")\n")
-            append("\n")
-            append(resume)
-            if (history.isNotEmpty()) {
-                append("Recent conversation (the last few messages only. It tells you what \"it\" or \"that\" means. Those jobs are over: only the Task above is yours now):\n")
-                history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
-                append('\n')
-            }
-            if (Smarts.asksBack(prompt)) append(askedToday())
-            append(Vault.forPrompt(svc, prompt))
-            append(Ways.forPrompt(svc, prompt))
-            append(Procedures.matching(svc, prompt))
-            append(PhoneSchool.hint(svc, prompt))
-            append(Diary.forPrompt(prompt))
-            if (Diary.owesPromise(prompt)) append("You were told off for a task like this before. Start your FIRST reply with one line \"Promise: <exactly what you'll do better this time>\". You'll be judged on keeping it.\n\n")
-            append("Installed apps: ").append(svc.appList()).append("\n\n")
-            append("Screen:\n")
+    /** What an AI reads first: the task, what was said before, and what she remembers about jobs like this. */
+    private suspend fun firstWords(svc: AgentService, prompt: String, history: List<ChatMsg>, resume: String): String = buildString {
+        append("Task: ").append(prompt).append("\n")
+        Smarts.language(prompt)?.let { append("(The user wrote this in ").append(it).append(": every word you say to them is in ").append(it).append(", whatever language names or other texts are in.)\n") }
+        if (Smarts.ownList(prompt)) append("(Lists are your own: list_add, list_show, list_done, list_remove. Not the calendar, not a notes app." + (if (Smarts.secondThought(prompt)) " The user changes their mind in this message: only the final version goes on the list." else "") + ")\n")
+        append("\n")
+        append(resume)
+        if (history.isNotEmpty()) {
+            append("Recent conversation (the last few messages only. It tells you what \"it\" or \"that\" means. Those jobs are over: only the Task above is yours now):\n")
+            history.forEach { append(if (it.fromUser) "User: " else "Nova: ").append(it.text.take(300)).append('\n') }
+            append('\n')
         }
+        if (Smarts.asksBack(prompt)) append(askedToday())
+        append(Vault.forPrompt(svc, prompt))
+        append(Ways.forPrompt(svc, prompt))
+        append(Procedures.matching(svc, prompt))
+        append(PhoneSchool.hint(svc, prompt))
+        append(Diary.forPrompt(prompt))
+        if (Diary.owesPromise(prompt)) append("You were told off for a task like this before. Start your FIRST reply with one line \"Promise: <exactly what you'll do better this time>\". You'll be judged on keeping it.\n\n")
+        append("Installed apps: ").append(svc.appList()).append("\n\n")
+        append("Screen:\n")
+    }
+
+    private class Thought(val turn: Turn, val driver: String, val brain: Brain)
+    /** One answer from her AI. [other] makes the next AI ready, for when this one is slow. */
+    private suspend fun thinkOnce(brain: Brain, driver: String, drivers: List<String>, other: (String, Boolean) -> Brain): Thought {
+        val t0 = System.currentTimeMillis()
+        val main = CoroutineScope(Dispatchers.IO).async { runCatching { brain.next() } }
+        // Much slower than usual? Ask the next best AI as well and go with whoever answers first.
+        // One slow answer used to hold up the whole task (up to 40s, found on the test phone).
+        val patience = (Router.health(driver).ms * 2).toLong().coerceIn(4_500, 8_000)
+        var r = withTimeoutOrNull(patience) { main.await() }
+        // NVIDIA has a quick model of its own with no daily limit: that one first, so Groq's few free uses last.
+        val quickToo = driver == "nvidia" && !brain.name.endsWith("(quick)")
+        val alt = if (r == null && testBrain == null && quickToo) driver else if (r == null && testBrain == null) Router.rank(drivers - driver, ::isUp) { downUntil[it] ?: 0L }.firstOrNull(::isUp) else null
+        if (alt != null) {
+            val b2 = other(alt, quickToo)
+            val t2 = System.currentTimeMillis()
+            val second = CoroutineScope(Dispatchers.IO).async { runCatching { b2.next() } }
+            val (first2, won2) = select<Pair<Result<Turn>, Boolean>> { main.onAwait { it to false }; second.onAwait { it to true } }
+            val rest = if (first2.isSuccess) null else if (won2) main.await() to false else second.await() to true
+            val (res, isSecond) = if (rest != null && rest.first.isSuccess) rest else first2 to won2
+            if (isSecond && res.isSuccess) {
+                ActivityLog.log("info", "${brain.name} was slow, so ${b2.name} took over")
+                val broke = if (main.isCompleted) main.await().exceptionOrNull() else null
+                if (broke != null && alt != driver) markDown(driver, broke.message)
+                Router.record(driver, broke == null, System.currentTimeMillis() - t0, broke?.message) // just slow isn't broken
+                Router.record(alt, true, System.currentTimeMillis() - t2)
+                return Thought(res.getOrThrow(), alt, b2)
+            }
+            second.takeIf { it.isCompleted }?.await()?.exceptionOrNull()?.let { e -> if (alt != driver) markDown(alt, e.message); Router.record(alt, false, System.currentTimeMillis() - t2, e.message) }
+            r = if (isSecond) main.await() else res
+        }
+        return Thought((r ?: main.await()).getOrThrow().also { Router.record(driver, true, System.currentTimeMillis() - t0) }, driver, brain)
+    }
+
+    private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
+        val first = firstWords(svc, prompt, history, resume)
 
         // Muscle memory: a task she's done before runs straight from the learned steps,
         // then the AI only checks the result (one call instead of many).
@@ -1400,37 +1436,8 @@ object Agent {
             setStatus(svc, "thinking…")
             val t0 = System.currentTimeMillis()
             var turn = try {
-                clock.time("thinking") {
-                    val b = brain
-                    val main = CoroutineScope(Dispatchers.IO).async { runCatching { b.next() } }
-                    // Much slower than usual? Ask the next best AI as well and go with whoever answers first.
-                    // One slow answer used to hold up the whole task (up to 40s, found on the test phone).
-                    val patience = (Router.health(driver).ms * 2).toLong().coerceIn(4_500, 8_000)
-                    var r = withTimeoutOrNull(patience) { main.await() }
-                    // NVIDIA has a quick model of its own with no daily limit: that one first, so Groq's few free uses last.
-                    val quickToo = driver == "nvidia" && !b.name.endsWith("(quick)")
-                    val alt = if (r == null && testBrain == null && quickToo) driver else if (r == null && testBrain == null) Router.rank(drivers - driver, ::isUp) { downUntil[it] ?: 0L }.firstOrNull(::isUp) else null
-                    if (alt != null) {
-                        val b2 = makeBrain(alt, cfg, system, handover(progress, lastScreen), canSwitch(), tools, fast = quickToo)
-                        val t2 = System.currentTimeMillis()
-                        val second = CoroutineScope(Dispatchers.IO).async { runCatching { b2.next() } }
-                        val (first2, won2) = select<Pair<Result<Turn>, Boolean>> { main.onAwait { it to false }; second.onAwait { it to true } }
-                        val other = if (first2.isSuccess) null else if (won2) main.await() to false else second.await() to true
-                        val (res, isSecond) = if (other != null && other.first.isSuccess) other else first2 to won2
-                        if (isSecond && res.isSuccess) {
-                            ActivityLog.log("info", "${b.name} was slow, so ${b2.name} took over")
-                            val broke = if (main.isCompleted) main.await().exceptionOrNull() else null
-                            if (broke != null && alt != driver) markDown(driver, broke.message)
-                            Router.record(driver, broke == null, System.currentTimeMillis() - t0, broke?.message) // just slow isn't broken
-                            driver = alt; brain = b2
-                            Router.record(alt, true, System.currentTimeMillis() - t2)
-                            return@time res.getOrThrow()
-                        }
-                        second.takeIf { it.isCompleted }?.await()?.exceptionOrNull()?.let { e -> if (alt != driver) markDown(alt, e.message); Router.record(alt, false, System.currentTimeMillis() - t2, e.message) }
-                        r = if (isSecond) main.await() else res
-                    }
-                    (r ?: main.await()).getOrThrow().also { Router.record(driver, true, System.currentTimeMillis() - t0) }
-                }
+                clock.time("thinking") { thinkOnce(brain, driver, drivers) { who, quick -> makeBrain(who, cfg, system, handover(progress, lastScreen), canSwitch(), tools, fast = quick) } }
+                    .also { driver = it.driver; brain = it.brain }.turn
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1485,13 +1492,15 @@ object Agent {
             }
             // The option the user asked for is right there and not selected: never "done", whatever she or her checker says.
             val ending = turn.calls.isEmpty() || turn.calls.all { it.name == "finish" }
+            var unseen: String? = null
+            // Why it isn't finished yet, or null.
+            val no = run<String?> chk@{
             val opt = if (ending && Smarts.notChosen(prompt, lastScreenRaw) != null) Smarts.notChosen(prompt, svc.readScreen()) else null
             if (opt != null) {
                 ActivityLog.log("warn", "Said done, but \"$opt\" isn't selected")
                 if (unchosen++ < 2) {
                     val msg = "Not done: \"$opt\" is on the screen but NOT selected (it says unchecked). Tap it now, then check that it says checked."
-                    if (turn.calls.isEmpty()) brain.nudge(msg) else brain.addResults(turn.calls.map { it to msg }, svc.read())
-                    continue
+                    return@chk msg
                 }
                 ActivityLog.log("done", "Not finished: \"$opt\" still isn't selected")
                 ActivityLog.log("result", clock.report() + aisUsed())
@@ -1508,8 +1517,7 @@ object Agent {
                     forgotOnce = true
                     ActivityLog.log("warn", "Not finished: $lack")
                     val m = "Not finished: $lack. If it can't be done, say so honestly."
-                    if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
-                    continue
+                    return@chk m
                 }
                 if (nr == null && forgotOnce && Smarts.emptyDone(prompt, said, progress)) {
                     pendingPlan?.cancel(); ActivityLog.log("done", "Nothing was done"); ActivityLog.log("result", clock.report() + aisUsed())
@@ -1522,8 +1530,7 @@ object Agent {
                         if (quit) quitOnce = true
                         val m = if (quit) "Not finished: you CAN do this. Call change_setting with the name of the setting (and value for one with choices, like name \"screen timeout\", value \"1 minute\"), or tap it on the screen."
                             else "Not finished: $nr is NOT in the contacts, so nothing was saved. Do it now: open the contact, change the number, tap Save. If it can't be done, say honestly that it isn't changed."
-                        if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
-                        continue
+                        return@chk m
                     }
                     pendingPlan?.cancel(); ActivityLog.log("done", "Not finished: the number isn't saved"); ActivityLog.log("result", clock.report() + aisUsed())
                     reply("I tried, but the number isn't saved: $nr isn't in your contacts yet."); return
@@ -1538,8 +1545,7 @@ object Agent {
                     if (noProof++ < 1) {
                         val m = if (open) "Not finished: the calendar event is filled in but NOT saved. Tap Save now, look if the form is gone, then finish."
                             else "Not finished: the user asked a question. Answer it in your finish message with what you found (names, numbers). If you don't know yet, look first."
-                        if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
-                        continue
+                        return@chk m
                     }
                     if (open || Smarts.isQuestion(prompt)) {
                     pendingPlan?.cancel(); ActivityLog.log("result", clock.report() + aisUsed())
@@ -1555,12 +1561,10 @@ object Agent {
                 if (n != null) {
                     looked = true; ActivityLog.log("warn", "Gave up without looking in $n")
                     val m = "Not finished: you haven't looked in $n itself. Open it and look there first. (An app's own settings are inside the app: a profile picture, a gear, a menu, often two or three pages deep.)"
-                    if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
-                    continue
+                    return@chk m
                 }
             }
             // The app itself says it didn't work, or she pressed "Save" and nothing shows that it did: she goes and looks.
-            var unseen: String? = null
             if (ending && usedUi) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
                 val now = svc.readScreen(); val no = Proof.refused(now)
@@ -1568,9 +1572,14 @@ object Agent {
                 if (no != null && asked < 2 && !DOUBTS.containsMatchIn(said)) {
                     asked++; ActivityLog.log("warn", "Said done, but the app says: $no")
                     val m = "Not finished: the app itself says \"$no\". Try it once more, and then look if it's really there. If it stays like this, tell the user honestly."
-                    if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
-                    continue
+                    return@chk m
                 }
+            }
+            null
+            }
+            if (no != null) {
+                if (turn.calls.isEmpty()) brain.nudge(no) else brain.addResults(turn.calls.map { it to no }, svc.read())
+                continue
             }
             // Ending by just answering gets the same checks as finish (it used to skip them).
             if (turn.calls.isEmpty() && finishRejects < 2) {
