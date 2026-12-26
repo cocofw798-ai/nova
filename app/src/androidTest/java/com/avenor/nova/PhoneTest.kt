@@ -1066,7 +1066,7 @@ class PhoneTest {
             // From the app you're in.
             runBlocking { freshSettings(s) }; r = go("open the clock below this"); look(s, "y7_two_d"); assertTrue(r, r.startsWith("⚡ Settings is on top and Clock is below"))
             r = go("close split screen"); assertTrue(r, r.startsWith("⚡ Just ")); assertTrue(Split.halves(s).isEmpty())
-            home(s); r = go("close the bottom one"); assertTrue(r, r.contains("just one app"))
+            home(s); r = go("close split screen"); assertTrue(r, r.contains("just one app"))
         } finally { listOf("com.google.android.deskclock", "com.google.android.contacts", "com.android.settings").forEach { shell("am force-stop $it") }; Popup.reset(ctx); home(s) }
     }
 

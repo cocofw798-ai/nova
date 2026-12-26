@@ -854,7 +854,7 @@ object Agent {
                     ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear()
                     reply(if (r.startsWith("I ") || r.startsWith("This screen")) r else "⚡ $r"); return@launch
                 }
-                if ((two != null || twoMove != null) && (cfg.drivers.isEmpty() || !online(svc))) { reply(if (twoMove != null) "There's just one app on the screen." else "I couldn't find both of those apps on this phone."); return@launch }
+                if (twoMove == Split.Move.Close || (two != null || twoMove != null) && (cfg.drivers.isEmpty() || !online(svc))) { reply(if (twoMove != null) "There's just one app on the screen." else "I couldn't find both of those apps on this phone."); return@launch }
                 // "Open a window for YouTube": floating over the app you're in.
                 pop?.let { (app, q) ->
                     setStatus(svc, "opening a window")
