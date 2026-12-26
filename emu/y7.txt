@@ -1,0 +1,18 @@
+96 readings a second
+⚡ Clock has its own window now. You can drag it by its top edge.
+can true
+4 Nova chat [0,1745][1080,2400] com.avenor.nova
+4 Nova feels [0,128][1,129] com.avenor.nova
+3 null [0,0][1080,128] com.android.systemui
+1 null [140,198][1036,308] com.android.systemui
+1 Popup Window [341,330][931,451] com.google.android.deskclock
+1 Clock [140,198][1036,1325] com.google.android.deskclock
+1 Settings [0,0][1080,2400] com.android.settings
+Two taps on the back
+Two taps: it wasn't you, she knows 0 calls and 1 other things
+Two taps on the back
+Two taps: it was you, she knows 1 calls and 0 other things
+open a window for Clock
+Window for Clock (ask): [140,198][1036,1325]
+Clock has its own window now. You can drag it by its top edge.
+⚡ no AI needed

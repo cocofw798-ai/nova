@@ -1,0 +1,63 @@
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+com.avenor.nova.PhoneTest:
+INSTRUMENTATION_STATUS: test=y7_calledFromTheBack
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=y7_calledFromTheBack
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=z_room
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=z_room
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=z_roomStaysLight
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: memory=
+Before: total 114 MB, graphics 0, native 27, java 14
+Vault open: total 116 MB, graphics 0, native 27, java 15
+Vault: busy 32% of one core
+Room, 6 s: total 116 MB, graphics 0, native 28, java 15
+Room: busy 42% of one core
+Room, 25 s: total 121 MB, graphics 0, native 33, java 15
+Room, 40 s: total 126 MB, graphics 0, native 37, java 15
+Home: total 125 MB, graphics 0, native 37, java 14
+After leaving: busy 0% of one core
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.avenor.nova.PhoneTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=3
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=z_roomStaysLight
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 151.66
+
+OK (3 tests)
+
+
+INSTRUMENTATION_CODE: -1

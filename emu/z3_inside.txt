@@ -1,0 +1,12 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box {tap} @92,227
+[1] Text "Nova" @322,185
+[2] Text "My room" @385,258
+[3] Box for "✧" {tap} @852,227
+[5] Box {tap} @988,227
+[6] Text "She's getting sleepy" @540,376
+[7] Text "All mine!" @497,986
+[8] Field {tap,hold,input} @477,2214
+[9] Box {tap} @959,2221
+Screen size: 1080x2400

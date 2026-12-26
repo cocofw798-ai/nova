@@ -1,0 +1,18 @@
+Current app: Clock (com.google.android.deskclock)
+[0] Text "Clock" @278,391
+[1] Image (More options) {tap,hold} @983,391
+[2] List {scroll} @588,795
+[3] Text "11:14 PM" @530,625
+[4] Text "Sat, Dec 26" (Saturday, December 26) @321,805
+[5] Button (Add city) {tap} @588,1020
+[6] Box (Alarm) {tap} @230,1220
+[7] Text "Alarm" @230,1267
+[8] Box (Clock) {selected} @409,1220
+[9] Text "Clock" {selected} @409,1267
+[10] Box (Timer) {tap} @588,1220
+[11] Text "Timer" @588,1267
+[12] Box (Stopwatch) {tap} @767,1220
+[13] Text "Stopwatch" @767,1267
+[14] Box (Bedtime) {tap} @946,1220
+[15] Text "Bedtime" @946,1267
+Screen size: 1080x2400

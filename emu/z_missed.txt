@@ -1,0 +1,8 @@
+Since yesterday 23:14: Shell 1.
+
+I can sum up what they say, but then one of my AIs has to read them. Say **"choose apps"** to pick which ones I may include.
+Nova problem report
+Nova 1.390 · Google sdk_gphone64_x86_64 · Android 14 · 26 Dec 23:14
+
++0s [task] what did I […]?
++0s [done] […] you […]
