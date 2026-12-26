@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.VaultTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:22:41.194Z" hostname="runnervmee2he" time="0.348">
+  <properties/>
+  <testcase name="toldInPlainWords" classname="com.avenor.nova.VaultTest" time="0.029"/>
+  <testcase name="jobsAndChatAreNotFacts" classname="com.avenor.nova.VaultTest" time="0.017"/>
+  <testcase name="tellsYouOnce" classname="com.avenor.nova.VaultTest" time="0.032"/>
+  <testcase name="appsGrowNodes" classname="com.avenor.nova.VaultTest" time="0.034"/>
+  <testcase name="notesAndQuestions" classname="com.avenor.nova.VaultTest" time="0.026"/>
+  <testcase name="everythingHasItsPlace" classname="com.avenor.nova.VaultTest" time="0.038"/>
+  <testcase name="onlyTheRightChat" classname="com.avenor.nova.VaultTest" time="0.019"/>
+  <testcase name="answersToHerQuestions" classname="com.avenor.nova.VaultTest" time="0.024"/>
+  <testcase name="oldMemoriesMoveIn" classname="com.avenor.nova.VaultTest" time="0.023"/>
+  <testcase name="mapStaysClean" classname="com.avenor.nova.VaultTest" time="0.042"/>
+  <testcase name="neverKeepsSecrets" classname="com.avenor.nova.VaultTest" time="0.02"/>
+  <testcase name="locksAndPrompt" classname="com.avenor.nova.VaultTest" time="0.022"/>
+  <testcase name="understandsMessages" classname="com.avenor.nova.VaultTest" time="0.021"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

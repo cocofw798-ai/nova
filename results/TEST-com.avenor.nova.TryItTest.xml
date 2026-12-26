@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.TryItTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:22:41.172Z" hostname="runnervmee2he" time="0.016">
+  <properties/>
+  <testcase name="tryPhrases" classname="com.avenor.nova.TryItTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.LogicTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:49.513Z" hostname="runnervmee2he" time="0.226">
+  <properties/>
+  <testcase name="mediaFallsBackToNowPlaying" classname="com.avenor.nova.LogicTest" time="0.058"/>
+  <testcase name="taughtRecipeReplaysWithoutAi" classname="com.avenor.nova.LogicTest" time="0.034"/>
+  <testcase name="lists" classname="com.avenor.nova.LogicTest" time="0.023"/>
+  <testcase name="focusStatusWhenOff" classname="com.avenor.nova.LogicTest" time="0.021"/>
+  <testcase name="diaryXpAndMood" classname="com.avenor.nova.LogicTest" time="0.055"/>
+  <testcase name="teachTrigger" classname="com.avenor.nova.LogicTest" time="0.035"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

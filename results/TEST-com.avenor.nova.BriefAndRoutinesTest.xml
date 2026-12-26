@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.BriefAndRoutinesTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:48.352Z" hostname="runnervmee2he" time="0.244">
+  <properties/>
+  <testcase name="goodnightIsGoodnightHoweverYouWriteIt" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.037"/>
+  <testcase name="askingForTheBrief" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.04"/>
+  <testcase name="briefIsShortAndLeavesOutWhatIsntThere" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.026"/>
+  <testcase name="onlyRealNewMessagesCount" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.026"/>
+  <testcase name="weatherInWords" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.033"/>
+  <testcase name="learnsWhereSettingsLive" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.026"/>
+  <testcase name="everyReadyMadeRoutineRunsWithoutAi" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.027"/>
+  <testcase name="whatWorksWhileLocked" classname="com.avenor.nova.BriefAndRoutinesTest" time="0.026"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

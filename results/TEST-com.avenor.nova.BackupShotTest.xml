@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.BackupShotTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:39.703Z" hostname="runnervmee2he" time="7.142">
+  <properties/>
+  <testcase name="backups" classname="com.avenor.nova.BackupShotTest" time="7.142"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

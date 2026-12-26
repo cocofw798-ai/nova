@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.DreamsAndHabitsTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:48.606Z" hostname="runnervmee2he" time="0.362">
+  <properties/>
+  <testcase name="undoWords" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.072"/>
+  <testcase name="onlyHarmlessJobsBecomeHabits" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.035"/>
+  <testcase name="herGoals" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.028"/>
+  <testcase name="habitsAroundMidnightAndByDay" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.035"/>
+  <testcase name="tidyingNeverLosesAnything" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.021"/>
+  <testcase name="findsAHabit" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.028"/>
+  <testcase name="namesReadOffTheScreenAreProof" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.021"/>
+  <testcase name="dreamsOnlyAtAGoodMoment" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.017"/>
+  <testcase name="lookingIsNotChanging" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.016"/>
+  <testcase name="yesAndNoAreWholeMessages" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.022"/>
+  <testcase name="offersOnceAndNoMeansNo" classname="com.avenor.nova.DreamsAndHabitsTest" time="0.066"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

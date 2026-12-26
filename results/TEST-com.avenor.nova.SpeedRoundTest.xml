@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.SpeedRoundTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:22:40.916Z" hostname="runnervmee2he" time="0.091">
+  <properties/>
+  <testcase name="timeJobs" classname="com.avenor.nova.SpeedRoundTest" time="0.029"/>
+  <testcase name="onlyClearSuccessesEndATask" classname="com.avenor.nova.SpeedRoundTest" time="0.021"/>
+  <testcase name="alarmDays" classname="com.avenor.nova.SpeedRoundTest" time="0.021"/>
+  <testcase name="oneJobOrMore" classname="com.avenor.nova.SpeedRoundTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

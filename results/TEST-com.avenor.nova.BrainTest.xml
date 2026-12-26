@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.BrainTest" tests="11" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:46.854Z" hostname="runnervmee2he" time="1.489">
+  <properties/>
+  <testcase name="ownBrainKnowsItsLimits" classname="com.avenor.nova.BrainTest" time="0.173"/>
+  <testcase name="plansInPlainWords" classname="com.avenor.nova.BrainTest" time="0.028"/>
+  <testcase name="remembersWhatSheSaw" classname="com.avenor.nova.BrainTest" time="0.038"/>
+  <testcase name="knowsWhenAShopHasNothing" classname="com.avenor.nova.BrainTest" time="0.115"/>
+  <testcase name="sums" classname="com.avenor.nova.BrainTest" time="0.044"/>
+  <testcase name="doesWhatSheWroteDown" classname="com.avenor.nova.BrainTest" time="0.048"/>
+  <testcase name="proof" classname="com.avenor.nova.BrainTest" time="0.035"/>
+  <testcase name="looksBeforeSheSaysNo" classname="com.avenor.nova.BrainTest" time="0.03"/>
+  <testcase name="notebook" classname="com.avenor.nova.BrainTest" time="0.038"/>
+  <testcase name="ownBrainLearnsAndUnlearns" classname="com.avenor.nova.BrainTest" time="0.886"/>
+  <testcase name="everythingSheKnowsHasHands" classname="com.avenor.nova.BrainTest" time="0.049"/>
+  <system-out><![CDATA[quick: mute = mute
+quick: pause = pause the music
+quick: play = resume the music
+quick: next = next song
+quick: prev = previous song
+quick: song = what song is this
+quick: battery = how full is my battery
+quick: home = go home
+quick: back = go back
+quick: recents = recent apps
+quick: notifs = show notifications
+quick: focus_on = focus mode
+quick: focus_off = stop focus
+quick: reminders = show my reminders
+quick: lists = show my lists
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

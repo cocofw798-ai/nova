@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.RemindersTest" tests="46" skipped="0" failures="0" errors="0" timestamp="2026-12-26T23:21:54.753Z" hostname="runnervmee2he" time="3.006">
+  <properties/>
+  <testcase name="otherTime" classname="com.avenor.nova.RemindersTest" time="0.035"/>
+  <testcase name="searchesFirst" classname="com.avenor.nova.RemindersTest" time="0.03"/>
+  <testcase name="aFullLogStillCounts" classname="com.avenor.nova.RemindersTest" time="0.038"/>
+  <testcase name="asksToExploreByHerself" classname="com.avenor.nova.RemindersTest" time="0.028"/>
+  <testcase name="searchButtonOnly" classname="com.avenor.nova.RemindersTest" time="0.026"/>
+  <testcase name="countsScreenTime" classname="com.avenor.nova.RemindersTest" time="0.051"/>
+  <testcase name="noSuchApp" classname="com.avenor.nova.RemindersTest" time="0.02"/>
+  <testcase name="reallyDone" classname="com.avenor.nova.RemindersTest" time="0.031"/>
+  <testcase name="keepsAndRings" classname="com.avenor.nova.RemindersTest" time="0.1"/>
+  <testcase name="ownTest" classname="com.avenor.nova.RemindersTest" time="0.063"/>
+  <testcase name="halfUnderstood" classname="com.avenor.nova.RemindersTest" time="0.03"/>
+  <testcase name="popups" classname="com.avenor.nova.RemindersTest" time="0.031"/>
+  <testcase name="leavesTheRestToHerAi" classname="com.avenor.nova.RemindersTest" time="0.021"/>
+  <testcase name="twoApps" classname="com.avenor.nova.RemindersTest" time="0.02"/>
+  <testcase name="asksForHelpWhenStuck" classname="com.avenor.nova.RemindersTest" time="0.015"/>
+  <testcase name="comesOverHerself" classname="com.avenor.nova.RemindersTest" time="0.027"/>
+  <testcase name="tooBrightTooLoud" classname="com.avenor.nova.RemindersTest" time="0.022"/>
+  <testcase name="growsHerOwnCharacter" classname="com.avenor.nova.RemindersTest" time="0.038"/>
+  <testcase name="sameWayOtherWords" classname="com.avenor.nova.RemindersTest" time="0.019"/>
+  <testcase name="whatYouMean" classname="com.avenor.nova.RemindersTest" time="0.025"/>
+  <testcase name="readsHerExam" classname="com.avenor.nova.RemindersTest" time="0.096"/>
+  <testcase name="opinionsOnMessages" classname="com.avenor.nova.RemindersTest" time="0.062"/>
+  <testcase name="changesYourMind" classname="com.avenor.nova.RemindersTest" time="0.017"/>
+  <testcase name="scrapbook" classname="com.avenor.nova.RemindersTest" time="0.049"/>
+  <testcase name="hobby" classname="com.avenor.nova.RemindersTest" time="0.117"/>
+  <testcase name="moods" classname="com.avenor.nova.RemindersTest" time="0.028"/>
+  <testcase name="plays" classname="com.avenor.nova.RemindersTest" time="0.041"/>
+  <testcase name="hardExam" classname="com.avenor.nova.RemindersTest" time="0.063"/>
+  <testcase name="listsFollowOn" classname="com.avenor.nova.RemindersTest" time="0.032"/>
+  <testcase name="lettersAndHomework" classname="com.avenor.nova.RemindersTest" time="0.082"/>
+  <testcase name="leavesOtherSettingsAlone" classname="com.avenor.nova.RemindersTest" time="0.02"/>
+  <testcase name="watching" classname="com.avenor.nova.RemindersTest" time="0.026"/>
+  <testcase name="watches" classname="com.avenor.nova.RemindersTest" time="0.081"/>
+  <testcase name="looksOnly" classname="com.avenor.nova.RemindersTest" time="0.027"/>
+  <testcase name="honestEndings" classname="com.avenor.nova.RemindersTest" time="0.023"/>
+  <testcase name="helpInTheMoment" classname="com.avenor.nova.RemindersTest" time="0.047"/>
+  <testcase name="videoLane" classname="com.avenor.nova.RemindersTest" time="0.027"/>
+  <testcase name="aTickingClockIsNoNewScreen" classname="com.avenor.nova.RemindersTest" time="0.059"/>
+  <testcase name="helpingHand" classname="com.avenor.nova.RemindersTest" time="0.02"/>
+  <testcase name="understandsWhen" classname="com.avenor.nova.RemindersTest" time="0.021"/>
+  <testcase name="scrolls" classname="com.avenor.nova.RemindersTest" time="0.015"/>
+  <testcase name="seasons" classname="com.avenor.nova.RemindersTest" time="0.022"/>
+  <testcase name="sketches" classname="com.avenor.nova.RemindersTest" time="0.02"/>
+  <testcase name="appointmentNotes" classname="com.avenor.nova.RemindersTest" time="0.015"/>
+  <testcase name="learnedFromTheExam" classname="com.avenor.nova.RemindersTest" time="0.021"/>
+  <testcase name="backTaps" classname="com.avenor.nova.RemindersTest" time="1.299"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
