@@ -120,7 +120,7 @@ object Split {
         }
         for (w in ways) {
             val l = when (w) {
-                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, if (Samsung.isSamsung) 4000 else 8000) }
+                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, if (Samsung.isSamsung) 6500 else 8000) }
                 // Android's own "split the screen" button, and then the second app into the empty half.
                 "key" -> if (svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { delay(1500); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
                 else -> if (Popup.viaRecents(svc, an, Regex("(?i)split[- ]?(?:screen|view)|gesplitst|gedeeld scherm"))) { delay(1200); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
