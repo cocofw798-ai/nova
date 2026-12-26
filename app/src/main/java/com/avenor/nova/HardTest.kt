@@ -55,7 +55,7 @@ object HardTest {
         fun app(x: String) = apps.entries.firstOrNull { Regex("(?i)^(?:$x)$").matches(it.value) }
         val clock = app("clock|klok"); val calc = app("calculator|rekenmachine")
         if (clock != null && calc != null) { val (a, b) = if (r.nextBoolean()) clock to calc else calc to clock
-            fun two() = AgentService.instance?.let { s -> runCatching { Split.halves(s) }.getOrNull() }.orEmpty()
+            fun two() = AgentService.instance?.let { s -> runCatching { Split.halves(s).let { l -> Split.known(l, a.key, b.key) ?: l } }.getOrNull() }.orEmpty()
             out.add(Try("put the ${a.value.lowercase()} on top and the ${b.value.lowercase()} below", false, cleanup = { runCatching { c.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }, same = { true }, par = 15) {
                 val l = two(); (l.map { it.pkg } == listOf(a.key, b.key)) to if (l.size < 2) "there aren't two halves on the screen" else if (l[0].pkg == a.key) "both there, the ${a.value.lowercase()} on top" else "both there, but the wrong way round" }) }
 

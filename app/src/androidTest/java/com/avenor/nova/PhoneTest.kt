@@ -1062,7 +1062,7 @@ class PhoneTest {
         val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = File(dir, "y7_two.txt"); log.writeText(""); val none = Script(emptyList())
         fun halves() = Split.halves(s).map { it.pkg.substringAfterLast('.') + it.at.toShortString() }
         fun go(x: String): String { val t0 = System.currentTimeMillis(); val r = runTask(x, none); log.appendText("$x: ${System.currentTimeMillis() - t0} ms → $r\n   ${halves()}\n   ${ActivityLog.entries.takeLast(6).filter { it.text.startsWith("Two apps") || it.text.startsWith("Next to") }.joinToString { it.text }}\n"); return r }
-        fun top() = Split.halves(s).firstOrNull()?.pkg?.substringAfterLast('.')
+        fun top() = Split.halves(s).let { Split.known(it, "com.google.android.deskclock", "com.google.android.contacts") ?: it }.firstOrNull()?.pkg?.substringAfterLast('.')
         try {
             Popup.reset(ctx); home(s)
             var r = go("put the clock on top and contacts below"); look(s, "y7_two_a"); assertTrue(r, r.startsWith("⚡ Clock is on top and Contacts is below")); assertEquals(2, Split.halves(s).size); assertEquals("deskclock", top())
