@@ -1,21 +1,19 @@
 Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
-[1] Box (Sound & vibration) @540,299
+[1] Box (Screen timeout) @540,299
 [2] Button (Navigate up) {tap} @73,201
-[3] List {scroll↕} @540,1467
-[4] Text "Media volume" @613,675
-[5] Slider (Media volume) {at 33%} @613,774
-[6] Text "Call volume" @613,914
-[7] Slider (Call volume) {at 50%} @613,1013
-[8] Text "Ring volume" @613,1153
-[9] Slider (Ring volume) {at 71%} @613,1252
-[10] Text "Notification volume" @613,1392
-[11] Slider (Notification volume) {at 71%} @613,1491
-[12] Text "Alarm volume" @613,1631
-[13] Slider (Alarm volume) {at 83%} @613,1730
-[14] Box for "Do Not Disturb" {tap} @540,1896
-[16] Text "Off" @88,1931
-[17] Box for "Phone ringtone" {tap} @540,2102
-[19] Text "Flutey Phone" @169,2137
-[20] Box for "Live Caption" {tap} @540,2271
+[3] Box for "15 seconds" {tap} @540,675
+[4] Toggle for "15 seconds" {unchecked} @95,675
+[6] Box for "30 seconds" {tap} @540,830
+[7] Toggle for "30 seconds" {checked} @95,830
+[9] Box for "1 minute" {tap} @540,985
+[10] Toggle for "1 minute" {unchecked} @95,985
+[12] Box for "2 minutes" {tap} @540,1140
+[13] Toggle for "2 minutes" {unchecked} @95,1140
+[15] Box for "5 minutes" {tap} @540,1295
+[16] Toggle for "5 minutes" {unchecked} @95,1295
+[18] Box for "10 minutes" {tap} @540,1450
+[19] Toggle for "10 minutes" {unchecked} @95,1450
+[21] Box for "30 minutes" {tap} @540,1605
+[22] Toggle for "30 minutes" {unchecked} @95,1605
 Screen size: 1080x2400

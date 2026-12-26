@@ -1,9 +1,29 @@
 Current app: Settings (com.android.settings)
-[0] Text "Notifications on lock screen" @540,1045
-[1] Box for "Show conversations, default, and silent" {tap} @540,1158
-[2] CheckedTextView "Show conversations, default, and silent" {checked} @535,1158
-[3] Box for "Hide silent conversations and notifications" {tap} @540,1284
-[4] CheckedTextView "Hide silent conversations and notifications" {unchecked} @535,1284
-[5] Box for "Don’t show any notifications" {tap} @540,1410
-[6] CheckedTextView "Don’t show any notifications" {unchecked} @535,1410
+[0] List {scroll↕} @540,1168
+[1] Box (Sound & vibration) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Phone ringtone" {tap} @540,331
+[6] Text "Flutey Phone" @169,319
+[7] Box for "Live Caption" {tap} @540,490
+[9] Text "Automatically caption speech" @305,525
+[10] Box for "Now Playing" {tap} @540,696
+[12] Text "Identify songs playing nearby" @303,731
+[13] Box for "Media" {tap} @540,902
+[15] Text "Show player" @163,937
+[16] Box for "Vibration & haptics" {tap} @540,1108
+[18] Text "On" @85,1143
+[19] Box for "Shortcut to prevent ringing" {tap,disabled} @540,1335
+[21] Text "To enable, first change "Press & hold power button" to the power menu." {disabled} @433,1371
+[22] Toggle (Shortcut to prevent ringing) {tap,unchecked,disabled} @943,1335
+[23] Box for "Default notification sound" {tap} @540,1563
+[25] Text "Pixie Dust" @144,1598
+[26] Box for "Default alarm sound" {tap} @540,1769
+[28] Text "Cesium" @125,1804
+[29] Box for "Dial pad tones" {tap} @540,1949
+[31] Toggle for "Dial pad tones" {checked} @965,1949
+[32] Box for "Screen locking sound" {tap} @540,2104
+[34] Toggle for "Screen locking sound" {checked} @965,2104
+[35] Box for "Charging sounds and vibration" {tap} @540,2259
+[36] Toggle for "Charging sounds and vibration" {checked} @965,2259
 Screen size: 1080x2400

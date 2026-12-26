@@ -1,5 +1,6 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "Search settings" {tap,hold,input} @603,212
-[2] List {scroll↕} @540,1349
+Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
+[0] List {scroll↕} @540,1200
+[1] Text "Gmail" {tap,hold} @414,1615
+[2] Text "Photos" {tap,hold} @666,1615
+[3] Box (Home) @540,1232
 Screen size: 1080x2400

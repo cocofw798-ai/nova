@@ -1,26 +1,26 @@
-## save Djamila Dekker in my contacts, number 0628574508
+## Fenna Mensah has a new number, it's 0670877529 now. Update the contact
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "save Djamila Dekker in my contacts, number 0628574508",
+ "task": "Fenna Mensah has a new number, it's 0670877529 now. Update the contact",
  "points": 10,
  "done": 1,
- "saw": "Djamila Dekker: 0628574508, asked: 0628574508",
- "secs": 7,
- "par": 25,
+ "saw": "Fenna Mensah: 0670877529, asked: only 0670877529",
+ "secs": 8,
+ "par": 50,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Added Djamila Dekker (0628574508) to your contacts."
+ "answer": "⚡ Fenna Mensah's number is 0670877529 now (it was 0676642198)."
 }
 
 ### Activity
 ```
-[task] save Djamila Dekker in my contacts, number 0628574508
-[act] by hand: save Djamila Dekker in my contacts, number 0628574508 → Added Djamila Dekker (0628574508) to your contacts.
-[done] Done by hand: Added Djamila Dekker (0628574508) to your contacts.
+[task] Fenna Mensah has a new number, it's 0670877529 now. Update the contact
+[act] by hand: Fenna Mensah has a new number, it's 0670877529 now. Update the contact → Fenna Mensah's number is 0670877529 now (it was 0676642198).
+[done] Done by hand: Fenna Mensah's number is 0670877529 now (it was 0676642198).
 [result] ⚡ no AI needed
 ```

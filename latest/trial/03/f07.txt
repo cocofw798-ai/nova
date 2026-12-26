@@ -1,21 +1,19 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "notification duration reminder" hint:"Search settings" {tap,hold,input,focused} @529,212
-[2] Button (Clear text) {tap} @1006,212
-[3] List {scroll↕} @540,1349
-[4] List {scroll↕} @540,1349
-[5] Box for "Do Not Disturb" {tap} @540,406
-[7] Text "Notifications > Do Not Disturb" @311,443
-[8] Toggle for "Do Not Disturb" {tap,unchecked} @944,406
-[9] Box for "Notifications on lock screen" {tap} @540,620
-[11] Text "Notifications" @168,657
-[12] Box for "Don't pop notifications on screen" {tap} @540,834
-[14] Text "Notifications > Do Not Disturb > Display options for hidden notifications > Custom restric" @550,871
-[15] Box for "Notification dot on app icon" {tap} @540,1048
-[17] Text "Notifications" @168,1085
-[18] Toggle for "Notification dot on app icon" {tap,checked} @944,1048
-[19] Box for "Hide notification dots on app icons" {tap} @540,1262
-[21] Text "Notifications > Do Not Disturb > Display options for hidden notifications > Custom restric" @550,1299
-[22] Box for "Notifications" {tap} @540,1476
-[24] Text "Google Assistant" @330,1513
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Screen timeout) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "15 seconds" {tap} @540,675
+[4] Toggle for "15 seconds" {unchecked} @95,675
+[6] Box for "30 seconds" {tap} @540,830
+[7] Toggle for "30 seconds" {unchecked} @95,830
+[9] Box for "1 minute" {tap} @540,985
+[10] Toggle for "1 minute" {unchecked} @95,985
+[12] Box for "2 minutes" {tap} @540,1140
+[13] Toggle for "2 minutes" {checked} @95,1140
+[15] Box for "5 minutes" {tap} @540,1295
+[16] Toggle for "5 minutes" {unchecked} @95,1295
+[18] Box for "10 minutes" {tap} @540,1450
+[19] Toggle for "10 minutes" {unchecked} @95,1450
+[21] Box for "30 minutes" {tap} @540,1605
+[22] Toggle for "30 minutes" {unchecked} @95,1605
 Screen size: 1080x2400

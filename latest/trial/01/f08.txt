@@ -1,0 +1,17 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "power button ends call" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] List {scroll↕} @540,1349
+[5] Box for "Power button ends call" {tap} @540,406
+[7] Text "Accessibility > System controls" @318,443
+[8] Box for "Press & hold power button" {tap} @540,620
+[10] Text "System > Gestures" @218,657
+[11] Box for "Button navigation" {tap} @540,834
+[14] Box for "Default call redirecting app" {tap} @540,1048
+[16] Text "Default apps" @169,1085
+[17] Box for "Default caller ID & spam app" {tap} @540,1262
+[19] Text "Default apps" @169,1299
+[20] Box for "Calls preference" {tap} @540,1448
+Screen size: 1080x2400

@@ -1,0 +1,6 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] Text "Make it your map" @540,667
+[1] Text "Sign in for quick access to your favorite places and get better recommendations" @540,795
+[2] Button "Sign in" {tap} @539,1653
+[3] Button "SKIP" {tap} @880,201
+Screen size: 1080x2400

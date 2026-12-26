@@ -3,27 +3,26 @@ Current app: Settings (com.android.settings)
 [1] Box (Sound & vibration) @540,137
 [2] Button (Navigate up) {tap} @73,201
 [3] List {scroll↕} @540,1306
-[4] Box for "Now Playing" {tap} @540,351
-[6] Text "Identify songs playing nearby" @303,359
-[7] Box for "Media" {tap} @540,530
-[9] Text "Show player" @163,565
-[10] Box for "Vibration & haptics" {tap} @540,736
-[12] Text "On" @85,771
-[13] Box for "Shortcut to prevent ringing" {tap,disabled} @540,963
-[15] Text "To enable, first change "Press & hold power button" to the power menu." {disabled} @433,999
-[16] Toggle (Shortcut to prevent ringing) {tap,unchecked,disabled} @943,963
-[17] Box for "Default notification sound" {tap} @540,1191
-[19] Text "Pixie Dust" @144,1226
-[20] Box for "Default alarm sound" {tap} @540,1397
-[22] Text "Cesium" @125,1432
-[23] Box for "Dial pad tones" {tap} @540,1577
-[25] Toggle for "Dial pad tones" {checked} @965,1577
-[26] Box for "Screen locking sound" {tap} @540,1732
-[28] Toggle for "Screen locking sound" {checked} @965,1732
-[29] Box for "Charging sounds and vibration" {tap} @540,1887
-[31] Toggle for "Charging sounds and vibration" {checked} @965,1887
-[32] Box for "Tap & click sounds" {tap} @540,2042
-[34] Toggle for "Tap & click sounds" {checked} @965,2042
-[35] Box for "Always show icon when in vibrate mode" {tap} @540,2228
-[37] Toggle for "Always show icon when in vibrate mode" {unchecked} @965,2228
+[4] Box for "Do Not Disturb" {tap} @540,276
+[5] Box for "Phone ringtone" {tap} @540,380
+[7] Text "Flutey Phone" @169,415
+[8] Box for "Live Caption" {tap} @540,586
+[10] Text "Automatically caption speech" @305,621
+[11] Box for "Now Playing" {tap} @540,792
+[13] Text "Identify songs playing nearby" @303,827
+[14] Box for "Media" {tap} @540,998
+[16] Text "Show player" @163,1033
+[17] Box for "Vibration & haptics" {tap} @540,1204
+[19] Text "On" @85,1239
+[20] Box for "Shortcut to prevent ringing" {tap,disabled} @540,1431
+[22] Text "To enable, first change "Press & hold power button" to the power menu." {disabled} @433,1467
+[23] Toggle (Shortcut to prevent ringing) {tap,unchecked,disabled} @943,1431
+[24] Box for "Default notification sound" {tap} @540,1659
+[26] Text "Pixie Dust" @144,1694
+[27] Box for "Default alarm sound" {tap} @540,1865
+[29] Text "Cesium" @125,1900
+[30] Box for "Dial pad tones" {tap} @540,2045
+[32] Toggle for "Dial pad tones" {checked} @965,2045
+[33] Box for "Screen locking sound" {tap} @540,2200
+[35] Toggle for "Screen locking sound" {checked} @965,2200
 Screen size: 1080x2400

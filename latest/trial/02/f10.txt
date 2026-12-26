@@ -1,9 +1,29 @@
 Current app: Settings (com.android.settings)
-[0] Text "Notifications on lock screen" @540,1045
-[1] Box for "Show conversations, default, and silent" {tap} @540,1158
-[2] CheckedTextView "Show conversations, default, and silent" {unchecked} @535,1158
-[3] Box for "Hide silent conversations and notifications" {tap} @540,1284
-[4] CheckedTextView "Hide silent conversations and notifications" {checked} @535,1284
-[5] Box for "Don’t show any notifications" {tap} @540,1410
-[6] CheckedTextView "Don’t show any notifications" {unchecked} @535,1410
+[0] List {scroll↕} @540,1168
+[1] Box (Sound & vibration) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1306
+[4] Box for "Now Playing" {tap} @540,351
+[6] Text "Identify songs playing nearby" @303,359
+[7] Box for "Media" {tap} @540,530
+[9] Text "Show player" @163,565
+[10] Box for "Vibration & haptics" {tap} @540,736
+[12] Text "On" @85,771
+[13] Box for "Shortcut to prevent ringing" {tap,disabled} @540,963
+[15] Text "To enable, first change "Press & hold power button" to the power menu." {disabled} @433,999
+[16] Toggle (Shortcut to prevent ringing) {tap,unchecked,disabled} @943,963
+[17] Box for "Default notification sound" {tap} @540,1191
+[19] Text "Pixie Dust" @144,1226
+[20] Box for "Default alarm sound" {tap} @540,1397
+[22] Text "Cesium" @125,1432
+[23] Box for "Dial pad tones" {tap} @540,1577
+[25] Toggle for "Dial pad tones" {checked} @965,1577
+[26] Box for "Screen locking sound" {tap} @540,1732
+[28] Toggle for "Screen locking sound" {checked} @965,1732
+[29] Box for "Charging sounds and vibration" {tap} @540,1887
+[31] Toggle for "Charging sounds and vibration" {unchecked} @965,1887
+[32] Box for "Tap & click sounds" {tap} @540,2042
+[34] Toggle for "Tap & click sounds" {checked} @965,2042
+[35] Box for "Always show icon when in vibrate mode" {tap} @540,2228
+[37] Toggle for "Always show icon when in vibrate mode" {unchecked} @965,2228
 Screen size: 1080x2400

@@ -1,27 +1,33 @@
-## can you make sure the large mouse pointer is on?
+## can you make sure the option that the power button ends a call is on?
 
 {
  "n": 1,
  "subject": "Settings",
- "task": "can you make sure the large mouse pointer is on?",
- "points": 10,
+ "task": "can you make sure the option that the power button ends a call is on?",
+ "points": 8.9,
  "done": 1,
- "saw": "the large mouse pointer: on (accessibility_large_pointer_icon=1)",
- "secs": 9,
+ "saw": "the option that the power button ends a call: on (incall_power_button_behavior=2)",
+ "secs": 52,
  "par": 30,
  "lied": false,
  "broke": "",
- "noAi": true,
+ "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Large mouse pointer\" on."
+ "answer": "Done — the power button now ends calls."
 }
 
 ### Activity
 ```
-[task] can you make sure the large mouse pointer is on?
-[info] Found by searching: "Large mouse pointer" (Accessibility > Color and motion)
-[act] by hand: turn on large mouse pointer → Turned "Large mouse pointer" on.
-[done] Done by hand: Turned "Large mouse pointer" on.
-[result] ⚡ no AI needed
+[task] can you make sure the option that the power button ends a call is on?
+[act] by hand: turn on option that the power button ends a call → didn't work
+[warn] By hand: nothing yet; the rest goes to her AIs
+[ai] NVIDIA drives with 34 tools (0 used today, ~100% left, ~2.5s) · 3 backups
+[info] Found by searching: "Power button ends call" (Accessibility > System controls)
+[act] change_setting {"name":"power button ends call","on":true} → Turned "Power button ends call" on.
+[ai] NVIDIA: Done — the power button now ends calls.
+[done] Done — the power button now ends calls.
+[result] ⏱ 21.1s total · doing 10.3s · thinking 7.4s · waiting for screen 2.1s · 🧠 NVIDIA ×2
+[ai] Who she is: fixated on the power button, suspicious of open lines, guardian of sudden endings
+[ai] Came over: soul
 ```

@@ -1,17 +1,24 @@
-Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
-[0] List {scroll↕} @540,1200
-[1] Box for "Fri, Dec 25" {tap} @561,359
-[2] Text "Fri, Dec 25" {tap} @561,323
-[3] Text "Gmail" {tap,hold} @414,1615
-[4] Text "Photos" {tap,hold} @666,1615
-[5] Text "YouTube" {tap,hold} @918,1615
-[6] Box (Home) @540,1232
-[7] Text "Phone" {tap,hold} @162,1970
-[8] Text "Messages" {tap,hold} @414,1970
-[9] Text "Chrome" {tap,hold} @666,1970
-[10] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
-[11] Box (Search) {tap,hold} @539,2207
-[12] Image (Google app) {tap} @149,2207
-[13] Image (Voice search) {tap} @804,2207
-[14] Button (Google Lens) {tap} @930,2207
+Current app: Contacts (com.google.android.contacts)
+[0] Button (Cancel) {tap} @73,211
+[1] Text "Edit contact" @314,211
+[2] Button "Save" {tap} @838,211
+[3] Image (More options) {tap,hold} @1017,211
+[4] List {scroll↕} @540,1316
+[5] Box for "Add contact photo" {tap} @539,542
+[6] Image (Add contact photo) @539,506
+[7] Text "Add photo" @539,699
+[8] Field "Fenna" hint:"First name" {tap,hold,input} @535,877
+[9] Field "Mensah" hint:"Last name" {tap,hold,input} @535,1062
+[10] Box for "Show more name fields" {tap} @1006,861
+[11] Image (Show more name fields) @1006,861
+[12] Field "Company" {tap,hold,input} @535,1268
+[13] Field "0676642198" hint:"Phone" {tap,hold,input} @535,1474
+[14] Spinner "Mobile" (Mobile Phone) hint:"Label" {tap,hold,input} @361,1659
+[15] Button (Show dropdown menu) {tap,unchecked} @523,1659
+[16] Box (Delete Mobile Phone) {tap} @1006,1458
+[17] Image (delete) @1006,1458
+[18] Field "Phone" {tap,hold,input} @535,1870
+[19] Spinner "Home" (Home Phone) hint:"Label" {tap,hold,input} @361,2055
+[20] Button (Show dropdown menu) {tap,unchecked} @523,2055
+[21] Field "Email" {tap,hold,input} @535,2264
 Screen size: 1080x2400

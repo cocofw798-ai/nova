@@ -1,26 +1,24 @@
-## music at 40 percent please
+## how full is my battery?
 
 {
  "n": 17,
  "subject": "All over",
- "task": "music at 40 percent please",
+ "task": "how full is my battery?",
  "points": 10,
  "done": 1,
- "saw": "media volume is 40%, asked: 40%",
+ "saw": "it's 37%",
  "secs": 0,
- "par": 10,
+ "par": 8,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Volume set to 40%."
+ "answer": "⚡ Your battery is at 37%."
 }
 
 ### Activity
 ```
-[task] music at 40 percent please
-[act] by hand: music at 40 percent → Volume set to 40%.
-[done] Done by hand: Volume set to 40%.
-[result] ⚡ no AI needed
+[task] how full is my battery?
+[done] Quick command: Your battery is at 37%.
 ```

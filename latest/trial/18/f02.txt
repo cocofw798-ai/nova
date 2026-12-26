@@ -1,9 +1,7 @@
 Current app: com.avenor.nova.test (com.avenor.nova.test)
-[0] Text "sourdough" @138,274
-[1] Text "Top   Videos   Users   Sounds" @540,390
-[2] Text "RESULTS FOR sourdough after 0 taps" @540,495
-[3] Text "sourdough clip number 1" {tap} @540,674
-[4] Text "sourdough clip number 2" {tap} @540,926
-[5] Text "sourdough clip number 3" {tap} @540,1178
-[6] Text "sourdough clip number 4" {tap} @540,1430
+[0] Field "Search" {tap,hold,input,focused} @441,275
+[1] Text "Search" @981,274
+[2] Text "You may like" @540,390
+[3] Text "cute cats" @540,495
+[4] Text "easy dinner" @540,600
 Screen size: 1080x2400
