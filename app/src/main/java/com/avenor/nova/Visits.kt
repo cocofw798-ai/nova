@@ -110,7 +110,7 @@ object Visits {
     private var calling: Job? = null
     private val HELLO = listOf("You called?", "Did you call me?", "Knock knock! You called?", "That tickles! You called?", "Here I am! You called?")
     /** Two taps on the back of the phone. No ten seconds this time, and a full-screen video or the keyboard doesn't stop her: you asked. */
-    fun called(svc: AgentService) = Agent.onMain {
+    fun called(svc: AgentService, felt: FloatArray? = null) = Agent.onMain {
         val why = when {
             testBlocked?.invoke()?.let { it == "locked" } ?: svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked -> "locked"
             MiniPanel.isOpen || calling?.isActive == true || Agent.running.value || Agent.pending.value != null || Teach.active.value || Agent.testing || OwnTest.running.value -> "busy"
@@ -124,8 +124,9 @@ object Visits {
             if (pkg != null && private(svc, pkg)) return@launch
             // She was here already for something else: that can wait.
             if (VisitOverlay.isOpen) { VisitOverlay.end(End.Interrupted); while (VisitOverlay.isOpen) delay(50); delay(80) }
-            val end = VisitOverlay.show(svc, Visit("called", Kind.Called, Signs.of("heart"), HELLO.random(), "Yes", "") { "" }) { !Agent.running.value && !svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked }
+            val end = VisitOverlay.show(svc, Visit("called", Kind.Called, Signs.of("heart"), HELLO.random(), "Yes", if (felt == null) "" else "That wasn't me", onNo = { BackTap.wasCall(it, felt, false) }) { "" }) { !Agent.running.value && !svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked }
             leftAt = SystemClock.elapsedRealtime()
+            if (end == End.Yes || end == End.Ignored) BackTap.wasCall(svc, felt, if (end == End.Yes) true else null)
             if (end == End.Yes) MiniPanel.show(svc, chat = true)
         }
     }

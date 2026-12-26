@@ -426,6 +426,7 @@ object Agent {
         JSONArray()
             .put(fn("open_app", "Open an installed app by its name.", mapOf("name" to prop("STRING", "App name, e.g. WhatsApp")), listOf("name")))
             .put(fn("open_window", "Open an app in a small floating window (pop-up view) on top of the app the user is in.", mapOf("name" to prop("STRING", "App name"), "search" to prop("STRING", "What to search for in it (YouTube, Spotify, Maps, TikTok, Play Store), optional")), listOf("name")))
+            .put(fn("split_screen", "Show two apps at once, one above the other.", mapOf("top" to prop("STRING", "App for the top half"), "bottom" to prop("STRING", "App for the bottom half")), listOf("top", "bottom")))
             .put(fn("click", "Tap an element on screen.", mapOf("id" to prop("INTEGER", "Element id")), listOf("id")))
             .put(fn("find_and_click", "Find an element by its visible text or label (scrolls down to find it) and tap it.",
                 mapOf("text" to prop("STRING", "Text or label on the button/item, e.g. Settings or Send")), listOf("text")))
@@ -783,17 +784,18 @@ object Agent {
         val msg = if (hand != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
         val counts = QuickCommands.clean(prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
+        val two = if (fix) null else Split.asked(prompt); val twoMove = if (fix) null else Split.move(prompt)
         val pop = if (fix) null else Popup.asked(prompt)
-        val lane = if (fix || pop != null) null else Lane.parse(prompt)
+        val lane = if (fix || pop != null || two != null) null else Lane.parse(prompt)
         // What she does by hand needs no AI, so no key either.
-        if (counts == null && pop == null && lane == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
+        if (counts == null && pop == null && two == null && twoMove == null && lane == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && !fix && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && counts == null && pop == null && lane == null && hand == null && msg == null && way == null) {
+        if (!online(svc) && counts == null && pop == null && two == null && twoMove == null && lane == null && hand == null && msg == null && way == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -837,6 +839,12 @@ object Agent {
                         }
                     }
                 }
+                // "Put YouTube on top and my notes below", "close the bottom one".
+                (two?.let { t -> Split.apps(svc, t)?.let { (x, y) -> setStatus(svc, "putting two apps next to each other"); Split.open(svc, x, y, t.order) } } ?: twoMove?.let { Split.run(svc, it) })?.let { r ->
+                    ActivityLog.log("done", r); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear()
+                    reply(if (r.startsWith("I ") || r.startsWith("This screen")) r else "⚡ $r"); return@launch
+                }
+                if ((two != null || twoMove != null) && (cfg.drivers.isEmpty() || !online(svc))) { reply(if (twoMove != null) "There's just one app on the screen." else "I couldn't find both of those apps on this phone."); return@launch }
                 // "Open a window for YouTube": floating over the app you're in.
                 pop?.let { (app, q) ->
                     setStatus(svc, "opening a window")
@@ -2258,6 +2266,7 @@ object Agent {
             "You don't need the app: this is what's in the calendar.\n" + withContext(Dispatchers.IO) { PhoneData.run(svc, "calendar_events", JSONObject().put("days", 7)) } + "\n(calendar_events shows more days.)"
         else svc.openApp(a.optString("name"))
         "open_window" -> Popup.open(svc, a.optString("name"), a.optString("search").let { if (it == "null") "" else it })
+        "split_screen" -> Split.apps(svc, Split.Ask(a.optString("top"), a.optString("bottom"), true))?.let { (x, y) -> Split.open(svc, x, y, true) } ?: "I need two different apps that are on this phone. Closest: ${AppMatch.suggest(a.optString("top"), svc.launchableApps().values.toList()).joinToString(", ")}, ${AppMatch.suggest(a.optString("bottom"), svc.launchableApps().values.toList()).joinToString(", ")}."
         "find_and_click" -> svc.findAndClick(a.optString("text"))
         "click" -> svc.click(a.optInt("id", -1))
         "long_click" -> svc.click(a.optInt("id", -1), long = true)
@@ -2472,6 +2481,7 @@ object Agent {
     private fun describe(name: String, a: JSONObject) = when (name) {
         "open_app" -> "opening ${a.optString("name")}"
         "open_window" -> "opening a window"
+        "split_screen" -> "putting two apps next to each other"
         "find_and_click" -> "tapping ${a.optString("text")}"
         "change_setting" -> "looking for ${a.optString("name")}"
         "type_text" -> "typing"

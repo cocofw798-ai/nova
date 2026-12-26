@@ -68,6 +68,7 @@ class OverlayShotsTest {
     @Test fun visitHelp() = visit("42_visit_help", Moments.visit(Moments.Offer("k", "sound", "TikTok at your usual volume? That's 20%.", "set the volume to 20%"), "x"), VisitOverlay.Step.In)
     @Test fun visitWatch() = visit("47_visit_watch", Visits.Visit("w", Visits.Kind.Watch, com.avenor.nova.ui.Signs.of("letter"), "Sam texted you on WhatsApp!", "Show me", "Okay") { "" }, VisitOverlay.Step.In)
     @Test fun visitCalled() = visit("48_called", Visits.Visit("called", Visits.Kind.Called, com.avenor.nova.ui.Signs.of("heart"), "Knock knock! You called?", "Yes", "") { "" }, VisitOverlay.Step.Peek)
+    @Test fun visitCalledNotMe() = visit("48b_called_not_me", Visits.Visit("called", Visits.Kind.Called, com.avenor.nova.ui.Signs.of("heart"), "That tickles! You called?", "Yes", "That wasn't me") { "" }, VisitOverlay.Step.Peek)
     private fun chat(name: String, l: List<ChatMsg>, text: String = "") {
         rule.mainClock.autoAdvance = false
         rule.setContent { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF27445C), Color(0xFF7A4E63), Color(0xFFC98A5B)))), contentAlignment = Alignment.BottomCenter) { MiniPanel.ChatCard(l, Mood.Idle, 0f, "", text, false, {}, {}, {}, {}, {}, {}) } }
@@ -82,7 +83,8 @@ class OverlayShotsTest {
         BackTap.waveAt = 399; BackTap.dots.clear(); for (k in listOf(60L, 85L, 250L, 276L)) BackTap.dots.add(k to true)
         BackTap.strongest = 3.4f; BackTap.learned.value = "Got it! Now tap twice, like you would to call me."; BackTap.said.value = "two taps!"; BackTap.open.value = true
         rule.setContent { Column(Modifier.fillMaxSize().background(Color(0xFF1A0E22)).padding(18.dp)) { TapTeach() } }
-        shot("57_taps"); BackTap.open.value = false
+        shot("57_taps"); BackTap.learned.value = ""; BackTap.said.value = ""; BackTap.normalFelt.intValue = 7; BackTap.normalTill.longValue = System.currentTimeMillis() + 18_000; rule.mainClock.advanceTimeBy(200)
+        shot("57b_taps_normal"); BackTap.normalTill.longValue = 0; BackTap.normalFelt.intValue = 0; BackTap.open.value = false
     }
     /** Her faces next to each other, close enough to see. */
     @Test fun faces() {

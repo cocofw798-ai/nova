@@ -2083,9 +2083,37 @@ Screen size: 1080x2400
         assertEquals("a phone that buzzes twice", 0, of100 { run(it, listOf(E(1500.0, 2.0, buzz = 200.0), E(1850.0, 2.0, buzz = 200.0))) })
         assertEquals("typing", 0, of100 { i -> run(i, (0 until 20).map { E(800.0 + it * 180 + (it * i) % 50, 4.0, true) }, 5000, dir = -1) })
         // Learning yours: six taps felt, and then two of those call her.
-        val mine = ArrayList<Pair<Float, Int>>(); run(3, (0..5).map { E(1000.0 + it * 700, 3.0) }, 6000, sense = TapSense(TapSense.SOFTEST) { _, p, w -> mine.add(p to w) }); assertEquals("six taps, six times felt: $mine", 6, mine.size)
-        val (level, way, _) = BackTap.judge(mine); assertTrue("$level", level in TapSense.SOFTEST..TapSense.HARDEST); assertTrue(of100 { run(it, two(it, 3.0), sense = TapSense(level, way)) } >= 90)
-        assertEquals("not sure which way: then it doesn't count", 0, BackTap.judge(listOf(2f to 1, 2f to 1, 2f to -1, 2f to 1, 2f to 1, 2f to 1)).second)
+        fun taught(amp: Double, others: Boolean = false): List<FloatArray> { val l = ArrayList<FloatArray>(); for (i in 1..6) run(900 + i, two(i * 31, amp), sense = TapSense(TapSense.SOFTEST, pair = { f, _ -> l.add(f) })); return l }
+        val mine = taught(3.0); assertEquals("six calls, six times felt", 6, mine.size)
+        val (level, way) = BackTap.judge(mine); assertTrue("$level", level in TapSense.SOFTEST..TapSense.HARDEST); assertTrue(of100 { run(it, two(it, 3.0), sense = TapSense(level, way)) } >= 90)
+        assertEquals("not sure which way: then it doesn't count", 0, BackTap.judge(mine.mapIndexed { i, f -> f.clone().also { if (i == 2) it[5] = -1f } }).second)
+        // The difference between your call and a finger she wasn't told about (a second thumb), or a phone that's put down.
+        val school = TapSchool(mine); assertTrue(school.knows); assertTrue("still hears you", of100 { run(it, two(it, 3.0), sense = TapSense(level, way, school = school)) } >= 88)
+        fun thumb(i: Int) = listOf(E(1500.0, 4.0), E(1500.0 + 120 + i * 53 % 300, 5.0)); val before = of100 { run(it, thumb(it), sense = TapSense(level), dir = -1) }; val after = of100 { run(it, thumb(it), sense = TapSense(level, school = school), dir = -1) }
+        assertTrue("from the front, unseen: $before of 100 before, $after now", before > 60 && after <= 5)
+        // "That wasn't me": twice the same mistake, and she doesn't fall for it again. Your own tap survives a wrong answer.
+        fun knock(i: Int) = listOf(E(1500.0, 3.6), E(1500.0 + 150 + i % 5, 1.2)); val odd = ArrayList<FloatArray>(); for (i in 1..3) run(i, knock(i), rock = 1.2, sense = TapSense(level, pair = { f, _ -> odd.add(f) })); val s2 = TapSchool(mine); odd.forEach { s2.other(it) }
+        assertTrue("learned from it", of100 { run(it + 200, knock(it), rock = 1.2, sense = TapSense(level, school = s2)) } <= 10); s2.other(mine[0], sure = false); assertTrue("your own tap isn't unlearned", s2.isCall(mine[0]) && s2.others.size == odd.size.coerceAtMost(3))
+        // Kept and read back; rubbish is skipped.
+        assertEquals(6, TapSchool.read(TapSchool.write(mine)).size); assertEquals(0, TapSchool.read("a;1,2;").size); assertTrue(TapSchool.far(mine[1], TapSchool.read(TapSchool.write(mine))[1]) < .1f)
+        // On the table, right after a touch.
+        val flat = TapSense(); var came = 0; for (t in 0 until 3500 step 3) { var z = 9.8; for (a in listOf(1500, 1750)) { val d = t - a; if (d in 0..12) z += 4 * Math.sin(Math.PI * d / 6.0) }; if (flat.feel(5000L + t, .1f, .1f, z.toFloat())) came++ }; assertEquals("flat.said: ${flat.said}", 0, came); assertEquals("a bump on the table", flat.said)
+        assertEquals("the end of a touch", 0, of100 { i -> val s = TapSense(); s.touched(5000L + 1200); run(i, two(i, 5.0), sense = s) })
+        assertTrue(BackTap.verdict(9, 0).contains("9 other things")); assertTrue(BackTap.verdict(9, 2).contains("2 other things"))
+    }
+
+    @Test fun twoApps() {
+        for ((x, e) in listOf("put YouTube on top and my notes below" to Split.Ask("youtube", "notes", true), "Open YouTube and TikTok side by side" to Split.Ask("youtube", "tiktok", false), "open youtube above and clock underneath please" to Split.Ask("youtube", "clock", true),
+            "split the screen between youtube and samsung notes" to Split.Ask("youtube", "samsung notes", false), "split screen with chrome and calculator" to Split.Ask("chrome", "calculator", false), "hey nova open two windows: YouTube and Notes" to Split.Ask("youtube", "notes", false),
+            "open a window for youtube and tiktok" to Split.Ask("youtube", "tiktok", false), "open the calculator below this" to Split.Ask("this", "calculator", true), "put my notes next to this app" to Split.Ask("this", "notes", true), "show me clock and contacts at the same time" to Split.Ask("clock", "contacts", false),
+            "put notes at the bottom and youtube on top" to Split.Ask("youtube", "notes", true), "open instagram and chrome in split screen" to Split.Ask("instagram", "chrome", false), "I want YouTube on top and Chrome below" to Split.Ask("youtube", "chrome", true))) assertEquals(x, e, Split.asked(x))
+        for (x in listOf("open youtube", "open youtube and search for cats", "open youtube and tiktok", "turn on wifi and bluetooth at the same time", "set the volume and brightness together", "how do I put two apps next to each other", "remind me to put the milk below the eggs", "open a window for youtube", "text sam and mum at the same time", "close the split screen", "put bread and milk on my list")) assertNull(x, Split.asked(x))
+        for ((x, e) in listOf("close the split screen" to Split.Move.Close, "back to one app" to Split.Move.Close, "exit split view" to Split.Move.Close, "close the bottom one" to Split.Move.KeepFirst, "just the top one" to Split.Move.KeepFirst, "close the top app" to Split.Move.KeepSecond, "swap them" to Split.Move.Swap, "switch the two apps around" to Split.Move.Swap)) assertEquals(x, e, Split.move(x))
+        for (x in listOf("close the app", "switch", "turn them off", "close the window", "turn", "swap my sim", "just do it", "close instagram")) assertNull(x, Split.move(x))
+        // Two halves; a small window over an app isn't one of them.
+        assertEquals(0 to 1, Split.pair(listOf(listOf(0, 0, 1080, 1180), listOf(0, 1220, 1080, 2400)), 1080, 2400)); assertEquals(1 to 0, Split.pair(listOf(listOf(0, 1220, 1080, 2400), listOf(0, 0, 1080, 1180)), 1080, 2400))
+        assertEquals(0 to 1, Split.pair(listOf(listOf(0, 0, 1180, 1080), listOf(1220, 0, 2400, 1080)), 2400, 1080)); assertNull(Split.pair(listOf(listOf(0, 0, 1080, 1900), listOf(140, 216, 1036, 1440)), 1080, 2400)); assertNull(Split.pair(listOf(listOf(0, 0, 1080, 1180)), 1080, 2400))
+        assertTrue("split_screen" in ToolPick.names("show youtube and my notes next to each other"))
     }
 
     @Test fun popups() {

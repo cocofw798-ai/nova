@@ -283,6 +283,7 @@ class AgentService : AccessibilityService() {
         val pkg = root.packageName?.toString()
         sb.append("Current app: ").append(appLabel(pkg)).append('\n')
         if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
+        if (pkg != packageName) sb.append(runCatching { Split.note(this, pkg) }.getOrDefault(""))
         seen.clear()
         walk(root, sb, null)
         nodes = reading
@@ -1181,6 +1182,9 @@ class AgentService : AccessibilityService() {
     suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
         if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."
 
+    /** Slowly, like pulling something along: the bar between two apps. */
+    suspend fun drag(x1: Float, y1: Float, x2: Float, y2: Float) = gesture(x1, y1, x2, y2, 650)
+
     /** Performs a touch gesture and waits until it has really finished. */
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
@@ -1240,7 +1244,7 @@ class AgentService : AccessibilityService() {
         return apps().associate { it.pkg to it.label }.also { launchCache = System.currentTimeMillis() to it }
     }
 
-    private fun appLabel(pkg: String?): String {
+    internal fun appLabel(pkg: String?): String {
         if (pkg == null) return "unknown"
         return runCatching {
             packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() + " ($pkg)"

@@ -147,12 +147,13 @@ object VisitOverlay {
                 .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { if (drag < -40.dp.toPx()) onSwipe() else drag = 0f }, onDragCancel = { drag = 0f }) { ch, d -> ch.consume(); drag += d } }
                 .semantics { contentDescription = "Nova is here. ${v.line}" },
         ) {
-            if (!inside) Box(Modifier.padding(vertical = 8.dp).size(if (v.kind == Visits.Kind.Called) 236.dp else 118.dp, 100.dp).clickable(remember { MutableInteractionSource() }, null) { if (v.kind == Visits.Kind.Called) onYes() else step.value = Step.In }) {
+            if (!inside) Box(Modifier.padding(vertical = 8.dp).size(if (v.kind == Visits.Kind.Called) 236.dp else 118.dp, if (v.kind == Visits.Kind.Called && v.no.isNotEmpty()) 136.dp else 100.dp).clickable(remember { MutableInteractionSource() }, null) { if (v.kind == Visits.Kind.Called) onYes() else step.value = Step.In }) {
                 // Half of her is still behind the edge.
                 NovaBlob(Moods.face(), Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
                 if (v.kind == Visits.Kind.Called) Text(v.line, color = Color(0xFF5A1F45), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.offset(58.dp, (26 + 2.5f * sin(time * 2.2f)).dp).widthIn(max = 176.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)).background(Color(0xFFFFF1F8)).padding(horizontal = 13.dp, vertical = 10.dp))
-                else Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
+                if (v.kind == Visits.Kind.Called && v.no.isNotEmpty()) Box(Modifier.offset(58.dp, 88.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Color(0xE62E1734)).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(50)).clickable(onClick = onNo).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Text(v.no, color = Color(0xFFFFE3F0), fontSize = 13.sp) }
+                if (v.kind != Visits.Kind.Called) Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
             } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Moods.face(), Modifier.size(76.dp))
                 Spacer(Modifier.width(8.dp))

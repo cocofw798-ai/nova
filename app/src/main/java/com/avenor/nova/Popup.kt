@@ -73,13 +73,18 @@ object Popup {
     /** Android's own way: the app starts with a place and a size, as a floating window (mode 5). */
     private suspend fun ask(svc: AgentService, go: Intent, pkg: String): Rect? {
         val m = svc.resources.displayMetrics; val w = m.widthPixels; val h = m.heightPixels
-        val o = ActivityOptions.makeBasic().setLaunchBounds(Rect((w * 0.13f).toInt(), (h * 0.09f).toInt(), (w * 0.96f).toInt(), (h * 0.60f).toInt()))
+        // A second window doesn't cover the first one.
+        val taken = withContext(Dispatchers.Default) { runCatching { svc.windows }.getOrNull().orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.map { x -> Rect().also { x.getBoundsInScreen(it) } }.any { it.width() < w * 0.95f && it.height() < h * 0.7f && it.height() > h * 0.15f && it.centerY() < h / 2 } }
+        val o = ActivityOptions.makeBasic().setLaunchBounds(if (taken) Rect((w * 0.04f).toInt(), (h * 0.50f).toInt(), (w * 0.87f).toInt(), (h * 0.94f).toInt()) else Rect((w * 0.13f).toInt(), (h * 0.09f).toInt(), (w * 0.96f).toInt(), (h * (if (Samsung.isSamsung) 0.48f else 0.60f)).toInt()))
         val b = o.toBundle().apply { putInt("android.activity.windowingMode", 5) }
         return if (runCatching { svc.startActivity(go, b) }.onFailure { ActivityLog.log("warn", "A window: ${it.message?.take(120)}") }.isSuccess) became(svc, pkg, if (Samsung.isSamsung) 4500 else 9000) else null
     }
 
     /** Samsung's way with a finger: Recents, the app's little icon, "Open in pop-up view". */
-    private suspend fun byHand(svc: AgentService, pkg: String, label: String): Rect? {
+    private suspend fun byHand(svc: AgentService, pkg: String, label: String): Rect? = if (viaRecents(svc, label, Regex("(?i)pop[- ]?up(?: view| weergave|weergave)?"))) became(svc, pkg, 4000) else null
+
+    /** Recents, the app's little icon, and then the choice that says [choice]. False when it isn't there. */
+    internal suspend fun viaRecents(svc: AgentService, label: String, choice: Regex): Boolean {
         svc.press("recents"); delay(1200)
         val m = svc.resources.displayMetrics
         fun all(): List<AccessibilityNodeInfo> { val l = ArrayList<AccessibilityNodeInfo>(); fun walk(n: AccessibilityNodeInfo?, d: Int) { if (n == null || d > 25 || l.size > 400) return; l.add(n); for (i in 0 until n.childCount) walk(n.getChild(i), d + 1) }; runCatching { svc.windows }.getOrNull().orEmpty().filter { it.type != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }.forEach { walk(it.root, 0) }; return l }
@@ -89,11 +94,11 @@ object Popup {
         val icon = withContext(Dispatchers.Default) { all().filter { n -> val r = Rect().also { n.getBoundsInScreen(it) }; WatchWords.names(label, words(n)) && n.isVisibleToUser && r.width() in 1..(m.widthPixels / 5) }.minByOrNull { Rect().also { r -> it.getBoundsInScreen(r) }.width() } }
         val ok = icon != null && tap(icon) && run {
             var item: AccessibilityNodeInfo? = null
-            for (t in 0 until 10) { delay(250); item = withContext(Dispatchers.Default) { all().firstOrNull { Regex("(?i)pop[- ]?up(?: view| weergave|weergave)?").containsMatchIn(words(it)) && it.isVisibleToUser } }; if (item != null) break }
+            for (t in 0 until 10) { delay(250); item = withContext(Dispatchers.Default) { all().firstOrNull { choice.containsMatchIn(words(it)) && it.isVisibleToUser } }; if (item != null) break }
             item?.let { tap(it) } == true
         }
-        if (!ok) { svc.press("back"); delay(400); return null }
-        return became(svc, pkg, 4000)
+        if (!ok) { svc.press("back"); delay(400) }
+        return ok
     }
     internal fun reset(c: Context) = prefs(c).edit().clear().commit()
 }

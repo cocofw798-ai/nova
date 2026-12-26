@@ -85,7 +85,7 @@ object QuickCommands {
         Watch.byHand(svc, input)?.let { return it }
         if (Ears.ASK.matches(t)) { if (Ears.on.value) return "My better ears are on already 👂"; Ears.ask(svc); return "Here's the page. Put the switch next to Nova on, that one is yours to press." }
 
-        if (Popup.asked(input) != null) return null // "open YouTube in a window" isn't "open YouTube"
+        if (Popup.asked(input) != null || Split.asked(input) != null) return null // "open YouTube in a window" isn't "open YouTube"
 
         // Flashlight
         Regex("^(turn|switch|put) (on|off) (the |my )?(flash ?light|torch|flash)$").find(t)?.let {

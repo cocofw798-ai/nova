@@ -1010,7 +1010,11 @@ class PhoneTest {
             // In another app the readings really come in, and she notices that the screen is touched (not where).
             assertTrue("readings in another app: ${BackTap.rateAway}", !BackTap.has(ctx) || until(8000) { BackTap.rateAway > 20 }); val rate = BackTap.rateAway; val seen = BackTap.touches; shell("input tap 540 20"); assertTrue("a touch, seen", until(5000) { BackTap.touches > seen }); Thread.sleep(500)
             knocks(); assertTrue("she comes", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); Thread.sleep(1000); look(s, "y7_a_called"); assertEquals("com.android.settings", s.currentPackage())
-            over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }
+            // "That wasn't me": she says sorry, goes, and remembers how it felt. The next time it is you.
+            fun others() = TapSchool.read(ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).getString("tap_others", "").orEmpty()).size
+            tap(over(s, "That wasn't me")!!); assertTrue("noted", until(5000) { others() == 1 }); assertTrue("and gone", until(9000) { !VisitOverlay.isOpen }); assertFalse(MiniPanel.isOpen); BackTap.forget(ctx); assertEquals(0, others()); Thread.sleep(1500)
+            knocks(); assertTrue("she comes again", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); Thread.sleep(1000)
+            over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.top + (50 * dens).toInt()}") }
             assertTrue("the little chat", until(6000) { MiniPanel.isOpen && inChat("Type to Nova") != null }); Thread.sleep(700); look(s, "y7_b_chat"); assertEquals("your app is still there", "com.android.settings", s.currentPackage())
             tap(inChat("Type to Nova")!!); assertTrue("the keyboard", until(6000) { s.windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD } }); Thread.sleep(1200)
             shell("input text open%sa%swindow%sfor%sClock"); val typed = until(25_000) { MiniPanel.typed.value.equals("open a window for Clock", true) }; look(s, "y7_c_typed"); assertTrue("typed: “${MiniPanel.typed.value}”, keys go to ${s.windows.firstOrNull { it.isFocused }?.title}", typed)
@@ -1024,6 +1028,26 @@ class PhoneTest {
             shell("am force-stop com.google.android.deskclock"); BackTap.icon(ctx, true); runBlocking { freshSettings(s) }; Visits.reset(ctx); Thread.sleep(1500)
             val told = shell("am start -n com.avenor.nova/.CallNova"); assertTrue("her icon: $told", until(12_000) { VisitOverlay.isOpen && over(s, "Nova is here") != null }); assertEquals("and the app stays", "com.android.settings", s.currentPackage())
         } finally { BackTap.fake = false; BackTap.icon(ctx, false); InstrumentationRegistry.getInstrumentation().runOnMainSync { MiniPanel.close() }; Visits.leave(); Visits.reset(ctx); shell("am force-stop com.google.android.deskclock"); home(s) }
+    }
+
+    /** Two apps at once: who is on top, what she sees in each, swapping them, one of them closed again, and from the app you're in. */
+    @Test fun y7_twoApps() {
+        val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = File(dir, "y7_two.txt"); log.writeText(""); val none = Script(emptyList())
+        fun halves() = Split.halves(s).map { it.pkg.substringAfterLast('.') + it.at.toShortString() }
+        fun go(x: String): String { val t0 = System.currentTimeMillis(); val r = runTask(x, none); log.appendText("$x: ${System.currentTimeMillis() - t0} ms → $r\n   ${halves()}\n   ${ActivityLog.entries.takeLast(6).filter { it.text.startsWith("Two apps") || it.text.startsWith("Next to") }.joinToString { it.text }}\n"); return r }
+        fun top() = Split.halves(s).firstOrNull()?.pkg?.substringAfterLast('.')
+        try {
+            Popup.reset(ctx); home(s)
+            var r = go("put the clock on top and contacts below"); look(s, "y7_two_a"); assertTrue(r, r.startsWith("⚡ Clock is on top and Contacts is below")); assertEquals(2, Split.halves(s).size); assertEquals("deskclock", top())
+            val seen = s.readScreen(); log.appendText(seen.take(500) + "\n"); assertTrue(seen, "Two apps share the screen" in seen)
+            assertTrue(go("open clock and contacts side by side").contains("both there already"))
+            r = go("swap them"); look(s, "y7_two_b"); log.appendText("swapped? ${top()}\n")
+            r = go("close the bottom one"); look(s, "y7_two_c"); assertTrue(r, r.startsWith("⚡ Just ")); assertTrue(Split.halves(s).isEmpty())
+            // From the app you're in.
+            runBlocking { freshSettings(s) }; r = go("open the clock below this"); look(s, "y7_two_d"); assertTrue(r, r.startsWith("⚡ Settings is on top and Clock is below"))
+            r = go("close split screen"); assertTrue(r, r.startsWith("⚡ Just ")); assertTrue(Split.halves(s).isEmpty())
+            home(s); r = go("close the bottom one"); assertTrue(r, r.contains("just one app"))
+        } finally { listOf("com.google.android.deskclock", "com.google.android.contacts", "com.android.settings").forEach { shell("am force-stop $it") }; Popup.reset(ctx); home(s) }
     }
 
     /** "Make it 60 instead", "turn it back off", and what she may not do in the test in your apps. */
