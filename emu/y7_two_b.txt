@@ -1,0 +1,9 @@
+Current app: Contacts (com.google.android.contacts)
+(Two apps share the screen. This is on top; Clock (com.google.android.deskclock) is below. open_app "Clock (com.google.android.deskclock)" to work in that one.)
+[0] Box (Contacts) @540,211
+[1] Text "Contacts" @540,211
+[2] Text "Back up & organize your contacts with Google" @540,401
+[3] Text "Contacts works best with a Google Account. You'll be able to safely back up and sync your contacts to your devices." @540,589
+[4] Button "Skip" {tap} @659,1103
+[5] Button "Sign in" {tap} @896,1103
+Screen size: 1080x2400

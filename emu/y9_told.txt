@@ -1,0 +1,6 @@
+{bar=3, no bar=1}
+no bar 1: window no window covers=false -> Done (tapped its position). | RESULTS FOR red panda after 1 taps
+bar, no wait 1: window 0,206 1080x357 vis=0 attached=true flags=17039400 covers=true -> Tapped it twice and pressed the keyboard's search key, but the search didn't start. Try a suggestion under the search box instead. | still typing
+bar 1: window 0,206 1080x357 vis=0 attached=true flags=17039400 covers=true -> Done (tapped its position, the second time it worked). | RESULTS FOR red panda after 1 taps
+bar 2: window 0,206 1080x357 vis=0 attached=true flags=17039400 covers=true -> Done (tapped its position). | RESULTS FOR red panda after 1 taps
+bar 3: window 0,206 1080x357 vis=0 attached=true flags=17039400 covers=true -> Done (tapped its position). | RESULTS FOR red panda after 1 taps

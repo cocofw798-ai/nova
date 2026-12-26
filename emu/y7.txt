@@ -1,0 +1,15 @@
+100 readings a second
+This phone doesn't do floating windows. I can open Clock normally if you like.
+can false
+4 Nova chat [0,1745][1080,2400] com.avenor.nova
+4 Nova feels [0,128][1,129] com.avenor.nova
+3 null [0,0][1080,128] com.android.systemui
+1 Settings [0,0][1080,2400] com.android.settings
+⏱ 38.1s total · waiting for screen 19.5s · doing 7.7s · planning 1.3s · thinking 0.1s · 🧠 Groq ×38
+Two taps on the back
+Two taps: it wasn't you, she knows 0 calls and 1 other things
+Two taps on the back
+Two taps: it was you, she knows 1 calls and 0 other things
+open a window for Clock
+This phone doesn't do floating windows. I can open Clock normally if you like.
+⚡ no AI needed

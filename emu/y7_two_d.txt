@@ -1,0 +1,18 @@
+Current app: Clock (com.google.android.deskclock)
+(Two apps share the screen. This is below; Settings (com.android.settings) is on top. open_app "Settings (com.android.settings)" to work in that one.)
+[0] Text "Clock" @138,1296
+[1] Image (More options) {tap,hold} @1027,1296
+[2] Text "11:21 PM" @390,1530
+[3] Text "Sat, Dec 26" (Saturday, December 26) @181,1710
+[4] Button (Add city) {tap} @540,2032
+[5] Box (Alarm) {tap} @108,2232
+[6] Text "Alarm" @108,2279
+[7] Box (Clock) {selected} @324,2232
+[8] Text "Clock" {selected} @323,2279
+[9] Box (Timer) {tap} @540,2232
+[10] Text "Timer" @539,2279
+[11] Box (Stopwatch) {tap} @756,2232
+[12] Text "Stopwatch" @756,2279
+[13] Box (Bedtime) {tap} @972,2232
+[14] Text "Bedtime" @971,2279
+Screen size: 1080x2400

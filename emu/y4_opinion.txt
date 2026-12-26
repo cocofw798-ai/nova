@@ -1,0 +1,40 @@
+Current app: System UI (com.android.systemui)
+[0] Box {tap} @540,1200
+[1] Toggle "Internet, AndroidWifi" (Internet,AndroidWifi) {tap,hold,checked} @285,205
+[2] Text "Internet" @290,204
+[3] Toggle "Bluetooth, On" (Bluetooth.) {tap,hold,checked} @793,205
+[4] Text "Bluetooth" @825,204
+[5] Box "Flashlight, Camera in use" @285,384
+[6] Text "Flashlight" @317,383
+[7] Toggle "Do Not Disturb, Off" (Do Not Disturb.) {tap,hold,unchecked} @793,384
+[8] Text "Do Not Disturb" @825,383
+[9] Box {tap,hold} @540,736
+[10] Text "Sam" @216,657
+[11] Image (Alerted) @285,662
+[12] Text "see_you_at_eight" @320,708
+[13] Button (Expand) {tap} @964,683
+[14] Box for "Sam" {tap} @110,683
+[15] Button "Reply" {tap} @223,825
+[16] Box {tap,hold} @540,1060
+[17] Box for "💭 Sam" {tap} @110,1060
+[18] Text "💭 Sam" @243,1028
+[19] Text "At eight again. I bet it's going to be nine." @535,1085
+[20] Button (Expand) {tap} @964,1060
+[21] Text "Silent" {tap} @130,1279
+[22] Text "Android System" @292,1420
+[23] Box for "Android System" {tap} @110,1420
+[24] Button (Expand) {tap} @945,1420
+[25] Text "2" @913,1420
+[26] Text "Serial console enabled" @370,1498
+[27] Text "Performance is impacted. To disable, check bootloader." @783,1498
+[28] Text "Configure AT Translated Set 2 keyboard" @509,1570
+[29] Text "Tap to select language and layout" @923,1570
+[30] Button "Manage" {tap} @202,1738
+[31] Button "Clear all" (Clear all notifications.) {tap} @877,1738
+[32] Text "11:18" (11:18 PM) {tap} @105,63
+[33] Text "Sat, Dec 26" @331,62
+[34] Image (Wifi signal full.) @829,62
+[35] Box (Phone signal full.) @868,63
+[36] Box (Battery charging, 100 percent.) @965,63
+[37] Text "100%" @975,63
+Screen size: 1080x2400

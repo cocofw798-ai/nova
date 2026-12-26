@@ -1,0 +1,16 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box {tap} @92,227
+[1] Text "Nova" @322,185
+[2] Text "Vault" @343,258
+[3] Box for "✧" {tap} @852,227
+[5] Box {tap} @988,227
+[6] Field for "Search the vault" {tap,hold,input} @445,409
+[8] Text "☰ List" {tap} @938,409
+[9] Text "LAST WALK" @164,1789
+[10] Text "You  →  Aliza  →  Instagram" @322,1852
+[11] Text "■ your world  ■ her world" @395,1991
+[12] Text "Her memories" {tap} @877,1992
+[13] Field {tap,hold,input} @477,2214
+[14] Box {tap} @959,2221
+Screen size: 1080x2400

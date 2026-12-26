@@ -1,0 +1,6 @@
+Current app: Settings (com.android.settings)
+[0] Text "Device name" @540,1110
+[1] Field "sdk_gphone64_x86_64" {tap,hold,input,focused} @540,1209
+[2] Button "Cancel" {tap} @723,1354
+[3] Button "OK" {tap} @894,1354
+Screen size: 1080x2400

@@ -1,0 +1,29 @@
+put the clock on top and contacts below: 9223 ms → ⚡ Clock is on top and Contacts is below.
+   [deskclock[0,0][1080,1187], contacts[0,1213][1080,2400]]
+   Two apps (ask): [0,0][1080,1187] and [0,1213][1080,1790]
+Current app: Contacts (com.google.android.contacts)
+(Two apps share the screen. This is below; Clock (com.google.android.deskclock) is on top. open_app "Clock (com.google.android.deskclock)" to work in that one.)
+[0] Box (Contacts) @540,1296
+[1] Text "Contacts" @540,1296
+[2] Text "Back up & organize your contacts with Google" @540,1486
+[3] Text "Contacts works best with a Google Account. You'll be able to safely back up and sync your contacts to your devices." @540,1674
+[4] Button "Skip" {tap} @
+open clock and contacts side by side: 1604 ms → ⚡ They're both there already 😊
+   [deskclock[0,0][1080,1187], contacts[0,1213][1080,2400]]
+   Two apps (ask): [0,0][1080,1187] and [0,1213][1080,1790]
+swap them: 2600 ms → ⚡ Swapped: Contacts is on top now.
+   [contacts[0,0][1080,1187], deskclock[0,1213][1080,2400]]
+   
+swapped? contacts
+close the bottom one: 10655 ms → ⚡ Just Contacts again.
+   []
+   
+open the clock below this: 12805 ms → ⚡ Settings is on top and Clock is below.
+   [settings[0,0][1080,1187], deskclock[0,1213][1080,2400]]
+   Two apps (ask): [0,0][1080,1187] and [0,1213][1080,1794]
+close split screen: 3531 ms → ⚡ Just Clock again.
+   []
+   Two apps (ask): [0,0][1080,1187] and [0,1213][1080,1794]
+close split screen: 1117 ms → There's just one app on the screen.
+   []
+   

@@ -1,0 +1,28 @@
+⚡ Brightness is at 49% now (it was 80%). Volume set to 50%. (9673 ms)
+What's my screen time? → Your screen time today: 2 min
+• Settings: 2 min
+how long was I on Settings today → Your screen time today: 2 min
+• Settings: 2 min
+which app takes up the most space on my phone → Your biggest apps:
+• Google: 85 MB
+• Chrome: 51 MB
+• Nova: 33 MB
+• Messages: 6 MB
+• YouTube: 3 MB
+• Gmail: 2 MB
+event: The event is filled in on your screen, but it isn't saved yet. Tap Save and it's in. | in the calendar: false
+The event is filled in on screen but NOT saved yet. Tap Save, and check that the form is gone, before you say it's added.
+Current app: Calendar (com.google.android.calendar)
+[0] List {scroll↔} @540,1168
+[1] Text "Google Calendar" (Welcome to Google Calendar) @539,1607
+[2] Text "Make the most of every day." @539,1716
+[3] Button (next page) {tap} @1006,2252
+Screen size: 1080x2400
+---
+Not finished: the calendar event is filled in but NOT saved. Tap Save now, look if the form is gone, then finish.
+Current app: Calendar (com.google.android.calendar)
+[0] List {scroll↔} @540,1168
+[1] Text "Google Calendar" (Welcome to Google Calendar) @539,1607
+[2] Text "Make the most of every day." @539,1716
+[3] Button (next page) {tap} @1006,2252
+Screen size: 1080x2400
