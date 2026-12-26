@@ -64,7 +64,8 @@ object HardTest {
             return Try("turn ${if (on) "on" else "off"} $name", true, { "turn ${if (on) "off" else "on"} $name" }, same = { now() == w }, par = 25) { val v = now(); ((v == 1) == on) to "$name is ${if (v == 1) "on" else "off"}" } }
         out += listOfNotNull(flip("mono audio") { sys(c, "master_mono") }, flip("the sound when I lock the screen") { sys(c, "lockscreen_sounds_enabled") },
             if (sys(c, Settings.System.TIME_12_24) == null) null else flip("the 24-hour clock") { if (android.text.format.DateFormat.is24HourFormat(c)) 1 else 0 },
-            flip("vibrate when ringing") { sys(c, Settings.System.VIBRATE_WHEN_RINGING) }).shuffled(r).take(3)
+            // Newer Androids still remember it, but only a Samsung still has the switch.
+            if (!Samsung.isSamsung) null else flip("vibrate when ringing") { sys(c, Settings.System.VIBRATE_WHEN_RINGING) }).shuffled(r).take(3)
 
         val s = runCatching { android.os.StatFs(android.os.Environment.getDataDirectory().path) }.getOrNull(); val gb = (s?.availableBytes ?: 0L) / 1e9
         val model = listOf(Build.MODEL, Regex("(?i)[a-z]\\d+").find(runCatching { Settings.Global.getString(c.contentResolver, "device_name") }.getOrNull().orEmpty())?.value.orEmpty()).filter { it.length > 1 }
