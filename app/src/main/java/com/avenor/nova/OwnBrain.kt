@@ -20,7 +20,7 @@ object OwnBrain {
 
     const val OTHER = "other"
     /** How sure she has to be. Cutting herself off from the internet by mistake is worse than asking. */
-    internal const val SURE = 0.86f
+    internal const val SURE = 0.9f
     private val COSTLY = setOf("wifi_off", "data_off", "plane_on", "data_on")
     private const val VERY_SURE = 0.95f
     private const val MOST = 400

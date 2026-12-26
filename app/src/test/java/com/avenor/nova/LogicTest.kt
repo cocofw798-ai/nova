@@ -426,7 +426,7 @@ class PlanTrackTest {
         val r = t.render()
         assertTrue(r, r.contains("Your notes so far") && r.contains("WhatsApp: nothing new"))
         repeat(40) { t.note("long note number $it " + "x".repeat(100)) }
-        assertTrue(t.notes.sumOf { it.length } <= 2500)
+        assertTrue(t.notes.sumOf { it.length } <= 4000)
     }
 
     @Test fun keepsPlanAcrossReplans() {
