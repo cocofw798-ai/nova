@@ -353,7 +353,8 @@ class PhoneTest {
         assertTrue(r, Regex("Brightness is at (4\\d|5\\d)% now").containsMatchIn(r) && "Volume set to" in r); assertTrue(script.seen.isEmpty()); home(s)
         shell("appops set com.avenor.nova GET_USAGE_STATS allow")
         runBlocking { freshSettings(s); delay(80_000) } // she counts whole minutes
-        for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_steps.txt").writeText(log.toString()); assertTrue("$q → $a", Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)) }
+        for (q in listOf("What's my screen time?", "how long was I on Settings today", "which app takes up the most space on my phone")) { val a = runTask(q, script); log.append("$q → $a\n"); File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "k_steps.txt").writeText(log.toString()); val ok = Regex("\\d+ (min|h|MB|GB)|\\d GB").containsMatchIn(a)
+            assertTrue("$q → $a" + (if (ok) "" else "\n" + shell("date") + shell("dumpsys usagestats").lines().filter { l -> Regex("type=(?:ACTIVITY_|SCREEN_|KEYGUARD|DEVICE)").containsMatchIn(l) }.takeLast(14).joinToString("\n") { it.trim().take(170) }), ok) }
         assertTrue(script.seen.isEmpty())
         // A calendar on the phone itself (the test phone has no account).
         shell("content insert --uri content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=nova&account_type=LOCAL --bind account_name:s:nova --bind account_type:s:LOCAL --bind name:s:nova --bind calendar_displayName:s:nova --bind calendar_access_level:i:700 --bind ownerAccount:s:nova --bind visible:i:1 --bind sync_events:i:1")
