@@ -1,0 +1,47 @@
+own brain: 3873 us a thought
+torch_on: ⚡ This phone has no flashlight.
+torch_off: ⚡ This phone has no flashlight.
+bright_up: ⚡ Brightness is at 100% now (it was 82%).
+bright_down: ⚡ Brightness is at 69% now (it was 100%).
+bright_set: ⚡ Brightness is at 40%.
+vol_up: ⚡ Volume set to 59%.
+vol_down: ⚡ Volume set to 24%.
+vol_set: ⚡ Volume set to 40%.
+mute: ⚡ Volume set to 0%.
+silent: ⚡ That didn't work: Not allowed to change Do Not Disturb state
+vibrate: ⚡ Sound mode: vibrate.
+sound_on: ⚡ Sound mode: normal.
+dark_on: ⚡ Turned Dark theme on.
+dark_off: ⚡ Turned Dark theme off.
+wifi_on: ⚡ Wi-Fi was already on.
+bt_on: ⚡ Bluetooth was already on.
+bt_off: ⚡ Turned Bluetooth off.
+plane_off: ⚡ Airplane mode was already off.
+dnd_on: ⚡ Turned Do Not Disturb on.
+dnd_off: ⚡ Turned Do Not Disturb off.
+saver_on: ⚡ Turned Battery Saver on.
+saver_off: ⚡ Battery Saver was already off.
+rotate_on: ⚡ Auto-rotate was already on.
+rotate_off: ⚡ Turned Auto-rotate off.
+data_on: ⚡ Internet was already on.
+gps_on: ⚡ location was already on.
+gps_off: ⚡ Turned location off.
+text_up: ⚡ Text is one step bigger now (font size 33%). Ask again for more.
+text_down: ⚡ Text is one step smaller now (font size 16%). Ask again for more.
+pause: ⚡ Sent pause.
+play: ⚡ Sent play.
+next: ⚡ Sent next.
+prev: ⚡ Sent previous.
+song: ⚡ Nothing is playing.
+battery: ⚡ Your battery is at 100%.
+brief: ⚡ Good evening! Here's your brief:
+📅 Nothing left on your calendar today
+🌦 Tell me "I live in" and your city, and I'll add the weather.
+phone_time: I can't see that yet. Open ⚙ → App use → Allow, then switch on Nova in the list. I only count minutes and sizes, never what you do in an app.
+notifs: ⚡ Opened notifications.
+focus_off: ⚡ Focus mode isn't on.
+reminders: ⚡ No reminders right now.
+lists: ⚡ No lists yet.
+scroll_down: ⚡ Scrolled down.
+scroll_up: ⚡ I scrolled, but there's nothing more that way.
+timer: ⚡ Timer started: 10 min.

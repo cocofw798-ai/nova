@@ -1,0 +1,400 @@
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.VibrationPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.LiveCaptionPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.RTTSettingPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AudioDescriptionPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-26 22:56:41.872  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityHearingAidPreferenceController
+12-26 22:56:41.875  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningLocalePreferenceController
+12-26 22:56:41.875  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-26 22:56:41.878  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.MagnificationModePreferenceController
+12-26 22:56:41.889  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.PrimaryMonoPreferenceController
+12-26 22:56:41.891  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningTogglePreferenceController
+12-26 22:56:41.891  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningAppearancePreferenceController
+12-26 22:56:41.891  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-26 22:56:41.903  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.903  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.903  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.903  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.904  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.904  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityControlTimeoutFooterPreferenceController
+12-26 22:56:41.915  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningLocalePreferenceController
+12-26 22:56:41.915  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-26 22:56:41.918  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityButtonPreferenceController
+12-26 22:56:41.918  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityShortcutPreferenceController
+12-26 22:56:41.930  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.MagnificationModePreferenceController
+12-26 22:56:41.933  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.934  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.934  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.934  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.934  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutController
+12-26 22:56:41.935  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityControlTimeoutFooterPreferenceController
+12-26 22:56:41.959  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AvailableHearingDevicePreferenceController
+12-26 22:56:41.962  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.SavedHearingDevicePreferenceController
+12-26 22:56:41.964  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingAidAudioRoutingPreferenceController
+12-26 22:56:41.964  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingAidCompatibilityPreferenceController
+12-26 22:56:41.964  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingDeviceFooterPreferenceController
+12-26 22:56:41.968  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:41.969  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:41.970  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:41.971  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:41.971  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:41.972  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickCustomSeekbarController
+12-26 22:56:41.972  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickFooterPreferenceController
+12-26 22:56:42.035  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityButtonPreferenceController
+12-26 22:56:42.035  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityShortcutPreferenceController
+12-26 22:56:42.046  1056  1398 V OnDeviceRecognitionPreferenceController: Recognition service not in the same package as the default on-device recognizer: com.avenor.nova/com.avenor.nova.NovaRecognitionService.
+12-26 22:56:42.118  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+12-26 22:56:42.121  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+12-26 22:56:42.121  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.RingVibrationTogglePreferenceController
+12-26 22:56:42.123  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AvailableHearingDevicePreferenceController
+12-26 22:56:42.125  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.SavedHearingDevicePreferenceController
+12-26 22:56:42.125  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.RingVibrationTogglePreferenceController
+12-26 22:56:42.125  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.VibrationRampingRingerTogglePreferenceController
+12-26 22:56:42.125  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.VibrationRampingRingerTogglePreferenceController
+12-26 22:56:42.125  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-26 22:56:42.125  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-26 22:56:42.125  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AlarmVibrationTogglePreferenceController
+12-26 22:56:42.125  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingAidAudioRoutingPreferenceController
+12-26 22:56:42.125  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingAidCompatibilityPreferenceController
+12-26 22:56:42.125  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HearingDeviceFooterPreferenceController
+12-26 22:56:42.126  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.AlarmVibrationTogglePreferenceController
+12-26 22:56:42.126  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HapticFeedbackTogglePreferenceController
+12-26 22:56:42.126  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.HapticFeedbackTogglePreferenceController
+12-26 22:56:42.127  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.MediaVibrationTogglePreferenceController
+12-26 22:56:42.127  1056  1398 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.MediaVibrationTogglePreferenceController
+12-26 22:56:42.138  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:42.142  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:42.143  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:42.144  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:42.147  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickPreferenceController
+12-26 22:56:42.147  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickCustomSeekbarController
+12-26 22:56:42.147  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ToggleAutoclickFooterPreferenceController
+12-26 22:56:42.229  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-26 22:56:42.232  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFontSizeController
+12-26 22:56:42.233  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPresetController
+12-26 22:56:42.234  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningCustomController
+12-26 22:56:42.236  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningTypefaceController
+12-26 22:56:42.237  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundColorController
+12-26 22:56:42.237  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundOpacityController
+12-26 22:56:42.239  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeTypeController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeColorController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundColorController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundOpacityController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowColorController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowOpacityController
+12-26 22:56:42.240  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-26 22:56:42.274  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.SelectLongPressTimeoutPreferenceController
+12-26 22:56:42.276  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutPreferenceController
+12-26 22:56:42.277  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AutoclickPreferenceController
+12-26 22:56:42.301  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.DaltonizerPreferenceController
+12-26 22:56:42.307  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ColorInversionPreferenceController
+12-26 22:56:42.309  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.DisableAnimationsPreferenceController
+12-26 22:56:42.310  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.LargePointerIconPreferenceController
+12-26 22:56:42.330  1056  1222 V OnDeviceRecognitionPreferenceController: Recognition service not in the same package as the default on-device recognizer: com.avenor.nova/com.avenor.nova.NovaRecognitionService.
+12-26 22:56:42.338  1056  1398 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-26 22:56:42.420  1056  1222 V SettingsSearchProvider: com.android.settings.accessibility.MagnificationPreferenceFragment$1@11cd7f5 tried to add an empty non-indexable key
+12-26 22:56:42.424  1056  1222 V SettingsSearchProvider: com.android.settings.accessibility.ToggleReduceBrightColorsPreferenceFragment$1@65bf456 tried to add an empty non-indexable key
+12-26 22:56:42.459  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+12-26 22:56:42.460  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.VibrationMainSwitchPreferenceController
+12-26 22:56:42.461  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.RingVibrationTogglePreferenceController
+12-26 22:56:42.462  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.RingVibrationTogglePreferenceController
+12-26 22:56:42.464  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.VibrationRampingRingerTogglePreferenceController
+12-26 22:56:42.464  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.VibrationRampingRingerTogglePreferenceController
+12-26 22:56:42.477  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-26 22:56:42.477  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.NotificationVibrationTogglePreferenceController
+12-26 22:56:42.477  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AlarmVibrationTogglePreferenceController
+12-26 22:56:42.488  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.AlarmVibrationTogglePreferenceController
+12-26 22:56:42.488  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.HapticFeedbackTogglePreferenceController
+12-26 22:56:42.490  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.HapticFeedbackTogglePreferenceController
+12-26 22:56:42.490  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.MediaVibrationTogglePreferenceController
+12-26 22:56:42.490  1056  1222 W PrefCtrlListHelper: Cannot instantiate controller from reflection: com.android.settings.accessibility.MediaVibrationTogglePreferenceController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPreviewPreferenceController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFontSizeController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningPresetController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningCustomController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningTypefaceController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundColorController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningForegroundOpacityController
+12-26 22:56:43.227  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeTypeController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningEdgeColorController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundColorController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningBackgroundOpacityController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowColorController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningWindowOpacityController
+12-26 22:56:43.228  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.CaptioningFooterPreferenceController
+12-26 22:56:43.233  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.SelectLongPressTimeoutPreferenceController
+12-26 22:56:43.233  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AccessibilityTimeoutPreferenceController
+12-26 22:56:43.233  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.AutoclickPreferenceController
+12-26 22:56:43.253  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.DaltonizerPreferenceController
+12-26 22:56:43.254  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.ColorInversionPreferenceController
+12-26 22:56:43.254  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.DisableAnimationsPreferenceController
+12-26 22:56:43.254  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.LargePointerIconPreferenceController
+12-26 22:56:43.260  1056  1222 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.FlashNotificationsPreferenceController
+12-26 22:56:44.118   522   573 I AppsFilter: interaction: PackageSetting{c0bcff7 com.avenor.nova.test/10193} -> PackageSetting{de99002 com.google.android.as/10126} BLOCKED
+12-26 22:56:44.706   522   924 D CoreBackPreview: Window{fd7ef07 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fb32919, mPriority=0, mIsAnimationCallback=false}
+12-26 22:56:45.209   522   522 W AccessibilityManagerService:  wait for adding window timeout: 55
+12-26 22:56:45.230   522   543 W system_server: Long monitor contention with owner binder:522_9 (923) at void com.android.server.wm.ActivityClientController.activityPaused(android.os.IBinder)(ActivityClientController.java:219) waiters=1 in void com.android.server.wm.AccessibilityController.performComputeChangedWindowsNot(int, boolean) for 204ms
+12-26 22:56:45.251   522  2159 D CoreBackPreview: Window{335b7ff u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@189459f, mPriority=0, mIsAnimationCallback=false}
+12-26 22:56:45.271   522   522 W AccessibilityManagerService:  wait for adding window timeout: 53
+12-26 22:56:45.335  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:56:46.170   522   522 W AccessibilityManagerService:  wait for adding window timeout: 54
+12-26 22:56:46.546   522   522 W AccessibilityManagerService:  wait for adding window timeout: 56
+12-26 22:56:47.192   522   543 W system_server: Long monitor contention with owner android.anim (544) at void com.android.server.wm.WindowAnimator.lambda$new$1(long)(WindowAnimator.java:103) waiters=0 in java.util.HashMap com.android.server.wm.AccessibilityWindowsPopulator.getWindowsTransformMatrix(java.util.List) for 233ms
+12-26 22:56:47.193   522   522 W Looper  : Slow dispatch took 213ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@33039f1> m=0
+12-26 22:56:47.198   522   522 W Looper  : Slow delivery took 220ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@200d457> m=0
+12-26 22:56:49.401   522   522 W Looper  : Slow dispatch took 239ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@1381783> m=0
+12-26 22:56:50.089  1056  4482 D SliceBuilder: Creating slice for: com.android.settings.accessibility.MagnificationGesturesPreferenceController
+12-26 22:56:50.522   522   522 W AccessibilityManagerService:  wait for adding window timeout: 60
+12-26 22:56:51.268   522  2146 D CoreBackPreview: Window{335b7ff u0 com.avenor.nova}: Setting back callback null
+12-26 22:56:51.300   522  2145 W InputManager-JNI: Input channel object '335b7ff com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:56:51.305   522  2145 D CoreBackPreview: Window{fd7ef07 u0 com.avenor.nova}: Setting back callback null
+12-26 22:56:51.315   522  2145 W InputManager-JNI: Input channel object 'fd7ef07 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:56:51.528   522   522 W AccessibilityManagerService:  wait for adding window timeout: 61
+12-26 22:56:52.222   522  2159 D CoreBackPreview: Window{a6dad0b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@92e352, mPriority=0, mIsAnimationCallback=false}
+12-26 22:56:52.510  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:56:52.538   522   573 I AppsFilter: interaction: PackageSetting{c0bcff7 com.avenor.nova.test/10193} -> PackageSetting{d7ff7b9 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-26 22:56:52.827   522   522 W AccessibilityManagerService:  wait for adding window timeout: 65
+12-26 22:56:53.144   522   537 D CoreBackPreview: Window{67cb283 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5efc51b, mPriority=0, mIsAnimationCallback=false}
+12-26 22:56:53.286   522   522 W AccessibilityManagerService:  wait for adding window timeout: 68
+12-26 22:56:53.592   522   522 W AccessibilityManagerService:  wait for adding window timeout: 69
+12-26 22:56:57.124   522   522 W Looper  : Slow delivery took 302ms main h=com.android.server.accessibility.AbstractAccessibilityServiceConnection$1 c=null m=2048
+12-26 22:56:57.339   522   522 W AccessibilityManagerService:  wait for adding window timeout: 71
+12-26 22:56:58.412   522   522 W AccessibilityManagerService:  wait for adding window timeout: 72
+12-26 22:56:58.587   522  1894 D CoreBackPreview: Window{67cb283 u0 com.avenor.nova}: Setting back callback null
+12-26 22:56:58.590   522  1894 W InputManager-JNI: Input channel object '67cb283 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:56:58.803   522  1894 D CoreBackPreview: Window{a6dad0b u0 com.avenor.nova}: Setting back callback null
+12-26 22:56:58.891   522  1870 W InputManager-JNI: Input channel object 'a6dad0b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:56:58.981   522   522 W Looper  : Slow delivery took 314ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@28bcdc6> m=0
+12-26 22:56:59.355   522  1870 D CoreBackPreview: Window{8e1416f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6eae30a, mPriority=0, mIsAnimationCallback=false}
+12-26 22:56:59.834   522  1870 D CoreBackPreview: Window{76a858b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d245e9d, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:00.178   522   991 D CoreBackPreview: Window{76a858b u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:00.184   522  1870 W InputManager-JNI: Input channel object '76a858b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:00.191   522  1870 D CoreBackPreview: Window{8e1416f u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:00.194   522  1870 W InputManager-JNI: Input channel object '8e1416f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:00.391  4686  4692 I com.avenor.nova: JIT allocated 74KB for compiled code of void com.avenor.nova.Agent.run(java.lang.String, com.avenor.nova.AiConfig, boolean)
+12-26 22:57:00.397  4686  4692 I com.avenor.nova: Compiler allocated 6013KB to compile void com.avenor.nova.Agent.run(java.lang.String, com.avenor.nova.AiConfig, boolean)
+12-26 22:57:00.506   522  1867 D CoreBackPreview: Window{34fe685 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@570b65, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:00.868  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:57:01.130   522   522 W AccessibilityManagerService:  wait for adding window timeout: 79
+12-26 22:57:01.192   522   522 W AccessibilityManagerService:  wait for adding window timeout: 81
+12-26 22:57:01.194   522  1870 D CoreBackPreview: Window{f2d6601 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8dbc48b, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:02.062   522   522 W AccessibilityManagerService:  wait for adding window timeout: 82
+12-26 22:57:02.062   522   522 W AccessibilityManagerService:  wait for adding window timeout: 80
+12-26 22:57:19.375   522  2160 D CoreBackPreview: Window{f2d6601 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:19.381   522  2160 W InputManager-JNI: Input channel object 'f2d6601 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:19.405   522  2160 D CoreBackPreview: Window{34fe685 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:19.406   522  2160 W InputManager-JNI: Input channel object '34fe685 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:20.166   522   921 D CoreBackPreview: Window{93933f6 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bb32c94, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:20.244  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:57:20.625   522   537 D CoreBackPreview: Window{fbc9982 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9f717bf, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:20.636   522   522 W AccessibilityManagerService:  wait for adding window timeout: 84
+12-26 22:57:20.741   522   522 W AccessibilityManagerService:  wait for adding window timeout: 86
+12-26 22:57:21.352   522   522 W AccessibilityManagerService:  wait for adding window timeout: 87
+12-26 22:57:28.137  1030  1030 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 22:57:33.539  4686  4693 I com.avenor.nova: Background young concurrent copying GC freed 171666(7824KB) AllocSpace objects, 16(576KB) LOS objects, 44% free, 10MB/18MB, paused 118.281ms,109us total 272.410ms
+12-26 22:57:33.686   522  1871 D CoreBackPreview: Window{fbc9982 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:33.688   522  2159 W InputManager-JNI: Input channel object 'fbc9982 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:33.690   522  2159 D CoreBackPreview: Window{93933f6 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:33.691   522  2159 W InputManager-JNI: Input channel object '93933f6 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:34.384   522   924 D CoreBackPreview: Window{390ebc6 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@78aea5f, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:34.387  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:57:34.734   522   522 W AccessibilityManagerService:  wait for adding window timeout: 91
+12-26 22:57:34.901   522   825 D CoreBackPreview: Window{29ffe52 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e6d5f09, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:34.997   522   522 W AccessibilityManagerService:  wait for adding window timeout: 89
+12-26 22:57:35.028   522   522 W AccessibilityManagerService:  wait for adding window timeout: 92
+12-26 22:57:35.869   522   522 W AccessibilityManagerService:  wait for adding window timeout: 93
+12-26 22:57:42.620   522   923 D CoreBackPreview: Window{29ffe52 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:42.625   522   923 W InputManager-JNI: Input channel object '29ffe52 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:42.630   522   923 D CoreBackPreview: Window{390ebc6 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:42.630   522   923 W InputManager-JNI: Input channel object '390ebc6 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:43.533   522   537 D CoreBackPreview: Window{4ac4fc5 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d335621, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:44.172   522   522 W AccessibilityManagerService:  wait for adding window timeout: 94
+12-26 22:57:44.291   522  2146 D CoreBackPreview: Window{ae77dc3 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c43d1b2, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:45.187   522   573 I AppsFilter: interaction: PackageSetting{c0bcff7 com.avenor.nova.test/10193} -> PackageSetting{2d83f88 com.google.android.contacts/10155} BLOCKED
+12-26 22:57:45.411  4686  4692 I com.avenor.nova: Compiler allocated 6073KB to compile void com.avenor.nova.WorkOverlay.Island$app_debug(androidx.compose.runtime.Composer, int)
+12-26 22:57:51.734   522  1868 D CoreBackPreview: Window{ae77dc3 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:51.736   522  1868 W InputManager-JNI: Input channel object 'ae77dc3 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:51.737   522  1868 D CoreBackPreview: Window{4ac4fc5 u0 com.avenor.nova}: Setting back callback null
+12-26 22:57:51.744   522  1868 W InputManager-JNI: Input channel object '4ac4fc5 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:57:52.653   522   825 D CoreBackPreview: Window{1b6f989 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c6d4300, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:53.239   522   537 D CoreBackPreview: Window{d624fa7 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@18b9c11, mPriority=0, mIsAnimationCallback=false}
+12-26 22:57:53.447   522   522 W AccessibilityManagerService:  wait for adding window timeout: 96
+12-26 22:57:55.323   522   573 I AppsFilter: interaction: PackageSetting{c0bcff7 com.avenor.nova.test/10193} -> PackageSetting{191b3df com.google.android.contacts/10155} BLOCKED
+12-26 22:58:00.081   522   921 D CoreBackPreview: Window{d624fa7 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:00.083   522   921 W InputManager-JNI: Input channel object 'd624fa7 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:00.091   522   921 D CoreBackPreview: Window{1b6f989 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:00.210   522  2141 W InputManager-JNI: Input channel object '1b6f989 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:00.608   522   617 I RescueParty: Starting to observe: [android], updated namespace: accessibility
+12-26 22:58:00.800   522  2141 D CoreBackPreview: Window{7aca9e6 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bdc9c17, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:01.145  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:01.298   522   924 D CoreBackPreview: Window{897e72 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@97aa7e, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:01.314   522   522 W AccessibilityManagerService:  wait for adding window timeout: 100
+12-26 22:58:01.463   522   522 W AccessibilityManagerService:  wait for adding window timeout: 98
+12-26 22:58:01.619  4686  4693 I com.avenor.nova: Background concurrent copying GC freed 192020(8438KB) AllocSpace objects, 13(452KB) LOS objects, 49% free, 9761KB/19MB, paused 4.779ms,21us total 672.734ms
+12-26 22:58:02.001   522   522 W AccessibilityManagerService:  wait for adding window timeout: 99
+12-26 22:58:02.319   522   522 W AccessibilityManagerService:  wait for adding window timeout: 101
+12-26 22:58:05.406   522  1847 D CoreBackPreview: Window{897e72 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:05.410   522  1847 W InputManager-JNI: Input channel object '897e72 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:05.419   522  1847 D CoreBackPreview: Window{7aca9e6 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:05.421   522  1847 W InputManager-JNI: Input channel object '7aca9e6 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:06.388   522  1870 D CoreBackPreview: Window{ab87da3 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dadc594, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:06.403  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:06.948   522  1894 D CoreBackPreview: Window{ecb50ff u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c57c078, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:07.032   522   522 W AccessibilityManagerService:  wait for adding window timeout: 105
+12-26 22:58:07.134   522   522 W AccessibilityManagerService:  wait for adding window timeout: 103
+12-26 22:58:07.135   522   522 W AccessibilityManagerService:  wait for adding window timeout: 106
+12-26 22:58:07.549   522   522 W AccessibilityManagerService:  wait for adding window timeout: 104
+12-26 22:58:09.875   522  2148 D CoreBackPreview: Window{ecb50ff u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:09.880   522  2148 W InputManager-JNI: Input channel object 'ecb50ff com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:09.882   522  2148 D CoreBackPreview: Window{ab87da3 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:09.883   522  2148 W InputManager-JNI: Input channel object 'ab87da3 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:10.485   522   924 D CoreBackPreview: Window{cfbe881 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@505a57b, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:10.972   522  1868 D CoreBackPreview: Window{c7d8bbd u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f73bb61, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:11.003   522   522 W AccessibilityManagerService:  wait for adding window timeout: 108
+12-26 22:58:11.506   522   522 W AccessibilityManagerService:  wait for adding window timeout: 109
+12-26 22:58:12.858   522  1866 D CoreBackPreview: Window{c7d8bbd u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:12.860   522  1866 W InputManager-JNI: Input channel object 'c7d8bbd com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:12.864   522  1866 D CoreBackPreview: Window{cfbe881 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:12.865   522  1866 W InputManager-JNI: Input channel object 'cfbe881 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:13.134  4686  4788 D SharedPreferencesImpl: Time required to fsync /data/user/0/com.avenor.nova/shared_prefs/nova_stats.xml: [<1: 2, <2: 4, <4: 3, <8: 3, <16: 1, <32: 3, <64: 2, <128: 3, <256: 1, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-26 22:58:13.538   522  1868 D CoreBackPreview: Window{6266010 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c3827d4, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:13.908   522  2148 D CoreBackPreview: Window{8f96d3c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7d279b1, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:14.090   522   522 W AccessibilityManagerService:  wait for adding window timeout: 110
+12-26 22:58:19.814   522  1120 D CoreBackPreview: Window{8f96d3c u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:19.824   522  1120 W InputManager-JNI: Input channel object '8f96d3c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:19.833   522  2148 D CoreBackPreview: Window{6266010 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:19.834   522  2148 W InputManager-JNI: Input channel object '6266010 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:20.607   522   536 D CoreBackPreview: Window{ce0504f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@767f3e3, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:21.102   522   595 D CoreBackPreview: Window{cfba26b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@19450a4, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:21.125   522   522 W AccessibilityManagerService:  wait for adding window timeout: 112
+12-26 22:58:22.666   522  1868 D CoreBackPreview: Window{cfba26b u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:22.667   522  1868 W InputManager-JNI: Input channel object 'cfba26b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:22.673   522  1868 D CoreBackPreview: Window{ce0504f u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:22.676   522  1868 W InputManager-JNI: Input channel object 'ce0504f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:23.628   522  2145 D CoreBackPreview: Window{88e2040 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2ade56e, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:23.959  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:23.983   522  1868 D CoreBackPreview: Window{b55006c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3fd3af6, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:24.153   522   522 W AccessibilityManagerService:  wait for adding window timeout: 114
+12-26 22:58:24.240   522   522 W AccessibilityManagerService:  wait for adding window timeout: 116
+12-26 22:58:24.580   522   522 W AccessibilityManagerService:  wait for adding window timeout: 115
+12-26 22:58:24.747   522   522 W AccessibilityManagerService:  wait for adding window timeout: 117
+12-26 22:58:25.728   522  2148 D CoreBackPreview: Window{b55006c u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:25.729   522  2146 W InputManager-JNI: Input channel object 'b55006c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:25.731   522  2146 D CoreBackPreview: Window{88e2040 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:25.732   522  2146 W InputManager-JNI: Input channel object '88e2040 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:26.735   522  2146 D CoreBackPreview: Window{8df4e43 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1b28125, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:26.973  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:27.222   522  2148 D CoreBackPreview: Window{49e8b9f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1424a4d, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:27.283   522   522 W AccessibilityManagerService:  wait for adding window timeout: 121
+12-26 22:58:27.285   522   522 W AccessibilityManagerService:  wait for adding window timeout: 119
+12-26 22:58:27.927   522   522 W AccessibilityManagerService:  wait for adding window timeout: 120
+12-26 22:58:28.104   522   522 W AccessibilityManagerService:  wait for adding window timeout: 122
+12-26 22:58:30.142  4686  4692 I com.avenor.nova: Method exceeds compiler instruction limit: 35812 in java.lang.Object com.avenor.nova.Agent$run$32.invokeSuspend(java.lang.Object)
+12-26 22:58:30.379   522  2159 D CoreBackPreview: Window{49e8b9f u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:30.381   522  1867 W InputManager-JNI: Input channel object '49e8b9f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:30.386   522  1867 D CoreBackPreview: Window{8df4e43 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:30.387   522  2159 W InputManager-JNI: Input channel object '8df4e43 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:31.190   522  1867 D CoreBackPreview: Window{12c8f30 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@be8beeb, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:31.451   522  1867 D CoreBackPreview: Window{836e5c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1071448, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:31.706   522   522 W AccessibilityManagerService:  wait for adding window timeout: 124
+12-26 22:58:31.955  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:32.094  1056  1056 D TopLevelHighlightMixin: Menu key: top_level_accessibility
+12-26 22:58:32.094  1056  1056 D TopLevelHighlightMixin: onCreateAdapter, pref key: top_level_accessibility
+12-26 22:58:32.509   522   522 W AccessibilityManagerService:  wait for adding window timeout: 126
+12-26 22:58:32.557  1056  1056 D SettingsActivity: Switching to fragment com.android.settings.accessibility.TextReadingPreferenceFragment
+12-26 22:58:32.802   522   522 W AccessibilityManagerService:  wait for adding window timeout: 127
+12-26 22:58:35.539  1624  2463 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_font_scaling_has_been_changed
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.AccessibilityQuickSettingsTooltipWindow.showAtLocation(AccessibilityQuickSettingsTooltipWindow.java:153)
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.AccessibilityQuickSettingsTooltipWindow.showAtTopCenter(AccessibilityQuickSettingsTooltipWindow.java:124)
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.PreviewSizeSeekBarController.showQuickSettingsTooltipIfNeeded(PreviewSizeSeekBarController.java:216)
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.PreviewSizeSeekBarController.onProgressFinalized(PreviewSizeSeekBarController.java:195)
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.PreviewSizeSeekBarController.-$$Nest$monProgressFinalized(PreviewSizeSeekBarController.java:0)
+12-26 22:58:36.118  1056  1056 E WindowManager: 	at com.android.settings.accessibility.PreviewSizeSeekBarController$1.onProgressChanged(PreviewSizeSeekBarController.java:76)
+12-26 22:58:36.573   522   825 W WindowManager: Cannot find window which accessibility connection is added to
+12-26 22:58:36.885   522   522 W AccessibilityManagerService:  wait for adding window timeout: 131
+12-26 22:58:36.917   522   522 W AccessibilityManagerService:  wait for adding window timeout: 131
+12-26 22:58:37.220   522   522 W AccessibilityManagerService:  wait for adding window timeout: 134
+12-26 22:58:37.520   522   522 W AccessibilityManagerService:  wait for adding window timeout: 130
+12-26 22:58:39.935   522  2162 D CoreBackPreview: Window{836e5c u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:39.936   522  2162 W InputManager-JNI: Input channel object '836e5c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:39.941   522  2162 D CoreBackPreview: Window{12c8f30 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:39.953   522  2162 W InputManager-JNI: Input channel object '12c8f30 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:40.411   522  2162 D CoreBackPreview: Window{75dff13 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d25875a, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:40.633   522  2162 D CoreBackPreview: Window{99f796f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1d43d8b, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:40.943   522   522 W AccessibilityManagerService:  wait for adding window timeout: 138
+12-26 22:58:41.725  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:41.744   522   522 W AccessibilityManagerService:  wait for adding window timeout: 140
+12-26 22:58:41.906  1056  1056 D TopLevelHighlightMixin: Menu key: top_level_accessibility
+12-26 22:58:41.906  1056  1056 D TopLevelHighlightMixin: onCreateAdapter, pref key: top_level_accessibility
+12-26 22:58:42.065  1056  1056 D SettingsActivity: Switching to fragment com.android.settings.accessibility.TextReadingPreferenceFragment
+12-26 22:58:42.532   522   522 W AccessibilityManagerService:  wait for adding window timeout: 141
+12-26 22:58:44.350   522   522 W AccessibilityManagerService:  wait for adding window timeout: 137
+12-26 22:58:44.351   522   522 W AccessibilityManagerService:  wait for adding window timeout: 135
+12-26 22:58:46.187   522   522 W AccessibilityManagerService:  wait for adding window timeout: 142
+12-26 22:58:47.052   522   522 W AccessibilityManagerService:  wait for adding window timeout: 143
+12-26 22:58:47.207  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:58:47.317  1056  1056 D TopLevelHighlightMixin: Menu key: top_level_accessibility
+12-26 22:58:47.318  1056  1056 D TopLevelHighlightMixin: onCreateAdapter, pref key: top_level_accessibility
+12-26 22:58:47.837  1056  1056 D SettingsActivity: Switching to fragment com.android.settings.accessibility.TextReadingPreferenceFragment
+12-26 22:58:48.018   522   522 W AccessibilityManagerService:  wait for adding window timeout: 144
+12-26 22:58:51.694   522   522 W AccessibilityManagerService:  wait for adding window timeout: 147
+12-26 22:58:51.776   522   522 W AccessibilityManagerService:  wait for adding window timeout: 147
+12-26 22:58:52.345   522   522 W AccessibilityManagerService:  wait for adding window timeout: 146
+12-26 22:58:53.033  4686  4693 I com.avenor.nova: Background young concurrent copying GC freed 165056(7438KB) AllocSpace objects, 16(500KB) LOS objects, 39% free, 11MB/19MB, paused 25us,23us total 232.955ms
+12-26 22:58:53.046   522   924 D CoreBackPreview: Window{99f796f u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:53.057   522   924 W InputManager-JNI: Input channel object '99f796f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:53.063   522   924 D CoreBackPreview: Window{75dff13 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:53.079   522   924 W InputManager-JNI: Input channel object '75dff13 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:54.181  4686  4692 I com.avenor.nova: JIT allocated 74KB for compiled code of void com.avenor.nova.Agent.run(java.lang.String, com.avenor.nova.AiConfig, boolean)
+12-26 22:58:54.181  4686  4692 I com.avenor.nova: Compiler allocated 6013KB to compile void com.avenor.nova.Agent.run(java.lang.String, com.avenor.nova.AiConfig, boolean)
+12-26 22:58:56.867   522   924 D CoreBackPreview: Window{7780425 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@676b4, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:57.049   522  1871 D CoreBackPreview: Window{e49bda1 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@96fbd9e, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:57.405   522   522 W AccessibilityManagerService:  wait for adding window timeout: 153
+12-26 22:58:57.585   522   924 D CoreBackPreview: Window{e49bda1 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:57.586   522  1871 W InputManager-JNI: Input channel object 'e49bda1 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:57.587   522  1871 D CoreBackPreview: Window{7780425 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:57.588   522  1871 W InputManager-JNI: Input channel object '7780425 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:58.374   522  1871 D CoreBackPreview: Window{e17e276 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7ff1149, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:58.560   522   924 D CoreBackPreview: Window{217b002 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@654ca4e, mPriority=0, mIsAnimationCallback=false}
+12-26 22:58:58.927   522   522 W AccessibilityManagerService:  wait for adding window timeout: 155
+12-26 22:58:58.954   522   924 D CoreBackPreview: Window{217b002 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:58.958   522   924 W InputManager-JNI: Input channel object '217b002 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:58.968   522   924 D CoreBackPreview: Window{e17e276 u0 com.avenor.nova}: Setting back callback null
+12-26 22:58:58.970   522   924 W InputManager-JNI: Input channel object 'e17e276 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:58:59.523  4686  4693 I com.avenor.nova: NativeAlloc concurrent copying GC freed 201249(8044KB) AllocSpace objects, 44(1492KB) LOS objects, 49% free, 9637KB/18MB, paused 37us,13us total 156.878ms
+12-26 22:59:01.979  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:59:03.835   522  1867 D CoreBackPreview: Window{4403fd4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b845e1f, mPriority=0, mIsAnimationCallback=false}
+12-26 22:59:04.076   522   825 D CoreBackPreview: Window{54b8540 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@703b56c, mPriority=0, mIsAnimationCallback=false}
+12-26 22:59:04.362   522   522 W AccessibilityManagerService:  wait for adding window timeout: 158
+12-26 22:59:06.468   522  1867 W InputManager-JNI: Input channel object '54b8540 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:59:06.470   522   825 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+12-26 22:59:06.471   522   825 D CoreBackPreview: Window{4403fd4 u0 com.avenor.nova}: Setting back callback null
+12-26 22:59:06.472   522  1867 W InputManager-JNI: Input channel object '4403fd4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:59:07.380  1056  1056 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.android.settings.accessibility.TopLevelAccessibilityPreferenceController
+12-26 22:59:07.973   522   522 W AccessibilityManagerService:  wait for adding window timeout: 160
+12-26 22:59:09.552   522  2145 D CoreBackPreview: Window{5938c01 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8287200, mPriority=0, mIsAnimationCallback=false}
+12-26 22:59:09.969   522  2145 D CoreBackPreview: Window{dabe73d u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7f4ba39, mPriority=0, mIsAnimationCallback=false}
+12-26 22:59:10.058   522   522 W AccessibilityManagerService:  wait for adding window timeout: 161
+12-26 22:59:11.578   522  2145 D CoreBackPreview: Window{dabe73d u0 com.avenor.nova}: Setting back callback null
+12-26 22:59:11.579   522  2145 W InputManager-JNI: Input channel object 'dabe73d com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:59:11.580   522  2145 D CoreBackPreview: Window{5938c01 u0 com.avenor.nova}: Setting back callback null
+12-26 22:59:11.581   522  2145 W InputManager-JNI: Input channel object '5938c01 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+12-26 22:59:13.733  1097  1097 I BcSmartspaceCard: setFormattedContentDescription: text=Nova, iconDescription=, contentDescription=Nova
+12-26 22:59:14.664   522   522 W AccessibilityManagerService:  wait for adding window timeout: 26
+12-26 22:59:14.672   522   522 W AccessibilityManagerService:  wait for adding window timeout: 150
+12-26 22:59:14.690   522   522 W AccessibilityManagerService:  wait for adding window timeout: 152
+12-26 22:59:15.284  4686  4749 I TestRunner: finished: y7_ownBrain(com.avenor.nova.PhoneTest)
+12-26 22:59:15.456   522   991 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+12-26 22:59:15.509   522   991 I ActivityManager: Force stopping com.avenor.nova appid=10192 user=0: finished inst
+12-26 22:59:15.534  4665  4665 I AndroidRuntime: VM exiting with result code 0.
+12-26 22:59:15.564   522   991 I ActivityManager: Killing 4686:com.avenor.nova/u0a192 (adj 0): stop com.avenor.nova due to finished inst
+12-26 22:59:15.575   522   522 W InputManager-JNI: Input channel object '6fa778 Nova feels (client)' was disposed without first being removed with the input manager!
+12-26 22:59:15.588  1624  2463 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+12-26 22:59:15.606   522   522 D BatterySaverPolicy: accessibility changed to false, updating policy.
+12-26 22:59:16.386   522  1120 V ActivityManager: Got obituary of 4686:com.avenor.nova
+12-26 22:59:16.387   522   922 W WindowManager: Cannot find window which accessibility connection is added to
+12-26 22:59:16.542  1097  1097 I BcSmartspaceCard: setFormattedContentDescription: text=Nova, iconDescription=, contentDescription=Nova
+12-26 22:59:16.544  1097  1097 I BcSmartspaceCard: setFormattedContentDescription: text=Nova, iconDescription=, contentDescription=Nova
+12-26 22:59:16.544  1097  1097 I BcSmartspaceCard: setFormattedContentDescription: text=Nova, iconDescription=, contentDescription=Nova
+12-26 22:59:16.544  1097  1097 I BcSmartspaceCard: setFormattedContentDescription: text=Nova, iconDescription=, contentDescription=Nova
