@@ -101,19 +101,25 @@ object Split {
     }
     /** For her AIs, on top of what's on the screen: there's another app here too. */
     internal fun note(svc: AgentService, front: String?): String {
-        val l = halves(svc); if (l.size < 2 || front == null || l.any { it.pkg.isEmpty() }) return ""
-        val o = l.firstOrNull { it.pkg != front } ?: return ""; val mine = l.firstOrNull { it.pkg == front } ?: return ""
+        val l = halves(svc); if (l.size < 2 || front == null) return ""
+        val o = l.firstOrNull { it.pkg != front } ?: return ""; val mine = l.firstOrNull { it.pkg == front }
+        if (mine == null || o.pkg.isEmpty()) return l.firstOrNull { it.pkg.isNotEmpty() }?.let { x -> "(Two apps share the screen. ${svc.appLabel(x.pkg)} is ${side(x, l.first { it !== x })}; a question on the screen covers the other one.)\n" }.orEmpty()
         return "(Two apps share the screen. This is ${side(mine, o)}; ${svc.appLabel(o.pkg)} is ${side(o, mine)}. open_app \"${svc.appLabel(o.pkg)}\" to work in that one.)\n"
     }
     private fun side(a: Half, b: Half) = if (a.at.bottom <= b.at.top + 60) "on top" else if (b.at.bottom <= a.at.top + 60) "below" else if (a.at.left < b.at.left) "on the left" else "on the right"
     private suspend fun look(svc: AgentService) = withContext(Dispatchers.Default) { halves(svc) }
-    /** Both there? [ms] counts from the moment Android was asked: how long the first app takes to open is another matter. */
+    /**
+     * Both there? She waits as long as something can still come: an app that opens for the first time ever can take ten seconds.
+     * But the second app alone on the whole screen means that this phone didn't listen, and then waiting longer doesn't help.
+     */
     private suspend fun both(svc: AgentService, a: String, b: String, ms: Long): List<Half> {
-        val from = System.currentTimeMillis()
+        val from = System.currentTimeMillis(); var alone = 0L
         while (true) {
             known(look(svc), a, b)?.let { return it }
             val now = System.currentTimeMillis(); val asked = BesideActivity.asked
-            if (now > from + 16_000 || asked > 0 && now > asked + ms) return emptyList()
+            val full = asked > 0 && withContext(Dispatchers.Default) { bar(runCatching { svc.windows }.getOrNull().orEmpty()) == null && svc.currentPackage() == b }
+            if (!full) alone = 0L else if (alone == 0L) alone = now else if (now > alone + 3000) return emptyList()
+            if (now > from + 24_000 || asked > 0 && now > asked + ms) return emptyList()
             delay(200)
         }
     }
@@ -145,7 +151,7 @@ object Split {
         }
         for (w in ways) {
             val l = when (w) {
-                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, 7000) }
+                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, 13_000) }
                 // Android's own "split the screen" button, and then the second app into the empty half.
                 "key" -> if (svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { delay(1500); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
                 else -> if (Popup.viaRecents(svc, an, Regex("(?i)split[- ]?(?:screen|view)|gesplitst|gedeeld scherm"))) { delay(1200); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
@@ -199,9 +205,13 @@ object Split {
         // Dragging the bar all the way pushes one of them out. "Close it" keeps the one you were in.
         val front = withContext(Dispatchers.Default) { svc.currentPackage() }
         val keep = if (m == Move.KeepFirst || m == Move.Close && front != l[1].pkg) 0 else 1
-        val (x, y) = middle(still(svc) ?: l); val (w, h) = svc.realSize(); val upDown = l[0].at.bottom <= l[1].at.top + 60
-        svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
-        val gone = alone(svc)
+        val (w, h) = svc.realSize(); var gone = false
+        for (n in 1..3) {
+            val now = still(svc) ?: break; val (x, y) = middle(now); val upDown = now[0].at.bottom <= now[1].at.top + 60
+            svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
+            gone = alone(svc); if (gone) break
+        }
+        if (!gone) gone = alone(svc)
         if (!gone) { svc.press("home"); delay(700); l[keep].pkg.takeIf { it.isNotEmpty() }?.let { svc.packageManager.getLaunchIntentForPackage(it) }?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
         return if (gone || alone(svc)) "Just ${if (keep == 0) an else bn} again." else "I couldn't close it. Drag the bar between them all the way to the edge."
     }
