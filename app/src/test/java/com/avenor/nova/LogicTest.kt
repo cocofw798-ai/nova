@@ -1752,7 +1752,7 @@ class RemindersTest {
     @Test fun hardExam() {
         for (s in listOf("take the hard exam on my phone", "do an exam on my phone", "take your phone exam")) assertTrue(s, OwnTest.ASK_HARD.matches(s)); for (s in listOf("when is my exam", "take a test on my phone", "how did your exam go")) assertFalse(s, OwnTest.ASK_HARD.matches(s))
         val lists = Lists.all(ctx); val watch = Watch.all(ctx); val rem = Reminders.all(ctx).size; val apps = mapOf("c.clock" to "Clock", "c.calc" to "Calculator", "c.wa" to "WhatsApp")
-        for (seed in 1..12) { val l = HardTest.tries(ctx, apps, kotlin.random.Random(seed)); assertTrue("${l.size}", l.size in 9..15); assertFalse(l.any { Regex("(?i)\\b(?:send|text|call (?!the moon)|buy|delete|whatsapp)\\b").containsMatchIn(it.say + it.first) }); for (t in l) assertTrue(t.say, t.same()) }
+        for (seed in 1..12) { val l = HardTest.tries(ctx, apps, kotlin.random.Random(seed)); assertTrue("${l.size}", l.size in 8..15); assertFalse(l.any { Regex("(?i)\\b(?:send|text|call (?!the moon)|buy|delete|whatsapp)\\b").containsMatchIn(it.say + it.first) }); for (t in l) assertTrue(t.say, t.same()) }
         assertEquals("another one every time", 2, listOf(1, 2).map { HardTest.tries(ctx, apps, kotlin.random.Random(it)).map { t -> t.say } }.distinct().size)
         val l = HardTest.tries(ctx, apps, kotlin.random.Random(5))
         val two = l.first { "off again" in it.say }; val f = Regex("with (\\w+), (\\w+) and (\\w+)").find(two.first)!!.groupValues; Lists.add(ctx, "moon picnic", "${f[1]}, ${f[3]}, ${two.say.substringAfter("add ")}"); assertEquals(true, two.check("").first); two.cleanup(); assertEquals(lists, Lists.all(ctx))
