@@ -146,19 +146,26 @@ object Split {
 
     private suspend fun done(svc: AgentService, l: List<Half>, a: String, order: Boolean): String {
         var now = l
-        if (order && now[0].pkg != a) { delay(700); swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
+        if (order && now[0].pkg != a) { now = still(svc) ?: now; swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
         val s = "${name(svc, now[0].pkg)} is ${side(now[0], now[1])} and ${name(svc, now[1].pkg)} is ${side(now[1], now[0])}."
         return if (order && now[0].pkg != a) "$s I couldn't swap them." else s
+    }
+    /** While the halves slide into place their edges are somewhere else every moment, and the bar too. */
+    private suspend fun still(svc: AgentService): List<Half>? {
+        var was = emptyList<Rect>(); var same = 0
+        for (i in 0 until 16) { val l = look(svc); val at = l.map { it.at }; if (l.size == 2 && at == was) { if (++same == 2) return l } else same = 0; was = at; delay(250) }
+        return look(svc).takeIf { it.size == 2 }
     }
     private fun name(svc: AgentService, pkg: String) = svc.appLabel(pkg).substringBefore(" ($pkg)")
     /** The bar between the two. */
     private fun middle(l: List<Half>): Pair<Float, Float> { val (a, b) = l; return if (a.at.bottom <= b.at.top + 60) a.at.exactCenterX() to (a.at.bottom + b.at.top) / 2f else (a.at.right + b.at.left) / 2f to a.at.exactCenterY() }
     /** Tapping the bar twice changes them round; Samsung shows a button for it after one tap. */
     private suspend fun swap(svc: AgentService, l: List<Half>): Boolean {
-        val (x, y) = middle(l); val was = l[0].pkg
-        for (n in 1..2) { // right after another change the bar doesn't listen for a moment
-            svc.tap(x, y); delay(60); svc.tap(x, y)
-            for (i in 0 until 10) { delay(250); if (look(svc).let { it.size == 2 && it[0].pkg != was }) return true }
+        val was = l[0].pkg
+        for (n in 1..3) { // right after another change the bar doesn't listen for a moment
+            val now = still(svc) ?: return false; if (now[0].pkg != was) return true
+            val (x, y) = middle(now); svc.tap(x, y); delay(60); svc.tap(x, y)
+            for (i in 0 until 8) { delay(250); if (look(svc).let { it.size == 2 && it[0].pkg != was }) return true }
         }
         return false
     }
@@ -171,7 +178,7 @@ object Split {
         // Dragging the bar all the way pushes one of them out. "Close it" keeps the one you were in.
         val front = withContext(Dispatchers.Default) { svc.currentPackage() }
         val keep = if (m == Move.KeepFirst || m == Move.Close && front != l[1].pkg) 0 else 1
-        val (x, y) = middle(l); val (w, h) = svc.realSize(); val upDown = l[0].at.bottom <= l[1].at.top + 60
+        val (x, y) = middle(still(svc) ?: l); val (w, h) = svc.realSize(); val upDown = l[0].at.bottom <= l[1].at.top + 60
         svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
         for (i in 0 until 12) { delay(250); if (look(svc).isEmpty()) break }
         if (look(svc).isNotEmpty()) { svc.press("home"); delay(700); svc.packageManager.getLaunchIntentForPackage(l[keep].pkg)?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
