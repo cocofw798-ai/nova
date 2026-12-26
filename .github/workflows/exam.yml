@@ -10,7 +10,7 @@ on:
         description: "Which day's exam (2026-12-23); empty = today. The same day gives the same jobs."
         default: ""
       only:
-        description: "Only these jobs (1,5,12), to try something out: nothing is added to her history"
+        description: "Only these jobs (1,5,12), to try something out: nothing is added to her history. 98 = her big exam (98,3,4 = only those jobs of it), 99 = the hard exam of her own phone"
         default: ""
 
       homework:
@@ -25,7 +25,7 @@ concurrency: trial
 jobs:
   exam:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 130
     env:
       ONLY: ${{ inputs.only }}
       EXAM_DAY: ${{ inputs.day }}
@@ -48,7 +48,7 @@ jobs:
           if [ -z "$H" ] && [ -z "$ONLY" ]; then curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/exam-history/exams.json" -o exams.json && H=$(python3 .github/scripts/exam_history.py todo exams.json) || true; fi
           echo "HOMEWORK=$H" | tee -a "$GITHUB_ENV"
       - name: Build
-        run: ./gradlew assembleDebug assembleDebugAndroidTest -Pemu --stacktrace
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :practice:assembleDebug -Pemu -Ppractice --stacktrace
       - name: Nova takes her exam
         uses: reactivecircus/android-emulator-runner@v2
         env:

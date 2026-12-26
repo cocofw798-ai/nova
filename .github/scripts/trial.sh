@@ -16,7 +16,8 @@ adb shell am start -W -a android.settings.SETTINGS; sleep 6; adb shell am start 
 # adb shell joins everything into one remote command line: quote each value for the phone's shell.
 q() { local v=${1//\'/\'\\\'\'}; printf "'%s'" "$v"; }
 if [ -n "${EXAM:-}" ]; then
-  CMD="am instrument -w -r -e class com.avenor.nova.ExamTest -e day $(q "${EXAM_DAY:-$(date -u +%F)}")"
+  T=ExamTest; case "${ONLY:-}" in 98*) T=BigExamTest; for f in $(find practice/build/outputs/apk -name '*.apk'); do adb install -r "$f"; done;; esac
+  CMD="am instrument -w -r -e class com.avenor.nova.$T -e day $(q "${EXAM_DAY:-$(date -u +%F)}")"
   [ -n "${ONLY:-}" ] && CMD+=" -e only $(q "$ONLY")"
   [ -n "${HOMEWORK:-}" ] && CMD+=" -e homework $(q "$HOMEWORK")"
 else CMD="am instrument -w -r -e class com.avenor.nova.TrialTest -e tasks $(q "${TASKS:-}")"; fi
