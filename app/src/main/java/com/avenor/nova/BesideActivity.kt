@@ -23,13 +23,15 @@ class BesideActivity : Activity() {
     /** The first app covers this screen: it's really there. A moment to stand still, then the other one. */
     override fun onStop() { super.onStop(); if (next != null) { h.removeCallbacksAndMessages(null); h.postDelayed(::second, 400) } }
     override fun onDestroy() { h.removeCallbacksAndMessages(null); super.onDestroy() }
-    private fun second() { val n = next ?: return; next = null; go(n, Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT); h.postDelayed({ finish() }, 1500) }
+    private fun second() { val n = next ?: return; next = null; asked = System.currentTimeMillis(); go(n, Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT); h.postDelayed({ finish() }, 1500) }
     private fun go(pkg: String, flags: Int) { runCatching { startActivity(packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or flags)) }.onFailure { ActivityLog.log("warn", "Next to it: ${it.message?.take(120)}") } }
     @Suppress("DEPRECATION") override fun onPause() { super.onPause(); overridePendingTransition(0, 0) }
 
     companion object {
+        /** When Android was asked for the second app; 0 while the first one is still opening. */
+        @Volatile internal var asked = 0L; private set
         /** [first] (when given) opens again, on top; [next] comes next to it. */
-        fun ask(c: Context, first: String?, next: String) = runCatching { c.startActivity(Intent(c, BesideActivity::class.java).putExtra("first", first).putExtra("next", next).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
+        fun ask(c: Context, first: String?, next: String) = runCatching { asked = 0L;  c.startActivity(Intent(c, BesideActivity::class.java).putExtra("first", first).putExtra("next", next).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
             .onFailure { ActivityLog.log("warn", "Next to it: ${it.message?.take(120)}") }
     }
 }

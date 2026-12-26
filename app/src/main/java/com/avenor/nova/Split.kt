@@ -88,9 +88,15 @@ object Split {
     }
     private fun side(a: Half, b: Half) = if (a.at.bottom <= b.at.top + 60) "on top" else if (b.at.bottom <= a.at.top + 60) "below" else if (a.at.left < b.at.left) "on the left" else "on the right"
     private suspend fun look(svc: AgentService) = withContext(Dispatchers.Default) { halves(svc) }
+    /** Both there? [ms] counts from the moment Android was asked: how long the first app takes to open is another matter. */
     private suspend fun both(svc: AgentService, a: String, b: String, ms: Long): List<Half> {
-        val end = System.currentTimeMillis() + ms
-        while (true) { val l = look(svc); if (l.map { it.pkg }.toSet() == setOf(a, b)) return l; if (System.currentTimeMillis() > end) return emptyList(); delay(200) }
+        val from = System.currentTimeMillis()
+        while (true) {
+            val l = look(svc); if (l.map { it.pkg }.toSet() == setOf(a, b)) return l
+            val now = System.currentTimeMillis(); val asked = BesideActivity.asked
+            if (now > from + 16_000 || asked > 0 && now > asked + ms) return emptyList()
+            delay(200)
+        }
     }
     private suspend fun front(svc: AgentService, pkg: String, ms: Long): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (withContext(Dispatchers.Default) { svc.currentPackage() } == pkg) return true; delay(150) }; return false }
 
@@ -120,7 +126,7 @@ object Split {
         }
         for (w in ways) {
             val l = when (w) {
-                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, if (Samsung.isSamsung) 6500 else 8000) }
+                "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, 7000) }
                 // Android's own "split the screen" button, and then the second app into the empty half.
                 "key" -> if (svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)) { delay(1500); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
                 else -> if (Popup.viaRecents(svc, an, Regex("(?i)split[- ]?(?:screen|view)|gesplitst|gedeeld scherm"))) { delay(1200); BesideActivity.ask(svc, null, b); both(svc, a, b, 5000) } else emptyList()
@@ -130,6 +136,8 @@ object Split {
             // Back to just the first one before the next try.
             if (look(svc).isNotEmpty() || withContext(Dispatchers.Default) { svc.currentPackage() } != a) { svc.press("home"); delay(700); runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; front(svc, a, 5000); delay(500) }
         }
+        // Slow, but there after all?
+        delay(1200); look(svc).takeIf { l -> l.map { it.pkg }.toSet() == setOf(a, b) }?.let { return done(svc, it, a, order) }
         // Not side by side, then on top of each other: better than nothing, and she says so.
         if (Popup.can(svc)) { val r = Popup.open(svc, bn); if ("own window now" in r) return "I couldn't split the screen, so $bn has a small window over $an. You can drag it by its top edge." }
         runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
