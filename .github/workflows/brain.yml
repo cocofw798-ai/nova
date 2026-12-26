@@ -1,0 +1,20 @@
+name: Lessons for her own brain
+
+# Free AIs write how people would say things. Two are her teachers, a third one writes her exam. (brain-lessons branch)
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  lessons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/brain_lessons.py
+        env:
+          NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
+      - run: |
+          cd out && git init -q && git checkout -q -b brain-lessons && git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
+          git add -A && git commit -qm "Lessons" && git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:brain-lessons

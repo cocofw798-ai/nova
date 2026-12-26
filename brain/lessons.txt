@@ -1,0 +1,287 @@
+# What somebody can mean, and ways to say it. "= id | what she does | what it is" and then the ways: (a|b) picks one, (a|) may stay out, # is a number.
+= torch_on | turn on the flashlight | turning on the phone's flashlight
+(can you |could you |please |)(turn|switch|put|flip) (on |)(the |my |)(flashlight|torch|flash light|flash)( on|)( please|)
+(i need|give me|gimme) (some |a bit of |)light( here| in here| down here|)
+(it's|its) (pitch black|so dark|pitch dark) (in|out) here
+i can't see (where i'm walking|a thing|anything) (here|in this room|out here|down here)
+(shine|light it up|light up the room|light the way|torch pls|lumos)
+i dropped (my keys|something|my ring) (under the couch|under the bed|in the dark)( and can't see it|)
+(the power went out|the lights went out|power cut)(, i need light| here|)
+= torch_off | turn off the flashlight | turning off the phone's flashlight
+(can you |please |)(turn|switch|put|flip) (off |)(the |my |)(flashlight|torch|flash light|flash) off
+(kill|stop|cut) (the |that |)(flashlight|torch)
+(turn|switch) off (the |that |)(flashlight|torch|flash)( again| now|)
+(the light on|the lamp on) (the back of |)my phone is still (on|shining)
+(i don't need|no more|enough) (the |)(light|torch|flashlight)( anymore| now|)
+(why is my (torch|flashlight) (still |)on|nox|my flash is draining my battery, off with it)
+= bright_up | make the screen brighter | making the screen brighter
+(can you |please |)(make|turn) (the |my |)(screen|display|phone|it) (a bit |a little |much |way |)brighter
+(i can (barely|hardly) see|i can't see|can't make out) (my |the |what's on my |anything on my |)(screen|display)( outside| in the sun| in this sun| out here|)
+(brightness|screen brightness|backlight) (up|higher|more)
+(crank|turn|bump|pump) (up |)(the |)(brightness|backlight)( up|)
+(the |my |this |)(screen|display) is (too|so|way too|really|kinda|very) (dark|dim|dull|gloomy)
+(the sun is on|the sun is shining on|there's glare on) my (screen|phone)
+(brighten|light up) (the |my |)(screen|display)( a bit| a little| please|)
+why is my (screen|phone) so (dark|dim)
+= bright_down | make the screen darker | making the screen darker or dimmer
+(can you |please |)(make|turn) (the |my |)(screen|display|phone|it) (a bit |a little |much |way |)(darker|dimmer|less bright)
+(this|my|the) (screen|display|phone) (is (blinding|burning|killing|hurting) (me|my eyes)|hurts my eyes)
+(my eyes hurt|my eyes burn|ow my eyes)( from this screen| from the screen| looking at this|)
+(brightness|screen brightness|backlight) (down|lower|less)
+(dim|darken) (the |my |)(screen|display|phone)( a bit| a little| please| for me|)
+(the |my |this |)(screen|display) is (too|so|way too|really) (bright|light|glaring)
+(it's like staring into the sun|this screen is brighter than the sun|you're blinding me)
+(turn|bring|take) (the |)brightness down( a bit| a notch|)
+= bright_set | set the brightness to #% | setting the screen brightness to an exact percentage
+(set |put |make |)(the |my |)(screen |)(brightness|backlight) (to |at |on |)# ?(%|percent|)
+(screen|display) (at|to|on) #( percent|%) (brightness|bright)
+(i want|give me) (the |)(brightness|screen brightness|# percent brightness) (at|on|to) #( percent|%|)
+#( percent|%) brightness( please| pls|)
+brightness #
+= vol_up | turn the volume up | making the sound or music louder
+(can you |please |)(make|turn) (the |my |)(music|sound|video|volume|it|song) (up|louder)( a bit| a little| please|)
+(i can (barely|hardly) hear|i can't hear|can't hear) (it|this|a thing|the video|the song|the music|what they're saying|anything)
+(crank|pump|turn|bump) (it|the volume|the music|this) up( to the roof| a notch|)
+(louder|volume up|more volume|more sound|sound up)( please| pls|)
+(the |my |this |)(music|sound|video|volume|song) is (too|so|way too|really) (quiet|soft|low|silent)
+(turn it up|blast it|this is my jam, louder|speak up, i can't hear the video)
+(raise|increase|up) (the |my |)(volume|sound)( a bit| a little|)
+= vol_down | turn the volume down | making the sound or music softer
+(can you |please |)(make|turn) (the |my |)(music|sound|video|volume|it|song) (down|softer|quieter|less loud)( a bit| a little| please|)
+(the |my |this |)(music|sound|video|volume|song) is (too|so|way too|really) (loud|noisy)
+(ow my ears|my ears hurt|my ears are bleeding|this is hurting my ears|you're waking the neighbours|this is deafening)
+(softer|quieter|volume down|less volume|less loud|sound down)( please| pls|)
+(lower|reduce|decrease|drop) (the |my |)(volume|sound|music)( a bit| a little|)
+(bring|take) (the |)(volume|music|sound) down( a bit| a notch|)
+(people are staring|the baby is sleeping|someone's asleep next to me), (turn it down|a bit softer|not so loud)
+= vol_set | set the volume to #% | setting the volume to an exact percentage
+(set |put |turn |make |)(the |my |)(media |music |)(volume|sound) (to |at |on |)# ?(%|percent|)
+(music|sound|volume) (at|to|on) #( percent|%|)
+(i want|give me) (the |)(volume|sound|music) (at|on|to) #( percent|%|)
+#( percent|%) volume( please| pls|)
+volume #
+= mute | mute | muting the media sound completely
+(mute|mute it|mute this|mute the video|mute the music|mute the volume|mute please)
+(no sound|zero volume|volume to zero|volume off|sound off)( please| right now|)
+(turn|switch|cut|kill) (off |)(the |all |)(sound|audio|volume)( off| completely|)
+(shut it up|make it shut up|not a sound please|i don't want to hear (it|anything|this))
+= silent | silent mode | putting the phone in silent mode so it doesn't ring
+(put |set |switch |turn |)(my |the |)phone (on|to|in|into) (silent|silent mode)( please|)
+(silent mode|go silent|silence my phone|silence the phone|silence the ringer)( on| please| now|)
+(i'm in|i'm going into|going into|about to go into) (a meeting|the cinema|church|the library|an exam|class|a lecture)(, no ringing|, silence my phone|, phone on silent|)
+(make sure |)(my phone|it) (doesn't|won't|can't) ring( now| tonight| in here|)
+(stop my phone from ringing|no ringtone please|i don't want my phone to ring)
+= vibrate | vibrate mode | putting the phone on vibrate
+(put |set |switch |turn |)(my |the |)phone (on|to|in) (vibrate|vibrate mode|buzz|vibration)( please| only|)
+(vibrate|vibration|vibrate only|buzz only|just buzz|just vibrate)( please| mode| from now on|)
+(only buzz|don't ring, just buzz|don't ring, vibrate|buzz instead of ringing|vibrate instead of ring)
+i want (it|my phone) to (buzz|vibrate)( when someone calls|, not ring| instead of ring|)
+= sound_on | turn the sound back on | putting the ringer sound back to normal
+(turn|switch|put) (the |my |)(phone's |)(sound|ringer|ringtone) (back |)on( again| please|)
+(take|get) (my |the |)phone (off|out of) (silent|vibrate|silent mode|mute)
+(unmute|unsilence) (my |the |)phone
+(i want to hear|i need to hear|make sure i hear) (my phone|when someone calls|it when they call)( again|)
+(ringer on|sound back on|normal sound mode|ring normally again|you can ring again|the meeting's over, sound on)
+= dark_on | turn on dark mode | turning on dark mode
+(can you |please |)(turn|switch|put) (on |)(the |)(dark mode|dark theme|night theme|black theme)( on|)
+(go|make everything|make it all|make my phone|make the phone|i want everything) (dark|black|black instead of white)( mode|)
+(dark mode|night theme|dark theme)( on| please| pls| time|)
+(switch|change) (my phone |the phone |everything |)to (dark mode|the dark theme|dark|black background)
+(i hate|i'm sick of|enough of) (these |all these |this |)white (screens|backgrounds|background)
+= dark_off | turn off dark mode | turning off dark mode, back to light
+(can you |please |)(turn|switch|put) (off |)(the |)(dark mode|dark theme|night theme|black theme) off
+(turn|switch) off (the |)(dark mode|dark theme|night theme)
+(light mode|light theme|day mode|white theme)( on| please| again| pls|)
+(go|switch|change) (my phone |everything |)back to (light|light mode|white|the light theme)
+(i want|give me) (my |the |)(white|light) (screens|background|theme|mode)( back| again|)
+(no more dark mode|enough darkness, light mode|everything is black, make it white again)
+= wifi_on | turn on wifi | turning on wi-fi
+(can you |please |)(turn|switch|put) (on |)(the |my |)(wifi|wi-fi|wi fi)( on| back on|)
+(wifi|wi-fi) (on|on please|back on)
+(connect|hook me up|get me on) (to |)(the |)(wifi|wi-fi|home wifi)
+(enable|activate) (the |)(wifi|wi-fi)
+(i'm home, wifi on|why isn't my wifi on|my wifi is off, put it on)
+= wifi_off | turn off wifi | turning off wi-fi
+(can you |please |)(turn|switch|put) (the |my |)(wifi|wi-fi|wi fi) off( please|)
+(turn|switch|shut) off (the |my |)(wifi|wi-fi)
+(wifi|wi-fi) off( please| for now|)
+(disable|kill|cut|disconnect|drop|get me off) (the |)(wifi|wi-fi)
+(this wifi is useless, turn it off|the wifi sucks here, off)
+= bt_on | turn on bluetooth | turning on bluetooth
+(can you |please |)(turn|switch|put) (on |)(the |my |)(bluetooth|blutooth|bt)( on|)
+bluetooth on( please|)
+(enable|activate) bluetooth
+(i want to|let me) (connect|pair|use) my (earbuds|airpods|headphones|buds|speaker|watch)
+(my earbuds won't connect, bluetooth is off|get my bluetooth going)
+= bt_off | turn off bluetooth | turning off bluetooth
+(can you |please |)(turn|switch|put) (the |my |)(bluetooth|blutooth|bt) off
+(turn|switch|shut) off (the |my |)bluetooth
+bluetooth off( please|)
+(disable|kill|cut) (the |)bluetooth
+(disconnect|unpair|drop) my (earbuds|airpods|headphones|buds|speaker)
+= plane_on | turn on airplane mode | turning on airplane mode
+(turn|switch|put) (on |)(the |)(airplane mode|flight mode|aeroplane mode|plane mode)( on|)
+(airplane|flight|plane) mode( on| please|)
+(we're|i'm|the plane is) (about to take off|taking off|boarding|on the plane)
+(cut|kill|turn off) all (connections|signals|my connections)
+(put |)my phone in (airplane|flight) mode
+= plane_off | turn off airplane mode | turning off airplane mode
+(turn|switch|put) (off |)(the |)(airplane mode|flight mode|aeroplane mode) off
+(turn|switch) off (airplane|flight|plane) mode
+(we landed|we just landed|just landed|the plane landed)( , connect me again| , i'm back online|)
+(get|take) (me|my phone) (out of|off) (airplane|flight) mode
+(airplane|flight) mode off
+= dnd_on | turn on do not disturb | turning on do not disturb
+(turn|switch|put) (on |)(the |)(do not disturb|dnd|don't disturb)( on|)
+(do not disturb|dnd|don't disturb)( on| please| mode|)
+(i don't want to be|don't let anyone|nobody should|no one may) (disturbed|disturb me|bother me|interrupt me)( right now| for a while| tonight|)
+(leave me alone|give me some peace|i need some peace|hold my notifications|block all notifications|no notifications please)( for a while| for now|)
+(stop|pause|silence) (all |)(my |the |these |)notifications
+= dnd_off | turn off do not disturb | turning off do not disturb
+(turn|switch|put) (off |)(the |)(do not disturb|dnd|don't disturb) off
+(turn|switch) off (do not disturb|dnd)
+(do not disturb|dnd) off
+(you may|people can|everyone can|they can) (disturb|bother|reach) me again
+(let|allow) (my |the |)notifications (through|come through|back in)( again|)
+(take|get) (my phone |)(out of|off) (do not disturb|dnd)
+= saver_on | turn on battery saver | turning on battery saver / power saving
+(turn|switch|put) (on |)(the |)(battery saver|power saving|power saver|power saving mode|low power mode)( on|)
+(battery saver|power saving|low power mode)( on| please|)
+(save|spare|stretch) (my |the |some |)(battery|power)( please| a bit|)
+(make|help) my battery (last|to last|last longer)( longer| till tonight| until i'm home|)
+(my phone is dying|my phone is about to die|i'm almost out of battery|no charger on me)(, save it|, save power|, make it last)
+= saver_off | turn off battery saver | turning off battery saver / power saving
+(turn|switch|put) (off |)(the |)(battery saver|power saving|power saver|low power mode) off
+(turn|switch) off (the |)(battery saver|power saving|power saver|power saving mode|low power mode)
+(battery saver|power saving|low power mode) off
+(no need to|you don't have to|stop) (save|saving) (battery|power)( anymore| now|)
+(i'm charging now, full power|give me full power|normal power mode again)
+= rotate_on | turn on auto-rotate | turning on auto-rotate of the screen
+(turn|switch|put) (on |)(the |)(auto-rotate|auto rotate|screen rotation|rotation|auto rotation)( on|)
+(auto-rotate|auto rotate|rotation) on
+(let|make) (my |the |)(screen|phone|display) (rotate|turn|flip)( when i turn it| with me| sideways|)
+(my |the |)(screen|phone) (won't|doesn't|isn't) (turn|rotate|rotating|turning)( when i tilt it| sideways|)
+(unlock|enable) (the |)(rotation|screen rotation)
+= rotate_off | turn off auto-rotate | turning off auto-rotate of the screen
+(turn|switch|put) (off |)(the |)(auto-rotate|auto rotate|screen rotation|rotation) off
+(turn|switch) off (the |)(auto-rotate|auto rotate|screen rotation|rotation|auto rotation)
+(auto-rotate|auto rotate|rotation) off
+(lock|disable|freeze) (the |my |)(rotation|screen rotation)
+(stop (my |the |)(screen|phone) from (rotating|turning|flipping)|my screen keeps (rotating|turning|flipping)( when i lie down| in bed|))
+= data_on | turn on mobile data | turning on mobile data
+(turn|switch|put) (on |)(the |my |)(mobile data|cellular data|cell data|my data|4g|5g)( on| back on|)
+(mobile data|cellular|data) on( please|)
+(use|enable) (my |)(mobile data|cellular data|data)
+(i have no internet outside, data on|there's no wifi here, use my data)
+= data_off | turn off mobile data | turning off mobile data
+(turn|switch|put) (off |)(the |my |)(mobile data|cellular data|cell data|4g|5g) off
+(turn|switch) off (the |my |)(mobile data|cellular data|cellular|cell data)
+(mobile data|cellular|data) off( please|)
+(stop using|don't use|save) (my |)(mobile data|data|data plan|cellular)
+i'm (almost |nearly |)out of data( this month|)
+= gps_on | turn on location | turning on location / GPS
+(turn|switch|put) (on |)(the |my |)(location|gps|location services)( on|)
+(location|gps) on( please|)
+(enable|activate) (my |)(gps|location|location services)
+= gps_off | turn off location | turning off location / GPS
+(turn|switch|put) (off |)(the |my |)(location|gps|location services) off
+(turn|switch) off (the |my |)(location|gps|location services)
+(location|gps) off( please|)
+(stop tracking (me|where i am)|disable (my |)(gps|location))
+= text_up | make the text bigger | making the text bigger
+(make|turn) (the |my |all |)(text|letters|font|words|writing)( size|) (a bit |a little |much |)(bigger|larger)
+(i can't read|i can hardly read|i can barely read) (this|these letters|anything|these tiny letters|the text)
+(these|the) (letters|words) are (so|too|way too) (small|tiny)
+(bigger|larger|increase|enlarge) (text|font|letters|the font|the text)( size| please|)
+(i need my glasses for this|i forgot my glasses|my eyes are too old for this font|everything is so tiny)
+= text_down | make the text smaller | making the text smaller
+(make|turn) (the |my |all |)(text|letters|font|words|writing)( size|) (a bit |a little |much |)smaller
+(these|the) (letters|words|fonts) are (so|too|way too) (big|large|huge)
+(smaller|decrease|reduce|shrink) (text|font|letters|the font|the text)( size| please|)
+(nothing fits on my screen, smaller letters|this font is gigantic|this looks like a phone for grandpas)
+= pause | pause the music | pausing the music or video that's playing
+(pause|stop|hold) (the |this |my |)(music|song|video|playback|podcast)( for a sec| for a moment| please| now|)
+(pause|pause it|pause that|pause please|hold it a sec|stop playing)
+(shh|hush), (stop the music|pause the music|someone's talking)
+(someone's talking to me|i need to hear this person|wait someone's at the door), pause( it|)
+(no more music|enough music|music off|stop that song)( please| for now|)
+= play | resume the music | playing or resuming the music
+(play|resume|continue|unpause|start) (the |my |)(music|song|video|podcast|playback)( again| please|)
+(play|keep playing|continue playing|start playing|play it again from where it was)
+(put|get) (the |my |)music (back |)on( again| please|)
+(okay i'm back, music|music please|music on|carry on with the music|press play|hit play)
+= next | next song | skipping to the next song
+(next|skip|skip it|next one|next track|next song)( please| pls|)
+(skip|play) (this|this song|this one|the next song|the next one|to the next song|this track)
+(i don't like|i hate|not feeling|i'm tired of|sick of) (this|this song|this track|this one)( , next| , skip|)
+(another song|a different song|not this one|not this song again|boring, next)( please|)
+= prev | previous song | going back to the previous song
+(previous|previous song|last song|previous track|go back a song|back a song|one song back)( please|)
+(play|go to|go back to|put on) (the |)(previous|last) (song|track|one)( again|)
+(what was that last song, play it again|i liked the last one, go back|play that last one again|rewind to the last track)
+= song | what song is this | what song is playing now
+(what|which) (song|track|music|tune) is (this|playing|on|that)( right now| now|)
+(what's|whats) (playing|this song|this song called|the name of this song|this tune)( right now| now|)
+(who sings this|who's this by|who's singing|name of this song|who is the artist|tell me what i'm listening to)
+= battery | how full is my battery | how much battery is left on the phone
+(how much|how many percent) (battery|charge|juice|power) (do i have|is|have i got|does my phone have|is there)( left| still|)
+(how's|hows|how is|what's|whats) my (battery|charge|battery level|battery percentage|juice)( doing| looking| at| now|)
+(battery|battery level|battery status|battery percentage|battery?)( please|)
+(is my phone (almost |nearly |)(empty|dead|full|charged)|am i running out of (battery|juice)|will my phone make it with this battery|do i need to charge my phone|does my phone need charging)
+= brief | give me my brief | a short overview of the day: weather, appointments, messages
+(give me|what's|show me|read me) (my |the |a |)(brief|briefing|morning brief|daily brief|rundown|overview)( for today| of today| of my day|)
+(what does|how does) my day look( like| today|)( today|)
+(what's|whats) (on|up|happening|going on|planned)( for me|) today
+(what do i have|what have i got|anything i have) (to do |on |planned |)today
+(tell me about my day|walk me through my day|sum up my day for me|morning! what's up today|start my day)
+= phone_time | how long was i on my phone today | how long the user was on the phone today
+how (long|much time|many hours) (was i|have i been|did i spend|have i spent|did i sit) on my phone( today| so far today|)
+(my |what's my |show my |show me my |)screen ?time( today| for today|)
+(am i on my phone too much|have i been on my phone a lot today|how bad is my screen time|how addicted was i today)
+= home | go home | going to the phone's home screen
+(go |go to |take me |show me |)(the |my |)(home|home screen|homescreen|start screen)( please|)
+(back to|return to) (the |my |)(home screen|start screen|beginning)
+(close this|close this app|get me out of this app|exit this app|leave this app|get out of here|minimize this)
+= back | go back | going back one screen
+(go |)(back|back one|back a page|back one page|back one screen)( please|)
+(take me|bring me) back( a page| one screen| one step|)
+(previous page|previous screen|the page before this|press back|hit back|oops go back|wrong page, back)
+= recents | recent apps | showing the recently used apps
+(show |show me |open |)(the |my |all |)(recent apps|recents|open apps|running apps|app switcher)
+(what apps|which apps) (do i have|are|have i got) (open|running)( right now|)
+(what was i just (doing|using)|which app was i just in|let me switch apps|switch apps)
+= notifs | show notifications | pulling down the notifications
+(show|open|pull down|check|let me see) (me |)(my |the |)(notifications|notification bar|notification shade|notification panel)
+(any|do i have|are there) (new |any new |)notifications
+(what just (beeped|buzzed|popped up)|what was that (beep|buzz|notification|sound)|my phone just buzzed)
+= focus_on | focus mode | starting a focus session without distractions
+(start|begin|turn on|i want) (a |the |)(focus|focus mode|focus session|focus time|study session)
+(focus|focus mode|focus time|study mode|work mode)( please| on| now|)
+(help me|i need to|i want to|i have to|let me) (focus|concentrate|study|get some work done|stay off my phone)( now| for a bit| for a while|)
+(keep me off|block) (instagram and tiktok|social media|distractions|distracting apps)( for a while| so i can work| so i can study|)
+= focus_off | stop focus | ending the focus session
+(stop|end|quit|cancel|turn off|finish) (the |my |)(focus|focus mode|focus session|study session|focus time)
+(i'm done|i'm finished|done) (studying|focusing|working|concentrating|with my homework)( for today| for now|)
+(focus mode off|unblock my apps|let me have my apps back|give me my apps back|break time, unlock my apps)
+= reminders | show my reminders | listing the reminders that are set
+(show|list|read|tell) (me |)(my |all my |the |)reminders
+(what|which) (reminders do i have|reminders are set|am i supposed to remember|did i ask you to remind me( of|))
+(what are|what were) (my|the) reminders( again| for this week|)
+(do i have|are there|any) (any |)reminders( set| coming up|)
+= lists | show my lists | showing all the lists that were made
+(show|open|read) (me |)(my |all my |the |)lists
+(what|which) lists (do i have|did i make|are there|have i got)
+(do i have any lists|let me see my lists|all lists please)
+= scroll_down | scroll down | scrolling down
+(scroll|swipe|move|go) down( a bit| a little| more| further| please|)
+(keep scrolling|scroll|scroll further|scroll on|show me more|what's below this|further down|i want to see the rest|show me the rest of the page)
+= scroll_up | scroll up | scrolling up
+(scroll|move|go) (back |)up( a bit| a little| more| again| please|)
+(what was above this|further up|back to the top a bit|up a bit|you scrolled too far)
+= timer | set a timer for # | setting a countdown timer for a number of minutes, seconds or hours
+(set|start|put) (a |the |an |)(timer|countdown) (for |of |to |on |)# (minutes|min|mins|minute|seconds|sec|hours|hour)
+# (minute|min|second|hour) (timer|countdown)( please| pls|)
+(count|time) (down |)# (minutes|seconds|min)( for me| please|)
+(the |my |)(pasta|pizza|eggs|tea|rice|laundry|cake) (needs|need|takes|has to cook|must cook|has to be in the oven) (for |)# (minutes|min|more minutes)
+(tell me|let me know|beep|ping me|give me a shout) (when|after|once) # (minutes|min|seconds|hours)( are up| have passed| is over| are over|)
+(wake me|i'm taking a nap, wake me) (in|after) # (minutes|min|hours)
