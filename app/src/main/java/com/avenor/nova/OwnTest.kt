@@ -259,7 +259,7 @@ fun OwnTestSheet(onClose: () -> Unit) {
             report.isEmpty() -> Text("Twelve small jobs, about three minutes: dark mode, auto-rotate, sounds, screen timeout, brightness, volume, a list, a reminder, three questions and opening the calculator.\n\nThe phone itself says if each one worked, and she puts everything back. She sends, buys and deletes nothing. Don't touch the phone while she's busy.",
                 color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             else -> {
-                Text("This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+                Text("This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
                 if (left.isNotEmpty()) Text("⚠ She couldn't put this back, please check it: ${left.joinToString(", ") { it.say }}.", color = Color(0xFFFFC27A), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
                 Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x40000000)).verticalScroll(rememberScrollState()).padding(10.dp)) {
                     Text(report, color = Color(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
