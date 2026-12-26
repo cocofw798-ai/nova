@@ -208,7 +208,7 @@ object Split {
         val (w, h) = svc.realSize(); var gone = false
         for (n in 1..3) {
             val now = still(svc) ?: break; val (x, y) = middle(now); val upDown = now[0].at.bottom <= now[1].at.top + 60
-            svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
+            svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f, if (n == 1) 650 else 1400) // a busy phone misses half of a quick drag
             gone = alone(svc); if (gone) break
         }
         if (!gone) gone = alone(svc)

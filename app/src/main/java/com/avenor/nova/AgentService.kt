@@ -1183,7 +1183,7 @@ class AgentService : AccessibilityService() {
         if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."
 
     /** Slowly, like pulling something along: the bar between two apps. */
-    suspend fun drag(x1: Float, y1: Float, x2: Float, y2: Float) = gesture(x1, y1, x2, y2, 650)
+    suspend fun drag(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long = 650) = gesture(x1, y1, x2, y2, ms)
 
     /** Performs a touch gesture and waits until it has really finished. */
     private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
