@@ -70,7 +70,7 @@ object Split {
     fun halves(svc: AgentService): List<Half> {
         val m = svc.realSize(); val all = m.first.toLong() * m.second
         val l = runCatching { svc.windows }.getOrNull().orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { w -> val r = Rect().also { w.getBoundsInScreen(it) }; w.root?.packageName?.toString()?.let { Half(it, r) } }
-            .filter { h -> h.pkg != svc.packageName && h.at.width().toLong() * h.at.height() in all * 12 / 100..all * 82 / 100 }.distinctBy { it.pkg }
+            .filter { h -> h.pkg != svc.packageName && h.at.width().toLong() * h.at.height() in all * 12 / 100..all * 82 / 100 }.sortedByDescending { it.at.width().toLong() * it.at.height() }.distinctBy { it.pkg } // an app's own little menu isn't its half
         return pair(l.map { listOf(it.at.left, it.at.top, it.at.right, it.at.bottom) }, m.first, m.second)?.let { (a, b) -> listOf(l[a], l[b]) }.orEmpty()
     }
     /** Which two of these lie next to each other and fill the screen together? (Small windows lie over something.) Left, top, right, bottom. */
@@ -112,11 +112,12 @@ object Split {
         val go = svc.packageManager.getLaunchIntentForPackage(a) ?: return "I can't open $an."; if (svc.packageManager.getLaunchIntentForPackage(b) == null) return "I can't open $bn."
         // Two other apps are sharing the screen: those make room first.
         if (look(svc).isNotEmpty()) { svc.press("home"); delay(900) }
-        if (withContext(Dispatchers.Default) { svc.currentPackage() } != a) {
+        val ways = listOf("ask", "key", "hand").filter { it != "hand" || Samsung.isSamsung }.let { l -> prefs(svc).getString("split", "").orEmpty().let { w -> if (w in l) listOf(w) + (l - w) else l } }
+        // (The usual way opens both of them itself.)
+        if (ways[0] != "ask" && withContext(Dispatchers.Default) { svc.currentPackage() } != a) {
             if (runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure || !front(svc, a, 9000)) return "$an didn't open."
             delay(700) // it has to stand still before Android can fold it
         }
-        val ways = listOf("ask", "key", "hand").filter { it != "hand" || Samsung.isSamsung }.let { l -> prefs(svc).getString("split", "").orEmpty().let { w -> if (w in l) listOf(w) + (l - w) else l } }
         for (w in ways) {
             val l = when (w) {
                 "ask" -> { BesideActivity.ask(svc, a, b); both(svc, a, b, if (Samsung.isSamsung) 4000 else 8000) }
@@ -127,20 +128,21 @@ object Split {
             ActivityLog.log(if (l.isEmpty()) "warn" else "act", "Two apps ($w): " + if (l.isEmpty()) "didn't work" else l.joinToString(" and ") { it.at.toShortString() })
             if (l.isNotEmpty()) { prefs(svc).edit().putString("split", w).apply(); return done(svc, l, a, order) }
             // Back to just the first one before the next try.
-            if (look(svc).isNotEmpty() || withContext(Dispatchers.Default) { svc.currentPackage() } != a) { svc.press("home"); delay(700); runCatching { svc.startActivity(go) }; front(svc, a, 5000); delay(500) }
+            if (look(svc).isNotEmpty() || withContext(Dispatchers.Default) { svc.currentPackage() } != a) { svc.press("home"); delay(700); runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }; front(svc, a, 5000); delay(500) }
         }
         // Not side by side, then on top of each other: better than nothing, and she says so.
         if (Popup.can(svc)) { val r = Popup.open(svc, bn); if ("own window now" in r) return "I couldn't split the screen, so $bn has a small window over $an. You can drag it by its top edge." }
-        runCatching { svc.startActivity(go) }
+        runCatching { svc.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         return "I tried, but I couldn't get $an and $bn on the screen together" + (if (Samsung.isSamsung) ". By hand: open Recents, tap the little $an icon above its card, then \"Open in split screen view\", and pick $bn." else ". Not every app can share the screen.")
     }
 
     private suspend fun done(svc: AgentService, l: List<Half>, a: String, order: Boolean): String {
         var now = l
         if (order && now[0].pkg != a) { swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
-        val s = "${svc.appLabel(now[0].pkg)} is ${side(now[0], now[1])} and ${svc.appLabel(now[1].pkg)} is ${side(now[1], now[0])}."
+        val s = "${name(svc, now[0].pkg)} is ${side(now[0], now[1])} and ${name(svc, now[1].pkg)} is ${side(now[1], now[0])}."
         return if (order && now[0].pkg != a) "$s I couldn't swap them." else s
     }
+    private fun name(svc: AgentService, pkg: String) = svc.appLabel(pkg).substringBefore(" ($pkg)")
     /** The bar between the two. */
     private fun middle(l: List<Half>): Pair<Float, Float> { val (a, b) = l; return if (a.at.bottom <= b.at.top + 60) a.at.exactCenterX() to (a.at.bottom + b.at.top) / 2f else (a.at.right + b.at.left) / 2f to a.at.exactCenterY() }
     /** Tapping the bar twice changes them round; Samsung shows a button for it after one tap. */
@@ -154,7 +156,7 @@ object Split {
     /** Null when there aren't two apps on the screen: then you meant something else. */
     suspend fun run(svc: AgentService, m: Move): String? {
         val l = look(svc); if (l.size < 2) return null
-        val an = svc.appLabel(l[0].pkg); val bn = svc.appLabel(l[1].pkg)
+        val an = name(svc, l[0].pkg); val bn = name(svc, l[1].pkg)
         if (m == Move.Swap) return if (swap(svc, l)) "Swapped: $bn is ${side(l[0], l[1])} now." else "I couldn't swap them. Tapping the bar between them twice does it on most phones."
         // Dragging the bar all the way pushes one of them out. "Close it" keeps the one you were in.
         val front = withContext(Dispatchers.Default) { svc.currentPackage() }

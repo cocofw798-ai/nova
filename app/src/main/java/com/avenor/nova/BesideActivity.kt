@@ -12,14 +12,19 @@ import android.os.Looper
  * when a service asks (then the second app simply takes the whole screen), so this small see-through screen does the asking.
  */
 class BesideActivity : Activity() {
+    private val h = Handler(Looper.getMainLooper())
+    private var next: String? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val first = intent.getStringExtra("first"); val next = intent.getStringExtra("next"); val h = Handler(Looper.getMainLooper())
+        next = intent.getStringExtra("next"); val first = intent.getStringExtra("first")
         if (savedInstanceState != null || next == null) { finish(); return }
-        fun go(pkg: String, flags: Int) = runCatching { startActivity(packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or flags)) }.onFailure { ActivityLog.log("warn", "Next to it: ${it.message?.take(120)}") }
-        if (first != null) go(first, 0)
-        h.postDelayed({ go(next, Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT); h.postDelayed({ finish() }, 1500) }, if (first != null) 1200 else 0)
+        if (first == null) second() else { go(first, 0); h.postDelayed(::second, 5000) }
     }
+    /** The first app covers this screen: it's really there. A moment to stand still, then the other one. */
+    override fun onStop() { super.onStop(); if (next != null) { h.removeCallbacksAndMessages(null); h.postDelayed(::second, 400) } }
+    override fun onDestroy() { h.removeCallbacksAndMessages(null); super.onDestroy() }
+    private fun second() { val n = next ?: return; next = null; go(n, Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT); h.postDelayed({ finish() }, 1500) }
+    private fun go(pkg: String, flags: Int) { runCatching { startActivity(packageManager.getLaunchIntentForPackage(pkg)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or flags)) }.onFailure { ActivityLog.log("warn", "Next to it: ${it.message?.take(120)}") } }
     @Suppress("DEPRECATION") override fun onPause() { super.onPause(); overridePendingTransition(0, 0) }
 
     companion object {

@@ -1061,7 +1061,7 @@ class PhoneTest {
             var r = go("put the clock on top and contacts below"); look(s, "y7_two_a"); assertTrue(r, r.startsWith("⚡ Clock is on top and Contacts is below")); assertEquals(2, Split.halves(s).size); assertEquals("deskclock", top())
             val seen = s.readScreen(); log.appendText(seen.take(500) + "\n"); assertTrue(seen, "Two apps share the screen" in seen)
             assertTrue(go("open clock and contacts side by side").contains("both there already"))
-            r = go("swap them"); look(s, "y7_two_b"); log.appendText("swapped? ${top()}\n")
+            r = go("swap them"); look(s, "y7_two_b"); log.appendText("swapped? ${top()}\n"); assertEquals(r, "contacts", top())
             r = go("close the bottom one"); look(s, "y7_two_c"); assertTrue(r, r.startsWith("⚡ Just ")); assertTrue(Split.halves(s).isEmpty())
             // From the app you're in.
             runBlocking { freshSettings(s) }; r = go("open the clock below this"); look(s, "y7_two_d"); assertTrue(r, r.startsWith("⚡ Settings is on top and Clock is below"))
