@@ -1030,6 +1030,28 @@ class PhoneTest {
         } finally { BackTap.fake = false; BackTap.icon(ctx, false); InstrumentationRegistry.getInstrumentation().runOnMainSync { MiniPanel.close() }; Visits.leave(); Visits.reset(ctx); shell("am force-stop com.google.android.deskclock"); home(s) }
     }
 
+    /** Only by name: which way does this Android let her split the screen? */
+    @Test fun x_waysToSplit() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("class").orEmpty().contains("x_waysToSplit"))
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "x_ways.txt"); log.writeText("")
+        val clock = "com.google.android.deskclock"; val people = "com.google.android.contacts"; val adj = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT
+        fun go(p: String) = s.packageManager.getLaunchIntentForPackage(p)!!
+        fun dump(what: String) { log.appendText("== $what\n" + s.windows.joinToString("\n") { w -> "  ${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName} active=${w.isActive}" } + "\n  halves ${Split.halves(s).map { it.pkg }}\n"); look(s, "x_" + what.take(18).replace(Regex("\\W+"), "_")) }
+        fun fresh() { shell("am force-stop $clock"); shell("am force-stop $people"); home(s); s.startActivity(go(clock).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(4000) }
+        fun way(name: String, f: () -> Unit) { fresh(); runCatching(f).onFailure { log.appendText("$name: $it\n") }; Thread.sleep(4500); dump(name) }
+        log.appendText("supports " + shell("cmd package has-feature android.software.multi_window") + shell("dumpsys activity | grep -iE 'supportsSplitScreen|supportsMultiWindow|supportsNonResizable'") + "\n")
+        way("1 adjacent") { s.startActivity(go(people).addFlags(adj)) }
+        way("2 adjacent multiple") { s.startActivity(go(people).addFlags(adj or android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK)) }
+        way("3 mode 6") { s.startActivity(go(people).addFlags(adj), android.app.ActivityOptions.makeBasic().toBundle().apply { putInt("android.activity.windowingMode", 6) }) }
+        way("4 toggle") { log.appendText("toggle: ${s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN)}\n") }
+        way("5 toggle and adjacent") { s.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN); Thread.sleep(2500); s.startActivity(go(people).addFlags(adj)) }
+        way("6 shell pair") { log.appendText(shell("am start -f 0x10001000 -n $people/com.android.contacts.activities.PeopleActivity") + "\n") }
+        way("7 recents") { s.press("recents") }
+        way("8 wmshell") { log.appendText(shell("dumpsys activity service SystemUIService WMShell help").take(6000) + "\n") }
+        way("9 shortcut keys") { shell("input keycombination 117 113 20") } // meta + ctrl + down
+        home(s)
+    }
+
     /** Two apps at once: who is on top, what she sees in each, swapping them, one of them closed again, and from the app you're in. */
     @Test fun y7_twoApps() {
         val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = File(dir, "y7_two.txt"); log.writeText(""); val none = Script(emptyList())
