@@ -1075,6 +1075,25 @@ class PhoneTest {
         } finally { Between.pretend = null; Notebook.close(ctx); Agent.testBrain = null; Mishaps.reset(ctx); home(s) }
     }
 
+    /** Nothing that costs money is pressed without a yes, whatever her AI wants. */
+    @Test fun y7_wallet() {
+        val s = svc(); val inst = InstrumentationRegistry.getInstrumentation()
+        fun ask(answer: Boolean?): Pair<String?, String> { var q = ""; var r: String? = null
+            val t = Thread { r = runBlocking { Wallet.check(s, listOf("Order now")) } }.apply { start() }
+            for (i in 0 until 40) { Agent.pending.value?.let { q = it.question }; if (q.isNotEmpty() || !t.isAlive) break; Thread.sleep(100) }
+            if (answer != null && q.isNotEmpty()) inst.runOnMainSync { Agent.answer(answer) }; t.join(8000); return r to q }
+        val was = Agent.taskNow.value
+        try {
+            Wallet.reset(); Wallet.task = "order the lamp"; inst.runOnMainSync { Agent.taskNow.value = "order the lamp" }
+            ask(false).let { (r, q) -> assertTrue(q, "Order now" in q); assertTrue("$r", r!!.startsWith("Not tapped")) }
+            ask(true).let { (r, q) -> assertTrue(q, "Order now" in q); assertNull(r) }
+            ask(false).let { (r, _) -> assertNotNull("one yes is for one press", r) }
+            Wallet.task = "put it in my bag, don't order it"
+            ask(null).let { (r, q) -> assertEquals("not even a question", "", q); assertTrue("$r", "NOT to" in r!!) }
+            assertNull(runBlocking { Wallet.check(s, listOf("Add to bag")) })
+        } finally { Wallet.task = ""; Wallet.reset(); inst.runOnMainSync { Agent.taskNow.value = was }; home(s) }
+    }
+
     @Test fun y7_ownBrain() {
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_brain.txt"); log.writeText("")
         val s = svc(); assertNotNull(OwnBrain.wake(ctx)); val none = Script(listOf(Turn(listOf(call("finish", "message" to "an AI did it")), "")))

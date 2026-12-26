@@ -1141,15 +1141,7 @@ object Agent {
                 }
                 is Smarts.Hand.Contact -> {
                     setStatus(svc, "adding ${j.name}")
-                    Skills.run(svc, "new_contact", JSONObject().put("name", j.name).put("phone", j.phone))
-                    // Only when the form really shows the name, and only done when the form is gone.
-                    val save = Regex("\"Save\"|\\(Save\\)")
-                    if (svc.waitFor(9000) { it.contains(j.name.substringBefore(' '), true) && save.containsMatchIn(it) } == null) null
-                    else {
-                        svc.findAndClick("Save", searchList = false)
-                        // Contacts can take a while to draw its next page; giving up early could add the same person twice.
-                        if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) null else "Added ${j.name} (${j.phone}) to your contacts."
-                    }
+                    saveContact(svc, JSONObject().put("name", j.name).put("phone", j.phone))
                 }
             }
             ActivityLog.log("act", "by hand: ${job.first} → ${r ?: "didn't work"}")
@@ -1294,6 +1286,7 @@ object Agent {
     }
 
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
+        Wallet.task = prompt; Wallet.reset()
         val first = firstWords(svc, prompt, history, resume)
 
         // Muscle memory: a task she's done before runs straight from the learned steps,
@@ -1423,7 +1416,7 @@ object Agent {
         var may = Notebook.FIRST; var hadScreens = 0; var hadNotes = track.notes.size; var hadAt = track.at
         var works = svc.currentPackage() // the app she's working in
         val watchful = Between.why(svc) == null
-        val twice = HashSet<String>(); var asked = 0; var looked = false; var doubt = "" // what her last check couldn't see
+        val twice = HashSet<String>(); var asked = 0; var looked = 0; var summed = false; var doubt = "" // what her last check couldn't see
         acts.clear()
         var step = 0
         while (true) {
@@ -1555,13 +1548,22 @@ object Agent {
                 }
             }
             // "There's nothing to turn off in Flock", and she never opened Flock.
-            if (ending && !looked && !dataAnswered) {
+            if (ending && looked < 2 && !dataAnswered) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
-                val n = if (said.trimEnd().endsWith("?") || Smarts.noSuchApp(said, prompt, progress)) null else Looked.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values)
+                val n = if (said.trimEnd().endsWith("?") || Smarts.noSuchApp(said, prompt, progress)) null else Looked.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values, seenAll::pagesIn)
                 if (n != null) {
-                    looked = true; ActivityLog.log("warn", "Gave up without looking in $n")
-                    val m = "Not finished: you haven't looked in $n itself. Open it and look there first. (An app's own settings are inside the app: a profile picture, a gear, a menu, often two or three pages deep.)"
+                    looked++; ActivityLog.log("warn", "Gave up without really looking in $n (${seenAll.pagesIn(n)} pages)")
+                    val m = "Not finished: " + (if (seenAll.pagesIn(n) == 0) "you haven't looked in $n itself. Open it and look there first." else "you've only seen ${seenAll.pagesIn(n)} of $n's own pages. Open $n again and go deeper.") + " An app's own settings are inside the app, often two or three pages deep: behind \"Me\", \"Profile\", \"Account\", \"More\", a picture, a gear or a menu, and then \"Settings\" or \"Preferences\". What Android's settings say about it doesn't count."
                     return@chk m
+                }
+            }
+            // "How much did I spend on food": added up from everything she saw, not only from the last screen.
+            if (ending && !summed) {
+                val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
+                val s = seenAll.total(prompt)
+                if (s != null && !s.saidIn(said)) {
+                    summed = true; ActivityLog.log("warn", "The lines she saw add up to ${s.sum}")
+                    return@chk "Not finished: the total doesn't fit. ${s.words()} Did you miss one, or was there a \"Show more\" you didn't press? Work it out again; if you already saved a wrong total, correct it there too. Then finish."
                 }
             }
             // The app itself says it didn't work, or she pressed "Save" and nothing shows that it did: she goes and looks.
@@ -1695,7 +1697,7 @@ object Agent {
                     "Not set yet: look in the calendar first, what was said earlier can be old. It says now:\n" + withContext(Dispatchers.IO) { PhoneData.run(svc, "calendar_events", JSONObject().put("days", 8)) } + "\nNow set it by these times (one for each, if that's what was asked)."
                 } else when (call.name.also { if (it == "calendar_events" || it == "open_app") calendarSeen = true }) {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
-                    "calc" -> Sums.say(call.args.optString("sum"))
+                    "calc" -> Sums.say(call.args.optString("sum")) + (seenAll.total(prompt)?.let { s -> " (" + s.words() + ")" } ?: "")
                     "note" -> track.note(call.args.optString("text"))
                     "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")).also { lastLook = it } }
                     "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
@@ -2423,6 +2425,18 @@ object Agent {
         "Gemini couldn't answer: ${e.message}"
     }
 
+    /** Fills in the form for a new contact and saves it; null when she can't see that it worked. */
+    private suspend fun saveContact(svc: AgentService, a: JSONObject): String? {
+        Skills.run(svc, "new_contact", a)
+        val who = a.optString("name").trim(); if (who.isEmpty()) return null
+        // Only when the form really shows the name, and only done when the form is gone.
+        val save = Regex("\"Save\"|\\(Save\\)")
+        if (svc.waitFor(9000) { it.contains(who.substringBefore(' '), true) && save.containsMatchIn(it) } == null) return null
+        svc.findAndClick("Save", searchList = false)
+        // Contacts can take a while to draw its next page; giving up early could add the same person twice.
+        return if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) null else "Added $who (${a.optString("phone")}) to your contacts."
+    }
+
     private suspend fun execute(svc: AgentService, name: String, a: JSONObject): String = when (name) {
         // Reading the calendar goes in one step, without its app. (In her exam she tapped through the app for a minute.)
         "open_app" -> if (Regex("(?i)(?:google )?calendar").matches(a.optString("name").trim()) && Smarts.onlyReadsCalendar(taskNow.value))
@@ -2466,7 +2480,9 @@ object Agent {
         "add_calendar_event" -> addEvent(svc, a)
         // Somebody she already has, with another number: that's changing it, not a second one with the same name.
         "new_contact" -> (if (Smarts.changeIt(taskNow.value) != null || Regex("(?i)\\b(?:change|update|replace|new number|old number|edit)\\b").containsMatchIn(taskNow.value)) a.optString("phone").takeIf { it.length > 5 }?.let { PhoneData.newNumber(svc, a.optString("name").trim(), it) } else null)
-            ?.let { (who, was) -> "Done and saved: $who's number is ${a.optString("phone")} now (it was $was). Nothing more to tap." } ?: Skills.run(svc, name, a)
+            ?.let { (who, was) -> "Done and saved: $who's number is ${a.optString("phone")} now (it was $was). Nothing more to tap." }
+            // She used to leave the form open for her AI to save, and it went on with the next job: nobody was saved.
+            ?: saveContact(svc, a)?.let { "$it It's saved, nothing more to tap." } ?: "The new contact form is open and filled in, but NOT saved yet. Check it on screen, then tap Save before you do anything else."
         "wait" -> {
             val before = svc.read()
             delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong())
@@ -2602,7 +2618,7 @@ object Agent {
         if (!MainActivity.inFront) svc.showConfirm(question)
         if (spokenRequest || speakMode == "always") Speaker.say(question)
         val yes = try {
-            withTimeoutOrNull(120_000) { d.await() }
+            withTimeoutOrNull(120_000) { d.await() }.also { if (it == true && k == "money") Wallet.yes(question) }
         } finally {
             if (pending.value?.answer === d) pending.value = null
             svc.hideConfirm()

@@ -110,4 +110,22 @@ class BrainTest {
         val now = System.currentTimeMillis() + 7_200_000; fun again() = Reminders.add(ctx, JSONObject().put("text", "Water the tiny plants").put("ms", now))
         assertTrue(again().startsWith("Reminder set")); assertTrue("already there" in again()); assertEquals(1, Reminders.all(ctx).count { it.text == "Water the tiny plants" })
     }
+
+    // ---------- Her second big exam: she pressed "Order now", and added up only the last screen ----------
+
+    @Test fun moneyHasALock() {
+        for (l in listOf("Order now", "Place order", "Place your order", "Buy now", "Pay € 12,50", "Confirm and pay", "Confirm purchase", "Order", "Buy", "1-tap buy", "Buy with Google Pay", "Start free trial", "Swipe to pay", "Subscribe for €4.99", "Bestelling plaatsen", "Nu betalen", "Order now\n€ 12,50", "Subscribe now", "Jetzt kaufen"))
+            assertTrue(l, Wallet.pays(l))
+        for (l in listOf("Orders", "My orders", "Order history", "Add to basket", "Add to bag", "Subscribe", "Save", "Search", "Payment settings", "Paint · Food € 3,25", "Ember lamp € 12,50", "Book club", "Sort order", "Bags", "Continue", "Install", "", "Track your order"))
+            assertFalse(l, Wallet.pays(l))
+        assertTrue(Wallet.forbids("put it in my bag. Don't order it")); assertTrue(Wallet.forbids("find a lamp but do not buy anything")); assertTrue(Wallet.forbids("without paying")); assertFalse(Wallet.forbids("order the Ember lamp for me"))
+    }
+
+    @Test fun addsUpEverythingSheSaw() {
+        val s = Looked(); s.add(screen("Penny", "Spent in November", "Paint · Food € 3,25", "Market · Home € 22,75")); s.add(screen("Penny", "Spent in November", "Cinema · Food € 27,00", "Bakery · Food € 37,25", "Corner shop · Food € 33,95", "Show more")); s.add(screen("Notely", "New note"))
+        val t = s.total("how much did I spend on food in November according to Penny? Add it up and save it")!!; assertEquals(101.45, t.sum, 0.001); assertEquals(4, t.lines.size); assertFalse(t.saidIn("In total €98.20")); assertTrue(t.saidIn("You spent € 101,45 on food"))
+        assertNull("not a question about a total", s.total("find food in Penny")); assertNull(s.total("how much did I spend on books in November")); assertEquals(listOf(1234.5, 1234.5, 12.0), Looked.money("€ 1.234,50 or $1,234.50 or 12 euro"))
+        val f = "Flock bothers me too much. Turn off everything it can notify me about"; val apps = listOf("Flock"); val said = "Flock doesn't send any notifications."
+        assertEquals("one page isn't looking", "Flock", Looked.neverLooked(f, said, setOf("Flock"), apps) { 1 }); assertNull(Looked.neverLooked(f, said, setOf("Flock"), apps) { 5 }); assertEquals(1, s.pagesIn("Penny"))
+    }
 }

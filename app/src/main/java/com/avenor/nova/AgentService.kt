@@ -408,6 +408,8 @@ class AgentService : AccessibilityService() {
         var c: AccessibilityNodeInfo? = n
         while (c != null && !(if (long) c.isLongClickable else c.isClickable)) c = c.parent
         if (AppsTest.lookOnly) for (x in listOfNotNull(n, c)) AppsTest.refuse(fullLabel(x), x.viewIdResourceName, long)?.let { return it }
+        // Nothing is bought without your yes, whatever her AI wants.
+        Wallet.check(this, listOfNotNull(n, c).map(::fullLabel))?.let { return it }
         val r = Rect().also { n.getBoundsInScreen(it) }
         // Android itself tells other windows "touched outside" when a button is pressed this way: that's her, not you.
         val from = android.os.SystemClock.uptimeMillis()
@@ -1194,7 +1196,7 @@ class AgentService : AccessibilityService() {
         return dm.widthPixels to dm.heightPixels
     }
 
-    suspend fun tap(x: Float, y: Float) = if (shielded()) SHIELDED else AppsTest.refuseAt(this, x, y) ?: if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
+    suspend fun tap(x: Float, y: Float) = if (shielded()) SHIELDED else AppsTest.refuseAt(this, x, y) ?: Wallet.check(this, at(x, y).map { it.first }) ?: if (gesture(x, y, x, y, 60)) "Tapped." else "Couldn't tap."
 
     suspend fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) =
         if (gesture(x1, y1, x2, y2, 300)) "Swiped." else "Couldn't swipe."

@@ -8,6 +8,23 @@ package com.avenor.nova
 class Looked(private val before: String = "") {
     private val pages = LinkedHashMap<String, LinkedHashSet<String>>()
     val apps get() = pages.keys.map { it.substringBefore(" · ") }.toSet()
+    /** How many different pages of this app she's been on. */
+    fun pagesIn(app: String) = pages.keys.count { it.substringBefore(" · ").startsWith(app, true) }
+
+    class Total(val word: String, val lines: List<String>, val sum: Double) {
+        fun words() = "On all the screens you saw, ${lines.size} lines are about \"$word\": ${lines.joinToString("; ").take(700)}. Together that's ${"%.2f".format(java.util.Locale.US, sum)}."
+        fun saidIn(answer: String) = money(answer).any { kotlin.math.abs(it - sum) < 0.005 }
+    }
+    /** "How much did I spend on food?": every line about food she has seen in this job, on whatever screen, added up. Null when it isn't such a question. */
+    fun total(task: String): Total? {
+        if (!SUM.containsMatchIn(task)) return null
+        val byApp = pages.entries.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten().distinct().filter { money(it).size == 1 } }
+        for (w in ABOUT.findAll(task).map { it.groupValues[1] }) for (rows in byApp.values) {
+            val hit = rows.filter { Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}(?![\\p{L}\\d])").containsMatchIn(it) }
+            if (hit.size >= 2) return Total(w, hit, hit.sumOf { money(it)[0] })
+        }
+        return null
+    }
     val text get() = before + "\n" + pages.values.joinToString("\n") { it.joinToString("\n") }
 
     fun add(screen: String) {
@@ -46,12 +63,23 @@ class Looked(private val before: String = "") {
             t.take(400) + st
         }.distinct()
 
+        private val SUM = Regex("(?i)\\b(?:add (?:it|them|that|those|everything|all)? ?(?:all )?up|total|in total|altogether|sum|how much (?:did|have|do) (?:i|we) (?:spend|spent|pay|paid))\\b")
+        private val ABOUT = Regex("(?i)\\b(?:on|for|at) (?:the |my )?([\\p{L}]{3,})")
+        private val MONEY = Regex("(?i)(?:[€$£]|\\beur|\\busd)\\s?(-?\\d[\\d.,]*)|(-?\\d[\\d.,]*)\\s?(?:[€$£]|eur\\b|usd\\b|euros?\\b)")
+        /** The amounts of money in a line: "€ 1.234,50" and "€1,234.50" are the same. */
+        internal fun money(s: String): List<Double> = MONEY.findAll(s).mapNotNull { m ->
+            val n = m.groupValues[1].ifEmpty { m.groupValues[2] }.trimEnd('.', ','); val cut = maxOf(n.lastIndexOf('.'), n.lastIndexOf(','))
+            (if (cut >= 0 && n.length - cut - 1 in 1..2) n.substring(0, cut).replace(Regex("[.,]"), "") + "." + n.substring(cut + 1) else n.replace(Regex("[.,]"), "")).toDoubleOrNull()
+        }.toList()
+
         /** She says no ("it's sold out everywhere"), and she did see that: an honest end, not a job half done. */
         fun honestNo(said: String, seen: String): Boolean = SOLD.containsMatchIn(said) && SOLD.containsMatchIn(seen)
+        /** What an app notifies about, its privacy, your account in it: that's in the app itself, usually a few pages deep. */
+        private val OWN = Regex("(?i)\\b(notif\\w*|alerts?|bother\\w*|settings?|preferences?|privacy|account|turn (?:on|off)|switch (?:on|off))\\b")
         private val NO = Regex("(?i)\\b(no|none|nothing|not|never|nowhere|isn['’]?t|aren['’]?t|doesn['’]?t|don['’]?t|couldn['’]?t|can['’]?t|sold out)\\b")
         /** "Flock doesn't send any notifications", without ever having looked in Flock: the app's name, or null. */
-        fun neverLooked(task: String, said: String, apps: Set<String>, installed: Collection<String>): String? =
-            if (!NO.containsMatchIn(said)) null else installed.filter { it.length > 2 && Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(it)}(?![\\p{L}\\d])").containsMatchIn(task) }.firstOrNull { n -> apps.none { it.startsWith(n, true) } }
+        fun neverLooked(task: String, said: String, apps: Set<String>, installed: Collection<String>, pages: (String) -> Int = { 9 }): String? =
+            if (!NO.containsMatchIn(said)) null else installed.filter { it.length > 2 && Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(it)}(?![\\p{L}\\d])").containsMatchIn(task) }.firstOrNull { n -> apps.none { it.startsWith(n, true) } || OWN.containsMatchIn(task) && pages(n) < 4 }
 
         /** "Do everything that's on that note": what she needs is only known once she's read it, so then she gets all her tools. */
         val FOLLOWS = Regex("(?i)\\b(?:do|follow|handle|work through|take care of|sort out|carry out|finish)\\b.{0,60}\\b(?:note|list|message|mail|email|page|says?|on it|in it|instructions?|steps)\\b|\\b(?:note|list|message|mail)\\b.{0,60}\\b(?:do|follow|handle)\\b.{0,30}\\b(?:everything|all|it|what)\\b")
