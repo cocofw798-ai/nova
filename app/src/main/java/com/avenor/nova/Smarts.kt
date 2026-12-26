@@ -474,6 +474,17 @@ object Smarts {
      */
     fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && (INTENT.containsMatchIn(text) || writesACall(text))
 
+    /** The id of a call she wrote as text: its result goes back as plain text too, or the service refuses it. */
+    const val WRITTEN = "written"
+    fun told(results: List<Pair<Call, String>>, screen: String) = "I did that for you (next time really call the tool):\n" + results.joinToString("\n") { it.first.name + " → " + it.second } + "\n\nScreen now:\n" + screen
+    /** "Step 2: open_app({"name":"Zuma"})": she means it, so it's done. Only plain moves; the last one she wrote. */
+    fun writtenCall(text: String): Call? {
+        val m = Regex("\\b(open_app|open_settings|find_and_click|click|type_text|scroll|press|list_add|note|set_reminder|calc)\\s*\\(\\s*(\\{[^{}]*\\}|\"[^\"]{1,80}\")\\s*\\)").findAll(text).lastOrNull() ?: return null
+        val a = m.groupValues[2]; val one = mapOf("open_app" to "name", "find_and_click" to "text", "note" to "text", "calc" to "sum", "press" to "key", "open_settings" to "page", "scroll" to "direction")
+        val j = if (a[0] == '{') runCatching { org.json.JSONObject(a) }.getOrNull() ?: return null else org.json.JSONObject().put(one[m.groupValues[1]] ?: return null, a.trim('"'))
+        return Call(WRITTEN, m.groupValues[1], j)
+    }
+
     /** She wrote a tool call as text ("Step 1: open_app("Settings")") instead of making it. */
     fun writesACall(text: String) = WRITTEN_CALL.containsMatchIn(text) || BARE_STEP.matches(text.trim())
     /** A reply that is only her next step ("open Settings app", "tap About phone"): found on the test phone. */
@@ -645,6 +656,7 @@ object ToolPick {
     /** Tool names to send for this task (plus the recent chat, so "yes, send it" still has its tools). */
     fun names(task: String): Set<String> {
         val s = HashSet(CORE)
+        if (Seen.FOLLOWS.containsMatchIn(task)) return s + GROUPS.flatMap { it.second }
         GROUPS.forEach { (re, tools) -> if (re.containsMatchIn(task)) s += tools }
         return s
     }

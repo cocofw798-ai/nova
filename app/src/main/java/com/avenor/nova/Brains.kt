@@ -51,6 +51,7 @@ class GeminiBrain(
     }
 
     override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
+        if (results.any { it.first.id == Smarts.WRITTEN }) { nudge(Smarts.told(results, screen)); return }
         // Old screens are dropped so we don't waste tokens (and free quota).
         for (i in 0 until contents.length()) {
             val parts = contents.getJSONObject(i).optJSONArray("parts") ?: continue
@@ -117,6 +118,7 @@ class GroqBrain(
     }
 
     override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
+        if (results.any { it.first.id == Smarts.WRITTEN }) { screenIdx.forEach { messages.getJSONObject(it).put("content", "(old screen removed)") }; screenIdx.add(messages.length()); nudge(Smarts.told(results, screen)); return }
         screenIdx.forEach { messages.getJSONObject(it).put("content", "(old screen removed)") }
         results.forEach { (call, result) ->
             messages.put(JSONObject().put("role", "tool").put("tool_call_id", call.id).put("content", result))

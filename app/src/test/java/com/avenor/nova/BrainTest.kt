@@ -72,4 +72,36 @@ class BrainTest {
         assertNull(Sums.work("milk")); assertNull(Sums.work("3 +")); assertEquals("2 + 2 = 4", Sums.say("2 + 2"))
         Lists.add(ctx, "prices", "teapot € 24,95, lamp € 9,50, milk,12 eggs"); assertEquals(listOf("teapot € 24,95", "lamp € 9,50", "milk", "12 eggs"), Lists.all(ctx)["prices"]!!.map { it.text })
     }
+
+    // ---------- What went wrong in her first big exam ----------
+
+    private fun screen(app: String, vararg l: String) = "Current app: $app (app.x)\n" + l.withIndex().joinToString("\n") { "[${it.index}] Text \"${it.value}\" @540,${200 + 100 * it.index}" } + "\nScreen size: 1080x2400"
+
+    @Test fun remembersWhatSheSaw() {
+        val s = Seen(); val a = screen("Penny", "Spent in November", "Paint · Food € 3,25", "Cinema · Food € 27,00", "Market · Home € 22,75"); val b = screen("Penny", "Spent in November", "Bakery · Food € 37,25", "Corner shop · Food € 33,95")
+        s.add(a); s.add(b); val r = s.render(screen("Notely", "Notes")); for (x in listOf("3,25", "27,00", "37,25", "33,95")) assertTrue("$x in $r", x in r)
+        assertFalse("what's on the screen now isn't repeated", "33,95" in s.render(b)); assertTrue(s.render("", 300).length < 420); assertEquals(setOf("Penny"), s.apps)
+        s.add("Current app: Kiosko (app.kiosko)\n[0] Text \"Vesper jacket\" @1,1\n[1] Toggle \"M\" {tap,checked} @1,2\n[2] Toggle \"XL sold out\" {tap,unchecked} @1,3"); assertTrue("M (on)" in s.text && "XL sold out (off)" in s.text)
+        assertTrue(Seen.honestNo("I'm afraid XL is sold out in all three.", s.text)); assertFalse(Seen.honestNo("It's in your basket.", s.text)); assertFalse(Seen.honestNo("It's sold out", "nothing"))
+        assertEquals("", Seen().render("")); assertTrue("earlier" in Seen("- Kiosko: earlier").render(""))
+    }
+
+    @Test fun looksBeforeSheSaysNo() {
+        val apps = listOf("Flock", "Kiosko", "Clock"); val t = "Flock bothers me too much. Turn off everything it can notify me about"
+        assertEquals("Flock", Seen.neverLooked(t, "Flock doesn't send any notifications, so there's nothing to turn off!", setOf("Settings"), apps)); assertNull(Seen.neverLooked(t, "Flock doesn't have that.", setOf("Settings", "Flock"), apps)); assertNull(Seen.neverLooked(t, "All off now!", setOf("Settings"), apps))
+        assertTrue(Seen.FOLLOWS.containsMatchIn("open my note \"Before the trip\" in Notely and do everything that's on it")); assertFalse(Seen.FOLLOWS.containsMatchIn("add milk to my shopping list"))
+        val n = ToolPick.names("open my note \"Before the trip\" in Notely and do everything that's on it"); assertTrue("$n", listOf("new_contact", "set_reminder", "list_add", "change_setting", "calc").all { it in n })
+    }
+
+    @Test fun plansInPlainWords() {
+        assertEquals("Open Zuma", PlanWords.plain("open_app({\"name\":\"Zuma\"})")); assertEquals("Open Penny", PlanWords.plain("open_app Penny")); assertEquals("Tap the magnifier", PlanWords.plain("Tap the magnifier")); assertNull(PlanWords.plain("{\"action\":\"click\",\"target\":{\"id\":1}}"))
+        assertNull("only the first step", PlanWords.read("{\"steps\":[\"open_app Penny\"],\"done_when\":\"The Penny app is open\"}", 3)); assertEquals(3, PlanWords.read("x {\"steps\":[\"Open Penny\",\"Tap November\",\"Note every food row\"],\"done_when\":\"the note is saved\"}", 3)!!.first.size)
+        assertNull(PlanWords.read("no plan", 1)); assertNull(PlanWords.read("{\"steps\":[]}", 1))
+    }
+
+    @Test fun doesWhatSheWroteDown() {
+        val c = Smarts.writtenCall("Step 2: open_app({\"name\":\"Zuma\"})")!!; assertEquals("open_app", c.name); assertEquals("Zuma", c.args.getString("name")); assertEquals(Smarts.WRITTEN, c.id)
+        assertEquals("Lights", Smarts.writtenCall("Now find_and_click(\"Lights\")")!!.args.getString("text")); assertNull(Smarts.writtenCall("I opened Zuma for you.")); assertNull("never a message", Smarts.writtenCall("send_message({\"to\":\"Sam\"})"))
+        val r = Skills.run(ctx, "search_in_app", JSONObject().put("app", "zuma").put("query", "lamp")); assertTrue(r, r.startsWith("Couldn't jump into zuma"))
+    }
 }

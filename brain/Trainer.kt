@@ -6,6 +6,8 @@ fun main(args: Array<String>) {
     val root = File(args[1]); val r = java.util.Random(11); val assets = File(root, "app/src/main/assets/brain")
     val sense = WordSense.read(File(assets, "words.txt").inputStream(), File(assets, "sense.bin").inputStream())
     if (args[0] == "ask") { val b = Cortex.read(File(assets, "own.bin").inputStream(), sense); args.drop(2).forEach { s -> println(s + " → " + b.guess(s).joinToString { "%s %.2f".format(it.first, it.second) }) }; return }
+    if (args[0] == "teach1") { val keep = File(assets, "keep.tsv").readLines().map { it.split('\t') }.map { it[0] to it[1] }
+        for (most in listOf(12, 40)) args.drop(2).chunked(2).forEach { (n, s) -> val b = Cortex.read(File(assets, "own.bin").inputStream(), sense); b.practise(listOf(n to s), keep, most = most); println("$most: $s → " + b.guess(s).joinToString { "%s %.2f".format(it.first, it.second) }) }; return }
     // How well does she learn on the phone? Sentences she got wrong are the lessons; half of the exam shows what it does to the rest.
     if (args[0] == "teach") {
         val keep = File(assets, "keep.tsv").readLines().map { it.split('\t') }.map { it[0] to it[1] }; val all = File(root, "brain/exam.tsv").readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }.shuffled(r)

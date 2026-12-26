@@ -129,6 +129,9 @@ object Skills {
         val q = Uri.encode(query.trim())
         if (q.isEmpty()) return "Say what to search for."
         val t = target(app, q)
+        // A shop or any other app: she can't jump into that. It used to open Google, and she went looking there.
+        if (t.pkg == null && !Regex("(?i)|.*(google|chrome|browser|internet|web).*").matches(app.trim()))
+            return "Couldn't jump into $app: this only works for youtube, youtube_music, spotify, tiktok, play_store, maps, google and settings. Use open_app \"$app\" and search in there yourself: a search box, a magnifier (it can be an icon without a name), or its departments or menu."
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(t.uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (t.pkg != null) intent.setPackage(t.pkg)
         try {

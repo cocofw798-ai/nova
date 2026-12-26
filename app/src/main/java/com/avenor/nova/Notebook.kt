@@ -10,13 +10,13 @@ import java.io.File
  * step, so a call, a locked screen or even Android restarting her doesn't make her lose the thread. Thrown away when the job is done.
  */
 object Notebook {
-    data class Page(val task: String, val steps: List<String>, val at: Int, val doneWhen: String, val notes: List<String>, val did: List<String>, val time: Long, val busy: Boolean)
+    data class Page(val task: String, val steps: List<String>, val at: Int, val doneWhen: String, val notes: List<String>, val did: List<String>, val time: Long, val busy: Boolean, val seen: String = "")
     private const val KEEP = 12 * 3_600_000L
     private fun file(c: Context) = File(c.filesDir, "notebook.json")
 
-    internal fun pack(p: Page): String = JSONObject().put("task", p.task).put("steps", JSONArray(p.steps)).put("at", p.at).put("done", p.doneWhen).put("notes", JSONArray(p.notes)).put("did", JSONArray(p.did.takeLast(20))).put("time", p.time).put("busy", p.busy).toString()
+    internal fun pack(p: Page): String = JSONObject().put("task", p.task).put("steps", JSONArray(p.steps)).put("at", p.at).put("done", p.doneWhen).put("notes", JSONArray(p.notes)).put("did", JSONArray(p.did.takeLast(20))).put("time", p.time).put("busy", p.busy).put("seen", p.seen).toString()
     internal fun unpack(s: String): Page = JSONObject(s).run { fun l(k: String) = getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } }
-        Page(getString("task"), l("steps"), getInt("at"), getString("done"), l("notes"), l("did"), getLong("time"), getBoolean("busy")) }
+        Page(getString("task"), l("steps"), getInt("at"), getString("done"), l("notes"), l("did"), getLong("time"), getBoolean("busy"), optString("seen")) }
 
     /** In one move, so a page half written never exists. */
     @Synchronized fun write(c: Context, p: Page) { runCatching { val t = File(c.filesDir, "notebook.tmp"); t.writeText(pack(p)); t.renameTo(file(c)) } }

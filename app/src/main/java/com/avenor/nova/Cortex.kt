@@ -74,7 +74,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
     /** What she makes of it, surest first. */
     fun guess(said: String): List<Pair<String, Float>> = think(see(said)).p.let { p -> p.indices.sortedByDescending { p[it] }.take(3).map { names[it] to p[it] } }
     /** New lessons, mixed with what she already knew so that doesn't fade. It stops as soon as the new ones have landed: every extra round only costs old ones. */
-    fun practise(new: List<Pair<String, String>>, keep: List<Pair<String, String>>, rate: Float = 0.02f, start: Float = 0.3f, most: Int = 12, mix: Int = 6) {
+    fun practise(new: List<Pair<String, String>>, keep: List<Pair<String, String>>, rate: Float = 0.02f, start: Float = 0.3f, most: Int = 40, mix: Int = 6) {
         fun known(l: List<Pair<String, String>>) = l.mapNotNull { (n, s) -> names.indexOf(n).takeIf { it >= 0 }?.let { it to see(s) } }
         val add = known(new); val old = known(keep); if (add.isEmpty() || old.isEmpty()) return
         val r = java.util.Random(5); fresh(start)

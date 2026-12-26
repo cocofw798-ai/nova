@@ -103,6 +103,7 @@ class AgentService : AccessibilityService() {
         }
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             val pkg = event.packageName?.toString() ?: return
+            if (event.parcelableData == null && pkg != packageName) event.text.joinToString(" ").trim().takeIf { it.isNotEmpty() }?.let { popped = it.take(160) to System.currentTimeMillis() }
             runCatching { Ears.overheard(this, pkg, event.parcelableData as? android.app.Notification, event.text.joinToString(" ")) }
         }
     }
@@ -110,6 +111,10 @@ class AgentService : AccessibilityService() {
     /** Screenshot as small JPEG (base64), for Gemini to look at. Android 11+. */
     suspend fun screenshotJpeg(): String? {
         if (Build.VERSION.SDK_INT < 30) return null
+        // Android allows about one a second: too quick after the last one, then once more.
+        return shoot() ?: run { kotlinx.coroutines.delay(1100); shoot() }
+    }
+    private suspend fun shoot(): String? {
         return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
@@ -287,7 +292,7 @@ class AgentService : AccessibilityService() {
         sb.append("Current app: ").append(appLabel(pkg)).append('\n')
         if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
         if (pkg != packageName) sb.append(runCatching { Split.note(this, pkg) }.getOrDefault(""))
-        seen.clear()
+        seen.clear(); glass = realSize()
         walk(root, sb, null)
         nodes = reading
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
@@ -299,6 +304,10 @@ class AgentService : AccessibilityService() {
 
     /** Labels already listed (with rough position), so the same thing isn't listed twice. */
     private val seen = HashSet<String>()
+    @Volatile private var glass = 0 to 0
+    /** The last short message that popped up over an app (a toast), and when: "Added to basket". */
+    @Volatile private var popped = "" to 0L
+    fun popup(since: Long): String = popped.let { if (it.second >= since) it.first else "" }
 
     /** Short type names: fewer words for the AI to read, so it answers faster. */
     private fun shortType(cls: CharSequence?): String = when (val c = cls?.toString()?.substringAfterLast('.') ?: "") {
@@ -316,7 +325,7 @@ class AgentService : AccessibilityService() {
     private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder, named: String?) {
         if (!n.isVisibleToUser) return
         var rowName = named
-        val text = n.text?.toString()?.trim()?.replace('\n', ' ')
+        val text = n.text?.toString()?.trim()?.replace("\n", if (n.isEditable) " / " else " ")
         val desc = n.contentDescription?.toString()?.trim()?.replace('\n', ' ')
         val hint = n.hintText?.toString()?.trim()
         val range = n.rangeInfo?.takeIf { it.max > it.min }
@@ -325,7 +334,8 @@ class AgentService : AccessibilityService() {
 
         val r = Rect().also { n.getBoundsInScreen(it) }
         val dm = resources.displayMetrics
-        val onScreen = r.width() > 1 && r.height() > 1 && r.bottom > 0 && r.right > 0 && r.top < dm.heightPixels && r.left < dm.widthPixels
+        // The whole glass, not Android's "usable" part: "Added to your basket" sits right at the bottom edge. (In her big exam she never saw it and added the jacket three times.)
+        val onScreen = r.width() > 1 && r.height() > 1 && r.bottom > 0 && r.right > 0 && r.top < maxOf(glass.second, dm.heightPixels) && r.left < maxOf(glass.first, dm.widthPixels)
         val interactive = n.isClickable || n.isEditable || n.isScrollable || n.isCheckable
         val key = (text.orEmpty() + "|" + desc.orEmpty()) + "@" + r.centerX() / 24 + "," + r.centerY() / 24
         // Plain text that repeats a label already listed at the same spot adds nothing.
@@ -339,7 +349,7 @@ class AgentService : AccessibilityService() {
             reading.add(n)
             sb.append('[').append(id).append("] ")
             sb.append(if (range != null) "Slider" else shortType(n.className))
-            if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(90)).append('"')
+            if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(if (n.isPassword) 90 else if (n.isEditable) 1000 else if (interactive) 90 else 300)).append('"')
             if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
             // A bare switch or icon button says nothing on its own: name it after the row it sits in.
             if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { rowName = it.takeIf { l -> l.length <= 60 }; sb.append(" for \"").append(it.take(60)).append('"') }

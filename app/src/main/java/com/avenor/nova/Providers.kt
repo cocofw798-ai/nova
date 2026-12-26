@@ -373,6 +373,7 @@ class OpenAiBrain(
 
     override fun addResults(results: List<Pair<Call, String>>, screen: String, image: String?) {
         if (screenAt >= 0) messages.getJSONObject(screenAt).put("content", "$withoutScreen\n(old screen removed)")
+        if (results.any { it.first.id == Smarts.WRITTEN }) { screenAt = messages.length(); withoutScreen = results.joinToString("\n") { it.first.name + ": " + it.second }; nudge(Smarts.told(results, screen)); return }
         results.forEachIndexed { i, (call, result) ->
             val last = i == results.size - 1
             val m = JSONObject().put("role", "tool").put("tool_call_id", call.id)

@@ -390,6 +390,9 @@ object Agent {
         - Big jobs have room: up to 100 steps and more. Do it in parts, finish one part and note its result before the next, and don't skip
           items to be quick. Adding up or comparing totals: calc, never in your head. A list that goes on (more pages, "load more", it scrolls)
           isn't complete until you've reached its end.
+        - "The cheapest" or "the best" means you've seen the price of every option, not just the first one. No price in the list? Open each.
+        - Pressed Add, Save or Apply and the page looks the same? It probably worked. Don't press it again (that does it twice): look in the basket or the list.
+        - An app's own settings (what it notifies about, privacy, account) are inside that app: profile, gear or menu. Check for an Apply or Save button at the end.
         - Proof before "done": after Save, Add, Apply or Create, see with your own eyes that it's there (the basket, the list, the saved page).
           If you can't see it, say "I think so, but I couldn't check".
         - After every action you get a screenshot or a "Check" of the new screen. Look at it before your next step:
@@ -1293,6 +1296,7 @@ object Agent {
         val track = PlanTrack.empty()
         track.listener = { st, at -> onMain { planSteps.value = st; planAt.intValue = at } }
         val startScreen = svc.read()
+        val seenAll = Seen(carried?.takeIf { it.task == prompt }?.seen.orEmpty()).apply { add(startScreen) }
         // The plan is made alongside her first steps: she waits a few seconds for it, then starts without it and
         // follows it from the moment it arrives. Found on the test phone: planning often spent its whole 10s and
         // gave up, with her standing still the whole time.
@@ -1327,7 +1331,7 @@ object Agent {
         val tools = toolsFor(prompt + " " + history.takeLast(2).joinToString(" ") { it.text.take(200) })
         var brain = makeBrain(driver, cfg, system, first.replace("\n\nScreen:\n", "\n\n$tips$planText${already}Screen:\n") + startScreen, canSwitch(), tools)
         fun handover(progress: List<String>, screen: String = svc.readScreen()) = first.replace("\n\nScreen:\n", "\n\n$tips${track.render().let { if (it.isEmpty()) "" else it + "\n\n" }}Screen:\n") +
-            screen + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
+            screen + (if (progress.isEmpty()) "" else seenAll.render(screen).let { if (it.isEmpty()) "" else "\n\n$it" }) + if (progress.isEmpty()) "" else "\n\nAlready done in this task (action → result):\n" + progress.takeLast(12).joinToString("\n")
         val progress = ArrayList<String>()
         // Steps that changed something, kept as a recipe if the task succeeds.
         val walk = Ways.Walk() // where she goes in apps: new places become nodes in her vault
@@ -1379,11 +1383,11 @@ object Agent {
 
         // Big jobs: she writes down where she is after every step, and gets more steps as long as she's getting somewhere.
         val keeps = !OwnTest.running.value && !Vault.secret(prompt)
-        fun write(busy: Boolean) { if (keeps && (complex || progress.size >= 4)) Notebook.write(svc, Notebook.Page(prompt, track.steps, track.at, track.doneWhen, track.notes.toList(), progress.toList(), System.currentTimeMillis(), busy)) }
+        fun write(busy: Boolean) { if (keeps && (complex || progress.size >= 4)) Notebook.write(svc, Notebook.Page(prompt, track.steps, track.at, track.doneWhen, track.notes.toList(), progress.toList(), System.currentTimeMillis(), busy, seenAll.render("", 2000).substringAfter('\n', "").takeIf { !Vault.secret(it) }.orEmpty())) }
         var may = Notebook.FIRST; var hadScreens = 0; var hadNotes = track.notes.size; var hadAt = track.at
         var works = svc.currentPackage() // the app she's working in
         val watchful = Between.why(svc) == null
-        var asked = 0; var doubt = "" // what her last check couldn't see
+        val twice = HashSet<String>(); var asked = 0; var looked = false; var doubt = "" // what her last check couldn't see
         acts.clear()
         var step = 0
         while (true) {
@@ -1395,7 +1399,7 @@ object Agent {
             step++
             setStatus(svc, "thinking…")
             val t0 = System.currentTimeMillis()
-            val turn = try {
+            var turn = try {
                 clock.time("thinking") {
                     val b = brain
                     val main = CoroutineScope(Dispatchers.IO).async { runCatching { b.next() } }
@@ -1462,6 +1466,7 @@ object Agent {
 
             if (turn.text.isNotBlank()) ActivityLog.log("ai", "${brain.name}: ${turn.text.trim()}")
             track.fromText(turn.text)
+            if (turn.calls.isEmpty()) Smarts.writtenCall(turn.text)?.let { ActivityLog.log("info", "She wrote ${it.name} instead of calling it: done anyway"); turn = Turn(listOf(it), turn.text) }
             PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
             // She talked about doing it ("Plan: …", "Let me open…") but didn't act: push her to act instead of ending here.
             if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) && !Smarts.noSuchApp(turn.text, prompt, progress) &&
@@ -1543,6 +1548,16 @@ object Agent {
                     }
                 }
             }
+            // "There's nothing to turn off in Flock", and she never opened Flock.
+            if (ending && !looked && !dataAnswered) {
+                val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
+                if (!said.trimEnd().endsWith("?") && !Smarts.noSuchApp(said, prompt, progress)) Seen.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values)?.let { n ->
+                    looked = true; ActivityLog.log("warn", "Gave up without looking in $n")
+                    val m = "Not finished: you haven't looked in $n itself. Open it and look there first. (An app's own settings are inside the app: a profile picture, a gear, a menu, often two or three pages deep.)"
+                    if (turn.calls.isEmpty()) brain.nudge(m) else brain.addResults(turn.calls.map { it to m }, svc.read())
+                    continue
+                }
+            }
             // The app itself says it didn't work, or she pressed "Save" and nothing shows that it did: she goes and looks.
             var unseen: String? = null
             if (ending && usedUi) {
@@ -1569,7 +1584,7 @@ object Agent {
                     !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
-                        analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), pressed = unseen)
+                        analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000), pressed = unseen)
                     }
                     doubt = if (c != null && !c.done) c.text else ""
                     if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
@@ -1584,7 +1599,7 @@ object Agent {
             suspend fun honest(m: String): String {
                 if (finishRejects >= 2 && usedUi && !DOUBTS.containsMatchIn(m)) {
                     setStatus(svc, "checking it's done")
-                    doubt = clock.time("checking") { analyze(svc, cfg, prompt, progress, "answer: $m", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before)) }?.takeIf { !it.done }?.text.orEmpty()
+                    doubt = clock.time("checking") { analyze(svc, cfg, prompt, progress, "answer: $m", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000)) }?.takeIf { !it.done }?.text.orEmpty()
                 }
                 if (doubt.isEmpty() || DOUBTS.containsMatchIn(m)) return m
                 val what = Regex("^Still missing: (.+?)\\. ").find("$doubt ")?.groupValues?.get(1)
@@ -1644,7 +1659,9 @@ object Agent {
                     if (confirm(svc, "$s is in the way. Shall I turn it ${if (tapped!!.second) "off" else "on"} for this?", "side_setting").startsWith("The user said YES")) { sidesOk.add(s); null }
                     else "Not tapped: that's $s, and the user wants it left as it is. Find a way without it, or finish and tell them $s is in the way."
                 }
-                val result = AppsTest.refuseTool(call.name) ?: if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                val again = if (call.name == "click" || call.name == "find_and_click") Proof.unseen(progress, lastScreen)?.takeIf { l -> Proof.refused(lastScreen) == null && l !in twice &&
+                    (if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text")).trim().equals(l, true) } else null
+                val result = AppsTest.refuseTool(call.name) ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {
@@ -1771,12 +1788,12 @@ object Agent {
             }
             // Before saying "done", make sure the screen really shows it (no need when her answer quotes the screen,
             // or a switch she was asked to set was seen changing).
-            val proven = finishMsg?.let { m -> Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
+            val proven = finishMsg?.let { m -> Seen.honestNo(m, seenAll.text) || Smarts.justOpened(prompt, progress) || (Smarts.onlyAsks(prompt) && (Smarts.quotesScreen(m, lastScreen) || Smarts.namesShown(m, lastScreen, prompt))) || Smarts.honestSignInStop(m, prompt, lastScreen) || (dataAnswered && Smarts.isQuestion(prompt)) || (Smarts.wantsSwitch(prompt) != null && flipped.isNotEmpty() && !Regex("(?i)\\band\\b|then").containsMatchIn(prompt)) } == true
             if (proven) ActivityLog.log("info", "Done-check skipped: the answer is right there on screen")
             if (finishMsg != null && !proven && !svc.shielded() && !Smarts.noSuchApp(finishMsg!!, prompt, progress) && (unseen != null || checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
-                    analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), pressed = unseen)
+                    analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000), pressed = unseen)
                 }
                 doubt = if (c != null && !c.done) c.text else ""
                 if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
@@ -1818,7 +1835,10 @@ object Agent {
             Skills.lastShortcutPkg = null
             setStatus(svc, "looking")
             val expectsChange = turn.calls.any { it.name in UI_TOOLS && it.name != "set_slider" || it.name in setOf("search_in_app", "new_contact", "open_link") }
+            val actedAt = System.currentTimeMillis() - 1500
             var screen = clock.time("waiting for screen") { svc.settledScreen(opened, before = if (expectsChange) lastScreenRaw else null) }
+            seenAll.add(screen)
+            if (turn.calls.any { it.name in UI_TOOLS }) svc.popup(actedAt).takeIf { it.isNotEmpty() && it !in screen }?.let { screen += "\nA short message popped up just now: \"$it\"" }
             // Her map: what she opened and tapped, and whether that led to another screen.
             results.forEachIndexed { i, (call, r) ->
                 if (FAILED.containsMatchIn(r) || r.startsWith("Skipped") || r.startsWith("Not ")) return@forEachIndexed
@@ -1997,6 +2017,8 @@ object Agent {
             // Her plan and notes, every time: where she is and what's left.
             track.opened(Regex("^Current app: (.+?)(?: \\(|$)", RegexOption.MULTILINE).find(screen)?.groupValues?.get(1))
             track.render().takeIf { it.isNotEmpty() }?.let { screen += "\n\n$it" }
+            // An AI only remembers the screen that's there now: what she saw before goes along. (Groq's free lane is too narrow for all of it.)
+            if (complex) seenAll.render(lastScreenRaw, if (driver == "groq") 900 else 2600).takeIf { it.isNotEmpty() }?.let { screen += "\n\n$it" }
             brain.addResults(results, if (change.isEmpty()) screen else "$change\n$screen", shot)
         }
         pendingPlan?.cancel()
@@ -2138,6 +2160,12 @@ object Agent {
             - Never plan to sign in, or to type emails, passwords or codes. If an app needs the user to sign in, the plan is
               to tell the user that.
             - Stop at the result: never add steps to go back, go home or close the app afterwards (unless the user asked for it).
+            - Steps are plain words, never code or JSON. Plan the WHOLE task, to the very end, not only the first step.
+              done_when is about the end result the user wants, not about an app being open.
+            - "The cheapest", "the best", "compare": a step for every option (open it if its price isn't in the list), then choose.
+            - search_in_app only works for the apps named there. In any other app: open it, then use its own search or departments.
+            - "Notifications in app X" or other settings of one app: look inside that app (profile, gear, menu), not in Android's settings.
+            - Something to follow (a note, a message with things to do): read all of it first, then one step for each thing on it.
             - Big jobs go in parts: one part per shop, page or item, each ending in a note of the result, then a part that puts it together (calc for sums).
             - After saving, adding or applying something, a step that looks if it's really there.
             - At most 8 steps, 14 for a big job. Say what finished looks like on screen.
@@ -2145,14 +2173,10 @@ object Agent {
         """.trimIndent()
         // The best AI that's up right now plans (by its scorecard), not always Gemini: Gemini's few
         // daily uses ran out early and then she planned nothing at all.
-        val raw = race(cfg, ask, 10_000) { r -> r.contains("\"steps\"") && r.indexOf('{') >= 0 && r.lastIndexOf('}') > r.indexOf('{') }
+        val least = if (situation.startsWith("Screen now") && isComplex(task)) 3 else 1
+        val raw = race(cfg, ask, 10_000, 3) { r -> PlanWords.read(r, least) != null }
             ?: run { ActivityLog.log("warn", "Planner skipped (no AI answered in time)"); return null }
-        return runCatching {
-            val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
-            val arr = j.optJSONArray("steps") ?: JSONArray()
-            val steps = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }.take(14)
-            if (steps.isEmpty()) null else Plan(steps, j.optString("done_when"))
-        }.getOrNull()
+        return PlanWords.read(raw, least)?.let { Plan(it.first, it.second) }
     }
 
     /** A routine that runs by itself has nobody to ask. */
@@ -2181,7 +2205,7 @@ object Agent {
      */
     private suspend fun analyze(
         svc: AgentService, cfg: AiConfig, task: String, steps: List<String>, last: String, screen: String, finishing: Boolean,
-        doneWhen: String = "", plan: PlanTrack? = null, facts: String = "", pressed: String? = null,
+        doneWhen: String = "", plan: PlanTrack? = null, facts: String = "", pressed: String? = null, saw: String = "",
     ): Check? {
         val planned = plan?.steps.orEmpty()
         val ask = """
@@ -2203,10 +2227,16 @@ object Agent {
             ${if (planned.isEmpty()) "" else "The assistant's plan:\n" + planned.mapIndexed { i, st -> "${i + 1}. $st" }.joinToString("\n")}
             ${plan?.notes?.takeIf { it.isNotEmpty() }?.let { "Notes it took so far: " + it.joinToString(" | ").take(if (finishing) 2000 else 800) } ?: ""}
             ${if (facts.isEmpty()) "" else "What the phone itself says has changed since the task began (this is certain):\n$facts"}
+            ${if (saw.isEmpty()) "" else saw.replace("you've", "it has").replace("kept for you, no need to go back for it", "this is certain")}
+            ${if (!finishing) "" else """Check the whole task against all of that, part by part. Look hard at:
+            - a total or a sum: is every item that belongs in it counted, and is it added up right?
+            - "the cheapest", "the best", "the first": were ALL the options and their prices really seen? If not, missing = "the price of …".
+            - a note or message with things to do: is every single one of them done?
+            But if it honestly says that something can't be done (sold out, not there) and what was seen agrees, done = true and the proof is what was seen."""}
             ${if (pressed == null) "" else "It pressed \"$pressed\" and nothing seen since shows whether that worked. Unless the screen shows it, \"proof\" is empty and \"missing\" says what to open to see it (the basket, the list, the saved page)."}
             What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
             Screen elements:
-            ${screen.take(3500)}
+            ${screen.take(if (finishing) 6000 else 3500)}
 
             Reply as JSON: {"see": "one short sentence: what the screen shows now",
             "on_track": true if the last action moved toward the task,
@@ -2301,7 +2331,7 @@ object Agent {
         if (cfg.geminiKey.isBlank()) return "Looking at the screen needs a Gemini key (Settings)."
         svc.hideOverlay()
         delay(150)
-        val img = svc.screenshotJpeg() ?: return "Couldn't take a screenshot (needs Android 11+)."
+        val img = svc.screenshotJpeg() ?: return "Couldn't take a screenshot. Go by the elements on the screen."
         val (sw, sh) = svc.realSize()
         val ask = """
             This is a screenshot of an Android phone. An assistant controlling the phone is doing this task: "$task".
@@ -2410,7 +2440,7 @@ object Agent {
             val by = if (moved > 1) passed.joinToString(" | ").take(1800) else ""
             if (n > 1) "Scrolled $moved of $n times. Last: $r" + (if (by.isEmpty()) "" else "\nPassed on the way (no longer on screen; use find_and_click with its name to open one): $by") else r
         }
-        "tap" -> svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
+        "tap" -> if (!a.has("x") && a.has("id")) svc.click(a.optInt("id", -1)) else if (!a.has("x") || !a.has("y")) "Couldn't tap: say where (x and y), or use click with the id." else svc.tap(a.optDouble("x").toFloat(), a.optDouble("y").toFloat())
         "swipe" -> svc.swipe(a.optDouble("x1").toFloat(), a.optDouble("y1").toFloat(), a.optDouble("x2").toFloat(), a.optDouble("y2").toFloat())
         "press" -> svc.press(a.optString("key"))
         "set_slider" -> svc.setSlider(if (a.has("id")) a.optInt("id") else null, a.optInt("percent", 100), a.optString("name")).let { r ->
