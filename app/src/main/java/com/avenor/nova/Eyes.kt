@@ -16,7 +16,7 @@ class Looked(private val before: String = "") {
         val l = labels(screen); if (l.isEmpty()) return
         val key = "$app · ${l[0].take(60)}"
         // The same page again, further down: what's new is added.
-        val p = pages.remove(key) ?: LinkedHashSet(); p.addAll(l.drop(1)); pages[key] = p
+        val p = pages.remove(key) ?: LinkedHashSet(); for (x in l.drop(1)) { if (x.endsWith(" (on)")) p.remove(x.removeSuffix("(on)") + "(off)") else if (x.endsWith(" (off)")) p.remove(x.removeSuffix("(off)") + "(on)"); p.add(x) }; pages[key] = p
         while (pages.size > 40) pages.remove(pages.keys.first())
     }
 
@@ -41,8 +41,9 @@ class Looked(private val before: String = "") {
         private val ROW = Regex("^\\[\\d+] \\S+(?: \"(.*?)\")?(?: \\((.*?)\\))?(?: for \"(.*?)\")?(?: hint:\".*?\")?(?: \\{([^}]*)\\})? @\\d+,\\d+$")
         internal fun labels(screen: String): List<String> = screen.lines().mapNotNull { l ->
             val g = ROW.find(l)?.groupValues ?: return@mapNotNull null
-            val t = g[1].ifEmpty { g[2] }.ifEmpty { g[3] }.trim(); if (t.length < 2) return@mapNotNull null
-            t.take(400) + if ("unchecked" in g[4]) " (off)" else if ("checked" in g[4]) " (on)" else ""
+            val t = g[1].ifEmpty { g[2] }.ifEmpty { g[3] }.trim(); val st = if ("unchecked" in g[4]) " (off)" else if ("checked" in g[4]) " (on)" else ""
+            if (t.isEmpty() || t.length < 2 && st.isEmpty()) return@mapNotNull null // a size like "M" counts, a loose dot doesn't
+            t.take(400) + st
         }.distinct()
 
         /** She says no ("it's sold out everywhere"), and she did see that: an honest end, not a job half done. */

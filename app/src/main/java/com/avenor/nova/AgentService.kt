@@ -442,6 +442,8 @@ class AgentService : AccessibilityService() {
         // With "Do not disturb" access it needs no screen at all, so it also works while the phone is locked.
         if (names.contains("do not disturb")) Focus.setSilence(this, want)?.let { return it }
         if (names.contains("dark theme") && Samsung.isSamsung) lightOrDark(want, Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), ::isDark)?.let { return it }
+        // Android says itself whether Wi-Fi is on: nothing to open when it's already how you want it.
+        if (names.contains("wifi")) runCatching { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.WIFI_ON) }.getOrNull()?.let { if ((it == 1 || it == 2) == want) return "Wi-Fi was already $word." }
         val page = when {
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
@@ -468,6 +470,8 @@ class AgentService : AccessibilityService() {
                 kotlinx.coroutines.delay(400)
                 settledScreen(maxMs = 1500)
                 flipOnScreen(rowNames, want)?.let { return it }
+                // The Wi-Fi page fills in slowly, and its switch is at the top: wait for it instead of scrolling past it.
+                if (names.contains("wifi")) repeat(4) { kotlinx.coroutines.delay(600); read(); flipOnScreen(rowNames, want)?.let { return it } }
                 // Further down the page (airplane mode is below the other network rows).
                 if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
             }
