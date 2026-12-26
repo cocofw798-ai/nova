@@ -39,24 +39,30 @@ import kotlin.math.abs
  */
 object OwnTest {
     /** [check]: did it work, and what the phone says (null: this phone won't tell). [back]: true when it's as it was again. */
-    internal class Try(val say: String, val undo: Boolean, val opposite: () -> String = { "" }, val cleanup: () -> Unit = {}, val same: () -> Boolean = { true }, val check: (String) -> Pair<Boolean?, String>)
-    data class Mark(val say: String, val ok: Boolean?, val secs: Int, val saw: String, val steps: List<String>, val putBack: Boolean)
+    internal class Try(val say: String, val undo: Boolean, val opposite: () -> String = { "" }, val cleanup: () -> Unit = {}, val same: () -> Boolean = { true }, /** Said before it, and not marked: what the job follows on from. */ val first: String = "", /** So many seconds is quick enough. */ val par: Int = 10, val check: (String) -> Pair<Boolean?, String>)
+    data class Mark(val say: String, val ok: Boolean?, val secs: Int, val saw: String, val steps: List<String>, val putBack: Boolean, val par: Int = 10)
 
     val open = mutableStateOf(false)
     /** Which test the sheet is about: false = the phone, true = your apps ([AppsTest]). */
     val inApps = mutableStateOf(false)
+    /** The harder one ([HardTest]), on the phone itself. */
+    val hard = mutableStateOf(false)
+    /** What went wrong the last time, to practise. */
+    private var missed: List<Try> = emptyList()
+    val misses = mutableIntStateOf(0)
     val running = mutableStateOf(false)
     val at = mutableStateOf("")
     val marks = mutableStateListOf<Mark>()
     val report = mutableStateOf("")
+    val ASK_HARD = Regex("(?i)^(?:hey )?(?:nova,? )?(?:take|do|start|run) (?:a |the |your )?(?:hard|harder|real|phone|big)(?: phone)? exam(?: (?:on|for) (?:my|this) phone)?[.!? ]*$|^(?:hey )?(?:nova,? )?(?:take|do|start|run) (?:an |the |your )?exam (?:on|for) (?:my|this) phone[.!? ]*$")
     val ASK = Regex("(?i)^(?:hey )?(?:nova,? )?(?:(?:take|do|start|run) (?:a |the |your )?(?:little |small |phone |own )*tests?(?: (?:on|for) (?:my|this) phone)?|test yourself(?: (?:on|for) (?:my|this) phone)?)[.!? ]*$")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var job: Job? = null
     private fun prefs(c: Context) = c.getSharedPreferences("nova_owntest", Context.MODE_PRIVATE)
-    private fun key() = if (inApps.value) "report_apps" else "report"
+    private fun key() = if (inApps.value) "report_apps" else if (hard.value) "report_hard" else "report"
     fun last(c: Context): String { if (report.value.isEmpty()) report.value = prefs(c).getString(key(), "").orEmpty(); return report.value }
-    fun choose(apps: Boolean) { if (running.value || inApps.value == apps) return; inApps.value = apps; report.value = ""; marks.clear(); at.value = "" }
+    fun choose(apps: Boolean, harder: Boolean = false) { if (running.value || inApps.value == apps && hard.value == harder) return; inApps.value = apps; hard.value = harder; missed = emptyList(); misses.intValue = 0; report.value = ""; marks.clear(); at.value = "" }
 
     /** Her last test on this phone: every job right. */
     fun perfect(c: Context) = allRight(prefs(c).getString("report", "").orEmpty())
@@ -116,27 +122,60 @@ object OwnTest {
             val prefs = c.getSharedPreferences("nova", Context.MODE_PRIVATE); val help = prefs.getBoolean("ask_help", true)
             try {
                 prefs.edit().putBoolean("ask_help", false).apply() // she's being tested: no asking for the answers
-                val all = if (inApps.value) AppsTest.tries(svc) else tries(svc, svc.launchableApps().values)
+                val all = if (inApps.value) AppsTest.tries(svc) else if (hard.value) HardTest.tries(svc, svc.launchableApps()) else tries(svc, svc.launchableApps().values)
+                val wrong = ArrayList<Try>()
                 if (all.isEmpty()) at.value = "I can't find Instagram, TikTok or YouTube on this phone."
                 for ((i, t) in all.withIndex()) {
                     at.value = "${i + 1} of ${all.size}: ${t.say}"
                     val stop = one(svc, t)
+                    if (marks.lastOrNull()?.ok == false) wrong.add(t)
                     if (stop) { at.value = "Stopped"; break }
                 }
+                missed = if (inApps.value || at.value == "Stopped") emptyList() else wrong; misses.intValue = missed.size
+                if (hard.value && marks.size >= 6 && at.value != "Stopped") HardTest.add(svc, HardTest.grade(marks))
             } catch (e: Exception) { at.value = "It broke off: ${e.message?.take(80)}"; ActivityLog.log("error", "Own test: $e") }
             finally {
                 prefs.edit().putBoolean("ask_help", help).apply()
                 Agent.testing = false; AppsTest.lookOnly = false; running.value = false
                 if (marks.isNotEmpty()) { report.value = text(svc); prefs(svc).edit().putString(key(), report.value).apply(); if (at.value.contains(" of ")) at.value = "" }
-                Soul.lived(svc, "Your human let you do a test ${if (inApps.value) "in the real apps on" else "on"} their own phone: ${marks.count { it.ok == true }} of ${marks.size} worked.")
+                Soul.lived(svc, "Your human let you do a test ${if (inApps.value) "in the real apps on" else if (hard.value) "(the hard one) on" else "on"} their own phone: ${marks.count { it.ok == true }} of ${marks.size} worked${if (hard.value && !inApps.value) ", a ${HardTest.grade(marks)}" else ""}.")
                 open.value = true
                 runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
         }
     }
 
+    /** What went wrong, again, at most twice each. This time she does learn from it: the way that worked, when the phone says it did. */
+    fun practise(c: Context) {
+        val svc = AgentService.instance ?: return; val l = missed.take(4)
+        if (l.isEmpty() || running.value || Agent.running.value || Teach.active.value) return
+        running.value = true; val before = report.value; val lines = ArrayList<String>()
+        job = scope.launch {
+            Agent.testing = true; val old = marks.toList(); val still = ArrayList<Try>()
+            try {
+                loop@ for ((i, t) in l.withIndex()) for (n in 1..2) {
+                    at.value = "practising ${i + 1} of ${l.size}: ${t.say}" + if (n == 2) " (once more)" else ""
+                    Agent.triedWay = null; marks.clear()
+                    val stop = one(svc, t); val m = marks.lastOrNull()
+                    if (stop) { still.add(t); break@loop }
+                    if (m?.ok == true) {
+                        Agent.triedWay?.takeIf { it.first == t.say && t.first.isEmpty() }?.let { (say, steps) -> Procedures.add(svc, say, steps) }
+                        lines.add("✓ ${t.say} · ${m.secs}s, works now (${if (n == 1) "first" else "second"} try)"); break
+                    }
+                    if (n == 2) { still.add(t); lines.add("✗ ${t.say} · ${m?.secs ?: 0}s, still not: ${m?.saw}" + m?.steps.orEmpty().joinToString("") { "\n   $it" }) }
+                }
+            } catch (e: Exception) { ActivityLog.log("error", "Practising: $e") }
+            finally {
+                Agent.testing = false; running.value = false; at.value = ""; marks.clear(); marks.addAll(old)
+                missed = still; misses.intValue = still.size
+                if (lines.isNotEmpty()) { report.value = "$before\n\nPractised afterwards\n" + lines.joinToString("\n"); prefs(svc).edit().putString(key(), report.value).apply() }
+                open.value = true; runCatching { c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+        }
+    }
+
     /** She's asked, she does it, she's done: what she answered, how long it took, and if you stopped her. */
-    private suspend fun ask(svc: AgentService, say: String, max: Int = 100): Triple<String, Int, Boolean> {
+    private suspend fun ask(svc: AgentService, say: String, max: Int = 100, keepChat: Boolean = false): Triple<String, Int, Boolean> {
         val from = Agent.messages.size; val t0 = System.currentTimeMillis()
         Agent.run(say, Agent.configFrom(svc))
         var late = false
@@ -147,7 +186,7 @@ object OwnTest {
         }
         val secs = ((System.currentTimeMillis() - t0 + 500) / 1000).toInt()
         val said = Agent.messages.drop(from).lastOrNull { !it.fromUser }?.text.orEmpty()
-        Agent.dropFrom(from) // your chat stays yours
+        if (!keepChat) Agent.dropFrom(from) // your chat stays yours
         return Triple(if (late) "(took too long)" else said, secs, !late && said == "Stopped.")
     }
 
@@ -164,7 +203,10 @@ object OwnTest {
         val t0 = System.currentTimeMillis()
         if (inApps.value) { kotlinx.coroutines.withContext(Dispatchers.Default) { AppsTest.before(svc, t.say) }; AppsTest.lookOnly = true }
         Helped.inTest = ""
-        val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false }
+        // What it follows on from stays in the chat until she's done: that's what "that" is about.
+        val chat = Agent.messages.size
+        if (t.first.isNotEmpty() && ask(svc, t.first, keepChat = true).third) { Agent.dropFrom(chat); if (!t.same()) t.cleanup(); marks.add(Mark(t.say, null, 0, "you stopped her", emptyList(), t.same(), t.par)); return true }
+        val (said, secs, stopped) = try { ask(svc, t.say) } finally { AppsTest.lookOnly = false; if (t.first.isNotEmpty()) Agent.dropFrom(chat) }
         delay(700)
         // A big app needs a few seconds to open (on a real phone TikTok and YouTube were counted wrong for that).
         if (inApps.value && !stopped && t.say.startsWith("open ")) for (i in 0 until 12) { if (kotlinx.coroutines.withContext(Dispatchers.Default) { runCatching { t.check(said).first }.getOrNull() } == true) break; delay(600) }
@@ -181,14 +223,16 @@ object OwnTest {
         }
         if (!back) { t.cleanup(); delay(300); back = t.same() }
         val apps = svc.launchableApps().values; val names = Vault.people(svc).map { it.name }
-        marks.add(Mark(t.say, ok, secs, saw + (if (help.isEmpty()) "" else " ($help)"), if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, inApps.value, apps, names, words(t.say) + if (inApps.value) AppsTest.WORDS else emptySet())}" } + (if (inApps.value) listOf("buttons here: " + svc.buttonIds()) else emptyList()), back))
+        marks.add(Mark((if (t.first.isEmpty()) "" else "(${t.first}) ") + t.say, ok, secs, saw + (if (help.isEmpty()) "" else " ($help)"), if (ok == true && secs < SLOW) emptyList() else steps.takeLast(25).map { "+${(it.time - (steps.first().time)) / 1000}s [${it.kind}] ${Report.line(it, inApps.value, apps, names, words(t.say + " " + t.first) + if (inApps.value) AppsTest.WORDS else emptySet())}" } + (if (inApps.value) listOf("buttons here: " + svc.buttonIds()) else emptyList()), back, t.par))
         return stopped
     }
 
     internal fun text(c: Context): String {
         val counted = marks.filter { it.ok != null }
         val oneUi = runCatching { Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null) - 90_000 }.getOrNull()?.takeIf { it > 0 }?.let { " · One UI ${it / 10_000}.${it % 10_000 / 100}" }.orEmpty()
-        return "Nova's test ${if (inApps.value) "in my apps" else "on my phone"}\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
+        val hers = hard.value && !inApps.value
+        return "Nova's ${if (hers) "hard exam" else "test"} ${if (inApps.value) "in my apps" else "on my phone"}\nNova ${BuildConfig.VERSION_NAME} · ${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}$oneUi · ${SimpleDateFormat("d MMM HH:mm", Locale.US).format(Date())}\n" +
+            (if (hers) "Mark: ${HardTest.grade(marks)}" + HardTest.marks(c).dropLast(1).takeLast(5).let { if (it.isEmpty()) "" else " (before: ${it.joinToString(", ")})" } + "\n" else "") +
             "${counted.count { it.ok == true }} of ${counted.size} right, ${marks.sumOf { it.secs }}s together\n" + (if (saver(c) == saverWas) "" else "⚠ Power saving was ${if (saverWas) "on" else "off"} before and is ${if (saverWas) "off" else "on"} now\n") + "\n" +
             marks.joinToString("\n") { m -> (if (m.ok == true) "✓" else if (m.ok == null) "?" else "✗") + " ${m.say} · ${m.secs}s\n   the phone: ${m.saw}" + (if (m.putBack) "" else "\n   ⚠ not put back") + m.steps.joinToString("") { "\n   $it" } }
     }
@@ -203,12 +247,14 @@ fun OwnTestSheet(onClose: () -> Unit) {
     Over(onClose) {
         Text(if (OwnTest.inApps.value) "A test in your apps" else "A test on this phone", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
         if (!running) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((apps, name) in listOf(false to "The phone", true to "Instagram, TikTok, YouTube")) if (OwnTest.inApps.value == apps) PinkPill(name) {} else QuietPill(name) { OwnTest.choose(apps) }
+            for ((k, name) in listOf(0 to "The basics", 1 to "The hard exam", 2 to "Your apps")) if ((if (OwnTest.inApps.value) 2 else if (OwnTest.hard.value) 1 else 0) == k) PinkPill(name) {} else QuietPill(name) { OwnTest.choose(k == 2, k == 1) }
         }
         val left = OwnTest.marks.filter { !it.putBack }
         when {
             running -> Text("She's busy: $at. Leave the phone alone for a moment, or tap Stop at the top.", color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             report.isEmpty() && OwnTest.inApps.value -> Text("Three small things in each app you have: open it, search for “red panda”, and play or scroll one video. About three to five minutes.\n\nShe only looks. Like, follow, comment, share, post, send and your chats are blocked for her while the test runs, and she can type nothing but “red panda”. That search and one video can show up in your history there. Your music may stop. Don't touch the phone while she's busy; tap Stop at the top to end it.",
+                color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+            report.isEmpty() && OwnTest.hard.value -> Text("About fourteen jobs, five to eight minutes, and other ones every time: two things in one sentence, changing your mind halfway, something that follows on from the last one, “if this, then that”, two apps at once, and settings she has to find.\n\nShe gets a mark out of 10, and the phone decides, not her. Everything is put back; nothing is sent, bought or typed to anyone. What goes wrong you can let her practise afterwards. Keep the phone unlocked and leave it alone until she's done." + HardTest.marks(ctx).takeLast(6).let { if (it.isEmpty()) "" else "\n\nHer marks so far: ${it.joinToString(", ")}" },
                 color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             report.isEmpty() -> Text("Twelve small jobs, about three minutes: dark mode, auto-rotate, sounds, screen timeout, brightness, volume, a list, a reminder, three questions and opening the calculator.\n\nThe phone itself says if each one worked, and she puts everything back. She sends, buys and deletes nothing. Don't touch the phone while she's busy.",
                 color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
@@ -229,6 +275,8 @@ fun OwnTestSheet(onClose: () -> Unit) {
             }
             if (running || report.isEmpty()) QuietPill("Close", onClose)
         }
+        val n by OwnTest.misses
+        if (!running && report.isNotEmpty() && n > 0) Row(Modifier.padding(top = 8.dp)) { QuietPill("Practise what went wrong ($n)") { OwnTest.practise(ctx.applicationContext) } }
         if (!running && report.isNotEmpty()) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietPill("Test again") { OwnTest.start(ctx.applicationContext) }
             QuietPill("Close", onClose)

@@ -111,6 +111,8 @@ object Agent {
 
     /** She's doing a test on your phone (see [OwnTest]). */
     @Volatile internal var testing = false
+    /** While she practises on your phone ([OwnTest.practise]): the way she just did it. Only kept when the phone says it worked. */
+    @Volatile internal var triedWay: Pair<String, List<String>>? = null
     /** Takes the messages of a test out of your chat again. */
     internal fun dropFrom(n: Int) { while (messages.size > n) messages.removeAt(messages.size - 1); persist() }
 
@@ -590,11 +592,11 @@ object Agent {
             }
             return
         }
-        if (Room.ASK.matches(said) || Report.ASK.matches(said) || Missed.CHOOSE.matches(said) || OwnTest.ASK.matches(said)) {
+        if (Room.ASK.matches(said) || Report.ASK.matches(said) || Missed.CHOOSE.matches(said) || OwnTest.ASK.matches(said) || OwnTest.ASK_HARD.matches(said)) {
             messages.add(ChatMsg(true, said)); persist()
-            if (Room.ASK.matches(said)) MainActivity.openTab.value = Tab.Room else if (OwnTest.ASK.matches(said)) OwnTest.open.value = true else if (Report.ASK.matches(said)) Report.open.value = true else Missed.choosing.value = true
+            if (Room.ASK.matches(said)) MainActivity.openTab.value = Tab.Room else if (OwnTest.ASK.matches(said) || OwnTest.ASK_HARD.matches(said)) { OwnTest.choose(false, OwnTest.ASK_HARD.matches(said)); OwnTest.open.value = true } else if (Report.ASK.matches(said)) Report.open.value = true else Missed.choosing.value = true
             if (!MainActivity.inFront) appCtx?.let { c -> runCatching { c.startActivity(android.content.Intent(c, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-            reply(if (Room.ASK.matches(said)) "Come in! 🏠" else if (OwnTest.ASK.matches(said)) "Okay! Here's what I'll do. You start it." else if (Report.ASK.matches(said)) "Here's what I'd send. Read it first." else "Pick the apps I may read for you.")
+            reply(if (Room.ASK.matches(said)) "Come in! 🏠" else if (OwnTest.ASK.matches(said) || OwnTest.ASK_HARD.matches(said)) "Okay! Here's what I'll do. You start it." else if (Report.ASK.matches(said)) "Here's what I'd send. Read it first." else "Pick the apps I may read for you.")
             return
         }
         // "What did I miss?": your notifications in a few lines.
@@ -1328,6 +1330,7 @@ object Agent {
             val worked = recipe.isNotEmpty() && !answer.trimEnd().endsWith("?") && finishRejects < 2 &&
                 !Regex("(?i)couldn[’']?t|can[’']?t|cannot|unable|sorry|not able|failed|didn[’']?t|sign in").containsMatchIn(answer)
             // (If the AI added nothing to what memory did, the skill was already counted.)
+            if (worked && testing) triedWay = prompt to recipe.toList()
             if (worked && !testing && recipe != replayed && !Talk.isCorrected(prompt)) Procedures.add(svc, prompt, recipe.toList())
             if (worked) runCatching { walk.keepIn(svc) }.getOrDefault(0).let { n -> if (n > 0) ActivityLog.log("ai", "Vault: $n new ${if (n == 1) "place" else "places"} on my map") }
         }

@@ -310,6 +310,9 @@ class ScreensTest {
             MainActivity.startTab = Tab.Overview; OwnTest.open.value = true; OwnTest.report.value = ""; show("34_own_test")
             OwnTest.marks.addAll(listOf(OwnTest.Mark("turn on dark mode", true, 3, "dark mode is on", emptyList(), true), OwnTest.Mark("turn off touch sounds", false, 14, "touch sounds is on", listOf("+0s [task] turn off touch sounds", "+12s [warn] By hand: nothing yet; the rest goes to her AIs"), true), OwnTest.Mark("how full is my battery?", true, 1, "it's at 81%", emptyList(), true)))
             OwnTest.report.value = OwnTest.text(c); show("35_own_test_done")
+            OwnTest.marks.clear(); OwnTest.choose(false, true); show("36b_hard_exam")
+            OwnTest.marks.addAll(listOf(OwnTest.Mark("set the volume to 20%, no wait, make it 50%", true, 2, "the volume is 50%", emptyList(), true, 8), OwnTest.Mark("(remind me in 3 hours to call the moon) actually, make that an hour later", true, 1, "it rings in 240 minutes, asked: 240", emptyList(), true), OwnTest.Mark("put the clock on top and the calculator below", true, 7, "both there, the clock on top", emptyList(), true, 15), OwnTest.Mark("turn on mono audio", false, 41, "mono audio is off", listOf("+0s [task] turn on mono audio", "+38s [done] I couldn't find it."), true, 25)))
+            HardTest.add(c, 6.1); HardTest.add(c, HardTest.grade(OwnTest.marks)); OwnTest.misses.intValue = 1; OwnTest.report.value = OwnTest.text(c); show("36c_hard_exam_done"); OwnTest.misses.intValue = 0
             OwnTest.marks.clear(); OwnTest.choose(true); show("36_apps_test")
         } finally { OwnTest.open.value = false; OwnTest.choose(false); OwnTest.marks.clear(); OwnTest.report.value = ""; Soul.reset(c); Room.testHour = null; Room.reset(c) }
     }

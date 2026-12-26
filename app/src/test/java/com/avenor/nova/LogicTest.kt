@@ -1749,6 +1749,19 @@ class RemindersTest {
         val t = OwnTest.text(ctx); assertTrue(t, t.contains("1 of 2 right, 11s") && t.contains("not put back")); OwnTest.marks.clear()
     }
 
+    @Test fun hardExam() {
+        for (s in listOf("take the hard exam on my phone", "do an exam on my phone", "take your phone exam")) assertTrue(s, OwnTest.ASK_HARD.matches(s)); for (s in listOf("when is my exam", "take a test on my phone", "how did your exam go")) assertFalse(s, OwnTest.ASK_HARD.matches(s))
+        val lists = Lists.all(ctx); val watch = Watch.all(ctx); val rem = Reminders.all(ctx).size; val apps = mapOf("c.clock" to "Clock", "c.calc" to "Calculator", "c.wa" to "WhatsApp")
+        for (seed in 1..12) { val l = HardTest.tries(ctx, apps, kotlin.random.Random(seed)); assertTrue("${l.size}", l.size in 9..15); assertFalse(l.any { Regex("(?i)\\b(?:send|text|call (?!the moon)|buy|delete|whatsapp)\\b").containsMatchIn(it.say + it.first) }); for (t in l) assertTrue(t.say, t.same()) }
+        assertEquals("another one every time", 2, listOf(1, 2).map { HardTest.tries(ctx, apps, kotlin.random.Random(it)).map { t -> t.say } }.distinct().size)
+        val l = HardTest.tries(ctx, apps, kotlin.random.Random(5))
+        val two = l.first { "off again" in it.say }; val f = Regex("with (\\w+), (\\w+) and (\\w+)").find(two.first)!!.groupValues; Lists.add(ctx, "moon picnic", "${f[1]}, ${f[3]}, ${two.say.substringAfter("add ")}"); assertEquals(true, two.check("").first); two.cleanup(); assertEquals(lists, Lists.all(ctx))
+        val h = l.first { "hour later" in it.say }; val n = Regex("in (\\d) hours").find(h.first)!!.groupValues[1].toInt(); Reminders.add(ctx, JSONObject().put("text", "call the moon").put("in_minutes", n * 60)); assertEquals(false, h.check("").first); h.cleanup(); Reminders.add(ctx, JSONObject().put("text", "call the moon").put("in_minutes", n * 60 + 60)); assertEquals(true, h.check("").first); h.cleanup(); assertEquals(rem, Reminders.all(ctx).size)
+        assertEquals(watch, Watch.all(ctx))
+        assertEquals(10.0, HardTest.points(OwnTest.Mark("x", true, 9, "", emptyList(), true, 10)), 0.0); assertEquals(8.5, HardTest.points(OwnTest.Mark("x", true, 20, "", emptyList(), true, 10)), 0.01); assertEquals(0.0, HardTest.points(OwnTest.Mark("x", false, 1, "", emptyList(), true, 10)), 0.0)
+        assertEquals(5.0, HardTest.grade(listOf(OwnTest.Mark("x", true, 1, "", emptyList(), true), OwnTest.Mark("y", false, 1, "", emptyList(), true), OwnTest.Mark("z", null, 1, "", emptyList(), true))), 0.0)
+    }
+
     /** A full activity list still shows what she's doing now (on a real phone it was full, and the report had no steps). */
     @Test fun aFullLogStillCounts() {
         ActivityLog.init(ctx); ActivityLog.entries.clear(); val was = Agent.taskLogStart.value
@@ -2089,10 +2102,12 @@ Screen size: 1080x2400
         assertEquals("not sure which way: then it doesn't count", 0, BackTap.judge(mine.mapIndexed { i, f -> f.clone().also { if (i == 2) it[5] = -1f } }).second)
         // The difference between your call and a finger she wasn't told about (a second thumb), or a phone that's put down.
         val school = TapSchool(mine); assertTrue(school.knows); assertTrue("still hears you", of100 { run(it, two(it, 3.0), sense = TapSense(level, way, school = school)) } >= 88)
-        fun thumb(i: Int) = listOf(E(1500.0, 4.0), E(1500.0 + 120 + i * 53 % 300, 5.0)); val before = of100 { run(it, thumb(it), sense = TapSense(level), dir = -1) }; val after = of100 { run(it, thumb(it), sense = TapSense(level, school = school), dir = -1) }
+        fun thumb(i: Int) = listOf(E(1500.0, 4.0), E(1500.0 + 120 + i * 53 % 300, 5.0))
+        val before = of100 { run(it, thumb(it), sense = TapSense(level), dir = -1) }; val after = of100 { run(it, thumb(it), sense = TapSense(level, school = school), dir = -1) }
         assertTrue("from the front, unseen: $before of 100 before, $after now", before > 60 && after <= 5)
         // "That wasn't me": twice the same mistake, and she doesn't fall for it again. Your own tap survives a wrong answer.
-        fun knock(i: Int) = listOf(E(1500.0, 3.6), E(1500.0 + 150 + i % 5, 1.2)); val odd = ArrayList<FloatArray>(); for (i in 1..3) run(i, knock(i), rock = 1.2, sense = TapSense(level, pair = { f, _ -> odd.add(f) })); val s2 = TapSchool(mine); odd.forEach { s2.other(it) }
+        fun knock(i: Int) = listOf(E(1500.0, 3.6), E(1500.0 + 150 + i % 5, 1.2))
+        val odd = ArrayList<FloatArray>(); for (i in 1..3) run(i, knock(i), rock = 1.2, sense = TapSense(level, pair = { f, _ -> odd.add(f) })); val s2 = TapSchool(mine); odd.forEach { s2.other(it) }
         assertTrue("learned from it", of100 { run(it + 200, knock(it), rock = 1.2, sense = TapSense(level, school = s2)) } <= 10); s2.other(mine[0], sure = false); assertTrue("your own tap isn't unlearned", s2.isCall(mine[0]) && s2.others.size == odd.size.coerceAtMost(3))
         // Kept and read back; rubbish is skipped.
         assertEquals(6, TapSchool.read(TapSchool.write(mine)).size); assertEquals(0, TapSchool.read("a;1,2;").size); assertTrue(TapSchool.far(mine[1], TapSchool.read(TapSchool.write(mine))[1]) < .1f)
