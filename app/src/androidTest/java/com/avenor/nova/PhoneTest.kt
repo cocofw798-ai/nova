@@ -1042,11 +1042,18 @@ class PhoneTest {
         fun way(name: String, f: () -> Unit) { fresh(); runCatching(f).onFailure { log.appendText("$name: $it\n") }; Thread.sleep(4500); dump(name) }
         log.appendText("supports " + shell("cmd package has-feature android.software.multi_window") + "low_ram=" + shell("getprop ro.config.low_ram").trim() + " " + shell("cat /proc/meminfo").lines().first() + " lowRamDevice=" + ctx.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice + "\n" + shell("dumpsys activity activities").lines().filter { l -> Regex("(?i)supports|resizable|freeform").containsMatchIn(l) }.take(20).joinToString("\n") + "\n" +
             listOf("config_supportsMultiWindow", "config_supportsSplitScreenMultiWindow").joinToString { n -> n + "=" + runCatching { ctx.resources.getBoolean(ctx.resources.getIdentifier(n, "bool", "android")) }.getOrElse { e -> "$e" } } + "\n")
-        way("1 adjacent") { s.startActivity(go(people).addFlags(adj)) }
-        way("2 first and next") { BesideActivity.ask(s, clock, people) }
-        way("3 only next") { BesideActivity.ask(s, null, people) }
-        way("4 the other way round") { BesideActivity.ask(s, people, clock) }
-        log.appendText(shell("logcat -d -t 3000").lines().filter { l -> Regex("(?i)adjacent|splitscreen|StageCoord|BAL|background activity").containsMatchIn(l) }.takeLast(40).joinToString("\n") { it.take(260) } + "\n")
+        // Which timing always works? A few times each, from cold.
+        val sum = StringBuilder()
+        for (round in 1..3) for ((settle, stay) in listOf(400L to 1500L, 1200L to 1500L, 2500L to 1500L, 400L to 6000L, 1200L to 6000L)) {
+            shell("am force-stop $clock"); shell("am force-stop $people"); home(s); Thread.sleep(700); shell("logcat -c")
+            BesideActivity.settle = settle; BesideActivity.stay = stay; val t0 = System.currentTimeMillis(); BesideActivity.ask(s, clock, people)
+            val ok = until(14_000) { Split.halves(s).size == 2 }; val t = System.currentTimeMillis() - t0; val asked = BesideActivity.asked - t0; Thread.sleep(1500); val stays = Split.halves(s).size == 2
+            sum.append("$settle/$stay round $round: ${if (ok) "split" else "NO"} after $t ms (asked at $asked) stays=$stays\n")
+            if (!ok || !stays) { sum.append(s.windows.joinToString("\n") { w -> "    ${w.type} ${w.title} ${android.graphics.Rect().also { w.getBoundsInScreen(it) }.toShortString()} ${w.root?.packageName}" } + "\n" +
+                shell("logcat -d").lines().filter { l -> Regex("START u0|StageCoord|SplitScreen|Adjacent|Displayed|finishing|ANR").containsMatchIn(l) }.takeLast(24).joinToString("\n") { "    " + it.drop(6).take(230) } + "\n"); look(s, "x_no_${settle}_${stay}_$round") }
+            log.writeText(sum.toString())
+        }
+        BesideActivity.settle = 400; BesideActivity.stay = 1500
         home(s)
     }
 
