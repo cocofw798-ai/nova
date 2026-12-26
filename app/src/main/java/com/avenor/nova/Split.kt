@@ -156,6 +156,8 @@ object Split {
         for (i in 0 until 16) { val l = look(svc); val at = l.map { it.at }; if (l.size == 2 && at == was) { if (++same == 2) return l } else same = 0; was = at; delay(250) }
         return look(svc).takeIf { it.size == 2 }
     }
+    /** Only one app left, and it stays that way (halfway through sliding away it can look like that for a moment). */
+    private suspend fun alone(svc: AgentService): Boolean { var n = 0; for (i in 0 until 14) { delay(250); if (look(svc).isEmpty()) { if (++n == 3) return true } else n = 0 }; return false }
     private fun name(svc: AgentService, pkg: String) = svc.appLabel(pkg).substringBefore(" ($pkg)")
     /** The bar between the two. */
     private fun middle(l: List<Half>): Pair<Float, Float> { val (a, b) = l; return if (a.at.bottom <= b.at.top + 60) a.at.exactCenterX() to (a.at.bottom + b.at.top) / 2f else (a.at.right + b.at.left) / 2f to a.at.exactCenterY() }
@@ -180,8 +182,7 @@ object Split {
         val keep = if (m == Move.KeepFirst || m == Move.Close && front != l[1].pkg) 0 else 1
         val (x, y) = middle(still(svc) ?: l); val (w, h) = svc.realSize(); val upDown = l[0].at.bottom <= l[1].at.top + 60
         svc.drag(x, y, if (upDown) x else if (keep == 0) w - 4f else 4f, if (!upDown) y else if (keep == 0) h - 4f else 4f)
-        for (i in 0 until 12) { delay(250); if (look(svc).isEmpty()) break }
-        if (look(svc).isNotEmpty()) { svc.press("home"); delay(700); svc.packageManager.getLaunchIntentForPackage(l[keep].pkg)?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
-        return if (look(svc).isEmpty()) "Just ${if (keep == 0) an else bn} again." else "I couldn't close it. Drag the bar between them all the way to the edge."
+        if (!alone(svc)) { svc.press("home"); delay(700); svc.packageManager.getLaunchIntentForPackage(l[keep].pkg)?.let { runCatching { svc.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; front(svc, l[keep].pkg, 5000); delay(400) }
+        return if (alone(svc)) "Just ${if (keep == 0) an else bn} again." else "I couldn't close it. Drag the bar between them all the way to the edge."
     }
 }
