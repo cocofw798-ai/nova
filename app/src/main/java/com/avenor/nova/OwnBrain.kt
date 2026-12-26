@@ -48,7 +48,7 @@ object OwnBrain {
         val net = Cortex.read(open("own.bin"), WordSense.read(open("words.txt"), open("sense.bin")))
         val means = open("meanings.txt").bufferedReader().readLines().map { it.split('|') }.filter { it.size == 3 }.associate { it[0] to Meaning(it[0], it[1], it[2]) }
         val keep = open("keep.tsv").bufferedReader().readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }
-        study(net, lessons(c), keep)
+        net.practise(lessons(c).map { it.name to it.said }, keep)
         Mind(net, means, keep)
     }.onFailure { ActivityLog.log("warn", "Her own brain didn't wake up: ${it.message}") }.getOrNull()?.also { mind = it; Agent.onMain { version.intValue++ } } }
 
@@ -68,7 +68,7 @@ object OwnBrain {
     fun all(): List<Meaning> = mind?.means?.values?.toList().orEmpty()
 
     /** Short, one thing, nobody's words in quotes. */
-    internal fun fits(said: String): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..16 &&
+    internal fun fits(said: String): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 2..16 &&
         !Regex("(?i)\\b(and then|remind me|text|message|tell (?!me)|send|call|when i|if|every|tomorrow|tonight at|until|except|for (?:instagram|tiktok|youtube|whatsapp))\\b").containsMatchIn(said)
 
     private val UNIT = Regex("(?i)\\b(\\d{1,3}) ?(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)\\b")
@@ -124,8 +124,8 @@ object OwnBrain {
         synchronized(lock) {
             val old = lessons(c).filterNot { it.said.equals(s, true) }; val l = Lesson(s, name, from, System.currentTimeMillis())
             // She tries it on a copy first: what she knew has to stay as good as it was.
-            val net = m.net.copy(); study(net, old.takeLast(30) + l, m.keep); val was = known(m.net, m.keep); val now = known(net, m.keep)
-            if (now < was - 0.02f) { ActivityLog.log("info", "Own brain: that lesson would make her forget other things (${pc(was)} → ${pc(now)}), so it didn't go in"); return false }
+            val net = m.net.copy(); net.practise((old.takeLast(30) + l).map { it.name to it.said }, m.keep); val was = known(m.net, m.keep); val now = known(net, m.keep)
+            if (now < was - 0.03f) { ActivityLog.log("info", "Own brain: that lesson would make her forget other things (${pc(was)} → ${pc(now)}), so it didn't go in"); return false }
             lessonsFile(c).writeText((old + l).takeLast(MOST).joinToString("\n") { JSONObject().put("s", it.said).put("n", it.name).put("f", it.from).put("t", it.at).toString() })
             mind = Mind(net, m.means, m.keep)
         }
@@ -144,11 +144,4 @@ object OwnBrain {
 
     private fun pc(x: Float) = "${Math.round(x * 100)}%"
     private fun known(net: Cortex, keep: List<Pair<String, String>>) = keep.count { (n, s) -> net.guess(s)[0].first == n } / keep.size.coerceAtLeast(1).toFloat()
-    /** New lessons, mixed with what she already knew so that doesn't fade. */
-    internal fun study(net: Cortex, new: List<Lesson>, keep: List<Pair<String, String>>) {
-        if (new.isEmpty()) return
-        val r = java.util.Random(5); net.fresh(0.02f)
-        val old = keep.mapNotNull { (n, s) -> net.names.indexOf(n).takeIf { it >= 0 }?.let { it to net.see(s) } }; val add = new.mapNotNull { l -> net.names.indexOf(l.name).takeIf { it >= 0 }?.let { it to net.see(l.said) } }
-        repeat(8) { for ((n, s) in add.shuffled(r)) { net.learn(s, n, 0.02f); repeat(3) { val (k, x) = old[r.nextInt(old.size)]; net.learn(x, k, 0.02f) } } }
-    }
 }

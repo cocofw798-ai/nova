@@ -73,6 +73,16 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
 
     /** What she makes of it, surest first. */
     fun guess(said: String): List<Pair<String, Float>> = think(see(said)).p.let { p -> p.indices.sortedByDescending { p[it] }.take(3).map { names[it] to p[it] } }
+    /** New lessons, mixed with what she already knew so that doesn't fade. It stops as soon as the new ones have landed: every extra round only costs old ones. */
+    fun practise(new: List<Pair<String, String>>, keep: List<Pair<String, String>>, rate: Float = 0.02f, start: Float = 0.3f, most: Int = 12, mix: Int = 6) {
+        fun known(l: List<Pair<String, String>>) = l.mapNotNull { (n, s) -> names.indexOf(n).takeIf { it >= 0 }?.let { it to see(s) } }
+        val add = known(new); val old = known(keep); if (add.isEmpty() || old.isEmpty()) return
+        val r = java.util.Random(5); fresh(start)
+        for (round in 0 until most) {
+            val todo = add.filter { (n, s) -> think(s).p[n] < 0.93f }; if (todo.isEmpty()) break
+            for ((n, s) in todo.shuffled(r)) { learn(s, n, rate); repeat(mix) { val (k, x) = old[r.nextInt(old.size)]; learn(x, k, rate) } }
+        }
+    }
     /** Which cells light up. */
     fun lights(said: String): FloatArray = think(see(said)).h.copyOf()
     fun sure(said: String, name: String): Float = names.indexOf(name).let { if (it < 0) 0f else think(see(said)).p[it] }
@@ -81,7 +91,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
     fun learn(s: Seen, name: Int, rate: Float, drop: java.util.Random? = null): Float {
         val t = think(s, drop); val dh = FloatArray(hidden)
         val err = FloatArray(outs)
-        for (n in names.indices) { val g = t.p[n] - if (n == name) 0.95f + 0.05f / names.size else 0.05f / names.size; for (m in made[n]) err[m] += g }
+        for (n in names.indices) { val g = t.p[n] - if (n == name) 0.98f + 0.02f / names.size else 0.02f / names.size; for (m in made[n]) err[m] += g }
         for (n in 0 until outs) {
             val g = err[n]; val r = o[n]; val gr = go[n]
             for (j in 0 until hidden) { if (t.h[j] != 0f) { dh[j] += g * r[j]; val x = g * t.h[j]; gr[j] += x * x; r[j] -= rate * x / sqrt(gr[j] + SMALL) } }

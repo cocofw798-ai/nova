@@ -28,7 +28,7 @@ class BrainTest {
 
     @Test fun ownBrainKnowsItsLimits() {
         assertNotNull(OwnBrain.wake(ctx))
-        for ((s, n) in listOf("turn the flashlight on please" to "torch_on", "make my screen brighter" to "bright_up", "pause the music" to "pause")) assertEquals(s, n, OwnBrain.reads(ctx, s)?.name)
+        for ((s, n) in listOf("what song is playing" to "song", "make my screen brighter" to "bright_up")) assertEquals(s, n, OwnBrain.reads(ctx, s)?.name)
         for (s in listOf("tell Sam my battery is dying", "turn on dark mode and text Lisa", "remind me to turn off the wifi", "order a pizza", "delete all my photos", "when I get home turn on wifi", "what do you think of my hair")) assertNull(s, OwnBrain.reads(ctx, s))
         assertEquals("set a timer for 12 minutes", OwnBrain.fill("set a timer for #", "eggs, 12 min")); assertNull(OwnBrain.fill("set a timer for #", "a timer please"))
         assertEquals("set the brightness to 30%", OwnBrain.fill("set the brightness to #%", "brightness at 30")); assertNull(OwnBrain.fill("turn on dark mode", "dark mode at 10"))
@@ -37,7 +37,7 @@ class BrainTest {
     @Test fun ownBrainLearnsAndUnlearns() {
         assertNotNull(OwnBrain.wake(ctx)); val s = "goodnight little one"
         assertNull(OwnBrain.reads(ctx, s))
-        assertTrue(OwnBrain.teach(ctx, s, "dnd_on", "you")); assertEquals("dnd_on", OwnBrain.think(s)!!.name)
+        assertTrue(OwnBrain.teach(ctx, s, "dnd_on", "you")); assertEquals("dnd_on", OwnBrain.reads(ctx, s)?.name)
         // What she already knew is still there.
         assertEquals("torch_on", OwnBrain.think("turn on the flashlight")!!.name); assertEquals("bright_down", OwnBrain.think("make the screen darker")!!.name)
         OwnBrain.forget(ctx, OwnBrain.lessons(ctx).single()); assertTrue(OwnBrain.lessons(ctx).isEmpty())

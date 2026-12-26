@@ -1060,7 +1060,7 @@ class PhoneTest {
     /** A big job: more than 30 steps, a call halfway, her notebook after a restart, and never "done" without proof. Her own brain does what it's sure of. */
     @Test fun y7_bigJob() {
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_big.txt"); log.writeText("")
-        val s = svc(); ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(2500)
+        val s = svc(); ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)); Thread.sleep(2500)
         try {
             // 36 looks around with a finding now and then: that used to stop at 30.
             val turns = (1..36).map { i -> if (i % 6 == 0) Turn(listOf(call("note", "text" to "finding $i")), "") else if (i in 8..11) Turn(listOf(call("scroll", "direction" to "down")), "") else Turn(listOf(call("phone_info")), "") } + Turn(listOf(call("calc", "sum" to "12,50 + 3.95")), "") + Turn(listOf(call("finish", "message" to "I looked at 6 things.")), "")

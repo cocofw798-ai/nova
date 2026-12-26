@@ -5,6 +5,19 @@ import java.io.File
 fun main(args: Array<String>) {
     val root = File(args[1]); val r = java.util.Random(11); val assets = File(root, "app/src/main/assets/brain")
     val sense = WordSense.read(File(assets, "words.txt").inputStream(), File(assets, "sense.bin").inputStream())
+    if (args[0] == "ask") { val b = Cortex.read(File(assets, "own.bin").inputStream(), sense); args.drop(2).forEach { s -> println(s + " → " + b.guess(s).joinToString { "%s %.2f".format(it.first, it.second) }) }; return }
+    // How well does she learn on the phone? Sentences she got wrong are the lessons; half of the exam shows what it does to the rest.
+    if (args[0] == "teach") {
+        val keep = File(assets, "keep.tsv").readLines().map { it.split('\t') }.map { it[0] to it[1] }; val all = File(root, "brain/exam.tsv").readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }.shuffled(r)
+        fun new() = Cortex.read(File(assets, "own.bin").inputStream(), sense)
+        val b0 = new(); val (a, rest) = all.partition { Math.floorMod(it.second.hashCode(), 2) == 0 }; val wrong = a.filter { (n, s) -> n != "other" && b0.guess(s)[0].let { it.first != n || it.second < 0.9f } }
+        fun score(b: Cortex): String { val g = rest.map { (n, s) -> n to b.guess(s)[0] }; val act = g.filter { it.second.first != "other" && it.second.second >= 0.9f }; return "right %.1f%%, acts %d, wrong %d".format(100f * g.count { it.first == it.second.first } / g.size, act.size, act.count { it.first != it.second.first }) }
+        println("before: ${score(b0)}")
+        for ((rate, start, mix) in listOf(Triple(0.02f, 0.3f, 6), Triple(0.02f, 0.3f, 12)))
+            for (k in listOf(1, 10, 60)) { val b = new(); val l = wrong.take(k); val t = System.currentTimeMillis(); b.practise(l, keep, rate, start, 12, mix)
+                println("rate $rate start $start mix $mix, $k lessons: ${l.count { (n, s) -> b.guess(s)[0].first == n }} landed, ${l.count { (n, s) -> b.guess(s)[0].let { it.first == n && it.second >= 0.9f } }} surely; the rest: ${score(b)} (${System.currentTimeMillis() - t} ms)") }
+        return
+    }
     val names = ArrayList<String>(); val lines = ArrayList<Pair<Int, String>>()
     File(root, "brain/lessons.txt").forEachLine { l -> if (l.startsWith("= ")) names.add(l.drop(2).substringBefore(" |").trim()) else if (l.isNotBlank() && l[0] != '#') lines.add(names.lastIndex to l) }
     names.add("other"); File(root, "brain/other.txt").forEachLine { l -> if (l.isNotBlank() && !l.startsWith("# ")) lines.add(names.lastIndex to l) }
@@ -39,6 +52,6 @@ fun main(args: Array<String>) {
         File(assets, "own.bin").writeBytes(out.toByteArray())
         File(assets, "meanings.txt").writeText(File(root, "brain/lessons.txt").readLines().filter { it.startsWith("= ") }.joinToString("\n") { it.drop(2).split("|").joinToString("|") { x -> x.trim() } })
         // What she repeats while she learns something new, so she doesn't lose it.
-        File(assets, "keep.tsv").writeText(names.indices.flatMap { n -> learn.filter { it.first == n }.map { it.second }.distinct().shuffled(r).take(if (n == names.lastIndex) 120 else 9).map { names[n] to it } }.joinToString("\n") { "${it.first}\t${it.second}" })
+        File(assets, "keep.tsv").writeText(names.indices.flatMap { n -> learn.filter { it.first == n }.map { it.second }.distinct().shuffled(r).take(if (n == names.lastIndex) 400 else 26).map { names[n] to it } }.joinToString("\n") { "${it.first}\t${it.second}" })
     }
 }

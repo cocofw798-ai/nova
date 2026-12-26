@@ -1,579 +1,1726 @@
-torch_on	Light up the area
+torch_on	Turn on the torch now
+torch_on	Flashlight on, let's go
 torch_on	please put on the flash light on please
-torch_on	I wish I had one of those handy LED lights right now.
-torch_on	gimme some light down here
-torch_on	i dropped something under the bed
-torch_on	i dropped my keys under the bed
-torch_on	i dropped my keys under the bed and can't see it
-torch_on	Turn on the light, ASAP
-torch_on	Light up
-torch_off	Why is my phone acting like a spotlight right now?
-torch_off	shut down the flashlight
-torch_off	flaslight off
-torch_off	i don't need the torch
-torch_off	flashlight go off
-torch_off	tur off lashlit
-torch_off	My hands are full, and I can’t find the switch to turn it off
+torch_on	Flashlight mode engage
+torch_on	Flashlight, flip it on
+torch_on	give me light in here
+torch_on	gimme a bit of light in here
+torch_on	Need the flashlight ASAP
+torch_on	put torch on
+torch_on	i can't see a thing down here
+torch_on	Can u turn on the light
+torch_on	I'm rummaging through a bag and need illumination.
+torch_on	Illuminate please
+torch_on	I'm trying to get the baby to sleep without waking them.
+torch_on	Flashlight please now
+torch_on	Turn on the flashlight now
+torch_on	i can't see where i'm walking here
+torch_on	i need some light down here
+torch_on	Flashlight please
+torch_on	Turn on flashlight please
+torch_on	Light up the place
+torch_on	i dropped my keys under the couch
+torch_on	i need some light here
+torch_on	Turn on flashlight
+torch_on	Flashlight on now
+torch_on	Turn on the flashlight
 torch_off	turn off the flashlight now
-torch_off	turn off that torch
-bright_up	pump backlight
-bright_up	I want to see my screen without squinting
-bright_up	make my phone a bit brighter
-bright_up	brighten screen please
+torch_off	turn off flash please
+torch_off	the light on my phone is still on
+torch_off	kill the light
+torch_off	please flip off the flash off
+torch_off	flashlight off pls
+torch_off	turn that light off
+torch_off	Can you help me stop this blinding glow from my phone?
+torch_off	turn off flashlight pls
+torch_off	off the flashlight
+torch_off	stop that torch
+torch_off	shut it off
+torch_off	i need the flashlight off
+torch_off	can you turn off the flashlight
+torch_off	I’m in a meeting, and my phone’s acting like a parade right now
+torch_off	the lamp on the back of my phone is still shining
+torch_off	Why is my phone acting like a spotlight right now?
+torch_off	I’m trying to sleep and someone left their phone’s light on
+torch_off	enough the torch anymore
+torch_off	cut the flashlight
+torch_off	Everyone’s staring at my phone’s light—how do I make it go?
+torch_off	no more flashlight
+torch_off	can u turn off my flashlight
+torch_off	stop the flashlight
+torch_off	enough the light now
+torch_off	kill the torch
+bright_up	make brighter screen
+bright_up	crank up backlight
+bright_up	I can't see the keyboard clearly
+bright_up	i can hardly see display
+bright_up	this display is kinda dull
+bright_up	light up the screen
+bright_up	turn phone a bit brighter
+bright_up	i can't see anything on my display
 bright_up	make my it way brighter
-bright_up	brighten screen a little
-bright_up	i can hardly see anything on my screen in the sun
-bright_up	light up the screen a bit
-bright_up	let there be light on screen
+bright_up	please turn the it a little brighter
+bright_up	can you make the phone much brighter
+bright_up	this display is too dull
+bright_up	louder display
+bright_up	light up the screen please
+bright_up	this display is way too dim
+bright_up	Everything is shadowy on my display
+bright_up	i can't see display
+bright_up	It's like looking through sunglasses
+bright_up	i can hardly see anything on my screen out here
+bright_up	can't make out the screen out here
+bright_up	I need the light turned up
+bright_up	screen brighter now
+bright_up	brighten the screen please
+bright_up	might be a good idea to brighten the display
+bright_up	can the screen be brighter
+bright_up	brighten the screen
+bright_down	This is too much illumination.
+bright_down	screen is way too light
+bright_down	my screen is too light
+bright_down	dim the screen
+bright_down	I can't focus with this much light.
+bright_down	The light is too intense.
+bright_down	My retinas are protesting.
+bright_down	dim my screen for me
+bright_down	Brightness lower
+bright_down	My eyes are straining.
+bright_down	this display is hurting my eyes
+bright_down	Dim it a little
+bright_down	Screen brightness decrease
+bright_down	bring brightness down a bit
+bright_down	my eyes hurt from this screen
+bright_down	please turn screen a bit less bright
+bright_down	Brightness down
+bright_down	Make the light softer
 bright_down	make it a bit less bright
-bright_down	Screen brightness down
-bright_down	The glare is unbearable.
-bright_down	I can't handle this much light.
-bright_down	Can you make it softer light?
-bright_down	Lower the brightness
-bright_down	the display is so glaring
-bright_down	Turn down the light
-bright_down	darken my phone
-bright_set	display at # percent brightness
-bright_set	the screen backlight on # ?percent
-bright_set	Set screen to 15.
-bright_set	backlight on # ?%
+bright_down	Lower screen brightness
+bright_down	backlight lower
+bright_down	bring brightness down
+bright_down	It’s overwhelming my vision.
+bright_down	please make phone way less bright
+bright_down	dim the screen for me
+bright_down	screen brightness lower
+bright_set	plzz set brightness to 70 percent
+bright_set	make the brightness on # ?percent
+bright_set	set the brightness at # ?
+bright_set	I’m in a pitch-black room and the screen’s a nuclear explosion at 90%.
+bright_set	set screen brigntess to 18 percent
+bright_set	I need to calm the screen down to 25% so I don’t go blind.
+bright_set	set screen brightness to # ?percent
 bright_set	Set brightness to 35.
-bright_set	hey put the brightness at 28 percent
-bright_set	This thing’s brightness is a personal affront to my sanity.
-bright_set	give me brightness on #%
-bright_set	put my screen brightness at # ?
-vol_up	Push the volume higher.
-vol_up	increase my sound a bit
-vol_up	turn the volume higher
-vol_up	pump this up
-vol_up	Turn the music up.
+bright_set	It’s like staring into a lighthouse 10 feet from my face.
+bright_set	i want the screen brightness at #
+bright_set	brightness at 35 percent please
+bright_set	hey assistant, adjust the brightness to 60 percent
+bright_set	i want brightness at 19 percent
+bright_set	change brightness to 65 percent thanks
+bright_set	This phone’s brightness is a personal betrayal every single day.
+bright_set	It’s way too dark in here, I can’t see a thing.
+bright_set	Set brightness to 75.
+bright_set	It’s 3 a.m. and I can’t turn the brightness down enough.
+bright_set	i want the brightness on #%
+bright_set	screen on # percent bright
+bright_set	set my screen backlight at # ?%
+bright_set	i want brightness to #
+bright_set	pls set screen brighness to 25 percent
+bright_set	Set brightness to 60.
+bright_set	It’s 80% too much, and I’m one blink away from unplugging it.
+bright_set	It’s like my phone’s trying to start a war with my retinas.
+vol_up	increase the volume
+vol_up	up my volume
+vol_up	volume up
+vol_up	the sound is way too quiet
+vol_up	crank the music up
+vol_up	please make my sound louder please
+vol_up	louder setting
+vol_up	I can't make out the words.
+vol_up	sound is so low
+vol_up	louder music
 vol_up	increase my volume a little
-vol_up	i can hardly hear this
+vol_up	can you turn my it up a bit
+vol_up	i can barely hear a thing
+vol_up	this sound is too low
+vol_up	sound is way too low
+vol_up	please make my sound up a bit
+vol_up	can't hear anything
 vol_up	my video is way too soft
-vol_up	Amplify the sound.
-vol_down	reduce the music a bit
-vol_down	Lower the music
-vol_down	bring the sound down a notch
-vol_down	Can you mute a bit?
-vol_down	drop the sound a bit
-vol_down	less volume pls
-vol_down	this song is really noisy
-vol_down	volume under 50
-vol_down	volume slider left
-vol_set	plz chang volum to 68 percent
-vol_set	music to # percent
-vol_set	turn sound # ?%
-vol_set	Set it to forty-four.
+vol_up	raise the volume
+vol_up	Turn it up a notch.
+vol_up	can you make the music louder please
+vol_up	this is my jam, louder
+vol_up	increase volume
+vol_up	increase my sound a bit
+vol_up	Make it boom.
+vol_up	turn the volume up a notch
+vol_down	quieter mode on
+vol_down	Turn down the ringtone
+vol_down	softer
+vol_down	I wish I could dial down the intensity.
+vol_down	lower my music a bit
+vol_down	Lower it please
+vol_down	turn the video softer a bit
+vol_down	I hate how piercing this sounds right now.
+vol_down	bring sound down a notch
+vol_down	drop my volume a little
+vol_down	reduce the sound a little
+vol_down	this is deafening
+vol_down	Can you turn down the speaker a bit?
+vol_down	take music down a bit
+vol_down	Quiet it down
+vol_down	volume down please
+vol_down	less volume please
+vol_down	quieter pls
+vol_down	sound down please
+vol_down	Loud no more
+vol_down	this song is way too loud
+vol_down	bass down
+vol_down	Turn down the volume now
+vol_down	I wish I could lower the volume without losing the quality.
+vol_down	please make the video less loud a bit
+vol_down	decrease my music a little
+vol_set	give me volume to #
+vol_set	Set it to forty-five.
+vol_set	turn volume to 11%
+vol_set	music on #
+vol_set	adjust sound to 87 percent
+vol_set	This movie's soundtrack is so low, I can barely hear the explosions
+vol_set	pls set volume 74%
+vol_set	Set the media volume to 34 percent
+vol_set	turn media volume at # ?percent
+vol_set	sound on #%
+vol_set	turn the volume # ?
+vol_set	volume #
+vol_set	Set it to thirty-seven.
+vol_set	I’m camping and the battery’s draining from constant audio, set it to 30%
+vol_set	put the sound on # ?%
 vol_set	This meditation app is supposed to be calming but the background noise is too loud
-vol_set	turn my media volume at # ?%
-vol_set	i want the volume to # percent
-vol_set	I’m at the gym and can’t hear my workout tunes at 50%
-vol_set	make it 81 percent volume
-mute	Turn media volume down
-mute	turn media all the way down
-mute	lower the sound completely
+vol_set	set music sound to # ?percent
+vol_set	Can you make it just a tad quieter? Like 25%?
+vol_set	set vol to 17%
+vol_set	Set it to thirty-three.
+vol_set	i want the volume at #
+vol_set	I’m in a meeting and everyone’s talking over me, my mic’s at 95%
+vol_set	Can you fix my volume before I go deaf? Set it to 70%
+vol_set	vol plz 88%
+vol_set	Can you make the ringtone less annoying? Something around 15%
+vol_set	Set it to sixty-six.
+mute	mute media please
+mute	Kill the sound for a bit
+mute	This is really loud
+mute	no sound right now
 mute	cut the sound off
+mute	Turn media volume all the way down
+mute	turn off all volume completely
+mute	I can't hear myself think
+mute	lower the sound completely
+mute	Kill the media volume
 mute	mute the music
-mute	switch off the sound completely
-mute	turn all audio off
-mute	turn volume completely
-mute	zero volume
-silent	Quiet down the phone
-silent	make sure my phone can't ring now
-silent	no more rings ever
-silent	make sure my phone can't ring
-silent	Silence incoming calls
-silent	i'm going into the cinema, no ringing
-silent	it can't ring
-silent	set the phone in silent mode
-silent	phones hushed now
-vibrate	vibrate my phone now please
-vibrate	toggle vibrate
-vibrate	make it vibrate
+mute	switch all volume off
+mute	I can't handle the volume
+mute	Turn off all media sound
+mute	Hush the media
+mute	I need quiet immediately
+mute	Mute all audio except calls
+mute	lower media sound completely
+mute	mute everything media
+mute	mute
+mute	It's way too noisy right now
+mute	switch volume completely
+mute	quiet please
+mute	sound off
+mute	reduce volume to zero
+mute	kill off the volume
+silent	it won't ring in here
+silent	silence the phone on
+silent	Silence the ringer
+silent	silence the phone please
+silent	no ringtone please
+silent	I need to stop the noise immediately.
+silent	turn the phone in silent mode please
+silent	turn phone into silent mode
+silent	I wish I could just turn off the sound.
+silent	mute the damn thing
+silent	Silence the device
+silent	the phone on silent mode
+silent	i'm going into the library, no ringing
+silent	mute it quick
+silent	Please kill the sound on my device.
+silent	going into an exam, silence my phone
+silent	Turn off ringer
+silent	The alerts are relentless.
+silent	put my phone in silent please
+silent	I wish it would just be quiet for a bit.
+silent	phones not loud today
+silent	It's making it impossible to relax.
+silent	make sure my phone won't ring
+silent	volume down ples
+silent	I wish my device would stop making noise.
+silent	I need to get some work done without interruptions.
+vibrate	put phone in vibrate mode
+vibrate	My phone is like an angry hornet in my pocket
+vibrate	The movie is paused, but my phone won’t quiet down
+vibrate	set phone on vibrate
+vibrate	my phone on vibrate please
 vibrate	on vibrate now
-vibrate	vibrate setting please
-vibrate	This constant buzzing is ruining the moment
-vibrate	i want it to vibrate, not ring
-vibrate	I’m stuck in a silent room while my phone screams
+vibrate	It’s shaking like a leaf in my bag
+vibrate	I need it to stop screaming at me
+vibrate	put my phone in vibrate mode please
+vibrate	turn my phone in vibration
+vibrate	set vibrate please
+vibrate	i want my phone to buzz instead of ring
+vibrate	put phone vibrate mode please
+vibrate	vibrate instead of ring
+vibrate	set my phone in vibration only
+vibrate	It’s buzzing like an angry wasp trapped inside
 vibrate	My pocket keeps vibrating and it’s so annoying
+vibrate	My pocket feels like it’s getting electrocuted
+vibrate	switch my phone vibrate
+vibrate	turn my phone on buzz please
+vibrate	vibrate only
+vibrate	turn my phone in vibration please
+vibrate	vibrate please
+vibrate	vibration from now on
+vibrate	phone vibrate mode please
+vibrate	set phone in vibrate only
 sound_on	i need to hear my phone
-sound_on	switch ringtone on again
-sound_on	bring the sound back up please
-sound_on	turn my phone's ringtone on please
-sound_on	Phone won’t ring
-sound_on	increase ringer loudness
-sound_on	can you turn my ringer on
-sound_on	put my sound back on again
-sound_on	turn the ringer on please
-dark_on	The sunlight makes this hard to read.
-dark_on	Use dark mode
-dark_on	enough of all these white screens
-dark_on	i hate all these white backgrounds
-dark_on	dark mode on
-dark_on	Switch display to dark mode
-dark_on	i'm sick of all these white screens
-dark_on	i hate these white screens
-dark_on	Dark mode on
-dark_off	Turn off dark mode please
-dark_off	switch my phone back to the light theme
-dark_off	make it light theme
-dark_off	can u turn off dark mode
-dark_off	go light
-dark_off	i want the white background back
-dark_off	put off dark theme off
-dark_off	make it bright
-dark_off	give me light mode
-wifi_on	wi-fi on please
-wifi_on	enable wifi please
+sound_on	I want to hear my phone ring.
+sound_on	volume up for calls
+sound_on	put the phone's ringer on please
+sound_on	unsilence phone
+sound_on	Please turn the volume back up for calls.
+sound_on	make sure i hear my phone again
+sound_on	unmute the phone
+sound_on	you can ring again
+sound_on	I need to be notified by sound.
+sound_on	ringer on
+sound_on	Volume buttons not working
+sound_on	make sure i hear my phone
+sound_on	turn ringtone back on please
+sound_on	unmute my phone
+sound_on	i want to hear it when they call again
+sound_on	put ringer back to normal please
+sound_on	I need to hear my phone again.
+sound_on	unmute my ringer please
+sound_on	get phone off vibrate
+sound_on	i want to hear when someone calls again
+sound_on	I need to hear incoming calls clearly.
+sound_on	ringer volume please
+sound_on	take the phone off mute
+sound_on	I want the noise back for calls.
+sound_on	Please let me hear my phone ring.
+dark_on	Set dark mode
+dark_on	Turn dark theme on
+dark_on	Make it dark pls
+dark_on	make everything dark
+dark_on	Activate dark mode
+dark_on	Enable dark mode now
+dark_on	Darken the screen
+dark_on	Change colors to black
+dark_on	switch everything to black background
+dark_on	Switch to dark mode
+dark_on	can you turn on the dark theme on
+dark_on	i'm sick of these white background
+dark_on	Switch to dark theme
+dark_on	go dark
+dark_on	i'm sick of all these white backgrounds
+dark_on	i'm sick of white screens
+dark_on	Can someone show me dark mode
+dark_on	Turn on dark mode
+dark_on	I'm trying to reduce the glare.
+dark_on	please turn on black theme
+dark_on	Can you switch to dark mode
+dark_on	I want a softer look for the display.
+dark_on	I can't stand how glaring this is right now.
+dark_on	make everything dark mode
+dark_on	My phone looks too bright
+dark_on	night theme please
+dark_off	make the screen light again
+dark_off	go back to white
+dark_off	go everything back to light
+dark_off	give me light screens again
+dark_off	light mode pls
+dark_off	switch off night theme off
+dark_off	switch off black theme off
+dark_off	switch back to light
+dark_off	turn on light mode
+dark_off	can you put the black theme off
+dark_off	i want light
+dark_off	switch off the dark mode
+dark_off	light mode
+dark_off	can you put off dark mode off
+dark_off	This black background is messing with my vibe
+dark_off	I need to see my screen without feeling like I'm in a cave
+dark_off	go my phone back to light
+dark_off	turn off dark mode now
+dark_off	day mode again
+dark_off	I need the screen to pop with energy
+dark_off	can you turn dark theme off
+dark_off	white theme on
+dark_off	turn off dark mode please
+dark_off	It's like staring at a screen in a cave all the time
+dark_off	go back to the light theme
+dark_off	white theme
+wifi_on	i want wifi
 wifi_on	turn wifi please
-wifi_on	connect wi-fi
-wifi_on	I need to connect to my home network
+wifi_on	Activate the WiFi
+wifi_on	put on wifi
 wifi_on	connect home wifi
-wifi_on	The Wi-Fi has to be on
+wifi_on	activate the wi-fi
+wifi_on	Power on WiFi
+wifi_on	Wi-Fi turned up
+wifi_on	activate wifi
+wifi_on	I need a stable connection
+wifi_on	please put wifi
+wifi_on	Turn WiFi on
+wifi_on	connect to the wi-fi
+wifi_on	Wi-Fi switched on
+wifi_on	Switch on the WiFi
+wifi_on	Everything is stuck on mobile data
 wifi_on	Activate the Wi-Fi
+wifi_on	can you switch on my wi fi
+wifi_on	wi-fi on please
+wifi_on	enable wi-fi
+wifi_on	enable wifi
+wifi_on	I need to get back on my router
+wifi_on	can you turn on the wifi
+wifi_on	WiFi switch on
 wifi_on	hook me up wifi
-wifi_off	please turn the wifi off
-wifi_off	Your wireless connection is draining the battery too quickly.
-wifi_off	turn off the wifi connection
-wifi_off	can you disable wifi
-wifi_off	stop the wifi
-wifi_off	please switch the wi-fi off
-wifi_off	get me off the wi-fi
-wifi_off	can you turn my wi fi off please
-wifi_off	can you turn my wi-fi off please
+wifi_on	turn wifi on please
+wifi_off	I'm trying to extend my battery life, so I should disable the link.
+wifi_off	kill wi-fi
+wifi_off	I want to make sure I’m not accidentally roaming.
+wifi_off	can you turn my wi-fi off
+wifi_off	shut off the wi-fi
+wifi_off	please turn off wifi
+wifi_off	turn off the wifi
+wifi_off	turn off the wi-fi
+wifi_off	shut off my wifi
+wifi_off	u turn off wifi
+wifi_off	disconnect the wifi
+wifi_off	can you put my wi-fi off please
+wifi_off	cut the wi-fi
+wifi_off	wi-fi off please
+wifi_off	wifi down
+wifi_off	get rid of wifi
+wifi_off	please put wifi off
+wifi_off	disconnect wifi
+wifi_off	kill the wifi
+wifi_off	please switch my wi-fi off please
+wifi_off	wifi disabled
+wifi_off	can you switch the wi-fi off
+wifi_off	turn off the wifi network
+wifi_off	turn off wifi now
+wifi_off	I wish there was a quicker way to stop the broadcast.
+wifi_off	It’s frustrating how the connection drops when I don't need it.
+bt_on	Blues, turn on
+bt_on	enable bluetooth
+bt_on	can you turn bluetooth on
+bt_on	Turn on bluetooth now
+bt_on	turn bt on please
+bt_on	I need bluetooth enabled
+bt_on	let me use my buds
+bt_on	I left my phone in another room and need to control it remotely
+bt_on	bluetooth on please
+bt_on	Bluetooth, turn on now
+bt_on	bluetooth please
 bt_on	The taxi's entertainment system won't play my music
-bt_on	Bluetooth switch on
-bt_on	can u turn on bluetooth
-bt_on	turn bluetooth on now
-bt_on	I need to send this file to my friend but their device isn't discovering mine
-bt_on	My fitness tracker won't update unless the connection is active
-bt_on	Turn on the bluetooth
-bt_on	turn bt on now
-bt_on	please put my bluetooth
-bt_off	can you turn bt off
-bt_off	can you put my bt off
-bt_off	shut off bluetooth
-bt_off	I need to break the link.
+bt_on	These speakers at the party won't connect to my phone
+bt_on	I'm trying to unlock my apartment door with my phone but the app says Bluetooth's off
+bt_on	Enable bluetooth
+bt_on	put my bluetooth on
+bt_on	enable bluetooth please
+bt_on	turn on bluetooth now
+bt_on	can you turn on bluetooth for me
+bt_on	Turn that bluetooth on
+bt_on	i want to connect my headphones
+bt_on	turn on bluetooth
+bt_on	let me pair my speaker
+bt_on	turn bluetooth on
+bt_on	let me use my speaker
+bt_on	i want to pair my watch
+bt_off	Bluetooth disconnect
+bt_off	turn bt off
+bt_off	disconnect my buds
+bt_off	please turn off bluetooth
+bt_off	bluetooth off kthx
+bt_off	put bluetooth off
+bt_off	shut off the bluetooth
+bt_off	I wish my phone wouldn't hunt for gadgets.
+bt_off	I'm in a meeting and my phone keeps ringing through my watch.
+bt_off	switch off my bluetooth
 bt_off	bluetooth off
-bt_off	disconnect my earbuds
-bt_off	Stop Bluetooth
-bt_off	The car is still paired to my phone.
+bt_off	disable bluetooth please
 bt_off	turn bluetooth off
-plane_on	Plz turn on airplane mode
-plane_on	Airplane mode ASAP plz
-plane_on	Airplane mode, need it urgently
-plane_on	I want to pause everything.
-plane_on	switch on aeroplane mode
-plane_on	The network is down.
-plane_on	turn on flight mode
-plane_on	Airplane mode would be great
+bt_off	can you turn bt off
+bt_off	My phone is talking to my watch again.
+bt_off	switch bluetooth off
+bt_off	drop my speaker
+bt_off	It's connected to my fitness band.
+bt_off	switch off bluetooth
+bt_off	please switch my bt off
+bt_off	I'm tired of my phone finding my car.
+bt_off	Bluetooth off mode
+bt_off	shut bluetooth down
+bt_off	can you turn blutooth off
+bt_off	turn off bluetooth please
+bt_off	It keeps trying to connect to my old speaker.
+plane_on	Please turn on airplane mode
+plane_on	I want to turn it all off.
+plane_on	the plane is boarding
+plane_on	Switch to airplane mode
+plane_on	put on the flight mode on
+plane_on	I want to pause the world.
+plane_on	put flight mode
+plane_on	put on aeroplane mode on
+plane_on	The service is acting up.
+plane_on	cut all signals
 plane_on	I'm trying to stop the waves.
-plane_off	get my phone out of flight mode
-plane_off	I need airplane mode off
-plane_off	tur off airplne mode pls
+plane_on	cut all my connections
+plane_on	i'm boarding
+plane_on	turn on airplane mode
+plane_on	i'm taking off
+plane_on	put the plane mode on
+plane_on	I'm stuck without service.
+plane_on	enable flight mode
+plane_on	the plane is taking off
+plane_on	switch flight mode on
+plane_on	airplane mode
+plane_on	I need to stop the buzzing.
+plane_on	I'm trying to cut the line.
+plane_on	I'm trying to stop the hunt for service.
+plane_on	Airplane mode now
+plane_on	I'm trying to reset the connection.
+plane_off	shut down airplane mode
+plane_off	disable airplane mode now
+plane_off	There's no way to call emergency services from here
 plane_off	get me off airplane mode
-plane_off	I need to hear my mom's voice but she can't get through
+plane_off	get my phone off flight mode
+plane_off	switch off the flight mode off
+plane_off	I can't play online games because of this stupid airplane icon
+plane_off	Airplane mode? Turn it off.
+plane_off	turn off plane mode
+plane_off	put aeroplane mode off
+plane_off	My phone is acting like it's in an airport when it's not even close
+plane_off	switch flight mode off
+plane_off	turn off flight mode
+plane_off	Airplane mode off, please
+plane_off	the plane landed
+plane_off	I want someone to call me but I know they can't reach me
+plane_off	turn the airplane mode off
 plane_off	we just landed, i'm back online
-plane_off	put off flight mode off
-plane_off	My messages are stuck as failed and I don't know why
-plane_off	I miss when phones just worked without all these weird settings
-dnd_on	Enable do not disturb mode now
-dnd_on	Set phone to do not disturb
-dnd_on	Phone, silence all alerts
-dnd_on	block all notifications
-dnd_on	Turn on silence mode on my phone
-dnd_on	do not disturb mode
-dnd_on	Please don't let anything interrupt me.
-dnd_on	put on the dnd on
+plane_off	I need to send a text but the phone keeps saying no service
+plane_off	turn off the airplane mode off
+plane_off	turn off the flight mode off
+plane_off	Stop airplane mode
+plane_off	There's static on every call and it's making me lose my mind
+plane_off	I want airplane mode off
+plane_off	airplane mode off
+plane_off	I need to use maps but there's no gps signal at all
+dnd_on	I need a break from all the noise.
+dnd_on	Turn on do not disturb mode
+dnd_on	turn the don't disturb on
+dnd_on	i need some peace for a while
+dnd_on	silence all these notifications
+dnd_on	No calls or messages should get through.
+dnd_on	don't disturb please
+dnd_on	pause the notifications
+dnd_on	Switch to do not disturb now
+dnd_on	turn on don't disturb on
+dnd_on	put do not disturb
+dnd_on	set to do not disturb
+dnd_on	no one may disturbed right now
+dnd_on	don't disturb
+dnd_on	do not disturb please
+dnd_on	nobody should disturbed for a while
+dnd_on	I need the world to stop pinging me.
+dnd_on	turn on do not disturb mode
+dnd_on	Turn phone to do not disturb
+dnd_on	turn on dnd mode
+dnd_on	enable do not disturb
 dnd_on	give me some peace for a while
-dnd_off	set do not disturb off
-dnd_off	Please stop the phone from blocking everything.
-dnd_off	allow the notifications come through again
-dnd_off	turn off do not disturb please thx
-dnd_off	make it stop do not disturb
-dnd_off	allow my notifications back in
+dnd_on	I need to be left alone right now.
+dnd_on	switch on dnd
+dnd_on	turn on the dnd on
+dnd_on	Enable silence mode on phone
+dnd_off	turn off do not disturb mode now
+dnd_off	get off dnd
+dnd_off	disable do not disturb immediately
+dnd_off	turn off do not disturb
+dnd_off	I'm missing important calls because of this setting.
+dnd_off	let my notifications come through
+dnd_off	turn off the do not disturb setting
+dnd_off	let notifications through again
+dnd_off	My phone is too quiet even when I'm not in a meeting.
+dnd_off	turn off do not disturb off
+dnd_off	get my phone out of do not disturb
+dnd_off	turn off my do not disturb
+dnd_off	turn off do not disturb now
+dnd_off	turn off dnd off
+dnd_off	switch off the dnd off
+dnd_off	switch dnd off
 dnd_off	you may reach me again
-dnd_off	take off dnd
-dnd_off	put off dnd off
+dnd_off	no more silent mode do not disturb
+dnd_off	allow the notifications through
+dnd_off	everyone can reach me again
+dnd_off	I'm trying to have a conversation but it's muted.
+dnd_off	do not disturb mode off
+dnd_off	everyone can bother me again
+dnd_off	This setting is really annoying me.
+dnd_off	turn off my do not disturb mode
+dnd_off	I need to be able to take calls.
+saver_on	That charger is miles away
+saver_on	put on power saver
+saver_on	help my battery last until i'm home
+saver_on	It's at 2% and I'm stuck in the park
+saver_on	can you turn power saving on
+saver_on	Can you help me make this last longer
+saver_on	power saving mode on
+saver_on	my phone is about to die, save it
+saver_on	This thing is a battery hog
+saver_on	I need to stretch this as far as possible
+saver_on	spare the battery a bit
+saver_on	I forgot to charge it and I'm stuck in a meeting
+saver_on	help my battery last longer longer
+saver_on	turn on power saving plz
 saver_on	stretch the battery
-saver_on	power saving on now
+saver_on	my battery low turn on save
+saver_on	help my battery last
 saver_on	I need to conserve some power here
-saver_on	power save on
-saver_on	switch on power saving mode on
-saver_on	I'm in a rush and the battery's dead
-saver_on	turn on power saving
-saver_on	switch on power saving
-saver_on	turn the low power mode
-saver_off	My phone keeps dimming the screen unnecessarily
-saver_off	turn off power saving now
+saver_on	stretch some power
+saver_on	can u enable power saving
+saver_on	power saving on now
+saver_on	hey turn on battery saver
+saver_on	power saving on please
+saver_on	turn on batt saver
+saver_on	help my battery to last longer
+saver_on	I need to make this phone last until evening
+saver_off	switch off power saving
+saver_off	My screen keeps dimming on its own
+saver_off	I want maximum performance on my device
 saver_off	Cancel battery saver
-saver_off	My phone is acting too efficient
-saver_off	turn off power saving
+saver_off	put the battery saver off
+saver_off	give me full power
+saver_off	I need my phone running at full speed again
+saver_off	you don't have to saving battery now
+saver_off	I need to turn off this conservation feature
+saver_off	Switch off battery saving
+saver_off	stop save power
+saver_off	turn off power saving now
+saver_off	This battery mode is driving me crazy
+saver_off	Exit battery power saver
+saver_off	Switch off power saving
+saver_off	This saving mode is getting in my way
+saver_off	Stop making my apps run in the background poorly
+saver_off	power saver off please
+saver_off	My phone is too focused on lasting longer
+saver_off	Shut down power saving
+saver_off	Kill power saving mode
+saver_off	turn off the low power mode
+saver_off	switch off battery saver
+saver_off	Disable power saving mode
 saver_off	Cancel battery power saving
-saver_off	can u turn off battery saver?
-saver_off	Stop power saving mode
-saver_off	I need to turn off this energy restriction
+saver_off	My phone is acting too efficient
+rotate_on	make screen rotate automatically
+rotate_on	Why is the auto-rotate not working?
+rotate_on	let phone rotate
+rotate_on	phone won't turning sideways
+rotate_on	switch on auto-rotate
+rotate_on	let display turn when i turn it
+rotate_on	make my screen turn with me
+rotate_on	auto rotate it
+rotate_on	let my display rotate sideways
+rotate_on	Why won't the screen follow the tilt?
 rotate_on	Auto rotate on
-rotate_on	screen rotate mode on
-rotate_on	Why is it stuck in one position?
-rotate_on	Why is the screen so resistant to turning?
-rotate_on	Enable auto rotate mode
+rotate_on	the screen isn't rotate when i tilt it
+rotate_on	auto rotate switch on
+rotate_on	the phone doesn't turning when i tilt it
 rotate_on	switch auto rotation on
-rotate_on	turn the auto rotation on
-rotate_on	let the screen flip sideways
-rotate_on	switch screen rotation
+rotate_on	unlock the rotation
+rotate_on	the screen doesn't turn when i tilt it
+rotate_on	rotate screen on
+rotate_on	Rotate the screen automatically
+rotate_on	put on auto-rotate on
+rotate_on	set auto rotate to on
+rotate_on	rotate screen automatically
+rotate_on	I'm trying to read this lying down but it won't rotate.
+rotate_on	screen rotate mode on
+rotate_on	auto-rotate on
+rotate_on	I'm trying to watch a video lying down but it won't turn.
+rotate_off	make screen stay put
+rotate_off	turn off rotation
+rotate_off	Can you lock the screen so it doesn’t rotate anymore?
+rotate_off	disable the rotation
+rotate_off	turn auto rotate off
+rotate_off	switch off the rotation
+rotate_off	Make it not rotate when I’m lying down
+rotate_off	my screen keeps rotating
+rotate_off	Stop the screen from going into landscape by itself
+rotate_off	stop the screen from flipping
+rotate_off	stop my screen from flipping
+rotate_off	no more auto rotate
+rotate_off	switch off the screen rotation
+rotate_off	stop screen rotation
+rotate_off	stop auto rotation
+rotate_off	how do i stop my phone screen rotating
+rotate_off	turn off rotate
+rotate_off	Can you make it so the screen doesn’t spin around?
+rotate_off	turn the auto-rotate off
 rotate_off	switch off auto rotation
-rotate_off	I’m tired of hunting for my thumbs when the screen flips
-rotate_off	lock my rotation
-rotate_off	I need to hold it still so the screen doesn’t flip upside down
-rotate_off	Turn it back to normal—I don’t want it tilting sideways
-rotate_off	stop autorotation
-rotate_off	switch rotation off
+rotate_off	It keeps switching orientations and it’s driving me crazy
+rotate_off	Just stop the screen from tilting itself—ever
+rotate_off	stop screen from rotating
 rotate_off	freeze rotation
-rotate_off	rotation off
-data_on	enable mobile data
-data_on	My internet is completely dead
-data_on	I want to use the internet on my phone
-data_on	put on the mobile data
-data_on	Activate data network
+rotate_off	switch the screen rotation off
+rotate_off	put off auto rotate off
+data_on	Switch to mobile data
+data_on	Enable data connection.
+data_on	I'm cut off from the web
+data_on	turn my cell data on
+data_on	Turn on internet access
+data_on	switch my cellular data
+data_on	Turn data on please
+data_on	I'm stuck without a signal
 data_on	Enable the data please.
+data_on	mobile data on please
+data_on	put on 5g on
+data_on	put my cellular data
+data_on	I need to go online right away
+data_on	Let me use data
+data_on	i have no internet outside, data on
+data_on	Please help me get connected
+data_on	Turn my mobile data on.
 data_on	Switch on data.
-data_on	cellular on
-data_on	I'm desperate to get online
-data_off	Hey turn off the data, thanks
-data_off	Please stop mobile data
-data_off	turn off the cellular
-data_off	I need to disable data right now
-data_off	kill the mobile data
-data_off	turn off my cellular data off
-data_off	don't use my data
+data_on	Activate mobile data.
+data_on	Turn on mobile data.
+data_on	Start mobile data link
+data_on	Turn on data connection.
+data_on	turn on my my data back on
+data_on	Switch to data
+data_on	Connect to data channel
+data_on	I'm losing signal badly
+data_off	turn off cellular data now
+data_off	save my mobile data
+data_off	turn off my data
+data_off	Turn off connection to data
 data_off	don't use my data plan
+data_off	Turn off the data
+data_off	I want everything to pause right now.
+data_off	stop the mobile data
+data_off	turn my 5g off
+data_off	turn off my cell data
+data_off	turn the 4g off
+data_off	I wish the connection would just drop.
 data_off	shut off mobile data
-gps_on	turn on location services on
-gps_on	I want to share my real-time position
-gps_on	gps pls
-gps_on	The map keeps freezing on my screen
-gps_on	Where is everyone meeting tonight?
-gps_on	turn on location
-gps_on	turn my location on
-gps_on	turn on gps please
+data_off	mobile data off please
+data_off	I wish I could just turn this off.
+data_off	put off the cell data off
+data_off	stop using my mobile data
+data_off	The data's really slow today.
+data_off	put off mobile data off
+data_off	turn off phone data
+data_off	Please stop mobile data
+data_off	Turn my data off thx
+data_off	turn off mobile internet
+data_off	turn 5g off
+data_off	stop using cellular
+data_off	stop using my data
+gps_on	Can't get my GPS to work at all
+gps_on	gps on please
+gps_on	turn on gps now
+gps_on	I can't get turn-by-turn navigation
+gps_on	turn on location please
+gps_on	I need to track my hiking route
+gps_on	can you turn on my location
+gps_on	I'm lost in this unfamiliar area
+gps_on	location on
+gps_on	location active
+gps_on	put the location services
 gps_on	put my location on
-gps_off	need to turn off location
-gps_off	My phone should stop knowing where I am at all times
-gps_off	put the gps off
-gps_off	disabling my location
-gps_off	switch off my location services
-gps_off	Turn off the tracker
-gps_off	Turn off location services
-gps_off	turn off the location
+gps_on	enable location now
+gps_on	location on plz
+gps_on	enable location
+gps_on	put on the location services on
+gps_on	can you enable gps
+gps_on	activate location
+gps_on	turn on my location
+gps_on	turn my location services on
+gps_on	My weather app shows wrong conditions
+gps_on	put on my location services on
+gps_on	location please
+gps_on	Why isn't my phone showing directions?
+gps_on	I need to verify I'm in the right place
+gps_on	turn location services on
+gps_off	Can you turn off the thing that shares my whereabouts
+gps_off	location off please
+gps_off	stop tracking me
+gps_off	switch off my location off
+gps_off	Turn off location history
+gps_off	put location services off
 gps_off	turn gps off
-text_up	make it easy on the eyes
-text_up	big text please
-text_up	increase text size
-text_up	bigger the text size
-text_up	how do i get this font to grow
-text_up	bigger text please
-text_up	i can barely read these letters
-text_up	turn the text size much larger
+gps_off	Turn off location services
+gps_off	I'd rather not be located by my phone
+gps_off	need to turn off location
+gps_off	Stop letting apps know my current spot
+gps_off	I want my movements to stay my own business
+gps_off	put the gps off
+gps_off	Please keep my position private from now on
+gps_off	switch off my location
+gps_off	turn off gps off
+gps_off	cancel location services
+gps_off	I wish my movements weren't being tracked by my device
+gps_off	Hey Google, turn off location
+gps_off	No location sharing
+gps_off	I don't want apps seeing where I am
+gps_off	turn off location services off
+gps_off	turn off the location services
+gps_off	No more GPS
+gps_off	switch off gps
+gps_off	Stop using my whereabouts
+text_up	how do i get big print mode
+text_up	larger the font
+text_up	these letters are so tiny
+text_up	The characters are too diminutive.
+text_up	enlarge the font
 text_up	i need my glasses for this
-text_down	make my letters smaller
-text_down	I see nothing but a blur
-text_down	I squint just to read the time
-text_down	the letters are so huge
-text_down	these letters are way too large
-text_down	can you make letters smaller
+text_up	the letters are way too small
+text_up	text size up
+text_up	the words are so small
+text_up	Can the text size be bumped up?
+text_up	increase letters please
+text_up	turn my text much larger
+text_up	larger font
+text_up	these words are too small
+text_up	I need to make the letters grow.
+text_up	bigger text please
+text_up	text too small make it bigger
+text_up	i can barely read these letters
+text_up	I want the screen text enlarged.
+text_up	turn all text size a little bigger
+text_up	i can hardly read this
+text_up	turn words size much larger
+text_up	increase font size
+text_up	larger letters please
+text_up	inflate text size
+text_up	bigger font please
+text_down	The text's too big
+text_down	make writing teeny
+text_down	This is taking up too much space on my screen
+text_down	smaller font size
+text_down	reduce letters please
+text_down	It's just too much
 text_down	smaller text size
+text_down	smaller the text size
+text_down	these letters are way too huge
+text_down	make text smaller there
+text_down	make text compact
+text_down	make the font smaller
+text_down	The letters are too big for my liking
+text_down	turn the words a little smaller
+text_down	decrease the text please
+text_down	plz make font tiny
+text_down	I'm going to need to read between the lines soon
+text_down	turn the text a little smaller
+text_down	these words are so big
+text_down	the fonts are so big
+text_down	these fonts are way too large
+text_down	can you make letters smaller
+text_down	text size down plz
+text_down	make writing a bit smaller
 text_down	It feels like looking at a billboard
-text_down	make all font a little smaller
-pause	Music gone
-pause	Stop the music
-pause	pausing it pls
-pause	stop my video for a moment
-pause	I wish this media would stop playing.
-pause	just pause it
-pause	hold my song for a sec
-pause	stop playing this
-pause	someone's talking to me, pause
-play	resume tracks
-play	continue song again
+text_down	turn the words size much smaller
+pause	Cut the sound
+pause	Please make the music stop.
+pause	I want the sound to stop for a bit.
+pause	Quit playing
+pause	Mute it quick
+pause	hush, pause the music
+pause	I need to mute this video.
+pause	hold it a sec
+pause	This video is too loud right now.
+pause	Video stop
+pause	no more music for now
+pause	This is getting way too loud.
+pause	hold music
+pause	stop my song for a moment
+pause	This noise is too much right now.
+pause	This song needs to stop for a moment.
+pause	This noise is annoying me right now.
+pause	I want the audio to pause.
+pause	that’s enough for now
+pause	hold the podcast please
+pause	stop my playback now
+pause	I need a moment of silence from this video.
+pause	Hush up
+pause	Turn it off
+pause	I need to interrupt this playback.
+pause	Stop the video
+play	Could you restart the playlist?
+play	get music on please
+play	continue video please
+play	start playing music
+play	play the vibe
+play	play songs
+play	I hope the music is still on.
+play	I wish it was still playing.
+play	The silence is driving me crazy.
 play	play my mixtape
-play	hit play now
-play	turn music on
-play	turn up the music
+play	let's music
+play	let's go
+play	play some tunes
+play	play my jams
+play	put music back on again
+play	continue video again
+play	play my favorite songs
+play	You stopped the tracks right before the beat dropped.
+play	I'm bored of the quiet.
+play	play it again from where it was
 play	play that jam
-play	get music back on again
+play	play my playlist
+play	let's listen to music
+play	keep the music going
+play	get my songs playing
 play	play my tracks
-next	sick of this song, skip
-next	why does it keep playing the same thing
-next	next up please
-next	not this song again
-next	it's not the right mood
-next	skip to the next song
+next	skip this song please
+next	sick of this
+next	skip
+next	next song kk
+next	skip song
+next	sick of this song
+next	next music
+next	next up
+next	skip it before it ends
 next	i need to switch it up
-next	this is getting repetitive
-next	boring, next
+next	Go ahead to the next track
+next	not this song again please
+next	skip track
+next	Can we go to the next song?
+next	a different song
+next	change the song
+next	i can't take this song anymore
+next	play this track
+next	why isn't it playing my favorite
+next	skip this one
+next	the lyrics are weird
+next	skip it please
+next	skip it
+next	skip next one
+next	i need a fresh start
+next	play the next song
+prev	Take it back to the song before this one
+prev	put on the last one
+prev	go back one track
+prev	skip last
+prev	track back
+prev	one song back please
+prev	go back one
 prev	prev track
-prev	previous please
-prev	go to the one before
-prev	go to the last one again
+prev	play last song
+prev	last
 prev	I wasn't ready for this song to end
-prev	play previous track
-prev	I want to hear the song from before again
-prev	That song just started and I missed it
+prev	back to the song before
+prev	Play the track that was on before this
+prev	go back a song please
+prev	Go back to the track I was just listening to
+prev	previous track, thanks
+prev	play the last track again
 prev	skip to the last one
-song	Catch this song
-song	Track name?
-song	Identify this track
+prev	skip to the last song
+prev	backtrack
+prev	skip back
+prev	That song just started and I missed it
+prev	Take it back to the song that was just on
+prev	go to the song before
+prev	skip one back
+prev	go back track
+song	which music is that now
+song	which tune is playing right now
+song	what music is this right now
+song	I wish the name of this track would just pop up on my screen.
 song	Can you tell me what's playing
-song	which music is on right now
-song	Shazam this
-song	What's the tune
-song	what's the name of this song now
-song	What's the song right now
-battery	I keep missing calls because it dies mid-conversation
-battery	How much battery do I have?
-battery	I really hope it’s enough for the concert tonight—fingers crossed
-battery	whats my charge looking
-battery	I wish I’d brought my charger but I left it at the office
-battery	whats my battery level doing
+song	What track is playing?
+song	which music is this
+song	Just out of curiosity, what's the title of this piece?
+song	What track is this
+song	Name that song
+song	Can you identify the melody I'm hearing?
+song	Current song?
+song	Playin?
+song	Who sings this?
+song	What song's that?
+song	Song title?
+song	Can you help me figure out what's playing in here?
+song	Playin' song
+song	what track is this right now
+song	Name of the music
+song	What's the song?
+song	which song is on now
+song	what song is on now
+song	What's the current track
+song	which music is that
+song	I've got this playing on repeat in my head and need the real thing.
+battery	battery level please
+battery	How much charge do I have left?
+battery	How much charge remains?
+battery	how much juice have i got left
+battery	I just want it to last until I’m back in my own bed tonight
+battery	I should’ve charged it last night but I left it on the nightstand
 battery	how is my battery level
-battery	How much battery left in the phone
-battery	I’ve got maps open and it’s already at 20%—what a day
-brief	show me my overview of today
-brief	I feel totally unprepared for today already
-brief	what's on today
+battery	The battery icon looks scary low and I haven’t plugged it in yet
+battery	It flickered last time I was trying to take a photo outside
+battery	how much battery does my phone have
+battery	Battery status
+battery	battery status please
+battery	Whats my battery at right now?
+battery	Show battery level
+battery	what's my battery level now
+battery	It’s getting low and I’m nowhere near a charger station
+battery	I always panic when it hits the red zone but I’m not near a socket
+battery	How much battery is left?
+battery	battery please
+battery	how much charge is still
+battery	I need this to last until I get home from work tonight
+battery	is my phone full
+battery	battery? please
+battery	whats my juice doing
+battery	hoew much battery left
+battery	I’ve got photos to upload and I don’t want to run out of oomph
+brief	Can you quick me up?
+brief	whats on for me today
+brief	read me a briefing of today
 brief	how does my day look like today
+brief	Just tell me if I need a jacket and who called me
+brief	Give me the rundown.
+brief	what's a overview of today
+brief	Please save me from opening ten different apps right now
+brief	What’s scheduled today?
+brief	Sum up my day for me.
+brief	I need to know what today holds before I commit to anything
+brief	walk me through my day
+brief	Short version of my day, please.
+brief	show me my briefing of my day
+brief	what's on for me today
+brief	Good morning, what's the plan for today?
+brief	What’s the weather like?
+brief	Is it going to be cold outside today?
+brief	how does my day look
+brief	read me a briefing for today
+brief	give me a briefing
+brief	What’s on my day look like?
 brief	I keep missing my appointments and texts lately
-brief	anything i have today
-brief	give me my brief
-brief	I haven't looked at my phone all morning and I'm nervous
-brief	what have i got planned today
-phone_time	how much time did i spend on my phone
-phone_time	how many hours did i sit on my phone so far today
-phone_time	I’m curious about how much time I’ve actually spent on calls today.
-phone_time	my screen ?time for today
-phone_time	How many minutes today on calls
-phone_time	I need to see the total minutes I spent in calls today.
+brief	What’s on my agenda?
+brief	I don't want to be surprised by the weather or a missed call
+brief	Any messages I need to see?
+phone_time	Is there a screen that shows today’s call time?
+phone_time	My call minutes today how many
+phone_time	how long did i sit on my phone
+phone_time	Tell me today's total talk time
+phone_time	Does the phone track total talk time per day?
+phone_time	How much time on calls today
 phone_time	How long on the phone today
+phone_time	I’m looking for my total call time from today.
+phone_time	What's today's call time
+phone_time	how much time did i spend on my phone
+phone_time	What's my total talk time today?
+phone_time	Tell me my phone usage for calls today
+phone_time	What's the call time today
+phone_time	I want to see the total minutes of calls I made today.
 phone_time	How long was I talking today
-phone_time	Can I see how long I’ve been chatting today?
-home	close this
-home	hoem scrren
-home	show me home
-home	take me to home screen
-home	This is way too much for me
-home	I need a moment to breathe
+phone_time	show me my screen ?time
+phone_time	show my screen ?time today
+phone_time	What was my call duration today?
+phone_time	What's my call duration today
+phone_time	I’m curious about how much time I’ve actually spent on calls today.
+phone_time	I’d like to know how long I’ve been on the line today.
+phone_time	Total minutes on phone today
+phone_time	show my screen ?time
+phone_time	what's my screen ?time today
+phone_time	How long have I been talking on the phone today?
+phone_time	My total talk time today
 home	return to my start screen
-home	back home
-home	the home screen please
-back	go back
-back	go back to prior screen
-back	Back up
-back	I need to go back one screen
-back	back
-back	go back and listen
-back	I need to back up
-back	take me back one screen
+home	home screen please
+home	take me home pls
+home	This is the fourth app I've opened by accident
+home	return to my beginning
+home	return to home screen
+home	home already
+home	take me my home please
+home	This app is taking up too much space on my screen
+home	I can't find the home button
+home	go my home screen please
+home	home screen yeah
+home	go my start screen
+home	take me to home screen
+home	close this
+home	home for real
+home	leave this app
+home	get me out of this app
+home	go home screen now
+home	This screen is driving me crazy
+home	return to beginning
+home	I want to escape this screen
+home	back to start screen
+home	show me the home
+home	take me to home screen plz
+home	home please
+back	go back a page please
+back	go back again
+back	go back one page please
+back	Take me back please
+back	one step back
+back	Take me back
+back	take me back
+back	go back to login screen
+back	go back a page
+back	return
+back	can you take me back a screen?
+back	Go back
+back	can you go back?
+back	Back please
+back	back button please
 back	one page back
-recents	show me the open apps
-recents	I just want to see what's been happening.
-recents	View recent apps
-recents	Open apps list
-recents	Recent apps screen
-recents	Check my recent apps
-recents	show me the running apps
+back	going back now
+back	I need the previous screen
+back	undo that
+back	go back to start
+back	get me out of here
+back	go back and listen
+back	Return one screen
+back	I went too far in
+back	go back to main menu
+back	bring me back
+recents	I'm frustrated by the lack of overview.
+recents	what apps are open
+recents	Recent apps please
+recents	which apps have i got open
 recents	which apps do i have open
-recents	Show my app recents
+recents	View recent apps
+recents	open all running apps
+recents	Check my recent apps
+recents	I wish there was a faster way to switch.
+recents	I'm spending too much time hunting for apps.
+recents	which apps are open
+recents	Open apps
+recents	I wish I could just glance and know.
+recents	I need a breather from all these windows.
+recents	Show recent apps
+recents	View recent app usage
+recents	show me all running apps
+recents	which app was i just in
+recents	what apps are open right now
+recents	Recent apps now
+recents	show me my recents
+recents	Show my recently used apps
+recents	Open recent apps list
+recents	I'm totally overwhelmed by all these tabs.
+recents	I just want to see what's been happening.
+recents	What apps are open recently?
+notifs	pull down me my notification bar
+notifs	let me see me my notification panel
+notifs	check my notification panel
+notifs	can you pull down my notifications
+notifs	what just popped up
+notifs	what was that notification
+notifs	open my notifications
+notifs	open me the notification bar
+notifs	show me my notifications
+notifs	My phone feels like it’s ignoring my wants.
+notifs	open my notificatios
+notifs	what was that beep
+notifs	pull down alerts
+notifs	what was that sound
+notifs	I need to catch up on everything I’ve been missing.
+notifs	I’m overwhelmed by all these little distractions.
+notifs	swipe down notifcations
+notifs	get my notifications
+notifs	display alerts
+notifs	show notif shade
 notifs	I’m drowning in these alerts and can’t find focus.
-notifs	swipe down the shade
-notifs	open alerts
-notifs	I wish I could see what just buzzed.
-notifs	Why did my screen just flash with that thing?
-notifs	display notifications
-notifs	I need to silence this chaos, but first I need to see everything.
-notifs	do i have notifications
-notifs	show alerts
-focus_on	turn on a focus
-focus_on	need to block things
-focus_on	get me in the zone
-focus_on	let me focus
-focus_on	work mode now
+notifs	open notification shade
+notifs	I’m losing track of all these updates.
+notifs	pull down notifactions
+notifs	yo open the notifications
+notifs	open notifs
+focus_on	start a study session
 focus_on	This deadline can't wait
-focus_on	Shroud my attention
-focus_on	i have to concentrate for a while
-focus_on	block distracting apps for a while
-focus_off	The timer is bugging me.
-focus_off	i'm done concentrating for today
-focus_off	can we wrap it up
-focus_off	I'm done with the session.
-focus_off	Focus mode off
-focus_off	okay done
-focus_off	I want to wrap this up.
-focus_off	i'm finished with my homework for today
+focus_on	start focus mode
+focus_on	keep me off social media for a while
+focus_on	focus time
+focus_on	turn on focus mode
+focus_on	i want the focus
+focus_on	let me stay off my phone for a bit
+focus_on	Mute the world for me
+focus_on	i need to get some work done for a while
+focus_on	turn on the focus time
+focus_on	i want to be alone with my phone
+focus_on	I can't let my focus slip
+focus_on	i want focus session
+focus_on	Silence everything but me
+focus_on	I need to get into the zone
+focus_on	i need silence
+focus_on	Shield my thoughts now
+focus_on	make it quiet
+focus_on	Wall off the world
+focus_on	Hide notifications, please
+focus_on	work mode now
+focus_on	keep me off distracting apps so i can study
+focus_on	focus time now
+focus_on	Time to focus up
+focus_on	Drown out the noise
+focus_off	The clock won't stop.
+focus_off	cancel the focus
+focus_off	quit my study session
+focus_off	done with my homework for today
+focus_off	time to end
+focus_off	i'm finished with my homework for now
+focus_off	I'd like to exit focus mode.
+focus_off	Turn off focus mode now
 focus_off	i'm done studying for now
-reminders	what reminders i have
-reminders	remnders lol
-reminders	reminders i set
-reminders	I'm forgetting the most important stuff lately
-reminders	my reminder list
+focus_off	Close my focus session
+focus_off	done with my homework
+focus_off	give me my apps back
+focus_off	I'd like to stop the session.
+focus_off	cancel focus mode
+focus_off	ok stop
+focus_off	Quit focus session
+focus_off	i'm finished concentrating for now
+focus_off	I don't need this timer right now.
+focus_off	I'm done with the focus session
+focus_off	The phone is demanding too much.
+focus_off	stop sessn
+focus_off	It's time to move on.
+focus_off	Can we pause this timer?
+focus_off	Get out of focus mode
+focus_off	finish the study session
+focus_off	I need some quiet now.
+reminders	I can't remember if I've completed this or not
+reminders	List reminders now
+reminders	what do i have reminded
+reminders	give reminders
+reminders	list all my reminders
+reminders	I keep dropping the ball on important stuff, I need a system
+reminders	are there reminders
+reminders	show all reminders
+reminders	I need to remember everything that's floating in my head
+reminders	show reminders
+reminders	show my reminder list
+reminders	Can I see my reminders?
+reminders	what r my reminders
+reminders	I need to outsource my memory to something reliable
+reminders	reminders rn
+reminders	I need to set something in stone to remember this meeting
+reminders	I need concrete ways to remember what's important
+reminders	I should probably externalize my brain for a change
+reminders	I need to offload this mental inventory somewhere
+reminders	How do I remember all these appointments and errands?
 reminders	hey show me my reminders
-reminders	I need to offload this mental cache before it overflows
-reminders	pull up reminders
-reminders	I need to buy milk but I can't remember if I already got some
-lists	All lists on my phone
-lists	I wish I could see all my lists.
+reminders	I wish my phone could just tell me what I need to do next
+reminders	I keep hitting snooze on my own life priorities
+reminders	I'm constantly rediscovering tasks in my head
+reminders	I'm always playing catch-up, never getting ahead
+reminders	What's on my reminder list?
+lists	Show me my lists again
+lists	I can't find my lists anywhere.
+lists	What lists are there
+lists	I need to bring up all my lists.
+lists	Show me every list
+lists	I can't seem to pull up my lists anymore.
+lists	I want to open all my lists.
 lists	I want to see my lists right now.
-lists	I need to find all my lists.
-lists	do i have any lists
-lists	show lists
-lists	list everything i made
-lists	read all my lists
-lists	all lists please
-scroll_down	Show me what’s further.
-scroll_down	Scroll just a bit more down
-scroll_down	scroll down already
-scroll_down	Can you lower the view?
+lists	show me what lists i have
+lists	What lists do I have
+lists	What lists did I make
+lists	All lists, please show
+lists	All lists up now
+lists	show all the lists
+lists	See all my lists
+lists	i want to view my lists
+lists	Open all lists
+lists	my lists
+lists	All lists found
+lists	Show lists I've made
+lists	what lists have i made
+lists	All the lists, show them
+lists	show all the lists i made
+lists	list all my things
+lists	display my lists please
+lists	I need to check all my lists.
+scroll_down	Is there a way to scroll?
+scroll_down	Scroll further down
+scroll_down	scroll down real quick
+scroll_down	I need to see what’s underneath.
+scroll_down	move down more
+scroll_down	Lower the screen
+scroll_down	scroll down my phone
+scroll_down	Could you shift down?
+scroll_down	Lower the text.
+scroll_down	scroll down some more
+scroll_down	Pull up a little more.
+scroll_down	Slide it down please.
+scroll_down	Scroll below
+scroll_down	Scroll under
+scroll_down	Shift the page down
+scroll_down	scroll down now
+scroll_down	Scroll under these words
+scroll_down	can you scroll down
+scroll_down	Down a little, please.
+scroll_down	Slide down faster
+scroll_down	I need to see further down.
+scroll_down	I’d like to see what’s below.
+scroll_down	move down a bit
 scroll_down	Move it up from there.
-scroll_down	Slide down
-scroll_down	Move the page lower
-scroll_down	scroll down on this page
 scroll_down	what's below this
-scroll_up	Show some more up
-scroll_up	Go higher
-scroll_up	Further up
-scroll_up	I lost track of what we were talking about
+scroll_down	scroll down a little
 scroll_up	I need to backtrack to understand the full context
-scroll_up	can you scroll up?
-scroll_up	The thing is hiding behind the keyboard
+scroll_up	go back up
+scroll_up	go up more
+scroll_up	The text is slipping out of reach
+scroll_up	I want to go back to where we were laughing
+scroll_up	can you scroll up
+scroll_up	scrol up
+scroll_up	move up again
+scroll_up	Up please
+scroll_up	scroll up
+scroll_up	I need to read your first point about the budget
+scroll_up	Further up
+scroll_up	scroll up now please
+scroll_up	I want to see your initial greeting
 scroll_up	I'm trying to go back but it won't budge
 scroll_up	move back up a little
-timer	count down # min please
-timer	count down # seconds
-timer	Do a 20 second countdown.
-timer	count # seconds for me
+scroll_up	I want to find where you mentioned the meeting
+scroll_up	Go higher
+scroll_up	I need to go back a few minutes in the chat
+scroll_up	I'm lost in all these lines of text
+scroll_up	Scroll up please
+scroll_up	move back up a bit
+scroll_up	scroll up plz
+scroll_up	go up again
+scroll_up	go up a little
+scroll_up	My finger keeps slipping off the top
+timer	I'm boiling eggs for seven minutes exactly
+timer	the pizza must cook for # min
+timer	minutes please.
+timer	my pizza need # more minutes
+timer	tell me after # seconds have passed
+timer	minutes 30 seconds.
+timer	Can you do a 45 minute countdown?
+timer	i'm taking a nap, wake me after # hours
+timer	Give me a 1 minute timer please.
+timer	my laundry must cook # more minutes
+timer	the pasta has to be in the oven for # more minutes
+timer	count down # seconds please
+timer	pasta need # min
+timer	Timer for 30 minutes.
+timer	cake has to cook # more minutes
+timer	time # min
+timer	I want a 1 minute countdown.
+timer	put an timer # mins
+timer	start an countdown on # sec
+timer	ping me once # min is over
+timer	i'm taking a nap, wake me in # min
+timer	pizza takes for # more minutes
+timer	laundry need # min
 timer	Set a timer for 2 hours.
-timer	my pizza must cook for # min
-timer	I need to step out for exactly eleven minutes
-timer	put the timer to # minutes
-timer	hour 45 minutes.
-other	message the group to i'll be home soon
-other	Tell Kim my phone is almost dead
-other	set time zone
-other	Delete the file
-other	turn on the volume and play some jazz
-other	Set the brightness to auto.
-other	Set a timer for the laundry.
-other	haha
-other	love you girl
+timer	count down # min
+timer	hours 45 minutes.
+other	once i go to bed, turn on wifi
+other	It's so loud in the kitchen
+other	don't let me forget to turn off airplane mode tonight
+other	Turn on the reading lamp.
+other	lower wifi and remind me to charge my phone
+other	find that picture to sam
+other	tell my sister I'm unavailable
+other	enable car unlock when i approach with keys
+other	Water the garden every morning
+other	send a text that the lights are out
+other	Play a song by Drake
+other	Remove the widget
+other	Sound’s too low here
+other	set a reminder to charge phone before trip
+other	i'm a bit stressed
+other	remind me to turn off airplane mode tomorrow
 other	is my pocket mode on
-other	set an alarm for six am tomorrow
-other	how dark can a phone speaker get
-other	Is NFC on?
-other	Can you check the flight status on TV?
-other	manage my widget settings
-other	change bold text
-other	enable dark mode at ten
-other	Check the battery on my laptop remotely.
-other	Can I make my keyboard dark mode
-other	Remove that event
-other	alarm at # am
-other	Find a hair salon
-other	how can i turn off bluetooth on an iphone
-other	How do I disable notifications?
-other	go home by bus please
-other	what's airplane mode
-other	Create a document on my laptop.
-other	do you like of bluetooth or wired headphones
-other	is my airplane mode on
-other	Hang it up now
-other	how much unread emails do i have
-other	Find my keys with the tag.
-other	how fast is lake geneva
-other	remind me to buy batteries
-other	Schedule dentist for next Tuesday
-other	Play 'Crazy' by Gnarls Barkley
-other	mute music if i call mom
-other	change password
-other	How do I turn on low power mode?
-other	activate walking mode if i walk past 10k steps
-other	why do people use location mean
-other	Forward this call.
-other	the concert was really quiet
-other	Why is my screen frozen?
-other	what is the time in tokyo
-other	Battery’s half dead
-other	if i go to bed, put my phone on silent
-other	You laugh too hard at nothing.
-other	message my boss to my battery is dying
-other	activate airplane mode if i enter plane
-other	The street was dark and empty.
-other	open the garage please
-other	Resume the album.
-other	It's dark at the park
-other	don't let me forget to buy batteries tonight
-other	stop my gym membership
-other	open this chat please
-other	don't let me forget to cancel netflix in an hour
-other	share my brightest photo to mum
-other	Set the thermostat to 69 degrees.
-other	set my name
-other	play a podcast if i drive past downtown area
-other	Can you set a timer on the TV?
-other	How many hours are in a day?
-other	we scrolled for hours on purpose
-other	Track my hotel reservation
-other	never mind girl
-other	wake me up at # in the morning
-other	Find a tutor nearby
+other	set a timer for twenty minutes when I start cooking
+other	Skip the intro and start the podcast from the beginning.
+other	reserve two tickets
+other	mute group chats after nine pm
+other	i am a bit tired
+other	Lock the car doors.
+other	don't let me forget to turn off the oven in an hour
+other	Buy new tires for the car
+other	Open the weather app and send an email to my boss
+other	Note: finish the report by Friday
+other	Read my notifications and set an alarm for tomorrow
+other	How do I connect to a Bluetooth device?
+other	The tunnel was dark and long.
+other	Is Bluetooth actually connected?
+other	put a flashlight to the shopping list
+other	turn on adaptive battery
+other	Silence my phone.
+other	Why do cats judge me so much?
+other	Remind me to call Mom.
+other	Set reminder to take medicine
+other	Don't forget to pay bills
+other	She turned on the bright lamp.
+other	Pause the movie
+other	Play something upbeat
+other	Call you later
+other	wake me up # tomorrow
+other	close this chat
+other	Call my brother.
+other	bring me to the airport please
+other	Scratch that.
+other	raise bluetooth and play some jazz
+other	mute notifications during the wedding
+other	whatsapp sam that turn down the music
+other	facetime to lisa back now
+other	when is sam
+other	do you like of loud music
+other	i am very lonely
+other	raise wifi and tell me the weather
+other	Delete the text.
+other	go to tiktok please
+other	How do I enable guest mode?
+other	Set alarm for 5 AM workout
+other	Track my package delivery status
+other	what does location for
+other	turn on the volume and remind me to charge my phone
+other	the car is stuck in dark mode
+other	mute calls from telemarketers during dinner
+other	Set a gentle alarm for 7:30.
 other	Can I see my order status online
-other	do you prefer of silent mode
-other	Send money to a friend on PayPal.
-other	next exit
-other	How do I check if my phone is waterproof
-other	How do I turn on night shift?
-other	buy two tickets
+other	Set a timer for the yoga session.
+other	Start the playlist we made.
+other	draft me a story
+other	How do I increase the volume?
+other	raise the flashlight and open youtube
+other	clear my reminders
+other	How to cancel a subscription
+other	What's my first appointment today?
+other	Buy tickets for the concert this Saturday
+other	Ringing out
+other	Remind me to start dinner at 6 PM
+other	Sound’s cutting out
+other	start gmail please
+other	love you nova
+other	open chrome and scroll a bit
+other	Is bluetooth really pairing?
+other	Calculate 15 percent tip on $80.
+other	Translate "hello" to Spanish.
+other	Find my earbuds.
+other	google the brightest star on amazon
+other	Show me my contacts.
+other	Show me my recent calls.
+other	Show me my photos.
+other	uninstall my reminders
+other	add a timer to the list
+other	Check the battery on my laptop remotely.
+other	turn on the driveway security light at night
+other	message sam to turn down the music
+other	find a dark coat under 20 euros
+other	bring me to sam's house now
+other	last month what time
+other	activate delivery tracking if i order online
+other	Search for dog trainers
+other	take a break from my subscription
+other	Send a voice note to Maya and turn on low power mode
+other	Start the vinyl rip.
+other	Text Coach about missing practice and set a weekly budget alert
+other	I tried to quiet the crowd with a joke.
+other	set a reminder to stretch at five
+other	find a flashlight on amazon
+other	Control the music on the hi-fi.
+other	are the flashlight off right now
+other	put light bulbs on the to do list
+other	take me home from here now
+other	Read the weather and tell me if I need an umbrella.
+other	set an alarm at # pm
+other	what is the news
+other	Pause the video.
+other	which is better bluetooth or wired headphones
+other	Who was the first man on the moon?
+other	Evening, friend
+other	return my flight for tonight
+other	enable captions
+other	Set up home screen layout
+other	Close the bedroom curtains
+other	what's do not disturb do
+other	Turn off dictation
+other	Disconnected
+other	close the third tab
+other	How many planets are in the solar system?
+other	how do i turn off wifi on my laptop
+other	Missed by seconds
+other	are my do not disturb still on
+other	Resume the podcast.
+other	How do I restore my WhatsApp backup
+other	Set a weekly review reminder and enable dark mode on my laptop
+other	Delete the map
+other	it was so good
+other	close my last document for me
+other	tell my mom that turn off the lights
+other	Can you read the last text aloud?
+other	Can I set different ringtones for contacts
+other	What is 42 minus 19?
+other	Make the hallway lights blink
+other	Delete my draft
+other	was bluetooth on or not
+other	was the wifi safe or not
+other	i'm bored
+other	Buy a new phone case online
+other	remind me to call the bank at 6
+other	Turn off the TV.
+other	show me how to change notifications myself
+other	how deep is the sun
+other	activate study mode if i open research papers
+other	I’m starving. Wanna grab food?
+other	open my calendar tomorrow at 9 AM
+other	message lisa that the wifi is down
+other	Text buddy about car trouble and download movies for the flight
+other	don't let me forget to turn off airplane mode
+other	take a picture of the sun from yesterday
+other	Play white noise when I can't sleep
+other	Wrong time
+other	is my mobile data off right now
+other	How do I change the notification sound?
+other	It got dark very quickly.
+other	How do I manage app permissions?
+other	turn off always on display
+other	Play 70s disco
+other	Can I read a Kindle book now
+other	how bright is a rock concert
+other	google bluetooth headphones on amazon
+other	stop the washing machine
+other	don't let me forget to call the bank on friday
+other	change my language settings
+other	Schedule a call with the bank for tomorrow at 3 PM
+other	send my last photo please
+other	How do I stop ads from popping up?
+other	How do I change the lock screen message?
+other	add milk on the packing list
+other	Call the front desk.
+other	we bought a new battery yesterday
+other	is my call forwarding active
+other	Turn on the lights in the hallway.
+other	What's the tallest mountain?
+other	list my top three priorities for today
+other	cool
+other	Call it off today
+other	how big is lake geneva
+other	Hang it up
+other	how many power does a tv use
+other	Open Maps and find a gas station.
+other	send a message that battery is low
+other	Play a gym workout video
+other	Take a selfie.
+other	i am so lonely
+other	Cancel that order
+other	She stopped to tie her shoe.
+other	Ugh, traffic is brutal today.
+other	Call the realtor.
+other	Stop making that loud noise!
+other	the next meeting
+other	enable walking reminder if i sit too long
+other	add batteries on my list
 other	Search for "how to tie a tie".
-other	Try the other light
-other	how much is the volume of a cube
+other	Cancel the appointment
+other	Download the report to my USB drive.
+other	Play the B-side.
+other	Check train delays on my commute route
+other	Set a reminder to call mom at 3 PM
+other	sure my friend
+other	Call the insurance company.
+other	I needed that, thanks
+other	find that picture please
+other	How do I mirror my phone to the TV?
+other	set an alarm for six am tomorrow
+other	the laptop has a flat battery
+other	Tell Sage I'll call you back later
+other	show the first video
+other	when my battery is low put my phone on silent
+other	how to use notifications
+other	Play a podcast on my headphones.
+other	enable dark mode at ten o'clock
+other	text Sam the address of the party
+other	Call Chris.
+other	Add milk to cart.
+other	Open my messages.
+other	the movie was so loud
+other	create a note with my wifi password
+other	do you like loud music
+other	Busy right now
+other	lower the brightness and remind me to charge my phone
+other	Battery’s at 10%
+other	Remind me to charge my phone before bed
+other	open the second result
+other	Just saying hey.
+other	Set the thermostat to 74 degrees.
+other	take a photo please
+other	Close all the curtains
+other	Turn off all the lights
+other	Play 'Hey Jude'
+other	Call customer support.
+other	are the bluetooth off
+other	i have to remember to dim the lights at 6
+other	Show my daily step count.
+other	tell lisa it's dark already
+other	open maps and scroll a bit
+other	close the garage please
+other	do you prefer dark mode
+other	play a lullaby if i can't sleep in quiet house
+other	how does bluetooth work
+other	Call Sarah back.
+other	watch the match highlights on youtube
+other	I heard a loud bell ring.
+other	Set alarm for 6:30 AM Monday
+other	Set a recurring reminder to walk the dog.
+other	Buy a winter jacket online
+other	how much is a phone battery
+other	The neon signs are too bright
+other	how do i find do not disturb on my mum's phone
+other	do you like of my wallpaper
+other	what's 15 percent of 80
+other	Open the camera on the tablet.
+other	Take a selfie and send it to Emma
+other	Back up.
+other	put milk on my shopping list
+other	Call dentist about appointment
+other	play a podcast if i clean the basement
+other	launch the clock for me
+other	it was way too long
+other	Play that new Kendrick Lamar track
+other	Add a reminder to pay bills.
+other	How do you say goodbye in Japanese?
+other	Send a file to the desktop.
+other	Set the thermostat to away mode.
+other	Why isn't my Wi-Fi connecting?
+other	translate a birthday wish
+other	Open my notes when I start a new thought
+other	schedule a call with the plumber
+other	Find my sister's phone number.
+other	take me to sam's house
+other	close all apps
+other	How do I add a payment method
+other	never mind my friend
+other	The office is so loud today
+other	Find the nearest coffee shop and give me directions.
+other	Loud thunder shook the house.
+other	Find a wedding venue
+other	activate study focus if i open academic articles
+other	should i use dark mode or light mode
+other	what's the weather like tomorrow (not really buying)
+other	Cancel my subscription
+other	turn on the fireplace if it's rainy outside
+other	Feeling okay today?
+other	Laugh at this one
+other	i paused the movie on purpose
+other	i lost my charger last night
+other	don't let me forget to mute my mic tonight
+other	You’re ridiculous, but I love it.
+other	wake me up for # tomorrow
+other	Play something sad
+other	i have to remember to buy batteries in an hour
+other	Everything looks so bright outside
+other	go back to the hotel
+other	Tell Alex I can't talk right now
+other	if sam texts me turn the volume down
+other	pay for the light bulb
+other	Delete the file
+other	Buy concert tickets for tonight
+other	Can I use voice commands while driving?
+other	Dim the hallway lamp.
+other	Download the map to my laptop.
+other	open the garage
+other	set my time zone please
+other	why do people use dark mode work
+other	Play some upbeat music.
+other	Tell Kim my phone is almost dead
+other	i'm a bit lonely
+other	watch the first video on netflix
+other	alarm for # am
+other	why do people use airplane mode do
+other	set a reminder to charge phone at bedtime
+other	Schedule a haircut and mute the news notifications tomorrow
+other	Open the garage door from my phone.
+other	Turn on the television to the news.
+other	Call the gym about membership
+other	my laptop is too bright
+other	Enable magnification
+other	The beach was bright and hot.
+other	send my mom that it's too loud here
+other	manage my widget settings
+other	that restaurant was way too long
+other	Answering busy now
+other	Play some rock music and turn it up loud.
+other	The movie was so dark I couldn't see the screen.
+other	activate study soundtrack if i open textbooks late night
+other	How do I set a reminder in my app
+other	activate car wash reminder if i get dirty
+other	the movie was too dark
+other	Is mobile data actually on?
+other	book new earphones online
+other	pause the recording
+other	Light’s too bright
+other	every time i go to bed turn off bluetooth
+other	activate parking reminder when i leave the mall
+other	wake me up # in the morning
+other	Why is my screen so dim?
+other	Send an email from the laptop.
+other	What time does the next train leave
+other	Clear screen.
+other	Why is my screen flickering?
+other	Callback now later
 other	Answering machine
-other	list gift ideas for Christmas
-other	show me how to use do not disturb on my laptop
-other	play something by drake
-other	watch my last voice note please
-other	How to set up a warranty
-other	what is do not disturb for
-other	Email the team about the delay and set a morning alarm
-other	mute notifications during the interview
-other	Finally some quiet after work
-other	Cancel sending.
-other	show my last photo please
-other	Is bluetooth really discoverable?
-other	Create a playlist for my workout
-other	Is the meeting still on for 3 PM?
-other	mute notifications during the movie
-other	the watch has no sound
-other	turn on the porch light if i arrive home dark
-other	alarm # tomorrow
-other	How do I fix touch sensitivity?
-other	Set an alarm for 7 AM tomorrow
-other	Open my calendar.
-other	Check the train delay status.
-other	cancel my flight online
-other	She turned off the bright screen.
-other	Battery died mid-call
-other	message lisa to i'm on silent
-other	how bright should my screen be at night
-other	change vibration when i type
-other	Is the bus running late today
-other	whatsapp my boss to it's dark already
-other	Clear history.
-other	how much power does a tv use
-other	Can you mirror my laptop screen?
-other	Note: pick up dry cleaning
-other	Remember to submit report
-other	Let’s make this short and sweet.
-other	wake me up # am
-other	send a message the flashlight won't turn off
-other	Set a recurring alarm for weekdays.
-other	send a text to Sarah when I arrive
+other	what does battery saver
+other	well done my friend
+other	Play a podcast when I start cooking
+other	Who painted the Mona Lisa?
+other	Had a good morning?
+other	i turned off the wifi yesterday
+other	set an alarm for 7 AM on weekdays only
+other	who is my car
+other	Save this article for later when I have time
+other	open this chat
+other	Open the task manager.
+other	change my time zone please
+other	where made you
+other	open the first video please
+other	how do i find wifi on my laptop
+other	yes my friend
+other	How do I check which apps are draining my battery?
+other	add batteries on my shopping list
+other	Play 'Stairway to Heaven'
+other	what do you think of bluetooth or wired headphones
+other	Play that on my TV.
+other	close my curtains upstairs
+other	send my brightest photo to mum
+other	find that picture to mum
+other	Delete all.
+other	Is vpn really enabled?
+other	next appointment what time
+other	put a charger to the packing list
+other	Play lo-fi study music
+other	Cancel the call
+other	why is my battery percentage greyed out
+other	turn on my lamp in the living room
+other	whatsapp my mom to it's dark already
+other	Turn on dark mode and text Lisa I'm late
+other	facetime to him now
+other	Call mom.
+other	How do I set a volume limit?
+other	go to sam's house please
+other	Turn on the microwave
+other	Tell me a joke, I need a laugh.
+other	order a ride to downtown
+other	Mute the microphone.
+other	send a message I'm in a call
+other	Increase the volume and remind me to buy milk.
+other	change my lock screen timeout
+other	Sound’s muffled now
+other	Call it off
+other	Cancel that.
+other	Last call today
+other	we listened to that song again
+other	buy a birthday card online
+other	I owe you a favor.
