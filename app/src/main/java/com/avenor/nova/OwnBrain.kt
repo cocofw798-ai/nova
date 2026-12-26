@@ -39,7 +39,6 @@ object OwnBrain {
     fun wrongs(c: Context) = prefs(c).getInt("wrong", 0)
     val awake get() = mind != null
     val knows get() = mind?.means?.size ?: 0
-    fun means(c: Context): Collection<Meaning> = wake(c)?.means?.values.orEmpty()
     fun what(name: String) = mind?.means?.get(name)?.what
 
     /** Wakes it: the brain she was born with, plus every lesson since. Off the main thread. */
