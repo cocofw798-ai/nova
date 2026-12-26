@@ -1762,6 +1762,12 @@ class RemindersTest {
         assertEquals(5.0, HardTest.grade(listOf(OwnTest.Mark("x", true, 1, "", emptyList(), true), OwnTest.Mark("y", false, 1, "", emptyList(), true), OwnTest.Mark("z", null, 1, "", emptyList(), true))), 0.0)
     }
 
+    @Test fun changesYourMind() {
+        for ((a, b) in listOf("set the volume to 20%, no wait, make it 45%" to "set the volume to 45%", "set a timer for 5 minutes, no, 10" to "set a timer for 10 minutes", "Volume 40 percent... actually, 30." to "Volume 30 percent", "set an alarm for 7:30 tomorrow, wait, make it 8" to "set an alarm for 8 tomorrow",
+            "brightness to 30%, sorry, 60%" to "brightness to 60%", "remind me in 20 minutes to call mum, no wait, 30 minutes" to "remind me in 30 minutes to call mum", "music at 20 percent. Hmm, no, 50" to "music at 50 percent")) assertEquals(a, b, Talk.mind(a))
+        for (a in listOf("set the volume to 20%", "text Sam I'll be there at 5, no wait, 6", "set the volume to 20% and the brightness to 30%", "what's 5 times 10", "there are no 20 apps", "make it 45", "send 5, no 6 stars to Mia", "is 20 more than 30")) assertNull(a, Talk.mind(a))
+    }
+
     /** A full activity list still shows what she's doing now (on a real phone it was full, and the report had no steps). */
     @Test fun aFullLogStillCounts() {
         ActivityLog.init(ctx); ActivityLog.entries.clear(); val was = Agent.taskLogStart.value

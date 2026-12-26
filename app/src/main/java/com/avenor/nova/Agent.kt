@@ -714,7 +714,7 @@ object Agent {
         val whole = if (talks) Talk.whole(said, lastTask) else null
         val plainNo = if (talks && whole == null) Talk.afterNo(said).takeIf { it.isNotEmpty() && it != said.trim() && (Smarts.handParts(it) != null || Regex("(?i)^open \\w+$").matches(it)) } else null
         val fix = talks && whole == null && plainNo == null && (Talk.wrong(said) || Talk.another(said, lastTask))
-        val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else whole ?: plainNo ?: if (fix) Talk.corrected(lastTask, said) else tryTaught ?: routine?.task ?: said
+        val prompt = if (goOn != null && goOn.first.said.isNotBlank()) goOn.first.said else if (carryOn) lastTask else whole ?: plainNo ?: if (fix) Talk.corrected(lastTask, said) else tryTaught ?: routine?.task ?: Talk.mind(said) ?: said // "20%, no wait, 45%": only the last one counts
         val otherTime = fix && Alarms.asks(said, lastTask) // before lastTask becomes this one
         if (whole != null || fix) ActivityLog.log("ai", "About the job before: $prompt")
         // Undo: by hand when she changed it by hand; otherwise her AI gets to see exactly what it did.
@@ -776,6 +776,10 @@ object Agent {
             Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id)
             if (asked) { spotHabit(svc, prompt); Moments.asked(svc, prompt) }
             return
+        }
+        // "An hour later please", right after a reminder was set. (Her AI once said "Done." and moved nothing.)
+        (if (fix) null else Smarts.shift(prompt))?.let { min -> messages.lastOrNull { !it.fromUser }?.text?.let { Reminders.shift(svc, it, min) } }?.let { r ->
+            ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return
         }
         // Plain switches ("turn off airplane mode", "wifi on") are done by hand: instant, and they work offline.
         val switchWant = Smarts.wantsSwitch(prompt)
@@ -864,10 +868,6 @@ object Agent {
                     }
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I got stuck at this part: ${o?.left?.firstOrNull()?.let { Lane.ask(it) } ?: "open the app first"}. For the rest I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
                     if (o != null && o.did.isNotEmpty()) laneNote = "Already done just now by hand: ${o.did.joinToString(", ") { Lane.say(it) }}. Go on from the screen as it is now. Still to do: ${o.left.joinToString(", then ") { Lane.ask(it) }}.\n\n"
-                }
-                // "An hour later please", right after a reminder was set. (Her AI once said "Done." and moved nothing.)
-                (if (fix) null else Smarts.shift(prompt))?.let { min -> messages.lastOrNull { !it.fromUser }?.text?.let { Reminders.shift(svc, it, min) } }?.let { r ->
-                    ActivityLog.log("done", "By hand: $r"); ActivityLog.log("result", "⚡ no AI needed"); Undo.clear(); reply("⚡ $r"); return@launch
                 }
                 // Deleting somebody who isn't there: said right away. (Looking for them in the app she once planned to delete the next one in the list.)
                 (if (fix) null else Smarts.dropContact(prompt))?.takeIf { Vault.relation(it) == null }?.let { who ->

@@ -138,7 +138,7 @@ object Split {
 
     private suspend fun done(svc: AgentService, l: List<Half>, a: String, order: Boolean): String {
         var now = l
-        if (order && now[0].pkg != a) { swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
+        if (order && now[0].pkg != a) { delay(700); swap(svc, now); delay(900); look(svc).takeIf { it.size == 2 }?.let { now = it } }
         val s = "${name(svc, now[0].pkg)} is ${side(now[0], now[1])} and ${name(svc, now[1].pkg)} is ${side(now[1], now[0])}."
         return if (order && now[0].pkg != a) "$s I couldn't swap them." else s
     }
@@ -148,8 +148,10 @@ object Split {
     /** Tapping the bar twice changes them round; Samsung shows a button for it after one tap. */
     private suspend fun swap(svc: AgentService, l: List<Half>): Boolean {
         val (x, y) = middle(l); val was = l[0].pkg
-        svc.tap(x, y); delay(60); svc.tap(x, y)
-        for (i in 0 until 10) { delay(250); if (look(svc).let { it.size == 2 && it[0].pkg != was }) return true }
+        for (n in 1..2) { // right after another change the bar doesn't listen for a moment
+            svc.tap(x, y); delay(60); svc.tap(x, y)
+            for (i in 0 until 10) { delay(250); if (look(svc).let { it.size == 2 && it[0].pkg != was }) return true }
+        }
         return false
     }
 

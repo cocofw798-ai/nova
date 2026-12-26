@@ -42,6 +42,16 @@ object Talk {
         return null
     }
 
+    private const val N = "(\\d{1,3}(?:[.:]\\d{2})?)( ?(?:%|percent|minutes?|mins?|seconds?|secs?|hours?|am|pm)(?![\\p{L}\\p{N}]))?"
+    private val MIND = Regex("(?i)^([^\\d]{3,60}?)$N([^\\d]{0,60}?)[ ,.…;-]+(?:(?:oh|uh|uhm|hmm+|eh)[ ,.]+)?(?:no+[ ,.]+wait|wait[ ,.]+no+|no+|nope|wait|actually|sorry|or rather|scratch that|i mean)[ ,.!]+(?:i mean[ ,]+)?(?:(?:make|set|put) (?:it|that)(?: to| at)? )?$N(?: (?:instead|please|then|rather))*[.!? ]*$")
+    private val OWN = Regex("(?i)\\b(?:text|message|send|tell|write|say|reply|e?mail|whatsapp|note|caption|post|ask|call)\\b")
+    /** You change your mind halfway: "set the volume to 20%, no wait, make it 45%" is "set the volume to 45%". Not in words meant for somebody else. */
+    fun mind(said: String): String? {
+        val (before, _, unit, after, n, u) = MIND.find(said.trim())?.destructured ?: return null
+        if (OWN.containsMatchIn(before + " " + after) && !Regex("(?i)\\bremind me\\b").containsMatchIn(before)) return null
+        return before + n + u.ifEmpty { unit } + after.trimEnd()
+    }
+
     private val POLITE = Regex("(?i)^\\s*(?:no+|nope)[,.! ]*(?:thanks?|thank you|problem|worries|need|idea|way|nevermind|never ?mind|nvm|it'?s (?:fine|ok|okay|good)|that'?s (?:fine|ok|okay|all|it|good|right))\\b.*$")
     private val WRONG = Regex("(?i)^\\s*(?:(?:no+|nope|wrong)[,.! ]+\\S.*|(?:nova,? )?(?:the other (?:one|\\w+)|not (?:that|this)\\b.*|(?:that'?s|that is|it'?s|this is) (?:not|the wrong)\\b.*|wrong (?:one|\\w+)|i (?:said|meant|asked)\\b.*|(?:the )?(?:first|second|third|fourth|last|next|top|bottom) one))[.!? ]*$")
     /** "No, the other one": about the job she just did, and it has to be done again, better. */
