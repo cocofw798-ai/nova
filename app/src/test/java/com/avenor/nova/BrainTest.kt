@@ -104,4 +104,10 @@ class BrainTest {
         assertEquals("Lights", Smarts.writtenCall("Now find_and_click(\"Lights\")")!!.args.getString("text")); assertNull(Smarts.writtenCall("I opened Zuma for you.")); assertNull("never a message", Smarts.writtenCall("send_message({\"to\":\"Sam\"})"))
         val r = Skills.run(ctx, "search_in_app", JSONObject().put("app", "zuma").put("query", "lamp")); assertTrue(r, r.startsWith("Couldn't jump into zuma"))
     }
+
+    @Test fun knowsWhenAShopHasNothing() {
+        assertNotNull(Smarts.nothingFound("[3] Text \"We found nothing for blue lamp\" @1,1")); assertNotNull(Smarts.nothingFound("[3] Text \"We couldn't find any results\" @1,1")); assertNull(Smarts.nothingFound("[3] Text \"20 results\" @1,1"))
+        val now = System.currentTimeMillis() + 7_200_000; fun again() = Reminders.add(ctx, JSONObject().put("text", "Water the tiny plants").put("ms", now))
+        assertTrue(again().startsWith("Reminder set")); assertTrue("already there" in again()); assertEquals(1, Reminders.all(ctx).count { it.text == "Water the tiny plants" })
+    }
 }

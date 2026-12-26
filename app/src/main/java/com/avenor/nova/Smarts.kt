@@ -275,7 +275,7 @@ object Smarts {
 
     /** The app itself says it found nothing: that's an answer, not a reason to search again. */
     fun nothingFound(screen: String): String? = NOTHING.find(screen)?.value
-    private val NOTHING = Regex("(?i)\\b(no (?:search )?results(?: found)?(?: for [^\"\\n]{1,40})?|nothing found|no matches(?: found)?|no messages found|didn't match any|geen resultaten(?: gevonden)?)\\b")
+    private val NOTHING = Regex("(?i)\\b(no (?:search )?results(?: found)?(?: for [^\"\\n]{1,40})?|nothing found|found nothing(?: for [^\"\\n]{1,40})?|0 results|(?:couldn['’]?t|could not|can['’]?t) find any(?:thing)?(?: for [^\"\\n]{1,40})?|no matches(?: found)?|no messages found|didn't match any|geen resultaten(?: gevonden)?)\\b")
 
     /** The same, each with its own words, so what doesn't work by hand can go to her AIs without the rest. */
     fun handParts(task: String): List<Pair<String, Hand>>? {

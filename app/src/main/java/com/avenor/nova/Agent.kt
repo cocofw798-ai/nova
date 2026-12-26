@@ -1376,7 +1376,7 @@ object Agent {
         var lastScreenRaw = startScreen
         var signInSeen = 0
         var appErrors = 0
-        var emptySearches = 0
+        var emptySearches = 0; var emptyIn = ""
         var skipCheck = false
         var unchosen = 0
         var lastLook = "" // what her eyes last said (errors drawn on screen aren't in the text)
@@ -1953,9 +1953,11 @@ object Agent {
             }
             // Searched, and the app says there's nothing. (In her exam she searched the same name twelve times.)
             if (turn.calls.any { it.name == "type_text" || it.name == "search_in_app" }) Smarts.nothingFound(lastScreenRaw)?.let { none ->
+                // Nothing in this shop says nothing about the next one.
+                val app = lastScreenRaw.lineSequence().firstOrNull().orEmpty(); if (app != emptyIn) { emptyIn = app; emptySearches = 0 }
                 emptySearches++
                 ActivityLog.log("result", "The app says: $none")
-                screen += if (emptySearches >= 2) "\n\nThe app says \"$none\" again. That's your answer: call finish now and tell the user you looked and it isn't there." else "\n\nThe app says \"$none\". Try one other spelling or a shorter word at most; if that finds nothing either, finish and say it isn't there."
+                screen += if (emptySearches >= 2 && complex && track.steps.size >= 4) "\n\nThe app says \"$none\" again. So it isn't in this app: write that down with note, and go on with the next thing in your plan." else if (emptySearches >= 2) "\n\nThe app says \"$none\" again. That's your answer: call finish now and tell the user you looked and it isn't there." else "\n\nThe app says \"$none\". Try fewer words (only the name, without the size or colour) or one other spelling; if that finds nothing either, finish and say it isn't there."
             }
             // Looked, and it isn't there: a new plan would only make her look again.
             if (emptySearches >= 2 && Smarts.nothingFound(lastScreenRaw) != null) { checking = false; complex = true }
