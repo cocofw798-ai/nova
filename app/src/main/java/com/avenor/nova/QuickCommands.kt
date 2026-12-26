@@ -87,6 +87,9 @@ object QuickCommands {
 
         if (Popup.asked(input) != null || Split.asked(input) != null) return null // "open YouTube in a window" isn't "open YouTube"
 
+        // "Show my lists": they're her own, so no AI is needed to read them out.
+        if (Regex("^(?:show|list|open|read)(?: me)? (?:all )?(?:of )?my lists$|^(?:what|which) lists do i have$").matches(t)) return Lists.show(svc, "")
+
         // Flashlight
         Regex("^(turn|switch|put) (on|off) (the |my )?(flash ?light|torch|flash)$").find(t)?.let {
             return skill(svc, "flashlight", JSONObject().put("on", it.groupValues[2] == "on"))

@@ -1083,7 +1083,9 @@ class PhoneTest {
             // Everything it knows can really be done by hand, without an AI. (Not the ones that cut the test phone off.)
             val bad = ArrayList<String>()
             for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents") }) {
-                val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a) bad += m.name }
+                // Scrolling is for the app you're in.
+                if (m.name.startsWith("scroll")) { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2000) }
+                val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a || "script ended" in a) bad += m.name }
             assertTrue("$bad", bad.isEmpty())
         } finally { Agent.testBrain = null; shell("cmd uimode night no"); shell("settings put system font_scale 1.0"); shell("settings put system screen_brightness 120"); shell("cmd notification set_dnd off"); shell("settings put system accelerometer_rotation 0"); shell("svc wifi enable"); home(s) }
     }
