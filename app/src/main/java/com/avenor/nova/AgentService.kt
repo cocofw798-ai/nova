@@ -450,7 +450,7 @@ class AgentService : AccessibilityService() {
      * Found on the test phone: airplane mode sits on the 2nd page of quick settings, she wandered for minutes,
      * and once it was on she couldn't think any more to turn it back off.
      */
-    suspend fun quickSwitch(names: List<String>, want: Boolean): String {
+    suspend fun quickSwitch(names: List<String>, want: Boolean, again: Boolean = true): String {
         val word = if (want) "on" else "off"
         // With "Do not disturb" access it needs no screen at all, so it also works while the phone is locked.
         if (names.contains("do not disturb")) Focus.setSilence(this, want)?.let { return it }
@@ -485,13 +485,19 @@ class AgentService : AccessibilityService() {
                 // As soon as the page shows the switch (it used to be a fixed 1.5s). A slow phone may take its time: it's only missing once the page is really there.
                 kotlinx.coroutines.delay(400)
                 val home = Moments.home(this)
-                waitFor(6000) { !it.startsWith("(") && !it.contains("(no readable elements)") && !(home != null && it.lineSequence().first().contains("($home)")) && (shownAt >= t0 || System.currentTimeMillis() - t0 > 2500) }
-                var seen = settledScreen(maxMs = 1500)
-                flipOnScreen(rowNames, want)?.let { return it }
-                for (k in 0 until 6) { // still filling in?
-                    kotlinx.coroutines.delay(500); val now = read(); if (now == seen && now.count { it == '\n' } > 5) break
-                    seen = now; flipOnScreen(rowNames, want)?.let { return it }
+                fun there(s: String) = !s.startsWith("(") && !s.contains("(no readable elements)") && !(home != null && s.lineSequence().first().contains("($home)"))
+                var seen = ""; var same = 0
+                while (System.currentTimeMillis() - t0 < 9000) {
+                    val now = read()
+                    if (there(now) && (shownAt >= t0 || System.currentTimeMillis() - t0 > 2500)) {
+                        flipOnScreen(rowNames, want)?.let { return it }
+                        if (now == seen && ++same >= 2) break // the page is complete, and it isn't in sight
+                    }
+                    if (now != seen) same = 0
+                    seen = now; kotlinx.coroutines.delay(300)
                 }
+                // Back on the home screen: an old Home press came late and took the page away. Once more.
+                if (again && home != null && currentPackage() == home) return quickSwitch(names, want, false)
                 // The Wi-Fi page fills in slowly, and its switch is at the top: wait for it instead of scrolling past it.
                 if (names.contains("wifi")) repeat(4) { kotlinx.coroutines.delay(600); read(); flipOnScreen(rowNames, want)?.let { return it } }
                 // Android has the hotspot's own switch one page further; Samsung right here.
@@ -1272,7 +1278,7 @@ class AgentService : AccessibilityService() {
      */
     override fun startActivity(intent: Intent) {
         super.startActivity(intent)
-        val at = homeAt; if (System.currentTimeMillis() - at > 1500 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
+        val at = homeAt; if (System.currentTimeMillis() - at > 3000 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
         val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
         Agent.background { val home = Moments.home(this); Thread.sleep(1300)
             // Seen on a slow phone: Home came 1.7 seconds late.
