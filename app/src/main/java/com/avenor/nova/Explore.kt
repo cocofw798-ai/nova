@@ -71,7 +71,11 @@ object Explore {
     private suspend fun putBack(svc: AgentService, was: Map<String, Boolean>): String {
         val now = big(svc); val out = StringBuilder()
         for ((k, v) in was) if (now[k] != null && now[k] != v) {
-            svc.settingsSwitch(k, v); for (t in 0 until 12) { if (big(svc)[k] == v) break; delay(400) }
+            // The page that does it is still open: away from it first, or it turns it on again.
+            svc.press("home"); delay(800)
+            val said = svc.quickSwitch(Smarts.switchNames(k.lowercase()) ?: listOf(k.lowercase()), v)
+            ActivityLog.log("info", "Putting $k back: $said")
+            for (t in 0 until 12) { if (big(svc)[k] == v) break; delay(400) }
             val ok = big(svc)[k] == v; ActivityLog.log("warn", "$k went ${if (v) "off" else "on"} while I looked around ($flipped); ${if (ok) "put back" else "couldn't put it back"}")
             out.append("\n" + if (ok) "A page I opened turned $k ${if (v) "off" else "on"} by itself. I put it back, and I won't open that page again."
                 else "A page I opened turned $k ${if (v) "off" else "on"} by itself, and I couldn't put it back. Could you do that? Sorry 💜")
