@@ -70,6 +70,13 @@ object Proof {
         if (Regex("(?i)\\b(saved|added|applied|changes are in|it's in your|updated|created|success\\w*|toegevoegd|opgeslagen)\\b").containsMatchIn(screen)) return null
         return Regex("\"([^\"]{2,40})\"").findAll(steps[i].substringBefore("→")).map { it.groupValues[1] }.firstOrNull { SAVES.containsMatchIn(it) } ?: "that button"
     }
+    /** She typed something last, and the page's own Save button is still waiting: its name, or null. */
+    fun unsaved(task: String, steps: List<String>, screen: String): String? {
+        val i = steps.indexOfLast { it.startsWith("type_text(") }
+        if (i < 0 || steps.drop(i + 1).any { s -> listOf("click(", "find_and_click(", "tap(", "open_app(", "press(", "go_to(").any { s.startsWith(it) } }) return null
+        if (Regex("(?i)\\b(?:don'?t|do not|without|never) (?:save|saving|apply)").containsMatchIn(task.replace('\u2019', '\''))) return null
+        return Looked.labels(screen).firstOrNull { Regex("(?i)(save|apply|save changes|save note|opslaan|bewaren)").matches(it) }
+    }
     /** "Couldn't save your note. Try again.": the app itself says it went wrong. */
     fun refused(screen: String): String? = Regex("(?i)\"([^\"]{0,60}\\b(?:couldn'?t|could not|can'?t|failed to|unable to|not) (?:save|saved|add|added|apply|update|send|sent|load|be saved|be added)\\b[^\"]{0,60})\"").find(screen.replace('\u2019', '\''))?.groupValues?.get(1)
 }

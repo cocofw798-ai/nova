@@ -1096,6 +1096,15 @@ class PhoneTest {
         } finally { Wallet.task = ""; Wallet.reset(); inst.runOnMainSync { Agent.taskNow.value = was }; home(s) }
     }
 
+    /** An AI that suddenly says nothing: that's never "Done.". */
+    @Test fun y7_silence() {
+        val s = svc(); val quiet = Turn(emptyList(), "")
+        try {
+            val r = runTask("open the settings app and find out something about the battery for me", Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), quiet, quiet, quiet, quiet, quiet, quiet, quiet, quiet)))
+            assertFalse(r, r.trim().startsWith("Done")); assertFalse(r, "script ended" in r); assertTrue(r, r.isNotBlank())
+        } finally { Agent.testBrain = null; home(s) }
+    }
+
     @Test fun y7_ownBrain() {
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_brain.txt"); log.writeText("")
         val s = svc(); assertNotNull(OwnBrain.wake(ctx)); val none = Script(listOf(Turn(listOf(call("finish", "message" to "an AI did it")), "")))

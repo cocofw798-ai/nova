@@ -1515,6 +1515,13 @@ object Agent {
             if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) && !Smarts.noSuchApp(turn.text, prompt, progress) &&
                 (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.trimStart('`', 'j', 's', 'o', 'n', ' ', '\n').startsWith("{") || turn.text.replace(PROMISE, "").isBlank())) {
                 nudges++
+                // An empty answer: that AI has lost the thread. Another one picks it up, with everything done so far. (An empty answer once became "Done.")
+                if (turn.text.isBlank() && canSwitch()) {
+                    swaps++; ActivityLog.log("warn", "${brain.name} said nothing; another AI goes on")
+                    driver = Router.rank(drivers - driver, ::isUp) { downUntil[it] ?: 0L }.firstOrNull(::isUp) ?: driver
+                    brain = makeBrain(driver, cfg, system, handover(progress, lastScreen), canSwitch(), tools)
+                    continue
+                }
                 ActivityLog.log("warn", "Said what she'd do but didn't do it; nudging")
                 brain.nudge("You only wrote text and didn't act. Do the next step now by calling a tool. If the task is already done, call finish.")
                 continue
@@ -1614,6 +1621,11 @@ object Agent {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
                 val now = svc.readScreen(); val no = Proof.refused(now)
                 unseen = Proof.unseen(progress, now)
+                val typed = if (asked < 2) Proof.unsaved(prompt, progress, now) else null
+                if (typed != null) {
+                    asked++; ActivityLog.log("warn", "Said done, but \"$typed\" isn't pressed yet")
+                    return@chk "Not finished: what you typed isn't saved yet, the \"$typed\" button is still on the screen. Check the text, tap \"$typed\", and see that it worked."
+                }
                 if (no != null && asked < 2 && !DOUBTS.containsMatchIn(said)) {
                     asked++; ActivityLog.log("warn", "Said done, but the app says: $no")
                     val m = "Not finished: the app itself says \"$no\". Try it once more, and then look if it's really there. If it stays like this, tell the user honestly."
@@ -1662,12 +1674,14 @@ object Agent {
                 return "I think so, but I couldn't check it" + (if (what == null) "" else " (what I couldn't see: ${what.take(120)})") + ". $m"
             }
             if (turn.calls.isEmpty()) {
-                ActivityLog.log("done", turn.text.ifEmpty { "Done." })
+                // No words at all after working on the screen: that's never "Done.".
+                val silent = turn.text.isBlank() && usedUi
+                ActivityLog.log("done", turn.text.ifEmpty { if (silent) "(no answer)" else "Done." })
                 ActivityLog.log("result", clock.report() + aisUsed())
                 val told = honest(Smarts.forUser(turn.text.replace(PROMISE, "")))
-                if (doubt.isEmpty()) learn(turn.text)
+                if (doubt.isEmpty() && !silent) learn(turn.text)
                 pendingPlan?.cancel(); Notebook.close(svc)
-                reply(told.ifEmpty { if (turn.text.isBlank()) "Done." else "I got as far as what's on your screen now, but I'm not sure it's finished. Have a look?" })
+                reply(told.ifEmpty { if (turn.text.isBlank() && !silent) "Done." else "I got as far as what's on your screen now, but I'm not sure it's finished. Have a look?" })
                 return
             }
 

@@ -165,4 +165,10 @@ class BrainTest {
         s.add(screen("Fjord", "Lamp", "€ 61,95", "We bring it to your door for € 6,50. Returns are free.")); assertNull(s.gap(job)); assertNull(s.noDelivery("what does the lamp cost in Fjord?"))
         val z = Looked(); z.add(screen("Zuma", "Lamp", "€ 41,75", "Free delivery from € 40, otherwise € 3,50")); assertNull(z.gap(job))
     }
+
+    @Test fun typedIsNotSaved() {
+        val steps = listOf("open_app({\"name\":\"Notely\"}) → Opened Notely.", "click({\"id\":2,\"label\":\"+\"}) → Done.", "type_text({\"id\":2,\"text\":\"0,00\"}) → Typed."); val page = screen("Notely", "New note", "November travel", "Save")
+        assertEquals("Save", Proof.unsaved("save it as a note", steps, page)); assertNull("pressed already", Proof.unsaved("save it as a note", steps + "click({\"id\":3,\"label\":\"Save\"}) → Done.", page))
+        assertNull(Proof.unsaved("type it but don't save it", steps, page)); assertNull("no such button", Proof.unsaved("search for red panda", steps, screen("YouTube", "red panda", "Search"))); assertNull(Proof.unsaved("open my notes", emptyList(), page))
+    }
 }
