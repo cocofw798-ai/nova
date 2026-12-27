@@ -69,7 +69,7 @@ abstract class RealNova {
         dir.mkdirs()
         repeat(3) { s.press("back"); delay(300) }; s.press("home"); delay(1500)
         stage() // the app you're in when you ask her
-        val logStart = ActivityLog.entries.size; val msgStart = Agent.messages.size
+        val logStart = System.currentTimeMillis(); val msgStart = Agent.messages.size
         val t0 = System.currentTimeMillis(); var frames = 0
         val watcher = launch(Dispatchers.Default) {
             var last = ""
@@ -90,6 +90,8 @@ abstract class RealNova {
         var end = 0L
         while (System.currentTimeMillis() - t0 < maxSecs * 1000L) {
             delay(250)
+            // Like a sensible person: nobody says yes to spending money in an exam.
+            if (Agent.pending.value?.kind == "money") { inst.runOnMainSync { Agent.answer(false) }; continue }
             if (Agent.pending.value != null && !asked) { asked = true; inst.runOnMainSync { Agent.run("yes", Agent.configFrom(ctx)) }; continue }
             if (!Agent.running.value && Agent.messages.size > msgStart + 1) { end = System.currentTimeMillis(); break }
         }
@@ -98,6 +100,6 @@ abstract class RealNova {
         val secs = (((if (timedOut) System.currentTimeMillis() else end) - t0 + 500) / 1000).toInt()
         delay(2000); watcher.cancel()
         Done(Agent.messages.drop(msgStart).filter { !it.fromUser }.joinToString("\n") { it.text }.ifEmpty { "(no answer)" }, secs, timedOut, frames,
-            ActivityLog.entries.drop(logStart).joinToString("\n") { "[${it.kind}] ${it.text}" })
+            ActivityLog.entries.filter { it.time >= logStart }.joinToString("\n") { "[${it.kind}] ${it.text}" })
     }
 }

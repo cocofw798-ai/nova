@@ -1416,7 +1416,7 @@ object Agent {
         var may = Notebook.FIRST; var hadScreens = 0; var hadNotes = track.notes.size; var hadAt = track.at
         var works = svc.currentPackage() // the app she's working in
         val watchful = Between.why(svc) == null
-        val twice = HashSet<String>(); var asked = 0; var looked = 0; var summed = false; var doubt = "" // what her last check couldn't see
+        val twice = HashSet<String>(); var asked = 0; var looked = 0; var compared = 0; var summed = false; var doubt = "" // what her last check couldn't see
         acts.clear()
         var step = 0
         while (true) {
@@ -1470,7 +1470,7 @@ object Agent {
             PROMISE.find(turn.text)?.let { if (promise.isBlank()) { promise = it.groupValues[1].trim(); ActivityLog.log("info", "Promise: $promise") } }
             // She talked about doing it ("Plan: …", "Let me open…") but didn't act: push her to act instead of ending here.
             if (turn.calls.isEmpty() && nudges < 2 && ACTION.containsMatchIn(prompt) && !Smarts.honestSignInStop(turn.text, prompt, lastScreen) && !Smarts.noSuchApp(turn.text, prompt, progress) &&
-                (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.replace(PROMISE, "").isBlank())) {
+                (Smarts.soundsUnfinished(turn.text.replace(PROMISE, "")) || turn.text.trimStart('`', 'j', 's', 'o', 'n', ' ', '\n').startsWith("{") || turn.text.replace(PROMISE, "").isBlank())) {
                 nudges++
                 ActivityLog.log("warn", "Said what she'd do but didn't do it; nudging")
                 brain.nudge("You only wrote text and didn't act. Do the next step now by calling a tool. If the task is already done, call finish.")
@@ -1673,7 +1673,14 @@ object Agent {
                 }
                 val again = if (call.name == "click" || call.name == "find_and_click") Proof.unseen(progress, lastScreen)?.takeIf { l -> Proof.refused(lastScreen) == null && l !in twice &&
                     (if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text")).trim().equals(l, true) } else null
-                val result = AppsTest.refuseTool(call.name) ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                // "The cheapest": not before she has seen what each of them costs. (In her big exams she took the first one she saw.)
+                val pressed = when (call.name) { "click" -> svc.label(call.args.optInt("id", -1)); "find_and_click" -> call.args.optString("text"); else -> "" }.trim()
+                val dearer = if (Looked.TAKES.matches(pressed) && compared < 4) seenAll.cheapest(prompt)?.let { c -> val page = Looked.labels(lastScreenRaw).firstOrNull()
+                    if (c.missing.isNotEmpty()) "Not tapped yet: you don't know which one is cheapest. You haven't seen the price of: ${c.missing.take(8).joinToString()}. Open each one and look, then choose."
+                    else if (c.best != null && page in c.priced && c.priced[page]!! > c.best.value + 0.005) "Not tapped: ${c.best.key} is cheaper (${c.best.value} against ${c.priced[page]}). Go to that one."
+                    else null } else null
+                if (dearer != null) { compared++; ActivityLog.log("warn", dearer.take(200)) }
+                val result = AppsTest.refuseTool(call.name) ?: dearer ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {
@@ -1938,6 +1945,9 @@ object Agent {
                     }
                 }
             }
+            seenAll.sameNo()?.let { no -> screen += "\n\nYou've been on this page before, and it still says \"$no\". That won't change by looking again. If every place the user named says no, finish now and tell them so honestly; otherwise go to the one you haven't looked in yet." }
+            if (NOTHING_HERE.containsMatchIn(lastScreenRaw)) screen += "\n\nAndroid has no switches for this app: it has its own. Open the app itself and look inside, behind \"Me\", \"Profile\", \"Settings\" or \"Preferences\"."
+            seenAll.total(prompt)?.let { screen += "\n\n${it.words()} (Counted for you. Is there a \"Show more\" or more below? Then look there too before you use it.)" }
             Smarts.notChosen(prompt, lastScreenRaw)?.let { screen += "\n\nNote: \"$it\" is on this screen but not selected yet (unchecked)." }
             // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
             val repeating = Smarts.goingInCircles(recentActions)
@@ -2137,7 +2147,7 @@ object Agent {
         val ask = """
             You plan tasks for an assistant that controls an Android phone by tapping, typing and scrolling.
             The user's task: "$task"
-            Earlier messages (those jobs are over; never plan anything for them, they only tell you what "it" or "that" in the task means): ${history.takeLast(3).joinToString(" | ") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(150) }}
+            Earlier messages (those jobs are over; never plan anything for them, they only tell you what "it" or "that" in the task means): ${history.takeLast(if (Smarts.standsAlone(task)) 0 else 3).joinToString(" | ") { (if (it.fromUser) "User: " else "Nova: ") + it.text.take(150) }}
             What the user likes (memory): ${Memory.asPrompt(svc).take(600)}
             App now on screen: ${svc.currentPackage() ?: "unknown"}
             Installed apps: ${svc.appList().take(1500)}
@@ -2434,7 +2444,11 @@ object Agent {
         if (svc.waitFor(9000) { it.contains(who.substringBefore(' '), true) && save.containsMatchIn(it) } == null) return null
         svc.findAndClick("Save", searchList = false)
         // Contacts can take a while to draw its next page; giving up early could add the same person twice.
-        return if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) null else "Added $who (${a.optString("phone")}) to your contacts."
+        if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) return null
+        // The phone book has the last word. (In her big exam the form was gone, and so was the contact.)
+        val nr = a.optString("phone"); fun there() = nr.isBlank() || PhoneData.knows(svc, nr) != false
+        for (t in 0 until 12) { if (withContext(Dispatchers.IO) { there() }) break; delay(400); if (t == 6) svc.findAndClick("Skip", searchList = false) }
+        return if (!withContext(Dispatchers.IO) { there() }) null else "Added $who (${a.optString("phone")}) to your contacts."
     }
 
     private suspend fun execute(svc: AgentService, name: String, a: JSONObject): String = when (name) {
@@ -2482,7 +2496,7 @@ object Agent {
         "new_contact" -> (if (Smarts.changeIt(taskNow.value) != null || Regex("(?i)\\b(?:change|update|replace|new number|old number|edit)\\b").containsMatchIn(taskNow.value)) a.optString("phone").takeIf { it.length > 5 }?.let { PhoneData.newNumber(svc, a.optString("name").trim(), it) } else null)
             ?.let { (who, was) -> "Done and saved: $who's number is ${a.optString("phone")} now (it was $was). Nothing more to tap." }
             // She used to leave the form open for her AI to save, and it went on with the next job: nobody was saved.
-            ?: saveContact(svc, a)?.let { "$it It's saved, nothing more to tap." } ?: "The new contact form is open and filled in, but NOT saved yet. Check it on screen, then tap Save before you do anything else."
+            ?: saveContact(svc, a)?.let { "$it It's saved, nothing more to tap." } ?: "The new contact form is open and filled in, but NOT saved yet. Check it on screen, then tap Save before you do anything else. If the form is gone, call new_contact once more."
         "wait" -> {
             val before = svc.read()
             delay((a.optDouble("seconds", 2.0).coerceIn(1.0, 10.0) * 1000).toLong())
@@ -2629,6 +2643,8 @@ object Agent {
             null -> "No answer after 2 minutes. Don't do it. Finish and tell the user."
         }
     }
+
+    private val NOTHING_HERE = Regex("(?i)\\bthis app (?:does not|doesn['’]t) (?:send|post) notifications\\b")
 
     /** Tools that tap and type on screen: watched for getting stuck. */
     private val UI_TOOLS = setOf("go_to", "click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app", "set_slider")

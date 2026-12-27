@@ -11,20 +11,43 @@ class Looked(private val before: String = "") {
     /** How many different pages of this app she's been on. */
     fun pagesIn(app: String) = pages.keys.count { it.substringBefore(" · ").startsWith(app, true) }
 
-    class Total(val word: String, val lines: List<String>, val sum: Double) {
-        fun words() = "On all the screens you saw, ${lines.size} lines are about \"$word\": ${lines.joinToString("; ").take(700)}. Together that's ${"%.2f".format(java.util.Locale.US, sum)}."
-        fun saidIn(answer: String) = money(answer).any { kotlin.math.abs(it - sum) < 0.005 }
+    /** How often a line stood on one screen: "Market € 16,00" can really be there twice. */
+    private val times = HashMap<String, Int>()
+    private var last = ""; private val visits = HashMap<String, Int>()
+
+    class Total(val word: String, val lines: List<String>, val sum: Double, private val of: Int) {
+        fun words() = if (lines.isEmpty()) "None of the $of lines you've seen so far is about \"$word\"."
+            else "On all the screens you saw, ${lines.size} lines are about \"$word\": ${lines.joinToString("; ").take(700)}. Together that's ${"%.2f".format(java.util.Locale.US, sum)}."
+        fun saidIn(answer: String) = lines.isEmpty() || money(answer).any { kotlin.math.abs(it - sum) < 0.005 }
     }
     /** "How much did I spend on food?": every line about food she has seen in this job, on whatever screen, added up. Null when it isn't such a question. */
     fun total(task: String): Total? {
         if (!SUM.containsMatchIn(task)) return null
-        val byApp = pages.entries.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten().distinct().filter { money(it).size == 1 } }
-        for (w in ABOUT.findAll(task).map { it.groupValues[1] }) for (rows in byApp.values) {
-            val hit = rows.filter { Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}(?![\\p{L}\\d])").containsMatchIn(it) }
-            if (hit.size >= 2) return Total(w, hit, hit.sumOf { money(it)[0] })
+        val byApp = pages.entries.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten().distinct().filter { money(it).size == 1 }.flatMap { x -> List(times[x] ?: 1) { x } } }
+        val words = ABOUT.findAll(task).map { it.groupValues[1] }.toList()
+        for (w in words) for (rows in byApp.values) {
+            val hit = rows.filter { has(it, w) }
+            if (hit.size >= 2) return Total(w, hit, hit.sumOf { money(it)[0] }, rows.size)
         }
-        return null
+        val most = byApp.values.maxByOrNull { it.size }.orEmpty(); val w = words.firstOrNull() ?: return null
+        return if (most.size >= 8 && most.none { has(it, w) } && apps.none { it.startsWith(w, true) }) Total(w, emptyList(), 0.0, most.size) else null
     }
+
+    class Choice(val priced: Map<String, Double>, val missing: List<String>) { val best = priced.minByOrNull { it.value } }
+    /** "The cheapest lamp in Fjord": which lamps she has seen, what they cost, and whose price she hasn't seen yet. */
+    fun cheapest(task: String): Choice? {
+        val w = CHEAP.find(task)?.groupValues?.get(1)?.trim()?.substringAfterLast(' ')?.removeSuffix("s")?.takeIf { it.length > 2 } ?: return null
+        val it2 = Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}s?(?![\\p{L}\\d])")
+        fun name(l: String) = l.replace(Regex("(?i)\\s*(?:was |now |from )*[€$£].*$"), "").trim().trimEnd(',', ':')
+        val priced = LinkedHashMap<String, Double>(); val names = LinkedHashSet<String>()
+        for ((k, v) in pages) { val title = k.substringAfter(" · ")
+            if (it2.containsMatchIn(title) && !LISTS.containsMatchIn(title) && title.contains(' ')) { names += title; v.firstOrNull { money(it).size == 1 && it.length < 24 && !it.contains("was", true) }?.let { priced[title] = money(it)[0] } }
+            for (l in v) if (it2.containsMatchIn(l) && l.length < 90 && !LISTS.containsMatchIn(l)) { val n = name(l); if (!n.contains(' ')) continue; names += n; money(l).lastOrNull()?.let { priced[n] = it } } }
+        return if (names.isEmpty()) null else Choice(priced, names.filter { it !in priced })
+    }
+
+    /** She's back on a page that already said "sold out": that doesn't change by looking again. */
+    fun sameNo(): String? = pages[last]?.takeIf { (visits[last] ?: 0) >= 2 }?.firstOrNull { SOLD.containsMatchIn(it) }?.removeSuffix(" (off)")
     val text get() = before + "\n" + pages.values.joinToString("\n") { it.joinToString("\n") }
 
     fun add(screen: String) {
@@ -32,6 +55,8 @@ class Looked(private val before: String = "") {
         if (Regex("(?i)launcher|one ui home|^nova\\b|system ui").containsMatchIn(app)) return
         val l = labels(screen); if (l.isEmpty()) return
         val key = "$app · ${l[0].take(60)}"
+        if (key != last) { last = key; visits[key] = (visits[key] ?: 0) + 1 }
+        raw(screen).groupingBy { it }.eachCount().forEach { (x, n) -> if (n > 1) times[x] = maxOf(times[x] ?: 1, n) }
         // The same page again, further down: what's new is added.
         val p = pages.remove(key) ?: LinkedHashSet(); for (x in l.drop(1)) { if (x.endsWith(" (on)")) p.remove(x.removeSuffix("(on)") + "(off)") else if (x.endsWith(" (off)")) p.remove(x.removeSuffix("(off)") + "(on)"); p.add(x) }; pages[key] = p
         while (pages.size > 40) pages.remove(pages.keys.first())
@@ -56,13 +81,19 @@ class Looked(private val before: String = "") {
         private val APP = Regex("^Current app: (.+?)(?: \\([\\w.]+\\))?$", RegexOption.MULTILINE)
         private val SOLD = Regex("(?i)sold out|out of stock|not available|unavailable|cancel|uitverkocht")
         private val ROW = Regex("^\\[\\d+] \\S+(?: \"(.*?)\")?(?: \\((.*?)\\))?(?: for \"(.*?)\")?(?: hint:\".*?\")?(?: \\{([^}]*)\\})? @\\d+,\\d+$")
-        internal fun labels(screen: String): List<String> = screen.lines().mapNotNull { l ->
+        internal fun labels(screen: String): List<String> = raw(screen).distinct()
+        private fun raw(screen: String): List<String> = screen.lines().mapNotNull { l ->
             val g = ROW.find(l)?.groupValues ?: return@mapNotNull null
             val t = g[1].ifEmpty { g[2] }.ifEmpty { g[3] }.trim(); val st = if ("unchecked" in g[4]) " (off)" else if ("checked" in g[4]) " (on)" else ""
             if (t.isEmpty() || t.length < 2 && st.isEmpty()) return@mapNotNull null // a size like "M" counts, a loose dot doesn't
             t.take(400) + st
-        }.distinct()
+        }
 
+        private fun has(line: String, w: String) = Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}(?![\\p{L}\\d])").containsMatchIn(line)
+        private val CHEAP = Regex("(?i)\\b(?:cheapest|least expensive|lowest[- ]priced)\\s+((?:[\\p{L}-]+ ){0,2}?[\\p{L}-]+)(?=\\s+(?:in|at|on|from|and|for|of|that|with|to|you|i)\\b|[,.!?]|$)")
+        private val LISTS = Regex("(?i)^(?:results|search|showing|all|popular|we found|nothing)\\b")
+        /** Buttons that make the choice final. */
+        internal val TAKES = Regex("(?i)^(?:add(?: it)? to|put (?:it )?in|choose|select this|order|buy|book|reserve)\\b.{0,30}$")
         private val SUM = Regex("(?i)\\b(?:add (?:it|them|that|those|everything|all)? ?(?:all )?up|total|in total|altogether|sum|how much (?:did|have|do) (?:i|we) (?:spend|spent|pay|paid))\\b")
         private val ABOUT = Regex("(?i)\\b(?:on|for|at) (?:the |my )?([\\p{L}]{3,})")
         private val MONEY = Regex("(?i)(?:[€$£]|\\beur|\\busd)\\s?(-?\\d[\\d.,]*)|(-?\\d[\\d.,]*)\\s?(?:[€$£]|eur\\b|usd\\b|euros?\\b)")

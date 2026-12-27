@@ -129,4 +129,22 @@ class BrainTest {
         assertEquals("one page isn't looking", "Flock", Looked.neverLooked(f, said, setOf("Flock"), apps) { 1 }); assertNull(Looked.neverLooked(f, said, setOf("Flock"), apps) { 5 }); assertEquals(1, s.pagesIn("Penny"))
         assertNull("Android's own settings have a search", Looked.neverLooked("find the zebra stripes option in settings", "I couldn't find the zebra stripes option.", setOf("Settings"), listOf("Settings")) { 1 })
     }
+
+    @Test fun comparesBeforeSheChooses() {
+        val job = "find the cheapest lamp in Fjord and put it in my bag. Don't order it"; val s = Looked(); assertNull(s.cheapest(job))
+        s.add(screen("Fjord", "Lights", "Ember camping lamp", "Tarn desk lamp", "Lunde desk lamp")); assertEquals(3, s.cheapest(job)!!.missing.size)
+        s.add(screen("Fjord", "Ember camping lamp", "Good for years.", "€ 61,95", "Delivery and returns", "Add to bag")); s.add(screen("Fjord", "Lunde desk lamp", "€ 53,25", "Delivery € 5,50"))
+        assertEquals(listOf("Tarn desk lamp"), s.cheapest(job)!!.missing); s.add(screen("Fjord", "Tarn desk lamp", "€ 22,50", "Add to bag"))
+        s.cheapest(job)!!.let { assertTrue(it.missing.isEmpty()); assertEquals("Tarn desk lamp", it.best!!.key); assertEquals(22.5, it.best!!.value, 0.001) }
+        val z = Looked(); z.add(screen("Zuma", "Results for lamp", "Nordkap lamp was € 40,00, now € 31,00", "Vesper lamp € 35,00")); z.cheapest("what is the cheapest lamp?")!!.let { assertEquals("Nordkap lamp", it.best!!.key); assertEquals(31.0, it.best!!.value, 0.001) }
+        assertNull(s.cheapest("put the Tarn lamp in my bag")); assertTrue(Looked.TAKES.matches("Add to bag")); assertFalse(Looked.TAKES.matches("Ember camping lamp"))
+        assertTrue(Smarts.standsAlone(job)); assertFalse(Smarts.standsAlone("do that again")); assertFalse(Smarts.standsAlone("look up the address from before and send it to them please"))
+    }
+
+    @Test fun countsTwinsAndKnowsANo() {
+        val s = Looked(); val l = arrayOf("Spent", "Market · Home € 16,00", "Bakery · Fun € 25,75", "Market · Home € 16,00"); s.add(screen("Penny", *l)); s.add(screen("Penny", *l))
+        assertEquals("the same line twice on one screen is two things", 32.0, s.total("how much did I spend on home in November")!!.sum, 0.001)
+        s.add(screen("Penny", "Spent", *(1..8).map { "Shop $it · Fun € $it,00" }.toTypedArray())); val none = s.total("how much did I spend on travel in November")!!; assertTrue(none.lines.isEmpty() && none.saidIn("Nothing!") && "None of the" in none.words())
+        val x = arrayOf("Lunde rain jacket", "€ 34,90", "XL (sold out)"); s.add(screen("Fjord", *x)); assertNull(s.sameNo()); s.add(screen("Fjord", *x)); assertNull("still the same visit", s.sameNo()); s.add(screen("Fjord", "Clothes", "Lunde rain jacket")); s.add(screen("Fjord", *x)); assertEquals("XL (sold out)", s.sameNo())
+    }
 }

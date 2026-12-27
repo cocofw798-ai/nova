@@ -474,6 +474,9 @@ object Smarts {
      */
     fun soundsUnfinished(text: String) = text.isNotBlank() && !text.trimEnd().endsWith("?") && (INTENT.containsMatchIn(text) || writesACall(text))
 
+    /** A whole job in one message needs nothing from before. (A lamp from an earlier job once ended up in the plan of the next.) */
+    fun standsAlone(task: String) = task.trim().split(Regex("\\s+")).size >= 8 && !Regex("(?i)\\b(him|her|them|they|same|again|before|earlier|we|those|these|this|instead|also|too|other|else)\\b").containsMatchIn(task)
+
     /** The id of a call she wrote as text: its result goes back as plain text too, or the service refuses it. */
     const val WRITTEN = "written"
     fun told(results: List<Pair<Call, String>>, screen: String) = "I did that for you (next time really call the tool):\n" + results.joinToString("\n") { it.first.name + " → " + it.second } + "\n\nScreen now:\n" + screen
