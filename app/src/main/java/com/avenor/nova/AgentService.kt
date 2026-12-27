@@ -479,12 +479,19 @@ class AgentService : AccessibilityService() {
             else -> emptyList()
         }
         if (page != null) {
+            val t0 = System.currentTimeMillis()
             val ok = runCatching { startActivity(Intent(page).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess
             if (ok) {
-                // As soon as the page shows the switch (it used to be a fixed 1.5s).
+                // As soon as the page shows the switch (it used to be a fixed 1.5s). A slow phone may take its time: it's only missing once the page is really there.
                 kotlinx.coroutines.delay(400)
-                settledScreen(maxMs = 1500)
+                val home = Moments.home(this)
+                waitFor(6000) { !it.startsWith("(") && !it.contains("(no readable elements)") && !(home != null && it.lineSequence().first().contains("($home)")) && (shownAt >= t0 || System.currentTimeMillis() - t0 > 2500) }
+                var seen = settledScreen(maxMs = 1500)
                 flipOnScreen(rowNames, want)?.let { return it }
+                for (k in 0 until 6) { // still filling in?
+                    kotlinx.coroutines.delay(500); val now = read(); if (now == seen && now.count { it == '\n' } > 5) break
+                    seen = now; flipOnScreen(rowNames, want)?.let { return it }
+                }
                 // The Wi-Fi page fills in slowly, and its switch is at the top: wait for it instead of scrolling past it.
                 if (names.contains("wifi")) repeat(4) { kotlinx.coroutines.delay(600); read(); flipOnScreen(rowNames, want)?.let { return it } }
                 // Android has the hotspot's own switch one page further; Samsung right here.
