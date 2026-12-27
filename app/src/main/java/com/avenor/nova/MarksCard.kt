@@ -37,11 +37,11 @@ fun MarksCard() {
     val asked = remember(v) { Marks.questions(ctx) }; var paper by remember { mutableStateOf(asked) }
     LaunchedEffect(OwnBrain.awake) { if (OwnBrain.awake && Marks.since(ctx).lastOrNull()?.lessons != OwnBrain.lessons(ctx).size) withContext(Dispatchers.Default) { OwnBrain.exam(ctx) } }
     // The exam, played back at a speed you can follow.
-    var at by remember { mutableIntStateOf(-1) }; var good by remember { mutableStateOf(BooleanArray(0)) }; var done by remember { mutableStateOf("") }
-    fun sit() { if (at >= 0) return; done = ""; paper = asked; scope.launch {
-        val r = BooleanArray(paper.size); val t0 = System.nanoTime(); val m = withContext(Dispatchers.Default) { OwnBrain.exam(ctx) { i, ok -> r[i] = ok } } ?: return@launch; val ms = (System.nanoTime() - t0) / 1_000_000
+    var at by remember { mutableIntStateOf(-1) }; var good by remember { mutableStateOf(BooleanArray(0)) }; var done by remember { mutableStateOf("") }; var reading by remember { mutableStateOf(false) }
+    fun sit() { if (at >= 0 || reading) return; done = ""; paper = asked; reading = true; scope.launch {
+        val r = BooleanArray(paper.size); val t0 = System.nanoTime(); val m = withContext(Dispatchers.Default) { OwnBrain.exam(ctx) { i, ok -> r[i] = ok } }; reading = false; if (m == null) return@launch; val ms = (System.nanoTime() - t0) / 1_000_000
         good = r; for (i in r.indices) { at = i; if (i < 12) delay(140) else if (i % 6 == 0) delay(70) }; delay(300); at = -1
-        done = "${m.right} of ${m.asked} understood. (It really took me ${if (ms < 1000) "$ms thousandths of a second" else one(ms / 1000f) + " seconds"}; this was the slow version for you.)" } }
+        done = "${m.right} of ${m.asked} understood. ${if (ms < 1500) "(I had read them before, so it really went a lot faster than this.)" else "Reading them all took me ${one(ms / 1000f)} seconds."}" } }
 
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
         Text("My marks", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
@@ -50,7 +50,7 @@ fun MarksCard() {
             Text(if (run) "$right" else now?.let { two(it.mark) } ?: "–", fontFamily = Nova.Serif, fontSize = 54.sp, color = Nova.PinkLight)
             Text(if (run) " of ${at + 1}" else " / 10", color = Nova.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 12.dp))
             Spacer(Modifier.weight(1f))
-            if (OwnBrain.awake && !run) Box(Modifier.padding(bottom = 8.dp)) { Pill("Sit the exam", true) { sit() } }
+            if (OwnBrain.awake && !run) Box(Modifier.padding(bottom = 8.dp)) { Pill(if (reading) "Reading the questions…" else "Sit the exam", true) { sit() } }
         }
         if (at >= 0) { val ok = good.getOrElse(at) { false }
             Text("${if (ok) "✓" else "✗"}  “${paper.getOrNull(at)?.second.orEmpty()}”", color = if (ok) Nova.Text else Nova.Pink, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(vertical = 6.dp)) }

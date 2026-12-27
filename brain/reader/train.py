@@ -1,4 +1,5 @@
-"""train.py LAYERS EPOCHS LR out [aug] : teaches the small reader her lessons; marks on the practice exam only."""
+"""train.py LAYERS ROUNDS RATE out [part] : teaches the small reader her lessons. PART=1 is the first half of the year, PART=2 goes on from its last photo (with more lessons, if there are)."""
+import glob
 import sys,time,random,numpy as np,jax,jax.numpy as jnp,optax,pickle,os
 from net import *
 L,EP,LR,OUT=int(sys.argv[1]),float(sys.argv[2]),float(sys.argv[3]),sys.argv[4]; T=20; BS=64; random.seed(3); np.random.seed(3)
@@ -27,7 +28,9 @@ def arr(ts):
     for k,s in enumerate(ts): t=tok(s,n=T); i[k,:len(t)]=t; n=max(n,len(t))
     i=i[:,:next(x for x in (8,11,14,20) if n<=x)]; return i,(i>0).astype(np.float32)
 p={'enc':weights(L),'o':(jax.random.normal(jax.random.PRNGKey(1),(384,len(names)))*.02,jnp.zeros(len(names)))}
-steps=int(EP*(len(base_)+2*len(books))/BS); sch=optax.warmup_cosine_decay_schedule(0,LR,steps//12,steps,LR*.02)
+PART=os.environ.get('PART','0'); had=0
+if PART=='2': last=max(glob.glob(D+'/r_*.pkl'),key=lambda f:int(f.split('_')[-1][:-4])); had=int(last.split('_')[-1][:-4]); p=jax.tree.map(jnp.asarray,pickle.load(open(last,'rb'))); random.seed(4)
+steps=int(EP*(len(base_)+2*len(books))/BS); sch={'0':lambda:optax.warmup_cosine_decay_schedule(0,LR,steps//12,steps,LR*.02),'1':lambda:optax.join_schedules([optax.linear_schedule(0,LR,300),optax.constant_schedule(LR)],[300]),'2':lambda:optax.join_schedules([optax.linear_schedule(LR*.2,LR,100),optax.cosine_decay_schedule(LR,steps-100,.02)],[100])}[PART]()
 tx=optax.multi_transform({'e':optax.adamw(sch,weight_decay=.01),'h':optax.adamw(lambda s:sch(s)*10,weight_decay=.01)},{'enc':jax.tree.map(lambda _:'e',p['enc']),'o':('h','h')}); st=tx.init(p)
 def loss(p,i,m,y,r):
     a,b=jax.random.split(r); e=drop(enc(p['enc'],i,m,a),b,.1); q=jax.nn.log_softmax(e@p['o'][0]+p['o'][1]); return -jnp.take_along_axis(q,y[:,None],1).mean()
@@ -44,9 +47,9 @@ def show(Q,rows,tag):
     for t in (.8,.9,.95): d=(g!=oth)&(c>=t); o+=f' | @{t}: alone {(d&(g==y)).sum()/job.sum()*100:.1f}% wrong {(d&(g!=y)).sum()} of {d.sum()}'
     print(o,flush=True)
 if __name__=='__main__':
-    snap={0:0,15:1000,62:4000,250:16000,1000:64000,2000:128000}
+    snap={} if had else {0:0,15:1000,62:4000,250:16000,1000:64000,2000:128000}
     def photo(n): pickle.dump(jax.tree.map(np.asarray,p),open(f'{D}/r_{n}.pkl','wb'))
-    photo(0); t0=time.time(); key=jax.random.PRNGKey(5); k=0; ep=0
+    had or photo(0); t0=time.time(); key=jax.random.PRNGKey(5); k=0; ep=0
     while k<steps:
         ep+=1; data=base_+books+[(a,sloppy(b) if random.random()<.5 else wrap(b) if a!=oth else b) for a,b in books]; random.shuffle(data); data=[x for q in range(0,len(data),BS*40) for x in sorted(data[q:q+BS*40],key=lambda x:len(x[1]))]; zs=list(range(0,len(data)-BS+1,BS)); random.shuffle(zs)
         for z in zs:
@@ -55,4 +58,4 @@ if __name__=='__main__':
             if k==200: print(f'{200/(time.time()-t0):.1f} steps/s incl. start, {steps} steps',flush=True)
             if k>=steps: break
         show(test(p,prac),prac,f'{sys.argv[4]} round {ep} {time.time()-t0:.0f}s')
-    photo(k*BS)
+    photo(had+k*BS)
