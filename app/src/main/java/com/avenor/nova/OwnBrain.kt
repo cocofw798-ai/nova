@@ -18,11 +18,7 @@ object OwnBrain {
     /** [from]: "ai" she saw what an AI made of it, "you" you told her, "no" it was not that. */
     data class Lesson(val said: String, val name: String, val from: String, val at: Long)
 
-    const val OTHER = "other"
-    /** How sure she has to be. Cutting herself off from the internet by mistake is worse than asking. */
-    internal const val SURE = 0.9f
-    private val COSTLY = setOf("wifi_off", "data_off", "plane_on", "data_on")
-    private const val VERY_SURE = 0.95f
+    const val OTHER = Judge.OTHER
     private const val MOST = 400
 
     val version = mutableIntStateOf(0)
@@ -56,7 +52,7 @@ object OwnBrain {
     fun reads(c: Context, said: String): Reading? {
         val m = load(c) ?: return null; if (!fits(said)) return null
         val (n, p) = m.net.guess(said)[0]; val w = m.means[n] ?: return null
-        if (p < if (n in COSTLY) VERY_SURE else SURE) return null
+        if (p < Judge.need(n)) return null
         return Reading(n, fill(w.canon, said) ?: return null, w.what, p)
     }
 
@@ -64,22 +60,13 @@ object OwnBrain {
     /** For her page: what goes on in there with this sentence. */
     fun think(said: String): Thinking? { val m = mind ?: return null; if (said.isBlank()) return null
         val g = m.net.guess(said); val w = m.means[g[0].first]
-        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && fits(said) && g[0].second >= (if (g[0].first in COSTLY) VERY_SURE else SURE) && fill(w.canon, said) != null, w == null) }
+        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && fits(said) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said) != null, w == null) }
     fun all(): List<Meaning> = mind?.means?.values?.toList().orEmpty()
 
     /** Short, one thing, nobody's words in quotes. */
-    internal fun fits(said: String): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 2..16 &&
-        !Regex("(?i)\\b(and then|remind me|text|message|tell (?!me)|send|call|when i|if|every|tomorrow|tonight at|until|except|for (?:instagram|tiktok|youtube|whatsapp))\\b").containsMatchIn(said)
+    internal fun fits(said: String): Boolean = Judge.fits(said)
 
-    private val UNIT = Regex("(?i)\\b(\\d{1,3}) ?(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)\\b")
-    /** Puts the number from the sentence in its place. A number that has no place: she didn't get all of it, so null. */
-    internal fun fill(canon: String, said: String): String? {
-        val nr = Regex("\\d+").findAll(said).toList()
-        if ('#' !in canon) return canon.takeIf { nr.isEmpty() }
-        if (nr.size != 1) return null
-        if ("timer" in canon) return UNIT.find(said.replace(Regex("(\\d) more (?=min|sec|hour)"), "$1 "))?.let { canon.replace("#", "${it.groupValues[1]} ${when (it.groupValues[2][0].lowercaseChar()) { 's' -> "seconds"; 'h' -> "hours"; else -> "minutes" }}") }
-        return nr[0].value.toIntOrNull()?.takeIf { it in 0..100 }?.let { canon.replace("#", "$it") }
-    }
+    internal fun fill(canon: String, said: String): String? = Judge.fill(canon, said)
 
     fun didIt(c: Context, said: String, r: Reading) { last = said to r.name; prefs(c).edit().putInt("did", did(c) + 1).apply(); Agent.onMain { version.intValue++ } }
 

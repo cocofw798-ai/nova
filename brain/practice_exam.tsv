@@ -1,10 +1,7 @@
-back	Back button please
 back	Back pls thx
-back	Can you go back
 back	Can you take me back to the last page
 back	Gib me bakc
 back	Go back one page would ya
-back	Go back one screen
 back	Go back pls
 back	Go back to the page I was just on
 back	Go bakc on epscreen
@@ -23,8 +20,6 @@ back	Take me one screen back
 back	Uhh take me back a page
 back	back plz
 back	nah take me back
-back	one step back
-back	previous screen
 back	scroll back -- I mean go back one screen
 back	undo that screen
 battery	Baterry levle
@@ -35,7 +30,6 @@ battery	Battery level tell me
 battery	Battery life how much is left
 battery	Battery low or not just tell me the percentage
 battery	Battery lvl
-battery	Battery percentage please
 battery	Battery please
 battery	Battery remaining tell me
 battery	Battery status plz
@@ -50,7 +44,6 @@ battery	Hey what's my battery at right now
 battery	Hlw mutch batry lft
 battery	How many percent left
 battery	How much battery do I have left
-battery	How much battery is left on my phone?
 battery	How much battery percent
 battery	How much charge is left on this thing
 battery	How much gas is in my battery
@@ -66,11 +59,9 @@ battery	Phone got how much baterry
 battery	Tell me how much battery I have got remaining
 battery	What percent is my battery
 battery	What's left on the battery
-battery	What's the battery at
 battery	Whats my battery percentage at
 battery	Yo how much juice you got
 brief	Brief me on today — short and simple
-brief	Catch me up on today
 brief	Day overview please — rain, meetings, texts
 brief	Give me my morning digest
 brief	Give me the 30-second version of my day
@@ -99,18 +90,15 @@ brief	Weather, schedule, unread messages — go
 brief	What do I have going on today?
 brief	What do I need to know for today?
 brief	What's happening today? Keep it short
-brief	What's my day look like?
 brief	What's my day looking like weather-wise and schedule-wise?
 brief	What's my day? Weather and stuff
 brief	What's on deck today? Weather and schedule
-brief	What's the deal with today?
 brief	What's the weather and what's on today?
 brief	What's today got me?
 bright_down	Can u make the screen dimmer
 bright_down	Can you make the screen less bright
 bright_down	Can you turn the brightness down
 bright_down	Could you make the screen a little darker please
-bright_down	Dim the display
 bright_down	Dim the light please
 bright_down	Dim the screen down to half
 bright_down	Hey Google lower screen brightness
@@ -122,7 +110,6 @@ bright_down	I can barely see so turn it down
 bright_down	I need this thing way dimmer
 bright_down	I want the screen dimmer not brighter
 bright_down	Less bright please
-bright_down	Lower the brightness
 bright_down	Lower the brightness on my display
 bright_down	Make it less blinding thanks
 bright_down	Make the screen darker than it is right now
@@ -178,15 +165,12 @@ bright_set	Set display brightness to 98%
 bright_set	Set my brightness to 73%
 bright_set	Set the screen to 30 percent brightness
 bright_set	Turn brightness down to 15%
-bright_up	Brighten the screen
-bright_up	Brighter please
 bright_up	Brighter screen now
 bright_up	Bump the brightness
 bright_up	Can't read this make it brighter
 bright_up	Crank the brightness
 bright_up	Dial up the brightness
 bright_up	Full brightness please
-bright_up	Give me more brightness
 bright_up	Hey phone brighten up
 bright_up	Hit the brightness a bit higher
 bright_up	I can't see this turn the brightness up
@@ -194,14 +178,12 @@ bright_up	I need more brightness
 bright_up	Let me see better
 bright_up	Lift the brightness
 bright_up	Lighten the screen
-bright_up	Make it brighter
 bright_up	Make my screen pop
 bright_up	Make the screen lighter
 bright_up	Max out the brightness
 bright_up	More light please
 bright_up	Need more light on the screen
 bright_up	Push the brightness up
-bright_up	Raise the brightness
 bright_up	Screen brightness max
 bright_up	Screen's killing my eyes turn brightness up
 bright_up	Screen's too dark
@@ -211,10 +193,8 @@ bright_up	This is way too dim
 bright_up	Turn it up all the way
 bright_up	Turn the brightness up
 bright_up	Turn up my screen light
-bright_up	Turn up the brightness
 bright_up	Way too dark in here
 bt_off	Bluetooth deactivarte
-bt_off	Bluetooth off
 bt_off	Bluetooth off plz and ty
 bt_off	Can u shut bt off
 bt_off	Hey assistant can u turn off bluetooth for me
@@ -232,14 +212,11 @@ bt_off	bt disabled
 bt_off	bt off
 bt_off	bt shutdown
 bt_off	deactivate bluetooth for me
-bt_off	disable bluetooth
 bt_off	disconect bluetooth and turn it off
 bt_off	hey bt off
 bt_off	hey turn bluetooth off
 bt_off	kill my bluetooth
 bt_off	pls turn bt off
-bt_off	shut down bluetooth
-bt_off	stop bluetooth
 bt_off	switch bluetooth to off
 bt_off	switch off bt
 bt_off	switch off the bluetooth
@@ -248,25 +225,18 @@ bt_off	turn my bluetooth off right now
 bt_off	turn off the bluetooth on my phone
 bt_off	turn the bluetooth thingy off
 bt_off	unpair everything and kill bt
-bt_on	Activate Bluetooth
 bt_on	Bluetooth activated
 bt_on	Bluetooth go on
-bt_on	Bluetooth on
 bt_on	Bluetooth on let's go
 bt_on	Bluetooth on now
-bt_on	Bluetooth on please
 bt_on	Bluetooth on thanks
 bt_on	Bluetooth on would you
-bt_on	Bluetooth please
 bt_on	Bluetooth start
 bt_on	Bluetooth toggle on
 bt_on	Bluetooth up
 bt_on	Bluetooth yeah
 bt_on	Bluetooth yeah on
 bt_on	Buddy turn Bluetooth on
-bt_on	Can you turn on Bluetooth
-bt_on	Enable Bluetooth
-bt_on	Enable Bluetooth please
 bt_on	Flip on Bluetooth
 bt_on	Get my Bluetooth going
 bt_on	Hey Bluetooth on
@@ -280,15 +250,11 @@ bt_on	Pop Bluetooth on
 bt_on	Switch Bluetooth to on
 bt_on	Switch on my Bluetooth
 bt_on	Turn Bluetooth back on
-bt_on	Turn Bluetooth on
-bt_on	Turn on Bluetooth
-bt_on	Turn on the Bluetooth
 dark_off	Hey can you switch me back to light mode
 dark_off	I cant read anything in this black screen help
 dark_off	I hate dark mode turn it off
 dark_off	I want light mode back
 dark_off	I want the bright theme back
-dark_off	Turn off dark mode please
 dark_off	bright mode on
 dark_off	dark mode nah turn it off
 dark_off	dark mode off
@@ -307,7 +273,6 @@ dark_off	phone looks like a cave, light mode
 dark_off	pls turn off dark mode
 dark_off	stop this dark crap I want light
 dark_off	switch 2 light mode
-dark_off	switch back to light
 dark_off	switch off dark theme
 dark_off	switch to light theme
 dark_off	turn off dark mode I beg you
@@ -317,11 +282,8 @@ dark_off	un-darken my phone
 dark_off	undo dark mode
 dark_off	why is everything black light mode pls
 dark_off	yo my phone went black what did I do
-dark_on	Activate dark mode
 dark_on	Can you enable dark mode
-dark_on	Change to dark theme
 dark_on	Dark background please
-dark_on	Dark mode on
 dark_on	Dark mode time
 dark_on	Dark please
 dark_on	Dark theme activate
@@ -336,28 +298,20 @@ dark_on	I need dark mode
 dark_on	I wanna see dark mode
 dark_on	I want dark mode now
 dark_on	I want the dark theme on
-dark_on	Make it dark
-dark_on	Make it night mode
 dark_on	Make the background dark
 dark_on	Night mode on
 dark_on	Phone go dark
 dark_on	Put my phone in dark mode
-dark_on	Set dark mode
 dark_on	Set it to dark
 dark_on	Switch everything to dark
 dark_on	Switch the theme to dark
-dark_on	Switch to dark theme
-dark_on	Switch to night mode
 dark_on	Turn dark on
-dark_on	Turn on dark mode
 dark_on	Turn on nighttime mode
-dark_on	Turn the screen dark
 data_off	Can you deactivate mobile data please
 data_off	Can you please disable mobile data
 data_off	Cellular data please turn off
 data_off	Could you switch off mobile data
 data_off	Data kill
-data_off	Data off
 data_off	Data off now plz
 data_off	Data turn off
 data_off	Disable data on my phone
@@ -377,21 +331,17 @@ data_off	Off with mobile data
 data_off	Shut down my mobile internet data
 data_off	Shut off my phone's mobile data
 data_off	Switch off cellular data please
-data_off	Turn off mobile data
 data_off	Turn off my dang mobile data
 data_off	Turn off the mobile data on my phone
 data_off	Would you mind turning off mobile data for me
 data_off	hey phone shut off mobile data
-data_off	kill my data
 data_off	mobile dataz off
 data_off	pls turn off my cell data
 data_off	turn da mobile data off
 data_off	turn my mobile datae off
-data_off	turn off cellular data
 data_off	turn off mobile data now
 data_off	turn off my moble data plz
 data_on	Activate my data please
-data_on	Can you enable data for me
 data_on	Can you turn on cellular data
 data_on	Cell data on
 data_on	Cellular data on please
@@ -423,7 +373,6 @@ data_on	Turn data on my phone
 data_on	Turn mobile data on thanks
 data_on	Turn on data for me real quick
 data_on	Turn on data network
-data_on	Turn on data please
 data_on	Turn on internet please I need it
 data_on	Turn on my cell data
 data_on	Turn on my data connection
@@ -435,18 +384,15 @@ dnd_off	I need to turn off this do not disturb thing
 dnd_off	I want do not disturb disabled
 dnd_off	can u shut off do not disturb
 dnd_off	can you get rid of do not disturb
-dnd_off	cancel do not disturb
 dnd_off	cancle do not disturb
 dnd_off	deactivate do not disturb
 dnd_off	disable do not disturb mode
 dnd_off	do not disturb needs to be off
-dnd_off	do not disturb off please
 dnd_off	dont disturb me by turning off do not disturb
 dnd_off	enable normal mode by turning off dnd
 dnd_off	hey google stop blocking my notifications
 dnd_off	hey phone turn off silent mode
 dnd_off	hey turn off this do not ding dont
-dnd_off	kill do not disturb
 dnd_off	off with do not disturb
 dnd_off	pls disable dnd
 dnd_off	remove do not disturb
@@ -455,9 +401,7 @@ dnd_off	stop the do not disturb mode
 dnd_off	swich off do not disturb
 dnd_off	switch dnd to off
 dnd_off	turn da dnd off
-dnd_off	turn off dnd
 dnd_off	turn off do not distrb
-dnd_off	turn off do not disturb
 dnd_off	turn off do not disturbe
 dnd_off	turn off that annoying do not disturb
 dnd_off	turn off the do not distub
@@ -465,13 +409,10 @@ dnd_off	turn off the do not disturb plz
 dnd_off	turn the dnd off
 dnd_off	unmute my phone pls
 dnd_on	Activate DND mode
-dnd_on	Activate do not disturb mode
 dnd_on	Activate my do not disturb now
 dnd_on	Do not disturb me
-dnd_on	Do not disturb please
 dnd_on	Do the do not disturb thing
 dnd_on	Enable DND now
-dnd_on	Enable do not disturb
 dnd_on	Flip on do not disturb
 dnd_on	Give me do not disturb
 dnd_on	Go ahead and turn on do not disturb
@@ -480,20 +421,17 @@ dnd_on	Hey Google turn on DND
 dnd_on	Hit the do not disturb toggle
 dnd_on	I need do not disturb on
 dnd_on	I need to turn on do not disturb
-dnd_on	I want DND please
 dnd_on	I want do not disturb on
 dnd_on	OK Google do not disturb
 dnd_on	Phone go to do not disturb
 dnd_on	Put do not disturb on
 dnd_on	Put my phone on do not disturb
 dnd_on	Put the phone in do not disturb
-dnd_on	Set my phone to do not disturb
 dnd_on	Start do not disturb
 dnd_on	Switch do not disturb on
 dnd_on	Switch on do not disturb
 dnd_on	Toggle do not disturb on
 dnd_on	Turn DND on
-dnd_on	Turn on do not disturb
 dnd_on	Turn on my DND mode
 dnd_on	Turn on my do not disturb
 dnd_on	Turn on silent plus do not disturb
@@ -508,7 +446,6 @@ focus_off	can u end my focus session
 focus_off	cancel the focus session
 focus_off	done with focus kill the session
 focus_off	end focus sesion now
-focus_off	end focus session
 focus_off	end it I don't wanna focus anymore
 focus_off	end my focus sesion rn
 focus_off	end this focus sesion
@@ -524,7 +461,6 @@ focus_off	just end the focus already
 focus_off	kill the focus sesion
 focus_off	no more focusing stop the timer
 focus_off	please end focus session
-focus_off	quit focus mode
 focus_off	shut off focus mode
 focus_off	stop focus sesion plz
 focus_off	stop focusing I'm done
@@ -613,7 +549,6 @@ gps_on	Enable my location
 gps_on	Enable where I am
 gps_on	Find my location
 gps_on	GPS activate
-gps_on	GPS please
 gps_on	Get location turned on
 gps_on	Get my GPS going
 gps_on	Get my GPS working
@@ -627,10 +562,7 @@ gps_on	I need to share my location
 gps_on	I want GPS enabled
 gps_on	I want to turn on GPS
 gps_on	Just turn on location
-gps_on	Location on
 gps_on	Location on please
-gps_on	Location please
-gps_on	Location services on
 gps_on	Location services please
 gps_on	My GPS needs to be on
 gps_on	My GPS should be on
@@ -639,16 +571,13 @@ gps_on	Switch my GPS on
 gps_on	Switch on location services
 gps_on	Turn GPS on now
 gps_on	Turn location on for me
-gps_on	Turn my location on
 gps_on	Turn on location settings
 gps_on	Turn on location tracking
-gps_on	Turn on my location
 gps_on	Turn on my location tracking
 gps_on	Turn on my position services
 gps_on	Turn on pinpoint location
 gps_on	Turn on where I am
 gps_on	Where I am needs to work
-home	Back to home
 home	Back to the home screen please
 home	Bring me back home
 home	Bring up the home screen
@@ -656,18 +585,13 @@ home	Exit to the home screen
 home	Get me home screen
 home	Get me to the home screen
 home	Get to the home screen
-home	Go back home
 home	Go back to the home page
-home	Go home now
 home	Go home on my phone
 home	Go to my main screen
 home	Go to the home screen
 home	Go to the initial screen
 home	Go to the main home screen
-home	Home screen
 home	Home screen back
-home	Home screen now
-home	Home screen please
 home	I need the home screen
 home	I wanna go to the home screen
 home	I want to see my home screen
@@ -679,7 +603,6 @@ home	Show me the home screen
 home	Show me the main screen
 home	Switch to the home screen
 home	Take me back to the main screen
-home	Take me home
 home	Take me to my phone's home screen
 home	Take me to the home page
 lists	All lists I created please and thank you
@@ -711,7 +634,6 @@ lists	Show all lists that have been made by me
 lists	Show me all the lists I've made on here
 lists	Show me my list history all lists
 lists	Show me the complete list of lists I've made
-lists	Show. All. Lists.
 lists	Umm I need all my lists to show up right now please
 lists	Would you be so kind as to pull up all of my lists for me
 lists	Yo whats up with my lists can u show them all to me
@@ -722,39 +644,28 @@ lists	list evrythin
 lists	my lists all of them show
 lists	ok so pull up like all my lists every last one
 lists	show all lists now
-mute	Cut the audio
 mute	Dial the volume down to mute
 mute	Drop the volume completely
 mute	I don't want to hear anything
-mute	I need silence
 mute	I said mute the sound
 mute	Kill all audio
 mute	Kill the audio right now
 mute	Kill the volume
 mute	Lower the volume to nothing
-mute	Make it quiet
 mute	Mute all media
-mute	Mute everything
 mute	Mute it already
 mute	Mute playback
-mute	Mute the media
 mute	Mute the media volume
 mute	Mute the phone's audio
 mute	Mute the speakers
-mute	Mute this
 mute	No audio at all
 mute	No more noise
-mute	No sound please
 mute	Quiet this
-mute	Set volume to zero
 mute	Shush the phone
 mute	Shut off the sound
 mute	Shut the sound off
-mute	Silence everything
-mute	Stop the noise
 mute	Switch to silent for media
 mute	Turn off all sound
-mute	Turn off media sound
 mute	Turn off the sound on this
 mute	Turn off whatever sound this is
 mute	Turn the sound down to zero
@@ -762,7 +673,6 @@ mute	Turn the volume all the way down
 mute	Volume to zero
 mute	Zero out the volume
 next	Change it up
-next	Change the song
 next	Different song
 next	Forward
 next	Go forward
@@ -775,27 +685,16 @@ next	Next audio
 next	Next banger
 next	Next in queue
 next	Next jam
-next	Next music
-next	Next one
-next	Next please
 next	Next please play something
-next	Next song please
-next	Next track
-next	Next up
 next	On to the next
 next	Pass on this one
 next	Play next
 next	Play something else
 next	Play the next song
-next	Skip ahead
-next	Skip forward
-next	Skip it
 next	Skip past this
 next	Skip the current one
-next	Skip this song
 next	Skip this track
 next	Skip to next
-next	Skip track
 next	Song skip
 notifs	Any emails or messages
 notifs	Any missed calls or texts show me
@@ -816,7 +715,6 @@ notifs	Let me see what's poppin in my notifications
 notifs	Notifications
 notifs	Notifications plz ty
 notifs	Notifs plz
-notifs	Open notifications
 notifs	Open that thing at the top with my notifications
 notifs	Open the notification shade
 notifs	Pull down my notifs
@@ -852,7 +750,6 @@ other	Book a table for four on Deliveroo
 other	Bring the thermostat down to 62
 other	Call Grandma
 other	Call John's number
-other	Call Mom
 other	Call Mom's phone
 other	Call back later
 other	Call back when I'm done
@@ -860,16 +757,12 @@ other	Call forward
 other	Call me back when I'm free
 other	Call my cell
 other	Call the apartment office
-other	Call the dentist
 other	Call the doctor's office
 other	Call the garage
 other	Call the hotel front desk
 other	Call the number on screen
 other	Call the office
 other	Call the office phone
-other	Call the pharmacy
-other	Call the pizza place
-other	Call work
 other	Can I ask you something random?
 other	Can you believe it's already Wednesday?
 other	Can you enable automatic updates
@@ -884,19 +777,13 @@ other	Can you show me my battery usage
 other	Can you show me my data usage by app
 other	Can you stop the timer I'm done listening
 other	Can you turn on do not disturb
-other	Cancel it
 other	Cancel my Friday morning standup
-other	Cancel my subscription
 other	Cancel that task
-other	Cancel the alarm
-other	Cancel the appointment
 other	Cancel the auto-renew
 other	Cancel the delivery
 other	Cancel the follow
 other	Cancel the group invite
-other	Cancel the meeting
 other	Cancel the order
-other	Cancel the reminder
 other	Cancel the reservation
 other	Cancel the transfer
 other	Cast this to the TV
@@ -916,9 +803,7 @@ other	Clear off the old reminders from last week
 other	Clear that message
 other	Close all the blinds
 other	Close that tab
-other	Close the bedroom curtains
 other	Close the front curtains
-other	Close the kitchen curtains
 other	Conference call
 other	Connect to the bedroom TV
 other	Connect to the car
@@ -928,14 +813,10 @@ other	Create a new contact for Dr. Patel at city hospital
 other	Create a new playlist on YouTube
 other	Create a shopping list for the weekend trip
 other	Decline that invitation
-other	Decline the call
-other	Delete that
-other	Delete the contact
 other	Delete the last email
 other	Delete the photo
 other	Delete the saved item
 other	Delete the second reminder on my list
-other	Delete the voicemail
 other	Delete this thread
 other	Dial 911
 other	Dial the restaurant
@@ -956,7 +837,6 @@ other	Don't tell anyone but I've been procrastinating all morning
 other	Download this YouTube video offline
 other	Draw the office curtains
 other	Duplicate my last WhatsApp message
-other	End the call
 other	Erase my search history
 other	Erase that message
 other	Exactly what I was thinking, great minds
@@ -968,10 +848,8 @@ other	Find me cheap flights on Skyscanner
 other	Forget about it
 other	Good talk as always, catch you later
 other	Goodnight — everything off except the hallway
-other	Hang up
 other	He was talking loud on the train
 other	Hey there, good to hear your voice
-other	Hold the line
 other	Honestly today has been a lot
 other	How deep is the Mariana Trench
 other	How do I add a widget to my home screen
@@ -985,15 +863,12 @@ other	How do I clear my app cache
 other	How do I enable airplane mode
 other	How do I enable live captions
 other	How do I pin an app on screen
-other	How do I reset my network settings
 other	How do I set a data limit
 other	How do I set a screen time limit
 other	How do I set up a screensaver
 other	How do I set up face unlock
 other	How do I switch to dark mode
-other	How do I take a screenshot
 other	How do I transfer data to a new phone
-other	How do I turn on low power mode
 other	How do I turn on the flashlight
 other	How do I view my call history
 other	How long is the Amazon River
@@ -1096,7 +971,6 @@ other	Move my 3 o'clock meeting to 4:30
 other	Multiply 36 by 12
 other	Mute me for a second
 other	Mute notifications from this Instagram account
-other	Mute the mic
 other	Mute the television
 other	Mute the whole house
 other	Mute this WhatsApp group for me
@@ -1113,7 +987,6 @@ other	Note that the gate code at the office is 4401
 other	Okay you win, that was clever
 other	One more hour and I'm done for the day
 other	Open the basement door
-other	Open the curtains in the living room
 other	Open the garage door
 other	Open the gate
 other	Open the living room blinds
@@ -1122,10 +995,8 @@ other	Open the patio curtain
 other	Open the thermostat app
 other	Order a large pizza on Uber Eats
 other	Pair with the Bluetooth speaker
-other	Pause the TV
 other	Pause the office speaker
 other	Pause the television
-other	Pick up
 other	Pin this post on my Instagram profile
 other	Play All of Me by John Legend
 other	Play Bohemian Rhapsody on YouTube
@@ -1139,13 +1010,11 @@ other	Play Purple Rain by Prince
 other	Play Shape of You by Ed Sheeran
 other	Play Smooth Operator by Sade
 other	Play Some Nights by Fun
-other	Play Stairway to Heaven
 other	Play Thriller by Michael Jackson
 other	Play Violet by Cigarettes After Sex
 other	Play Wonderwall by Oasis
 other	Play music on the kitchen speaker
 other	Play my TikTok liked videos
-other	Play some country music
 other	Play some jazz for me
 other	Play some piano music
 other	Play the Chill Vibes playlist
@@ -1162,7 +1031,6 @@ other	Put dinner with the Millers on Saturday night at 7
 other	Put her on hold
 other	Put him on hold
 other	Put in an appointment for the eye exam on March 3rd
-other	Put it on speaker
 other	Put on Arrested Me
 other	Put on Friends
 other	Put on my Run playlist
@@ -1177,15 +1045,11 @@ other	Put on the Rainy Day playlist
 other	Put the couch on the furniture shopping list
 other	Put this TikTok in my favorites
 other	Raise the thermostat two degrees
-other	Redial the last number
-other	Reject the call
 other	Remind me not to forget my umbrella tonight
 other	Remind me to bring my laptop to the office
-other	Remind me to buy groceries after work
 other	Remind me to call back Mom tomorrow evening
 other	Remind me to call the dentist in the morning
 other	Remind me to call the dentist tomorrow at 2pm
-other	Remind me to charge my phone before bed
 other	Remind me to defrost the chicken for dinner
 other	Remind me to empty the dishwasher
 other	Remind me to feed the cat at 7 sharp
@@ -1238,7 +1102,6 @@ other	Send Aiden a note saying the overhead lights give me a headache
 other	Send Dev a text saying the noise in here is unbearable
 other	Send Mike a message saying I'm on mute because of background noise
 other	Send a message to Dad's phone
-other	Send to voicemail
 other	Set a daily reminder to drink water at 10 AM
 other	Set a reminder for my medication at 8 AM
 other	Set a reminder to post on Instagram at 6pm
@@ -1273,7 +1136,6 @@ other	She prefers a quiet restaurant for dates
 other	Show me everything on my to-do list
 other	Show me how to change my wallpaper
 other	Show me my TikTok watch history
-other	Silence the ringer
 other	Skip that notification
 other	Somebody hold me, preferably with a burrito
 other	Start playing the new Taylor Swift song
@@ -1290,7 +1152,6 @@ other	Switch to my tablet
 other	Switch to the Netflix app on the TV
 other	Switch to the kitchen display
 other	Switch to video
-other	Take that back
 other	Tell Aisha my wifi signal is one bar
 other	Tell Bea the hallway light won't turn on
 other	Tell Grace the lights in the kitchen keep flickering
@@ -1346,7 +1207,6 @@ other	Turn off read receipts on WhatsApp
 other	Turn off the bedroom lights
 other	Turn off the dining room light
 other	Turn off the living room lamp
-other	Turn off the television
 other	Turn off the upstairs TV
 other	Turn on dark mode in every app
 other	Turn on subtitles for this YouTube video
@@ -1354,10 +1214,8 @@ other	Turn on the TV in the bedroom
 other	Turn on the accent lamps
 other	Turn on the air purifier
 other	Turn on the bathroom fan light
-other	Turn on the bedside lamp
 other	Turn on the humidifier
 other	Turn on the laptop
-other	Turn on the porch light
 other	Turn on the space heater
 other	Turn the brightness down it hurts my eyes
 other	Turn the heat up to 70
@@ -1366,7 +1224,6 @@ other	Turn the volume up on the TV
 other	Undo that edit
 other	Undo the deletion
 other	Undo the last change
-other	Undo the send
 other	Undo what I just said
 other	Unlock the guest room
 other	Unsend my last message on WhatsApp
@@ -1403,12 +1260,10 @@ other	What's on my calendar for Thursday?
 other	What's the boiling point of water in Fahrenheit
 other	What's the capital of Japan
 other	What's the gesture for going back
-other	What's the population of China
 other	What's the shortcut for the camera
 other	What's the shortest way to connect to wifi
 other	What's the smallest prime number
 other	What's the speed of light
-other	What's the square root of 144
 other	What's the way to force restart the phone
 other	Where are the notification settings
 other	Where can I change my ringtone
@@ -1419,12 +1274,8 @@ other	Where's the hotspot option
 other	Which country invented pizza
 other	Which ocean is the largest
 other	Who developed the theory of relativity
-other	Who is this
-other	Who painted the Mona Lisa
-other	Who was that
 other	Who was the first US president
 other	Who was the second president of the United States
-other	Who wrote Romeo and Juliet
 other	Who's calling
 other	Why did my alarm go off already?
 other	Why did the message send twice?
@@ -1475,7 +1326,6 @@ other	call the restaurant and ask if they take reservations for 8
 other	call the vet and set a reminder for the Saturday appointment
 other	change to dark wallpaper when I get home
 other	check my email
-other	check my flight status
 other	check the air quality outside
 other	create a new contact for Dr. Patel
 other	dim the screen after 30 minutes of no use
@@ -1514,7 +1364,6 @@ other	open my notes app
 other	open navigation when I start the car
 other	open the app store
 other	open the calculator and figure out 15% of 80
-other	open the camera
 other	open the compass
 other	open the flashlight and turn it off
 other	order Chinese takeout for four people
@@ -1535,7 +1384,6 @@ other	play jazz and set a timer for 20 minutes
 other	play music when I unlock my phone after 6pm
 other	play my focus playlist and send Alex the meeting link
 other	play my running playlist and set an alarm for 6:30
-other	play my workout playlist
 other	play my workout playlist when I leave the house
 other	play the rain sounds and put my phone on silent
 other	put my phone in offline mode when I board the plane
@@ -1570,7 +1418,6 @@ other	set a bedtime alarm for when my show ends
 other	set a do-not-disturb schedule starting at 10
 other	set a reminder to leave when traffic picks up
 other	set a reminder to stretch every hour
-other	set a timer for 20 minutes
 other	set a timer for pasta and play the workout playlist
 other	set a timer for when the rice finishes cooking
 other	set an alarm for 6 and add milk to my shopping list
@@ -1579,7 +1426,6 @@ other	set an alarm for when I wake up
 other	set two alarms 10 minutes apart and lock the doors remotely
 other	share my current location with Alex
 other	show me my calendar for next week
-other	show me my recent calls
 other	show me the weather for tomorrow
 other	start a voice recording
 other	start recording when I get to the studio
@@ -1587,7 +1433,6 @@ other	switch to headphones audio when I pair my buds
 other	switch to my work profile
 other	switch to my work ringtone at 8am
 other	switch to silent when the meeting starts
-other	take a selfie
 other	text Dad happy birthday and add candles to the shopping list
 other	text Jake I'm running 10 minutes late and add gas to the shopping list
 other	text Priya I'm so sorry tonight and order Thai food
@@ -1599,13 +1444,11 @@ other	translate hello into Japanese
 other	turn down the volume and write a reminder for the dentist
 other	turn off data roaming when I cross the border
 other	turn off mobile data when I connect to wifi
-other	turn off my mobile data
 other	turn off notifications until I finish this essay
 other	turn off the bathroom light and set an alarm for 4 AM
 other	turn off the porch light and send Mom a heart emoji
 other	turn off wifi when I walk out the door
 other	turn on airplanemode when I hit the basement parking
-other	turn on dark mode and text Lisa I'm late
 other	turn on do not disturb after 9pm
 other	turn on hotspot when I need to share my connection
 other	turn on location sharing when I leave for the trail
@@ -1613,7 +1456,6 @@ other	turn on my hotspot
 other	turn on my screen when I glance at it
 other	turn on the bedroom fan and text my boss I'll be in by 9
 other	turn on the car heater and remind me to de-ice the windshield
-other	turn on the flashlight
 other	turn on the humidifier and text the landlord about the leak
 other	turn on the white noise app and dim the lights
 other	turn up the heat and text David the wifi password is on the fridge
@@ -1627,38 +1469,25 @@ other	what's the traffic like right now
 other	when I get to work open my email
 pause	Cut the music
 pause	Don't play it right now
-pause	Hit pause
 pause	Hold on pause it
-pause	Just pause it
 pause	Just stop it for a sec
 pause	Kill the music
 pause	Mute and pause it
 pause	Pause everything
-pause	Pause it now
 pause	Pause playback
-pause	Pause the music
 pause	Pause the song
-pause	Pause the track
 pause	Pause the tune
-pause	Pause the video
 pause	Pause this
 pause	Pause what's on
 pause	Pause whatever's playing
 pause	Put it on pause
-pause	Quiet please
-pause	Shut it off
 pause	Silence the music
 pause	Skip pause nah just pause it
 pause	Stop listening
 pause	Stop playing
 pause	Stop playing music
-pause	Stop that
 pause	Stop the audio
-pause	Stop the music
-pause	Stop the noise
-pause	Stop the playback
 pause	Stop the sound
-pause	Stop the video
 pause	Turn it off for now
 pause	Turn off the music
 phone_time	Can u tell me my total screen time today?
@@ -1703,7 +1532,6 @@ phone_time	whats my screen time
 phone_time	yo check my phone usage today how bad is it
 phone_time	yo how long was I on my phone today
 plane_off	Airplance mode off plz
-plane_off	Airplane mode off
 plane_off	Airplane mode off now
 plane_off	Cancel airplane mode
 plane_off	Flight mode off plz
@@ -1712,7 +1540,6 @@ plane_off	Hey can you stop airplane mode
 plane_off	I need airplane mode turned off
 plane_off	I wanna turn off airplane mode
 plane_off	Kill my airplane mode
-plane_off	Stop airplane mode
 plane_off	Turing off aeroplan mode pls
 plane_off	Turn off airplane mode please
 plane_off	Unflight mode pls
@@ -1725,7 +1552,6 @@ plane_off	disengage flight mode
 plane_off	hey phone turn off airplane mode
 plane_off	hey switch off flight mode i need signal
 plane_off	i need to turn da airplane mode off
-plane_off	i want airplane mode off
 plane_off	no airplane mode thanks
 plane_off	no more airplane mode ok
 plane_off	off airplane mode pls
@@ -1734,12 +1560,9 @@ plane_off	switch airplane mode to off
 plane_off	switch off the airplane thing
 plane_off	toggle off airplane mode
 plane_off	turn off the airplane thingy
-plane_off	turn the airplane mode off
 plane_off	un airplane mode
 plane_off	yo take off airplane mode
-plane_on	Activate airplane mode
 plane_on	Airlines need me silent, airplane mode
-plane_on	Airplane mode please
 plane_on	Airplane mode right now
 plane_on	Can you enable airplane mode
 plane_on	Dial down everything, airplane mode
@@ -1763,14 +1586,9 @@ plane_on	No service please, airplane mode
 plane_on	Phone should be silent, airplane mode
 plane_on	Phone's gonna fly, airplane mode
 plane_on	Put me on airplane mode real quick
-plane_on	Put my phone in airplane mode
 plane_on	Put on flight mode please
-plane_on	Set airplane mode on
-plane_on	Switch to airplane mode
 plane_on	Switch to flight mode
 plane_on	Turn airplane on for me
-plane_on	Turn on airplane mode
-plane_on	Turn on flight mode
 plane_on	Turn the airplane thing on
 plane_on	Zero signal please, airplane mode
 play	I need music to get ready
@@ -1781,26 +1599,20 @@ play	I'm ready for my music now
 play	alright music let's go
 play	can u play my spotify plz
 play	can you play my music please
-play	get the music going
 play	go ahead and play some music
-play	hey play my playlist
-play	hit play on my music
 play	let me hear some music
 play	let's jam
 play	music on plz
 play	music plz
-play	music time
 play	pick up my music where it stopped
 play	pick up where I left off with my music
 play	play music for me
 play	play music now thanks
-play	play my songs
 play	play sum music
 play	playin music would be great
 play	put my playlist on shuffle
 play	put some tunes on
 play	resume my music would be awesome
-play	resume what I was listening to
 play	start the music up
 play	throw on some music for me
 play	time to listen to music go ahead
@@ -1815,7 +1627,6 @@ prev	Can u play the pervious song
 prev	Can you go back to the previous song
 prev	Can you un-skip that for me
 prev	Go back in the queue
-prev	Go back one track
 prev	Go bak to the prev song
 prev	Go to the last song in my playlist
 prev	Hold up I want to hear the last one again
@@ -1857,13 +1668,8 @@ recents	Let me switch to another app
 recents	Open my app switcher
 recents	Open the recent apps thing
 recents	Open up my recent apps panel
-recents	Pull up my recent apps
-recents	Pull up recent apps
-recents	Recent apps now
-recents	Recent apps please
 recents	Recent task switcher
 recents	Show me apps I opened today
-recents	Show me my recent apps
 recents	Show me my running apps
 recents	Show me the apps I opened recently
 recents	Show me the last few apps I used
@@ -1878,24 +1684,19 @@ recents	What have I got open
 reminders	Any reminders I got going on
 reminders	Any reminders on there
 reminders	Any upcoming reminders I got
-reminders	Check my reminders
 reminders	Check what reminders I have
 reminders	Do I have any reminders
 reminders	Do I have reminders coming up
-reminders	Give me my reminder list
 reminders	Give me the rundown on my reminders
 reminders	Hey Google what reminders do I have
 reminders	Let me see my reminders
 reminders	Let's see my reminders
-reminders	List all my reminders
-reminders	My reminders please
 reminders	Open my reminders
 reminders	Pull up my reminders
 reminders	Read back my reminders to me
 reminders	Read me my reminders
 reminders	Read my reminders out
 reminders	Show me everything I have reminders for
-reminders	Show me my reminders
 reminders	Show me what I got on reminders
 reminders	Show what I got reminded about
 reminders	What are my reminders for
@@ -1904,14 +1705,11 @@ reminders	What do I have reminders set for
 reminders	What reminders are active
 reminders	What reminders are saved on here
 reminders	What reminders are set
-reminders	What reminders do I have
 reminders	What reminders got me set
 reminders	What's in my reminders app
 reminders	What's my reminder list look like
-reminders	What's on my reminder list
 reminders	What's on my reminder list right now
 rotate_off	Hey can you turn off the auto rotate on my screen
-rotate_off	auto rotate off
 rotate_off	auto rotation off
 rotate_off	auto-rotate off ty
 rotate_off	can u make my screen stop spinning
@@ -1941,11 +1739,9 @@ rotate_off	screen stop twisting around i beg u
 rotate_off	stop flipping the screen around dude
 rotate_off	stop spinning my screen pls
 rotate_off	turn off auto roatate plz
-rotate_off	turn off auto rotate
 rotate_off	turn off that screen spinning feature
 rotate_off	turn off that stupid auto rotate thing
 rotate_off	yo my screen keeps rotating and i hate it turn that off
-rotate_on	Auto rotate please
 rotate_on	Auto-rotate my screen
 rotate_on	Auto-rotate on
 rotate_on	Auto-rotate the display
@@ -1964,15 +1760,12 @@ rotate_on	I want to turn the phone sideways
 rotate_on	Let me rotate the screen
 rotate_on	Make it so I can rotate the screen
 rotate_on	Make rotation work
-rotate_on	Make the screen rotate
 rotate_on	Rotate enabled please
 rotate_on	Rotate my screen thanks
 rotate_on	Rotate the screen
 rotate_on	Screen auto-rotate please
-rotate_on	Screen rotate please
 rotate_on	Screen rotation on please
 rotate_on	Switch on auto-rotate
-rotate_on	Turn on auto-rotate
 rotate_on	Turn on rotation
 rotate_on	Turn on that rotation feature
 rotate_on	Turn on the auto-rotate thingy
@@ -1984,13 +1777,11 @@ saver_off	I dont want battery saver anymore turn it off
 saver_off	I need battery saver disabled
 saver_off	I want power saving mode disabled
 saver_off	I want to turn off battery saver now
-saver_off	Turn off battery saver
 saver_off	battery saver needs to be turned off
 saver_off	battery saver on turn it off
 saver_off	battery saver tuen off
 saver_off	battery savr off pwease
 saver_off	can u turn off power saving mode
-saver_off	cancel battery saver
 saver_off	deactivate battery saver plz
 saver_off	deactivate power saver
 saver_off	deactivate the battery saver pls
@@ -2004,7 +1795,6 @@ saver_off	kill the battery saver
 saver_off	no more battery saver turn it off
 saver_off	pls disable power savings on my phone
 saver_off	power saver mode off plz
-saver_off	power saving mode off
 saver_off	shut off battery saver
 saver_off	stop saving my battery
 saver_off	switch off the battery saver thing
@@ -2013,20 +1803,14 @@ saver_off	toggle off battery saver
 saver_off	turn da battery saver off
 saver_off	turn off battrey saver
 saver_off	turn off battry svr
-saver_off	turn off low power mode
-saver_off	turn off power saving
 saver_off	turn off teh batteru saver
 saver_off	turn off that battery saving stuff
 saver_off	turn off the power saving feature
 saver_off	turn the battery saver thingy off
 saver_on	Activate battery saving
-saver_on	Activate power saving mode
-saver_on	Battery saver activate
 saver_on	Battery saver go
 saver_on	Battery saver please
-saver_on	Battery saver turn on
 saver_on	Enable battery saving mode
-saver_on	Enable low power mode
 saver_on	Enable power saver
 saver_on	Enable power saving mode
 saver_on	Enable the battery saver
@@ -2036,10 +1820,7 @@ saver_on	I need to save battery
 saver_on	I wanna save battery
 saver_on	I want power saving on
 saver_on	I want to save battery life
-saver_on	Low battery mode on
-saver_on	Power saving mode on
 saver_on	Power saving on
-saver_on	Power saving please
 saver_on	Put my phone in battery saver
 saver_on	Save battery now
 saver_on	Save my battery
@@ -2047,11 +1828,8 @@ saver_on	Save my phone's battery
 saver_on	Switch to battery saver please
 saver_on	Switch to power saving
 saver_on	Turn battery saver mode on
-saver_on	Turn on battery saver
 saver_on	Turn on low battery mode
 saver_on	Turn on my battery saver
-saver_on	Turn on power saver mode
-saver_on	Turn on power saving
 saver_on	Turn on saving mode for battery
 saver_on	Turn on the battery saver
 saver_on	Turn the power saver on
@@ -2061,39 +1839,27 @@ scroll_down	down please
 scroll_down	down scroll
 scroll_down	downward scroll
 scroll_down	give me a bit more scroll
-scroll_down	go down
 scroll_down	go further down the page
 scroll_down	go lower
 scroll_down	just scroll down
-scroll_down	keep going down
 scroll_down	keep it scrolling
-scroll_down	keep scrolling
 scroll_down	keep scrolling down
 scroll_down	let me see what's below
 scroll_down	lower down
 scroll_down	more scrolling please
-scroll_down	move down
 scroll_down	move down the screen
 scroll_down	move the page down
 scroll_down	push the page down
-scroll_down	scroll a bit lower
 scroll_down	scroll ahead
-scroll_down	scroll down
 scroll_down	scroll down a few more lines
-scroll_down	scroll down a little
 scroll_down	scroll down again
-scroll_down	scroll down for me
 scroll_down	scroll down just a touch
 scroll_down	scroll down more
-scroll_down	scroll down some more
-scroll_down	scroll further
 scroll_down	scroll me down
-scroll_down	scroll to the bottom
 scroll_down	take me further down
 scroll_up	A bit higher
 scroll_up	Back up please
 scroll_up	Bring it back up
-scroll_up	Can u scroll up
 scroll_up	Can you go up
 scroll_up	Can you move the screen up
 scroll_up	Go up a bit
@@ -2106,9 +1872,7 @@ scroll_up	Move up
 scroll_up	Need to go back up
 scroll_up	Scroll back up
 scroll_up	Scroll backwards please
-scroll_up	Scroll up
 scroll_up	Scroll up a little
-scroll_up	Scroll up now
 scroll_up	Scroll up one more time
 scroll_up	Scroll up some more
 scroll_up	Scroll up thnx
@@ -2116,15 +1880,10 @@ scroll_up	Scroll up to the top
 scroll_up	Scroll upwrd
 scroll_up	Sroll up
 scroll_up	Srup up
-scroll_up	Take me up
 scroll_up	Up a lil
 scroll_up	Up up up
 scroll_up	Upward scroll
-scroll_up	go up
-scroll_up	scroll up
-scroll_up	scroll up pls
 scroll_up	scroll uppls
-scroll_up	up please
 silent	Can you put my phone on silent?
 silent	can u mute somethin
 silent	cna u put my phone on sliunt mode
@@ -2136,7 +1895,6 @@ silent	i dont wanna be disturbed
 silent	i need silence rn
 silent	make it so my phone dont ring
 silent	mut e
-silent	mute everything
 silent	mute my phone pls
 silent	my ears need a break from notifications
 silent	my phone needs to stop making noise
@@ -2144,15 +1902,12 @@ silent	no more ringing
 silent	phone go quiet
 silent	phone needs to be hushed
 silent	pls make my phone quiet thx
-silent	put it on do not disturb
-silent	quiet mode please
 silent	ring ring no more
 silent	set phone to silent for me
 silent	shhh my phone
 silent	shut up phone
 silent	silebt mode plz
 silent	silence mode activate
-silent	silent mode on
 silent	switch to silent
 silent	turn ringtone off
 silent	turn the ringer off i think
@@ -2160,17 +1915,14 @@ silent	vibrate only maybe? no just silent
 song	Can you tell me what song this is
 song	Check what song this is
 song	Help me identify this song
-song	Hold on what song is this
 song	I can't remember what this song is
 song	I love this song what's it called
 song	I need to know what this song is
-song	Identify this song
 song	Name that tune for me
 song	Name this song
 song	Play what song is this
 song	Search this song for me
 song	Song ID please
-song	Song name please
 song	Tell me the song title
 song	Tell me what's playing
 song	This song is a banger what is it
@@ -2180,17 +1932,13 @@ song	What is this playing
 song	What is this song called
 song	What is this track called again
 song	What song is currently playing
-song	What song is this
 song	What song is this again
-song	What track is this
 song	What tune is this
 song	What's playing on my phone right now
-song	What's playing right now
 song	What's the artist and song
 song	What's the name of this song
 song	What's the song name
 song	What's the title of this track
-song	What's this track
 song	Who's this artist
 sound_on	Can you take my phone off of silent mode
 sound_on	Hey assistant make my phone ring again for calls like it used to
@@ -2245,7 +1993,6 @@ text_down	Make the print size smaller
 text_down	Make the text smaller pls
 text_down	Make the words smaller on my screen
 text_down	Reduce the text size
-text_down	Shrink the text
 text_down	Smaller font plz and thank u
 text_down	Smaller letters plz
 text_down	The text is huge make it smaller
@@ -2254,7 +2001,6 @@ text_down	Words too big I need them smaller
 text_down	Zoom out the text
 text_down	hewo make text smaler
 text_down	hey make letters smaller
-text_down	make it smaller
 text_down	reduce font size
 text_down	smllr txt
 text_down	text size plz down
@@ -2279,7 +2025,6 @@ text_up	make the font huge please
 text_up	make the letters easier to read by making them bigger
 text_up	make the print bigger
 text_up	make the text big
-text_up	make the text bigger
 text_up	make the text font bigger not the whole screen just the text
 text_up	make the words on screen bigger please
 text_up	make the writing on here larger
@@ -2310,7 +2055,6 @@ timer	Set a 100 minute countdown
 timer	Set a 18 minute countdown
 timer	Set a 38 minute timer
 timer	Set a 60 minute timer
-timer	Set a timer for 30 minutes
 timer	Set timer 1 hour and 30 minutes
 timer	Set timer 3 hours and 20 minutes
 timer	Set timer for 2 hours
@@ -2337,12 +2081,9 @@ torch_off	Hey google turn off torch
 torch_off	Hey siri kill the torch
 torch_off	Please turn off the flashlight
 torch_off	Torch off
-torch_off	Turn off the flashlight
 torch_off	Turn off the light at the bottom of my screen
 torch_off	Turn off the little light
 torch_off	assistant turn off torch mode
-torch_off	flashlight
-torch_off	flashlight off now
 torch_off	flashlight off plz
 torch_off	flashlight pls off
 torch_off	flashligjt off
@@ -2363,35 +2104,26 @@ torch_off	turn off the damn flashlight
 torch_off	turn off the flashlight thx
 torch_off	turn the flash light off
 torch_off	yo turn off that light
-torch_on	Activate the flashlight
 torch_on	Can you light it up
 torch_on	Can you turn on the flashlight
 torch_on	Flash on
-torch_on	Flashlight please
 torch_on	Flashlight time
 torch_on	Flip on the flashlight
 torch_on	Get the flashlight going
 torch_on	Give me some light
 torch_on	Give me some light real quick
-torch_on	Hey flashlight
 torch_on	Hey phone flashlight
 torch_on	Hit the flashlight
 torch_on	I can't see turn on the flashlight
 torch_on	I need a light over here
 torch_on	I need the flashlight on
 torch_on	I need the light
-torch_on	Light on
-torch_on	Light up
 torch_on	Light up my room
 torch_on	My flashlight
 torch_on	Phone light on
 torch_on	Shine some light
 torch_on	Shine the flashlight
-torch_on	Switch on the flashlight
-torch_on	Turn my light on
-torch_on	Turn on the flashlight
 torch_on	Turn on the little light
-torch_on	Turn on the torch
 torch_on	Turn the flashlight on please
 torch_on	Turn the flashlight thing on
 torch_on	Turn the light on my phone
@@ -2402,7 +2134,6 @@ torch_on	Yo flashlight now
 vibrate	Can you vibrate my phone
 vibrate	Change it to vibrating
 vibrate	Change to vibrate please
-vibrate	Enable vibrate mode
 vibrate	Go to vibrate mode
 vibrate	Hey Bixby put it on vibrate
 vibrate	Hey Google vibrate my phone
@@ -2426,29 +2157,21 @@ vibrate	Set phone to buzz
 vibrate	Set the ringer to vibrate
 vibrate	Stop ringing just vibrate
 vibrate	Switch ringtone to vibrate
-vibrate	Switch to vibrate
 vibrate	Turn on vibrate
-vibrate	Turn vibrate on
 vibrate	Vibrate it
-vibrate	Vibrate my phone please
 vibrate	Vibrate only from now on
 vol_down	A little less loud
 vol_down	Bring it down a notch
 vol_down	Bring the volume down
 vol_down	Chill out on the volume
 vol_down	Cut it down
-vol_down	Cut the volume
 vol_down	Dial it back a bit
 vol_down	Drop the volume a bit
 vol_down	Ease off the volume
 vol_down	Ease up
 vol_down	I can't hear myself think turn it down
-vol_down	Kill the volume
 vol_down	Less volume
 vol_down	Lower it
-vol_down	Lower the volume
-vol_down	Make it less loud
-vol_down	Make it quieter
 vol_down	Not as loud
 vol_down	Play it softer
 vol_down	Quieter
@@ -2461,8 +2184,6 @@ vol_down	Take it down a level
 vol_down	Too loud turn it down
 vol_down	Turn it down
 vol_down	Turn that garbage off a little
-vol_down	Turn the volume down
-vol_down	Volume down
 vol_down	Way too loud
 vol_set	Can u turn the volume up to 56 percent for me
 vol_set	Can you please set the volume level to 60 percent
@@ -2524,17 +2245,12 @@ vol_up	my guy this is barely audible lol
 vol_up	play it louder
 vol_up	pls increase the volume
 vol_up	raise the volume please
-vol_up	sound louder
 vol_up	this needs to be louder pls help
 vol_up	turn da volume up
-vol_up	turn it up
-vol_up	turn it up a notch
-vol_up	turn the music UP
 vol_up	turn the sound up
 vol_up	turn the volume all the way up
 vol_up	turn this song up I'm tryna vibe
 vol_up	ugh volume is down turn it up
-vol_up	volume up
 vol_up	way too low bro turn it up
 vol_up	way too quiet here make it louder
 vol_up	yo what's the volume at make it louder
@@ -2547,9 +2263,7 @@ wifi_off	I need to turn off my wifi right now
 wifi_off	I need wifi off
 wifi_off	I want to stop using wifi turn it off
 wifi_off	Turn off the wifi will you
-wifi_off	Turn the wifi off for me
 wifi_off	WiFi off kar do
-wifi_off	Wifi off
 wifi_off	Would you mind turning off wifi
 wifi_off	can you shut off the wifi on my android
 wifi_off	cna you tunr off wifi
@@ -2557,53 +2271,40 @@ wifi_off	deactivate wifi
 wifi_off	disable wifi now
 wifi_off	disactivate wifi plz
 wifi_off	hey can you disable wifi
-wifi_off	kill the wifi
 wifi_off	shut down wifi for me
 wifi_off	stop my wifi
 wifi_off	switch my wifi to off
 wifi_off	take the wifi off
 wifi_off	turn da wifi off
 wifi_off	turn off wifi on this phone
-wifi_off	turn off wifi please
 wifi_off	unplug me from wifi
 wifi_off	wifi band karo
 wifi_off	wifi nahi on karo wait no wifi OFF
 wifi_off	wifi off dis
-wifi_off	wifi off now
 wifi_off	wifi off plss
 wifi_off	wifis off
 wifi_off	yo wifi off
-wifi_on	Activate wi-fi
 wifi_on	Bring up wi-fi
 wifi_on	Can you enable wi-fi for me
 wifi_on	Can you turn on wi-fi
 wifi_on	Connect me to wi-fi
-wifi_on	Enable wi-fi
 wifi_on	Fire up wi-fi
 wifi_on	Get my wi-fi working
 wifi_on	Get wi-fi going
-wifi_on	Give me wi-fi
 wifi_on	Hey phone turn on wi-fi
 wifi_on	Hey turn on the wi-fi
 wifi_on	Hit the wi-fi
 wifi_on	I need my wi-fi
-wifi_on	I need wi-fi
 wifi_on	I wanna turn on wi-fi
 wifi_on	I wanna use wi-fi
-wifi_on	I want wi-fi
 wifi_on	Just turn on wi-fi
 wifi_on	Let's get wi-fi on
 wifi_on	My wi-fi needs to be on
-wifi_on	Power on wi-fi
 wifi_on	Put my wi-fi on
-wifi_on	Start wi-fi
 wifi_on	Switch on my wi-fi
 wifi_on	Switch wi-fi on
-wifi_on	Turn on wi-fi
 wifi_on	Turn the wi-fi on please
 wifi_on	Turn wi-fi back on
-wifi_on	Wi-fi on
 wifi_on	Wi-fi on baby
 wifi_on	Wi-fi on now
-wifi_on	Wi-fi please
 wifi_on	Wi-fi time

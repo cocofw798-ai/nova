@@ -1,0 +1,356 @@
+torch_on	need the torch a sec
+torch_on	cant see the keyhole, give me light
+torch_on	make your little lamp shine
+torch_on	its darker than dark in this cellar
+torch_on	flashlight pls
+torch_on	could you light up the floor, i dropped an earring
+torch_off	ok found it, light can go out
+torch_off	torch away please
+torch_off	you're blinding me with that flash, stop it
+torch_off	the led on the back is still burning
+torch_off	enough light, thanks
+torch_off	kill the flash light
+bright_up	sun is out and i can't read a thing on here
+bright_up	screen too dim
+bright_up	more light on the display
+bright_up	crank the brightness
+bright_up	can barely see what's on my display
+bright_up	brighter plz
+bright_down	my eyeballs are burning
+bright_down	this screen is way too bright for bed
+bright_down	less bright please
+bright_down	tone down the glare of the display
+bright_down	screen's blinding me
+bright_set	put brightness on 35
+bright_set	brightness to 80 percent please
+bright_set	i want the screen at exactly 15%
+bright_set	set my display brightness at 60
+bright_set	bring the brightness to 5 percent
+bright_set	half would be too much, make the brightness 40%
+vol_up	i can barely hear this
+vol_up	louder!
+vol_up	pump it up
+vol_up	the sound's too soft
+vol_down	way too loud
+vol_down	softer please
+vol_down	bring the noise down a bit
+vol_down	turn it down my ears hurt
+vol_down	the music's a bit much, lower it
+vol_down	less volume
+vol_set	volume 45
+vol_set	set sound to 20 percent
+vol_set	put the volume at 70%
+vol_set	i want the volume on exactly 10
+vol_set	make volume 55 percent
+vol_set	media volume to 25
+mute	no sound at all please
+mute	shut the sound off
+mute	i want zero sound from this video
+mute	make it totally silent, the video i mean
+silent	i'm in church, no ringing
+silent	ringer off please
+silent	put my phone on silent
+silent	make sure it doesn't ring during the exam
+silent	quiet mode for the ringer
+vibrate	just buzz, don't ring
+vibrate	vibrate only
+vibrate	put it on buzz mode
+vibrate	i want to feel it instead of hear it when it rings
+vibrate	switch to vibration
+vibrate	no ringtone but do vibrate
+sound_on	make my phone ring again
+sound_on	ringer back on
+sound_on	out of the cinema, sound can come back
+sound_on	take it off silent
+sound_on	unsilence my phone
+sound_on	i want to hear my ringtone again
+dark_on	make everything black
+dark_on	go to the dark theme
+dark_on	white backgrounds are killing me, dark mode
+dark_on	night theme please
+dark_on	switch to dark
+dark_on	i'd like the dark look
+dark_off	back to the white theme
+dark_off	light mode please
+dark_off	no more dark theme
+dark_off	i don't like this black look, make it light again
+dark_off	turn the dark thing off
+dark_off	switch to light theme
+wifi_on	connect me to wifi
+wifi_on	put the wifi back on
+wifi_on	enable wireless internet
+wifi_on	get me on the wifi again
+wifi_off	disconnect wifi
+wifi_off	disable the wireless
+wifi_off	i don't want to be on wifi now
+wifi_off	stop using wifi
+bt_on	my earbuds won't connect, bluetooth must be off, put it on
+bt_on	enable bluetooth so i can pair my speaker
+bt_on	i wanna use my wireless headphones, bluetooth please
+bt_on	blue tooth on pls
+bt_off	no more bluetooth
+bt_off	cut the bluetooth connection
+bt_off	don't need my earbuds anymore, bluetooth can go off
+plane_on	we're taking off, flight mode
+plane_on	boarding now, put the phone in plane mode
+plane_on	flight mode please
+plane_on	cut all connections, plane mode
+plane_off	we landed, get me out of flight mode
+plane_off	turn plane mode off
+plane_off	disable flight mode
+plane_off	just touched down, back online please
+dnd_on	nobody may bother me now
+dnd_on	dnd
+dnd_on	block all interruptions
+dnd_on	i don't want any notifications popping up now
+dnd_on	leave me alone mode
+dnd_off	people can reach me again
+dnd_off	you can let notifications through again
+dnd_off	end do not disturb
+dnd_off	i'm available again, let everything through
+saver_on	make my battery last longer
+saver_on	power saving on
+saver_on	battery saver please
+saver_on	i need to stretch this battery till tonight
+saver_on	go into low power mode
+saver_on	save some juice
+saver_off	stop saving power
+saver_off	i'm charging, no more power saving
+saver_off	leave low power mode
+saver_off	disable the battery saver
+saver_off	full power again, no saving
+rotate_on	let the screen turn with me
+rotate_on	i want the screen to flip when i tilt it
+rotate_on	unlock the rotation
+rotate_on	enable rotation
+rotate_on	screen doesn't turn when i turn my phone, fix that
+rotate_off	keep the screen upright
+rotate_off	lock rotation
+rotate_off	the display keeps flipping when i lie down, stop that
+rotate_off	don't let it rotate
+data_on	mobile data on
+data_on	use my data
+data_on	no wifi here, use cellular
+data_on	turn on 4g
+data_on	enable mobile internet
+data_on	switch on cellular data
+data_off	don't use my data
+data_off	stop using 5g
+data_off	i'm almost out of data, switch it off
+data_off	disable cellular
+data_off	cut the mobile internet
+gps_on	let my phone know where i am
+gps_on	switch on location services
+gps_on	maps can't find me, turn on location
+gps_on	put gps on
+gps_off	location off
+gps_off	i don't want to be tracked, gps off
+gps_off	disable location services
+gps_off	stop sharing where i am, location off
+gps_off	switch off gps
+gps_off	no more location please
+text_up	letters are too tiny
+text_up	i need my glasses, make the font bigger
+text_up	larger text
+text_up	bigger letters please
+text_up	increase the font size
+text_up	can't read these small letters
+text_down	font is huge, shrink it
+text_down	smaller text
+text_down	letters are way too big
+text_down	decrease the font
+text_down	make the writing tinier
+text_down	reduce text size please
+pause	pause
+pause	stop the song for a sec
+pause	someone's talking to me, pause that
+pause	halt the playback
+play	keep playing
+play	continue the song
+play	unpause
+play	start the music again
+play	press play
+play	carry on with the video
+next	skip
+next	not this one, next
+next	i hate this song, another one
+next	skip this tune
+next	on to the next song
+prev	play the last one again
+prev	i wanna hear the one before this
+prev	one track back
+song	what's this tune called
+song	name of this track?
+song	what am i listening to
+song	which song is this
+battery	how much juice do i have
+battery	am i almost out of battery
+battery	what percentage is my phone at
+battery	will my phone die soon
+battery	how charged am i
+brief	brief me
+brief	morning update please
+brief	sum up my day
+phone_time	how many hours did i waste on here today
+phone_time	screen time today
+phone_time	how much have i been on my phone
+phone_time	was i on my phone a lot today
+phone_time	my screen time?
+phone_time	how long have i been staring at this thing today
+home	get me out of here to the start screen
+home	take me to the main screen
+home	show my home screen
+home	close this and go home
+home	to my home screen
+back	back one page
+back	take me back a screen
+recents	which apps are open
+recents	app switcher
+recents	let me see my open apps
+recents	what did i have open
+recents	open the recents
+notifs	any notifications?
+notifs	let me see my notifications
+notifs	open the notification shade
+notifs	show what came in
+notifs	notification panel please
+focus_on	i have to study, help me concentrate
+focus_on	start focus mode
+focus_on	time to work, no distractions
+focus_on	focus session please
+focus_on	i need to get stuff done, focus
+focus_on	lock in mode
+focus_off	i'm done studying, end focus
+focus_off	stop the focus session
+focus_off	break time, focus can stop
+focus_off	end my focus
+reminders	what do i have to remember
+reminders	which reminders are set
+reminders	did i set any reminders
+lists	let me see my lists
+lists	which lists did i make
+lists	bring up my lists
+scroll_down	further down
+scroll_down	scroll
+scroll_down	go down a bit
+scroll_down	show me what's lower on this page
+scroll_down	down please
+scroll_up	go back up
+scroll_up	scroll up a bit
+scroll_up	to the part above
+scroll_up	move the page up
+scroll_up	i missed something, up a little
+timer	eggs, 7 minutes
+timer	timer 25 min
+timer	count down 90 seconds
+timer	give me 15 minutes on the clock
+timer	wake me from this break in 5 min, timer
+timer	start a 3 minute timer
+other	is my bluetooth on
+other	text mom i'm on silent
+other	turn on the lights in the kitchen
+other	make the tv louder
+other	play thunderstruck by acdc
+other	play the new taylor swift album
+other	set an alarm for 7
+other	turn on dark mode and open instagram
+other	when i get to work put my phone on silent
+other	turn wifi off at midnight
+other	the concert was so loud yesterday
+other	my day was really dark
+other	i feel a bit low on energy
+other	i love you
+other	good night
+other	what's the weather tomorrow
+other	how tall is the eiffel tower
+other	what's 15 percent of 80
+other	open instagram
+other	take a screenshot
+other	who called me
+other	send a message to lisa
+other	search for red pandas
+other	buy me new headphones
+other	order a pizza
+other	delete the last photo
+other	delete my shopping list
+other	add milk to my list
+other	put eggs on the shopping list
+other	make a new list called holiday
+other	cancel my reminder
+other	change my alarm to eight
+other	what day is it today
+other	lock my phone
+other	restart the phone
+other	change my wallpaper
+other	turn on the hotspot
+other	connect to my car
+other	how much storage do i have left
+other	clear my notifications
+other	mute lisa on whatsapp
+other	close the curtains
+other	is it dark outside
+other	how long is a flight to new york
+other	how loud is a jet engine
+other	which song won the eurovision
+other	who invented the battery
+other	play a game with me
+other	play chess
+other	skip my workout today
+other	go to the next page of the recipe and read it
+other	scroll to the comments and like the first one
+other	write a note about my day
+other	when is my next appointment
+other	move my dentist appointment
+other	take me to the train station
+other	find a restaurant nearby
+other	where is my phone
+other	where am i
+other	translate good morning to french
+other	read my last message
+other	reply yes to her
+other	post this photo
+other	like this video
+other	follow this account
+other	turn off notifications for tiktok
+other	log me out
+other	uninstall this game
+other	update my apps
+other	turn up the heating
+other	my laptop battery is dying
+other	the music at that party was bad
+other	i need a break from people
+other	i'm so tired
+other	do you like music
+other	what can you do
+other	thank you
+other	never mind
+other	stop talking
+other	you're too loud when you talk
+other	speak a bit slower
+other	use a different voice
+other	change your name
+other	explore my phone
+other	go to sleep
+other	what did i do yesterday
+other	show me my photos from last summer
+other	how do i lock the rotation
+other	what is focus mode
+other	did my battery saver turn on by itself
+other	did you turn off the wifi
+other	i turned the brightness down myself
+other	how do i scroll faster
+other	set the volume of the tv to 20
+other	brightness of the lamp to 30
+other	mute the alarm on my laptop
+other	give me the news
+other	what's trending
+other	roll a dice
+other	count to ten
+other	spell necessary
+other	what's a good song for running
+other	recommend me a movie
+other	continue the story
+other	go back to what we talked about
+other	bring me back to 2010
+other	next question
+other	previous answer please
