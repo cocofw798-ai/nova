@@ -43,6 +43,7 @@ object OwnBrain {
 
     /** Wakes it: the brain she was born with, plus every lesson since. Off the main thread. */
     fun wake(c: Context): Any? = load(c)
+    internal fun reader(c: Context): Reader? = load(c)?.net?.reader
     private fun load(c: Context): Mind? = mind ?: synchronized(lock) { mind ?: runCatching {
         val a = c.assets; fun open(n: String) = a.open("brain/$n")
         val net = Cortex.read(open("own.bin"), WordSense.read(open("words.txt"), open("sense.bin"))); val reader = open("reader.bin").use { Reader.read(it) }; net.with(reader)

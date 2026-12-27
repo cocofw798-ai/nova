@@ -2,6 +2,27 @@
 
 Made by Avenor Digital Studios.
 
+## 27 December 2026, night: the apprentice
+**Jobs she takes over from her AIs**
+- When one of her AIs does something new, she keeps how: every step, how long it took, and what the phone looked like when it was done.
+- Around nine she asks for her test, only on a day there's something to show. As many jobs as there were that day, ten minutes at most. Nothing happens before you say yes, and Stop always works.
+- In the test her AIs are off. The phone says whether it worked, not she. Switches go back to how you had them. A message is only written, looked at and wiped, never sent. Nothing that buys, posts, likes, follows, calls or deletes is ever in a test.
+- She doesn't just copy: she tries shorter ways, and keeps one only when the phone says it works and it's quicker.
+- She only learns sentences that mean the same tomorrow: "which build does this phone have" yes, "what does this one cost" no.
+- Right on two evenings: it's hers. From then on she does it herself, without a key and without internet. "On" learned means "off" learned too. When it goes wrong twice she watches her AIs again.
+
+**Her own eyes**
+- A second small network that says where to tap next. It learned from 89,507 steps real people did by hand (AndroidControl, Google Research, Apache 2.0), not from her AIs.
+- Sealed exam, used once: 61.6% of 8,860 steps exactly what the person did; 55.0% in apps nobody ever showed her. When she's very sure (a fifth of the steps): 93.8%, and 88.8% in those new apps.
+- The same 80 sealed screens for her and her AIs: she had 53 right, Gemini Flash Lite 39. NVIDIA had 35 of the 74 it answered (she had 49 of those), Groq 19 of 60 (she 38). To be fair: she went to school for exactly this question, and another step than the person's isn't always wrong.
+- While an AI drives she guesses along in silence. Only in an app where she was nearly always right does she do the first taps herself, and her AI looks after it.
+- Tried and left out: letting her eyes learn on the phone from a few jobs. It hardly helped (51.8% to 52.7% at best).
+
+**Fixed**
+- When an AI asked for "Touch sounds" with a capital T, she didn't find it on her own map of Settings, went searching, and could end up at the switch with the same name inside Do not disturb.
+- Looking for a button or a switch further down a page, she stopped after one screen when the app scrolled itself. That was so in four places: switches in Settings, her map, exploring, and doing a job alone. Now she looks on.
+- A shorter way only counts from the same start. In an early version of the evening test Settings still stood open on the page before, so "one step less" worked by luck.
+
 ## 27 December 2026, evening: her second school year
 - Her own brain has a second half now, one that reads a sentence as a whole instead of word by word. It started as the open model all-MiniLM-L6-v2 (Apache 2.0) and went to Nova's own school after that. Both halves have a say. Still only on the phone, still no internet needed.
 - 50,989 lessons (was 19,710), and a new kind: the same job, but not asked for ("don't…", "how do I…", "I'll do that later").

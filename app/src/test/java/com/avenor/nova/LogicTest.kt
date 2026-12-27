@@ -153,6 +153,8 @@ class TryItTest {
 }
 
 class ScrollRulesTest {
+    @Test fun moved() { for (s in listOf("Scrolled down.", "Swiped down.", "Swiped down. The next one fills the screen now.")) assertTrue(s, ScrollRules.moved(s))
+        for (s in listOf("Swiped down, but the screen looks the same: there's no more this way.", "Couldn't scroll.")) assertFalse(s, ScrollRules.moved(s)) }
     @Test fun swipesStayOffTheKeyboard() {
         val (top, bottom) = ScrollRules.swipeArea(2400, 1500)
         assertTrue(bottom < 1500 && top < bottom)
@@ -1875,7 +1877,7 @@ class RemindersTest {
             keep = false; fact = "Its blood is blue, like a very fancy pen."; assertTrue(Hobby.work(ctx, 9)); idle(); assertNull("had enough", Hobby.topic.value); assertEquals(listOf("Octopus"), Hobby.past.toList()); assertEquals(5, Hobby.finds.size)
             assertFalse("not the same again", Hobby.work(ctx, 10)); idle(); assertNull(Hobby.topic.value)
             // Shown once each, and not all at once.
-            val now = System.currentTimeMillis(); Visits.reset(ctx); val n = Agent.messages.size; Hobby.show(ctx, now); idle(); Hobby.show(ctx, now + 60_000); idle(); assertEquals(1, Hobby.finds.count { it.shown }); assertEquals(n + 1, Agent.messages.size)
+            val now = System.currentTimeMillis(); Visits.reset(ctx); Agent.init(ctx); idle(); val n = Agent.messages.size; Hobby.show(ctx, now); idle(); Hobby.show(ctx, now + 60_000); idle(); assertEquals(1, Hobby.finds.count { it.shown }); assertEquals(n + 1, Agent.messages.size)
             // A question about it comes a day later, once.
             assertNull(Play.quiz(ctx, 10)); val f = Play.quiz(ctx, now + 30 * 3_600_000L); assertNotNull(f); Play.asked(ctx, f!!); assertNull(Play.quiz(ctx, now + 30 * 3_600_000L))
         } finally { Hobby.testAnswer = null; Hobby.testArticle = null; Hobby.reset(ctx); Play.reset(ctx); Room.reset(ctx); Visits.reset(ctx) }
@@ -2072,6 +2074,9 @@ Screen size: 1080x2400
         val m = Finder.best("the large mouse pointer", h)!!; assertEquals("Large mouse pointer", m.title); assertEquals("Accessibility > Color and motion", m.path); assertEquals(19, m.switch); assertEquals(true, m.on)
         // Two that fit as well, or none that does: her AI picks.
         for (x in listOf("font size", "show passwords", "mono audio")) assertNull(x, Finder.best(x, h))
+        // The same words, but inside Do not disturb: that's another switch. And her map doesn't care about capitals.
+        val inside = listOf(Finder.Hit(1, "Touch sounds", "Notifications > Do Not Disturb > Alarms & other interruptions")); assertNull(Finder.best("Touch sounds", inside))
+        assertNotNull(SettingsPages.row("Touch sounds")); assertNotNull(SettingsPages.row("Color inversion"))
         assertTrue(Finder.close("pointer size", h).contains("Large mouse pointer"))
         val more = listOf("Power button ends call", "Power button menu", "Charging sounds and vibration", "Remove animations", "Mono audio", "Vibrate for calls", "Ring vibration").mapIndexed { i, t -> Finder.Hit(i, t) }
         for ((said, title) in listOf("the option that the power button ends a call" to "Power button ends call", "charging sounds" to "Charging sounds and vibration", "remove animations" to "Remove animations", "reduce animations" to "Remove animations", "mono sound" to "Mono audio", "vibrate for calls" to "Vibrate for calls"))

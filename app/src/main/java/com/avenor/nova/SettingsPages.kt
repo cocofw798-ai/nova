@@ -77,7 +77,8 @@ object SettingsPages {
         row("(?:24|twenty[- ]four)[- ]hours? (?:clock|format|time)", "date_time", "use 24-hour format", "24-hour"),
         row("(?:high contrast text|high contrast fonts?)", "text_size accessibility", "high contrast text", "high contrast fonts"),
     )
-    fun row(said: String): Row? = ROWS.firstOrNull { it.said.matches(said.trim().replace('\u2011', '-')) }
+    /** Capitals or not: AIs write "Touch sounds". */
+    fun row(said: String): Row? = said.trim().lowercase().replace('\u2011', '-').let { s -> ROWS.firstOrNull { it.said.matches(s) } }
     val NAMES: String get() = PAGES.keys.joinToString(", ")
 
     fun action(page: String): String? {

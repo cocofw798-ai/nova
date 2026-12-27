@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun BrainPage(say: String = "") {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope()
-    val v by OwnBrain.version
+    val v by OwnBrain.version; val jv by Apprentice.version
     var said by remember { mutableStateOf(say) }
     var choose by remember { mutableStateOf(false) }; var told by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { withContext(Dispatchers.Default) { OwnBrain.wake(ctx); OwnBrain.warm(ctx) } }
@@ -49,6 +49,8 @@ fun BrainPage(say: String = "") {
         Text("The AIs I borrow forget everything and have limits. This one is mine: it lives on your phone, works offline and learns from every lesson.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
 
+        ApprenticeCard()
+        EyesCard()
         MarksCard()
         LessonTime()
         GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
@@ -79,7 +81,7 @@ fun BrainPage(say: String = "") {
         }
 
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Fact("${OwnBrain.knows}", "things I know", Modifier.weight(1f))
+            Fact("${OwnBrain.knows + remember(jv) { Apprentice.hers(ctx).size }}", "things I know", Modifier.weight(1f))
             Fact("${lessons.size}", "lessons since", Modifier.weight(1f))
             Fact("${remember(v) { OwnBrain.did(ctx) }}", "done by myself", Modifier.weight(1f))
         }

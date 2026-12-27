@@ -683,6 +683,23 @@ object Agent {
             }
             return
         }
+        // Her evening test: everything she learned today, alone, with her AIs off.
+        if (Evening.ASK.matches(said)) {
+            messages.add(ChatMsg(true, said)); persist()
+            val svc = AgentService.instance ?: run { reply("I need accessibility access for that. Open ⚙ and tap \"Turn on\"."); return }
+            val gen = ++runGen
+            taskNow.value = said; taskStarted.longValue = System.currentTimeMillis(); taskLogStart.value = ActivityLog.entries.size
+            planSteps.value = emptyList(); planAt.intValue = 0
+            running.value = true; mood.value = Mood.Acting
+            ActivityLog.log("task", said)
+            job = scope.launch {
+                try { val r = Evening.run(svc); ActivityLog.log("done", "Evening test: ${r.right} of ${r.marks.size}"); if (gen == runGen) { reply(Evening.told(r)); if (r.marks.isNotEmpty()) Evening.show(svc) } }
+                catch (e: CancellationException) { ActivityLog.log("done", "Stopped by the user."); if (gen == runGen) reply(Evening.stopped()) }
+                catch (e: Exception) { ActivityLog.log("error", e.toString()); reply("⚠ My test broke off: ${e.message}") }
+                finally { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; svc.hideOverlay() } }
+            }
+            return
+        }
         // "Learn my phone": a look around its settings pages, so she knows where this phone keeps things.
         if (PhoneSchool.ASK.matches(said)) {
             messages.add(ChatMsg(true, said)); persist()
@@ -831,14 +848,16 @@ object Agent {
         val pop = if (fix) null else Popup.asked(prompt)
         val lane = if (fix || pop != null || two != null) null else Lane.parse(prompt)
         // What she does by hand needs no AI, so no key either.
-        if (counts == null && pop == null && two == null && twoMove == null && lane == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null) {
+        // A job she learned from her AIs and passed her tests for: that's hers now.
+        val hers = if (counts != null || pop != null || two != null || twoMove != null || lane != null || hand != null || msg != null || way != null || wantsUndo || fix || resume.isNotEmpty() && !resume.startsWith(Talk.BEFORE) || explain.isNotEmpty() || testing) null else runCatching { Apprentice.find(svc, prompt) }.getOrNull()
+        if (counts == null && pop == null && two == null && twoMove == null && lane == null && cfg.drivers.isEmpty() && hand == null && msg == null && way == null && hers == null) {
             reply("Add a free AI key in ⚙ Settings first (Groq or Gemini are easiest).")
             return
         }
         val plainSwitch = hand == null && !fix && switchWant != null && switchNames != null && prompt.trim().split(Regex("\\s+")).size <= 7 &&
             !Regex("(?i)\\b(and|then|after|also|tell|check|why)\\b").containsMatchIn(prompt)
         // Offline means no AI: plain switches still work by hand ("turn off airplane mode").
-        if (!online(svc) && counts == null && pop == null && two == null && twoMove == null && lane == null && hand == null && msg == null && way == null) {
+        if (!online(svc) && counts == null && pop == null && two == null && twoMove == null && lane == null && hand == null && msg == null && way == null && hers == null) {
             if (switchWant != null && switchNames != null) {
                 running.value = true
                 scope.launch {
@@ -997,6 +1016,10 @@ object Agent {
                     ActivityLog.log(if (r.startsWith("I ")) "warn" else "done", "Switch by hand: $r")
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
+                }
+                if (hers != null) {
+                    Apprentice.doIt(svc, hers)?.let { r -> ActivityLog.log("done", "By herself: ${r.take(120)}"); reply("🧠 $r"); return@launch }
+                    if (cfg.drivers.isEmpty() || !online(svc)) { reply("I know this one, but it didn't work just now, and I can't ask my AIs ${if (cfg.drivers.isEmpty()) "without a key" else "without internet"}."); return@launch }
                 }
                 loop(svc, rest, history, cfg, resume + explain + earlier + laneNote + handNote)
             } catch (e: CancellationException) {
@@ -1361,6 +1384,9 @@ object Agent {
                     "\nLook at the screen: if the task is complete, finish right away. Otherwise continue from here.\n\n"
             }
         }
+        val beside = if (testing) null else Apprentice.beside(svc, prompt)
+        // An app where her own eyes earned it: the first steps are hers, her AI goes on from there.
+        if (beside != null && replayed.isEmpty() && resume.isEmpty()) OwnEyes.drive(svc, prompt)?.let { replayed = it; already = "\nAlready done just now: " + it.joinToString(" → ") + "\nLook at the screen and go on from here. If it isn't the right place, go back.\n\n" }
         val tips = Mishaps.forPrompt(svc, prompt) + Procedures.tipsFor(svc, prompt + " " + (svc.currentPackage() ?: ""))
 
         // Planner: the stronger AI thinks the task through once; the fast one does the steps.
@@ -1450,6 +1476,7 @@ object Agent {
             // (If the AI added nothing to what memory did, the skill was already counted.)
             if (worked && testing) triedWay = prompt to recipe.toList()
             if (worked && !testing && recipe != replayed && !Talk.isCorrected(prompt)) Procedures.add(svc, prompt, recipe.toList())
+            if (worked || Apprentice.text.isNotEmpty()) beside?.worked(answer, recipe.toList(), brain.name)
             if (worked) runCatching { walk.keepIn(svc) }.getOrDefault(0).let { n -> if (n > 0) ActivityLog.log("ai", "Vault: $n new ${if (n == 1) "place" else "places"} on my map") }
         }
 
@@ -1470,6 +1497,7 @@ object Agent {
             }
             step++
             setStatus(svc, "thinking…")
+            beside?.thinks()
             val t0 = System.currentTimeMillis()
             var turn = try {
                 clock.time("thinking") { thinkOnce(brain, driver, drivers) { who, quick -> makeBrain(who, cfg, system, handover(progress, lastScreen), canSwitch(), tools, fast = quick) } }
@@ -1717,6 +1745,7 @@ object Agent {
             var finishMsg: String? = null
             var sayNow: String? = null
             var screenMoved = false
+            beside?.acts(turn.calls)
             for (call in turn.calls) {
                 // "Hide silent notifications" is upside down: silent notifications off means that switch on.
                 val want = Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
@@ -2570,19 +2599,16 @@ object Agent {
         // Your own words need no second look; words she made up do (unless you switched that off).
         fun core(s: String) = " " + s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ") + " "
         return when (val r = Messenger.send(svc, Messenger.Msg(a.optString("to"), a.optString("app").let { Vault.appKey(it) }, text), prompt, words = core(prompt).contains(core(text)))) {
-            is Messenger.Out.Sent -> { Undo.remember(emptyList(), listOf(Undo.MESSAGE)); r.said }
+            is Messenger.Out.Sent -> { Undo.remember(emptyList(), listOf(Undo.MESSAGE)); Apprentice.text = listOf(a.optString("to"), a.optString("app").let { Vault.appKey(it) }.orEmpty(), text); r.said }
             is Messenger.Out.Say -> TELL_USER + r.said
             is Messenger.Out.Stuck -> "Not sent yet: ${r.why}. Go on from this screen yourself: check it's the right person's chat, type the message and tap Send."
         }
     }
 
-    /** Replays learned steps that don't need the AI. Stops at the first one it can't do. */
-    private suspend fun replay(svc: AgentService, r: Procedures.Recipe): List<String> {
-        val done = ArrayList<String>()
-        for (s in r.steps) {
-            setStatus(svc, "from memory: $s")
-            val quoted = s.substringAfter('"', "").substringBeforeLast('"')
-            val res = when {
+    /** One learned step, without an AI. Null when that's not for her hands alone. */
+    internal suspend fun step(svc: AgentService, s: String): String? {
+        val quoted = s.substringAfter('"', "").substringBeforeLast('"')
+        return when {
                 s.startsWith("open settings page ") -> svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", s.substringAfter('"').substringBefore('"'))
                     .put("app", s.substringAfter(" for \"", "").substringBeforeLast('"'))) }
                 s.startsWith("search settings for \"") -> svc.searchSettings(quoted).takeIf { "nothing came up" !in it && it.startsWith("Searched") }
@@ -2590,7 +2616,7 @@ object Agent {
                 s.startsWith("find setting \"") -> svc.settingsSwitch(quoted, s.endsWith(" on"))
                 s.startsWith("search ") && s.contains(" for \"") -> Skills.run(svc, "search_in_app", JSONObject().put("app", s.removePrefix("search ").substringBefore(" for \"")).put("query", s.substringAfter(" for \"").substringBeforeLast('"')))
                 s.startsWith("switch \"") -> svc.setSwitch(quoted, s.endsWith(" on")).let { r -> if (r.startsWith("Turned") || r.contains("already")) r else null }
-                s.startsWith("set slider \"") -> svc.setSlider(null, s.substringAfterLast(' ').toIntOrNull() ?: return done, quoted).let { r -> if (r.contains(" is now at ")) r else null }
+                s.startsWith("set slider \"") -> svc.setSlider(null, s.substringAfterLast(' ').toIntOrNull() ?: return null, quoted).let { r -> if (r.contains(" is now at ")) r else null }
                 // Older skills remember a switch as a plain tap (could turn it back off), and Send, Buy or Delete
                 // still get her full attention: she asks first where she should.
                 s.startsWith("tap \"") && (Smarts.RISKY_TAP.containsMatchIn(quoted) || svc.switchCalled(quoted) != null) -> null
@@ -2605,7 +2631,15 @@ object Agent {
                 s.startsWith("look up \"") -> svc.type(null, quoted, true).takeIf { it.startsWith("Typed") && "Pressed enter" in it }
                 s.startsWith("type \"") -> svc.type(null, s.substringAfter('"').substringBeforeLast('"'), false)
                 else -> null  // typing, skills, coordinates: leave to the AI
-            } ?: break
+        }
+    }
+
+    /** Replays learned steps that don't need the AI. Stops at the first one it can't do. */
+    private suspend fun replay(svc: AgentService, r: Procedures.Recipe): List<String> {
+        val done = ArrayList<String>()
+        for (s in r.steps) {
+            setStatus(svc, "from memory: $s")
+            val res = step(svc, s) ?: break
             if (FAILED.containsMatchIn(res)) break
             done.add(s)
             val opened = svc.lastOpenedPkg ?: Skills.lastShortcutPkg

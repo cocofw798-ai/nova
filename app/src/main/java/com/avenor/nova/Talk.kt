@@ -82,10 +82,17 @@ object Talk {
             "Never send the same message to the same person twice. If they're just talking and there's nothing to redo, simply answer.\n\n"
 
     private val POINTS = Regex("(?i)\\b(it|its|that|this|there|them|those|these|same|one|ones|him|her|he|she|they|instead|also|too|another|else)\\b")
+    private val HERE = Regex("(?i)\\b(this|that) (phone|device|mobile|samsung|galaxy)\\b|\\b(it'?s|it is) (on|off)\\b")
+    private val TO_WHOM = Regex("(?i)^\\W*(?:(?:please|nova|can you|could you) )*(send|forward|share|tell|text|message|write|ask|reply|answer)(?: to)? (it|this|that|these|those|them|him|her|the same)\\b")
+    /** Does it only mean something after what was said before? "This phone" is always the same one, "this" isn't. */
+    fun leans(said: String) = POINTS.containsMatchIn(HERE.replace(said, " "))
+    /** The same for a message: "tell Sam I miss that place" stands on its own, "send it to Sam" and "tell her I'm late" don't. */
+    fun leansOn(said: String) = TO_WHOM.containsMatchIn(said)
+    const val BEFORE = "Just before this"
     /** "Now send it to Sam": what "it" is about. Empty when the sentence stands on its own. */
     fun beforeNote(said: String, last: String, steps: List<String>, answer: String, ago: Long): String =
-        if (last.isBlank() || ago > FRESH || said.length > 160 || !POINTS.containsMatchIn(said)) ""
-        else "Just before this (${maxOf(1, ago / 60_000)} min ago), and finished. If \"it\", \"that\", \"there\" or \"the same\" in the task points at something, it's probably this:\n" + did(last, steps.takeLast(6), answer) + "\n"
+        if (last.isBlank() || ago > FRESH || said.length > 160 || !leans(said)) ""
+        else "$BEFORE (${maxOf(1, ago / 60_000)} min ago), and finished. If \"it\", \"that\", \"there\" or \"the same\" in the task points at something, it's probably this:\n" + did(last, steps.takeLast(6), answer) + "\n"
 
     private val EARLIER = Regex("(?i)\\b(earlier|before|last time|yesterday|this morning|the other day|remember|again|you (?:said|told|found|showed|sent|opened|mentioned)|i (?:said|told|asked|mentioned|sent)|we (?:talked|spoke|did|said))\\b")
     private val STOP = ("earlier before last time yesterday morning other remember again said told found showed sent opened mentioned asked talked spoke about that this what when where which would could should have with from your they them then than there their please nova open show want need " +

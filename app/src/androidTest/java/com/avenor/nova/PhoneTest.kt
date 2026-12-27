@@ -686,6 +686,12 @@ class PhoneTest {
             val (q2, _) = asked("Tell my girlfriend that I love her a lot", "yes")
             Agent.testBrain = null
             assertTrue(q2, q2.contains("I love you so much")); assertTrue(s.readScreen().contains("I love you so much"))
+            // In her evening test she writes it again, all by herself, and doesn't send it.
+            until(8000) { Apprentice.all(ctx).any { it.kind == Apprentice.Kind.Text } }; val job = Apprentice.all(ctx).firstOrNull { it.kind == Apprentice.Kind.Text }; assertNotNull("she kept how: ${Apprentice.all(ctx)}", job)
+            fun sent() = Regex("SENT I love you so much").findAll(shell("logcat -d -s FakeChat")).count()
+            val had = sent(); assertTrue("the fake chat counts what goes out", had > 0)
+            val m = runBlocking { Evening.one(s, job!!, "2026-01-01") }; log.appendText("evening: $m\n"); assertTrue("$m", m.ok)
+            assertEquals("nothing went out", had, sent()); Apprentice.reset(ctx) // (That the box is empty again is part of her own check.)
             // The wrong chat opens: nothing is typed.
             home(s)
             say("Swappy's Instagram is swap.x")
@@ -1230,6 +1236,49 @@ class PhoneTest {
             val d = Script(listOf(Turn(listOf(call("find_and_click", "text" to "Search")), ""), Turn(listOf(call("press", "key" to "back")), ""), Turn(listOf(call("wait", "seconds" to 2)), ""), Turn(listOf(call("finish", "message" to "Done looking.")), "")))
             runTask("show me the third hidden page in this app", d); val t3 = d.seen.joinToString("\n--\n"); assertFalse(t3, "Your human just" in t3)
         } finally { p.edit().putBoolean("visits", false).putBoolean("moments", true).commit(); Visits.leave(); on.runOnMainSync { Visits.reset(ctx) }; Procedures.allTips(ctx).forEach { (k, l) -> l.filter { "For You" in it || "You may like" in it }.forEach { Procedures.deleteTip(ctx, k, it) } }; home(s) }
+    }
+
+    /** She watches an AI do three new jobs, asks for her test in the evening, does them alone, and after a second evening they're hers: no AI, no key. */
+    @Test fun y9_apprentice() {
+        val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_apprentice.txt"); out.writeText(""); val ui = InstrumentationRegistry.getInstrumentation(); val nobody = AiConfig("", Groq.AUTO, "", "")
+        fun log(x: String) = out.appendText(x + "\n")
+        fun clicks() = shell("settings get system sound_effects_enabled").trim()
+        val was = clicks()
+        fun alone(t: String): String { val n = Agent.messages.size; ui.runOnMainSync { Agent.run(t, nobody) }; Thread.sleep(300); until(420_000) { !Agent.running.value && Agent.messages.size > n + 1 }; Thread.sleep(500); return Agent.messages.last { !it.fromUser }.text }
+        try {
+            ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("visits", false).commit(); Apprentice.reset(ctx); Evening.reset(ctx); OwnEyes.reset(ctx); OwnBrain.wake(ctx); shell("settings put system sound_effects_enabled 0"); shell("am force-stop com.android.settings"); home(s)
+            // Her AI wanders a bit: the wrong app first.
+            val page = Script(listOf(Turn(listOf(call("open_app", "name" to "Clock")), ""), Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "About emulated device")), ""), Turn(listOf(call("find_and_click", "text" to "Android version")), ""), Turn(listOf(call("finish", "message" to "Here it is.")), "")), before = { Thread.sleep(1500) })
+            log("page: " + runTask("bring me to the robot page with the version thing", page)); until(6000) { Apprentice.all(ctx).size == 1 }
+            home(s); shell("am force-stop com.android.settings")
+            val sound = Script(listOf(Turn(listOf(call("change_setting", "name" to "Touch sounds", "on" to true)), ""), Turn(listOf(call("finish", "message" to "Your taps click now.")), "")), before = { Thread.sleep(1500) })
+            log("switch: " + runTask("give my taps a little click noise on", sound)); until(6000) { Apprentice.all(ctx).size == 2 }; ActivityLog.entries.takeLast(14).forEach { log("  ${it.kind} ${it.text.take(300)}") }; look(s, "y9_touch"); assertEquals("1", clicks())
+            home(s); shell("am force-stop com.android.settings"); val number = android.os.Build.DISPLAY
+            val ask = Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "About emulated device")), ""), Turn(listOf(call("find_and_click", "text" to "Android version")), ""), Turn(listOf(call("finish", "message" to "The build number is $number.")), "")), before = { Thread.sleep(1500) })
+            log("answer: " + runTask("what's the build number of this phone in settings", ask)); until(6000) { Apprentice.all(ctx).size == 3 }
+            Apprentice.all(ctx).forEach { log("job: ${it.kind} ${it.why} ${it.state} ${it.row}=${it.seen} ${it.task}") }; OwnEyes.scores(ctx).forEach { log("eyes: $it") }
+            assertEquals(listOf(Apprentice.Kind.Page, Apprentice.Kind.Switch, Apprentice.Kind.Answer), Apprentice.all(ctx).map { it.kind })
+            // Not in the afternoon, once in the evening.
+            fun at(h: Int) = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, 5) }.timeInMillis
+            Evening.reset(ctx) // (when this runs after nine, she has asked already)
+            assertFalse(Evening.due(ctx, at(15))); assertTrue(Evening.due(ctx, at(21)))
+            ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("visits", true).commit(); home(s)
+            ui.runOnMainSync { Visits.reset(ctx); Evening.check(ctx, at(21)) }; assertTrue("she comes over", until(15_000) { VisitOverlay.isOpen }); Thread.sleep(2500); look(s, "y9_evening_ask"); ui.runOnMainSync { Visits.leave() }; assertFalse(Evening.due(ctx, at(22)))
+            ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("visits", false).commit(); ui.runOnMainSync { Visits.reset(ctx) }
+            // Alone: no AI, no key.
+            val told = alone("take your evening test"); log("\n$told\n"); val r = Evening.reports(ctx).last(); r.marks.forEach { log("$it") }; ActivityLog.entries.takeLast(60).forEach { log("  ${it.kind} ${it.text.take(200)}") }
+            assertEquals(told, 3, r.right); assertTrue("put back", r.marks.all { it.back }); assertEquals("1", clicks()); assertEquals("quicker, every one", 3, r.quicker)
+            assertTrue("a shorter way: ${Apprentice.all(ctx).map { it.mine }}", Apprentice.all(ctx).first { it.kind == Apprentice.Kind.Page }.let { it.mine.size < it.way.size && it.mine.none { x -> "Clock" in x } })
+            // Settings doesn't stand on that page by itself, so she can't have done without this step.
+            assertTrue("really shorter: ${Apprentice.all(ctx).map { it.mine }}", Apprentice.all(ctx).filter { it.kind != Apprentice.Kind.Switch }.all { j -> j.mine.any { "About emulated device" in it } })
+            Thread.sleep(2500); look(s, "y9_evening_report"); assertTrue("not hers yet", Apprentice.hers(ctx).isEmpty())
+            // The next evening.
+            Apprentice.all(ctx).forEach { Apprentice.put(ctx, it.copy(on = "2020-01-01", tested = "2020-01-01")) }; log(alone("take your evening test")); assertEquals(3, Apprentice.hers(ctx).size)
+            // And from then on, whenever you ask. No AI on this phone.
+            shell("settings put system sound_effects_enabled 0"); home(s)
+            for ((t, w) in listOf("bring me to the robot page with the version thing" to "Here you go", "give my taps a little click noise on" to "Done", "give my taps a little click noise off" to "Done", "what's the build number of this phone in settings" to number)) {
+                val t0 = System.currentTimeMillis(); val a = alone(t); log("$t: $a (${System.currentTimeMillis() - t0} ms)"); assertTrue("$t: $a", a.startsWith("🧠") && w in a); if (t.endsWith(" on")) assertEquals("1", clicks()); if (t.endsWith(" off")) assertEquals("0", clicks()); home(s) }
+        } finally { shell("settings put system sound_effects_enabled $was"); Apprentice.reset(ctx); Evening.reset(ctx); Agent.testBrain = null; ui.runOnMainSync { Visits.reset(ctx) }; home(s) }
     }
 
     /** Another time for the alarm she just set: the old one off, the new one on, and the phone agrees. */

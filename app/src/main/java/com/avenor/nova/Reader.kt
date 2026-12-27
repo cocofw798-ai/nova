@@ -16,14 +16,14 @@ class Reader private constructor(private val at: Map<String, Int>, val dim: Int,
     private class Layer(val q: Mat, val k: Mat, val v: Mat, val o: Mat, val f: Mat, val g: Mat, val n1: FloatArray, val p1: FloatArray, val n2: FloatArray, val p2: FloatArray)
 
     /** The sentence in pieces of words she knows: "scrnshot" is sc + rn + shot. */
-    fun pieces(said: String): IntArray {
+    fun pieces(said: String, most: Int = MOST): IntArray {
         val out = ArrayList<Int>(); out.add(at.getValue("[CLS]"))
         for (w in WORD.findAll(plain(said)).take(30)) {
             var i = 0; val from = out.size; val x = w.value
             while (i < x.length) { var j = x.length; var hit = -1; while (j > i) { hit = at[if (i > 0) "##" + x.substring(i, j) else x.substring(i, j)] ?: -1; if (hit >= 0) break; j-- }
                 if (hit < 0) { while (out.size > from) out.removeAt(out.size - 1); out.add(at.getValue("[UNK]")); break }; out.add(hit); i = j }
         }
-        while (out.size > MOST - 1) out.removeAt(out.size - 1)
+        while (out.size > minOf(most, pos.size) - 1) out.removeAt(out.size - 1)
         out.add(at.getValue("[SEP]")); return out.toIntArray()
     }
 
@@ -60,11 +60,15 @@ class Reader private constructor(private val at: Map<String, Int>, val dim: Int,
     }
 
     /** What the sentence is about, in [dim] numbers. */
-    fun read(said: String): FloatArray {
-        val ids = pieces(said); val n = ids.size; val x = FloatArray(n * dim)
+    fun read(said: String, most: Int = MOST): FloatArray = run(said, most, null)
+    /** The same, and after it how the words themselves looked to her after two layers, before she thought about what you mean. Both of length one. */
+    fun twice(said: String, most: Int = MOST): FloatArray { val early = FloatArray(dim); val end = run(said, most, early); val out = end + early
+        for (h in 0..1) { var n = 0f; for (j in h * dim until (h + 1) * dim) n += out[j] * out[j]; n = 1f / sqrt(n + 1e-9f); for (j in h * dim until (h + 1) * dim) out[j] *= n }; return out }
+    private fun run(said: String, most: Int, early: FloatArray?): FloatArray {
+        val ids = pieces(said, most); val n = ids.size; val x = FloatArray(n * dim)
         for (r in 0 until n) { val e = emb[ids[r]]; val k = embBy[ids[r]]; val p = pos[r]; for (j in 0 until dim) x[r * dim + j] = e[j] * k + p[j] }
         even(x, n, first, firstPlus); val d = dim / heads; val by = 1f / sqrt(d.toFloat())
-        for (l in layers) {
+        for ((deep, l) in layers.withIndex()) {
             val q = l.q.by(x, n); val k = l.k.by(x, n); val v = l.v.by(x, n); val y = FloatArray(n * dim); val s = FloatArray(n)
             for (h in 0 until heads) { val off = h * d
                 for (a in 0 until n) {
@@ -74,15 +78,16 @@ class Reader private constructor(private val at: Map<String, Int>, val dim: Int,
                 } }
             val o = l.o.by(y, n); for (i in x.indices) x[i] += o[i]; even(x, n, l.n1, l.p1)
             val f = l.f.by(x, n); for (i in f.indices) f[i] = gelu(f[i]); val g = l.g.by(f, n); for (i in x.indices) x[i] += g[i]; even(x, n, l.n2, l.p2)
+            if (deep == 1 && early != null) for (r in 0 until n) for (j in 0 until dim) early[j] += x[r * dim + j] / n
         }
         val out = FloatArray(dim); for (r in 0 until n) for (j in 0 until dim) out[j] += x[r * dim + j] / n
         return out
     }
 
     companion object {
-        const val MOST = 20; private const val MANY = 6000; private const val STEP = 20f
+        const val MOST = 20; /** For a whole task instead of a short sentence. */ const val LONG = 32; private const val MANY = 6000; private const val STEP = 20f
         private val WORD = Regex("[a-z0-9]+|[^\\sa-z0-9]"); private val MARKS = Regex("\\p{Mn}+")
-        private fun plain(s: String) = java.text.Normalizer.normalize(s.lowercase().replace('’', '\''), java.text.Normalizer.Form.NFD).replace(MARKS, "")
+        internal fun plain(s: String) = java.text.Normalizer.normalize(s.lowercase().replace('’', '\''), java.text.Normalizer.Form.NFD).replace(MARKS, "")
         /** x · how sure it's above zero, close enough (Abramowitz & Stegun 7.1.26). */
         private fun gelu(x: Float): Float { if (x > 5f) return x; if (x < -5f) return 0f
             val z = abs(x) * 0.70710678f; val t = 1f / (1f + 0.3275911f * z); val e = 1f - (((((1.061405429f * t - 1.453152027f) * t) + 1.421413741f) * t - 0.284496736f) * t + 0.254829592f) * t * exp(-z * z)

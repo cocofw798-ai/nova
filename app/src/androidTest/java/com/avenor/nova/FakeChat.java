@@ -123,7 +123,7 @@ public class FakeChat extends Activity {
         send.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) {
             String s = box.getText().toString();
             if (s.isEmpty()) return;
-            log.addView(text(s)); box.setText("");
+            log.addView(text(s)); box.setText(""); android.util.Log.i("FakeChat", "SENT " + s);
         } });
     }
 }

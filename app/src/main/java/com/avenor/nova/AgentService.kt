@@ -294,8 +294,8 @@ class AgentService : AccessibilityService() {
 
     @Synchronized
     fun readScreen(): String {
-        reading = ArrayList()
-        val root = screenRoot() ?: run { nodes = reading; if (blindSince == 0L) blindSince = System.currentTimeMillis()
+        reading = ArrayList(); val shown = ArrayList<Pilot.Companion.Raw>()
+        val root = screenRoot() ?: run { nodes = reading; raws = shown; if (blindSince == 0L) blindSince = System.currentTimeMillis()
             return if (shielded()) "($SHIELDED)" else "(The screen can't be read right now. Try waiting or pressing back.)" }
         blindSince = 0L
         val sb = StringBuilder()
@@ -304,8 +304,8 @@ class AgentService : AccessibilityService() {
         if (pkg == packageName) sb.append("(This is Nova's own app. To work in another app, open it first.)\n")
         if (pkg != packageName) sb.append(runCatching { Split.note(this, pkg) }.getOrDefault(""))
         seen.clear(); glass = realSize()
-        walk(root, sb, null)
-        nodes = reading
+        walk(root, sb, null, shown)
+        nodes = reading; raws = shown
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
         val (sw, sh) = realSize()
@@ -313,6 +313,8 @@ class AgentService : AccessibilityService() {
         return if (sb.length > 10_000) sb.substring(0, 10_000) + "\n…(cut)" else sb.toString()
     }
 
+    /** The same screen the way her own eyes ([Pilot]) look at it. Belongs to the last [readScreen]. */
+    @Volatile internal var raws: List<Pilot.Companion.Raw> = emptyList(); private set
     /** Labels already listed (with rough position), so the same thing isn't listed twice. */
     private val seen = HashSet<String>()
     @Volatile private var glass = 0 to 0
@@ -333,7 +335,7 @@ class AgentService : AccessibilityService() {
     }
 
     /** [named]: the name already given to the row this is in, so the row's own title isn't listed a second time. */
-    private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder, named: String?) {
+    private fun walk(n: AccessibilityNodeInfo, sb: StringBuilder, named: String?, shown: ArrayList<Pilot.Companion.Raw>) {
         if (!n.isVisibleToUser) return
         var rowName = named
         val text = n.text?.toString()?.trim()?.replace("\n", if (n.isEditable) " / " else " ")
@@ -356,14 +358,14 @@ class AgentService : AccessibilityService() {
             reading.add(n) // still findable by name, just not worth a second line for the AI to read
         } else if (useful && onScreen && !duplicate && reading.size < 300) {
             seen.add(key)
-            val id = reading.size
+            val id = reading.size; var row = ""
             reading.add(n)
             sb.append('[').append(id).append("] ")
             sb.append(if (range != null) "Slider" else shortType(n.className))
             if (!text.isNullOrEmpty()) sb.append(" \"").append(text.take(if (n.isPassword) 90 else if (n.isEditable) 1000 else if (interactive) 90 else 300)).append('"')
             if (!desc.isNullOrEmpty() && desc != text) sb.append(" (").append(desc.take(90)).append(')')
             // A bare switch or icon button says nothing on its own: name it after the row it sits in.
-            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { rowName = it.takeIf { l -> l.length <= 60 }; sb.append(" for \"").append(it.take(60)).append('"') }
+            if (text.isNullOrEmpty() && desc.isNullOrEmpty() && (n.isCheckable || n.isClickable || range != null)) rowLabel(n)?.let { row = it.take(60); rowName = it.takeIf { l -> l.length <= 60 }; sb.append(" for \"").append(it.take(60)).append('"') }
             if (n.isEditable && !hint.isNullOrEmpty() && hint != text) sb.append(" hint:\"").append(hint.take(60)).append('"')
             val flags = buildList {
                 if (n.isClickable) add("tap")
@@ -378,8 +380,12 @@ class AgentService : AccessibilityService() {
             }
             if (flags.isNotEmpty()) sb.append(" {").append(flags.joinToString(",")).append('}')
             sb.append(" @").append(r.centerX()).append(',').append(r.centerY()).append('\n')
+            val f = (if (n.isClickable) Pilot.TAP else 0) or (if (n.isLongClickable) Pilot.LONG else 0) or (if (n.isEditable) Pilot.INPUT else 0) or (if (n.isScrollable) Pilot.SCROLL else 0) or (if (n.isSelected) Pilot.SELECTED else 0) or
+                (if (!n.isCheckable) 0 else if (n.isChecked) Pilot.CHECKED else Pilot.UNCHECKED) or (if (n.isFocused) Pilot.FOCUSED else 0) or (if (n.isEnabled) 0 else Pilot.OFF) or (if (n.isPassword) Pilot.SECRET else 0)
+            val own = if (interactive) n.viewIdResourceName?.substringAfterLast('/')?.replace('_', ' ')?.trim()?.take(40).orEmpty() else ""
+            shown.add(Pilot.Companion.Raw(id, if (range != null) "Slider" else shortType(n.className), if (n.isPassword) "" else text.orEmpty().take(90), if (desc == text) "" else desc.orEmpty().take(90), row, if (n.isEditable) hint.orEmpty().take(60) else "", own, f, r.left, r.top, r.right, r.bottom))
         }
-        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb, rowName) }
+        for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, sb, rowName, shown) }
     }
 
     /**
@@ -603,7 +609,7 @@ class AgentService : AccessibilityService() {
                 val hit = folds.indexOfFirst { findAndClick(it, searchList = false).startsWith("Done") }
                 if (hit >= 0) { folds.subList(0, hit + 1).clear(); settledScreen(maxMs = 1500); continue }
                 val was = read()
-                if (!scroll(null, "down", again = false).startsWith("Swiped down.")) break
+                if (!further()) break
                 settledScreen(null, 1200, before = was)
             }
         }
@@ -1214,6 +1220,9 @@ class AgentService : AccessibilityService() {
         return if (moved) "Swiped $dir.$next" else "Swiped $dir, but the screen looks the same: there's no more this way."
     }
 
+    /** One screen further down. False: there's no more. (An app that scrolls itself says "Scrolled", a finger says "Swiped": both count.) */
+    suspend fun further() = ScrollRules.moved(scroll(null, "down", again = false))
+
     /** The whole screen in pixels (status and navigation bars included), the same area a screenshot covers. */
     fun realSize(): Pair<Int, Int> {
         if (Build.VERSION.SDK_INT >= 30) runCatching {
@@ -1407,6 +1416,8 @@ class AgentService : AccessibilityService() {
 
 /** How to tell which way a list scrolls (kept separate so it can be tested). */
 object ScrollRules {
+    /** What [AgentService.scroll] said: did it go anywhere? */
+    fun moved(said: String) = said.startsWith("Scrolled ") || Regex("^Swiped \\w+\\.").containsMatchIn(said)
     /** Where a finger swipe may go (top, bottom): below the status bar and above the keyboard when it's open. */
     fun swipeArea(screenH: Int, keyboardTop: Int?): Pair<Int, Int> {
         val top = (screenH * 0.18f).toInt()

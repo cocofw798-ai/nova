@@ -26,6 +26,108 @@ class BrainTest {
             assertTrue(m.name, quick.isNotEmpty()) }
     }
 
+    /** Her eyes on the phone choose the same as at school, on 15 screens. */
+    @Test fun ownEyes() {
+        val rd = File("src/main/assets/brain/reader.bin").inputStream().use { Reader.read(it) }; val p = File("src/main/assets/brain/pilot.bin").inputStream().use { Pilot.read(it) }; var n = 0
+        var q: List<String>? = null; val items = ArrayList<Pilot.Item>()
+        fun go() { val x = q ?: return; val m = p.look(x[1], x[2], x.drop(6), items) { s, long -> rd.twice(s, if (long) Reader.LONG else Reader.MOST) }; n++
+            assertEquals(x[1], x[3].toInt(), m.pick); assertEquals(x[1], x[4].toFloat(), m.sure, 0.06f) }
+        File("src/test/resources/eyes.tsv").forEachLine { l -> val f = l.split('\t'); if (f[0] == "Q") { go(); q = f; items.clear() } else items.add(Pilot.Item(f[1], f[2].toInt(), f[3].toInt(), f[4].toFloat(), f[5].toFloat(), f[6].toFloat(), f[7].toFloat(), f[8] == "1")) }; go(); assertEquals(15, n)
+    }
+    /** What she can practise, what stays with her AIs, and which ways could be shorter. */
+    @Test fun apprentice() {
+        fun kind(t: String, vararg s: String, change: Map<String, String> = emptyMap(), row: String = "") = Apprentice.kind(t, s.toList(), change, row, false).first
+        assertEquals(Apprentice.Kind.Page, kind("go to my font page", "open Settings", "tap \"Display\"", "tap \"Font size\""))
+        assertEquals(Apprentice.Kind.Switch, kind("taps make noise", "open Settings", "tap \"Sound\"", "switch \"Touch sounds\" on"))
+        assertEquals(Apprentice.Kind.Answer, kind("what build is this", "open Settings", "tap \"About phone\"", row = "Build number"))
+        for (l in listOf("Follow", "Send", "Buy now", "Delete", "Like", "Post", "Play", "ImageView", "Call")) assertEquals(l, Apprentice.Kind.Watch, kind("do the thing", "open Shop", "tap \"$l\""))
+        for (l in listOf("Wi-Fi", "USB debugging", "Airplane mode", "Notifications")) assertEquals(l, Apprentice.Kind.Watch, kind("that switch", "open Settings", "switch \"$l\" on"))
+        assertEquals("something changed that she can't put back", Apprentice.Kind.Watch, kind("go to a page", "open Settings", "tap \"Large\"", change = mapOf("s.font_scale" to "1.3")))
+        val some = mapOf("s.a" to "1", "s.b" to "2"); assertEquals(mapOf("s.b" to "3"), Apprentice.changed(some, some + ("s.b" to "3"))); assertEquals(mapOf("s.new" to "1"), Apprentice.changed(some, some + ("s.new" to "1")))
+        assertEquals("half a list first", emptyMap<String, String>(), Apprentice.changed(some, some + (1..9).associate { "g.$it" to "1" }))
+        assertEquals(Apprentice.Kind.Text, Apprentice.kind("tell Sam hi", emptyList(), emptyMap(), "", true).first); assertEquals(Apprentice.Kind.Watch, Apprentice.kind("tell Sam hi and open maps", listOf("open Maps"), emptyMap(), "", true).first)
+        assertEquals("a note of Android to itself", Apprentice.Kind.Page, kind("go to my font page", "open Settings", "tap \"Display\"", change = mapOf("g.multi_cb" to "2")))
+        assertEquals("needs thinking", Apprentice.Kind.Watch, kind("which of these is best for me", "open Shop", "tap \"Shoes\""))
+        val j = Apprentice.Job(1, "x", Apprentice.Kind.Page, "", "Gemini", 20_000, listOf("open Clock", "open Settings", "scroll down", "tap \"System\"", "press back", "tap \"About\"", "tap \"Version\""))
+        val short = Apprentice.shorter(j); assertEquals(j.way.drop(1), short[0]); assertTrue(short.any { "tap \"System\"" !in it && "press back" !in it }); assertTrue(short.none { it == j.way }); assertTrue(Apprentice.shorter(j.copy(no = listOf(short[0].joinToString("|")))).none { it == short[0] })
+        val shop = Apprentice.shorter(j.copy(way = j.way, mine = listOf("open Clock", "open Shop", "tap \"Shoes\"", "tap \"Boots\"", "tap \"Size\"")))
+        assertEquals("another app opens where it was left, so no tap is left out", listOf(listOf("open Shop", "tap \"Shoes\"", "tap \"Boots\"", "tap \"Size\"")), shop)
+        assertEquals(listOf("open Settings", "switch \"Touch sounds\" off"), Apprentice.flip(listOf("open Settings", "switch \"Touch sounds\" on")))
+        for (l in listOf("what's the build number of this phone", "turn my taps on", "go to my font page")) assertFalse(l, Talk.leans(l))
+        for (l in listOf("what does this one cost", "open it again", "what's in there")) assertTrue(l, Talk.leans(l))
+        for (l in listOf("Tell my girlfriend that I love her a lot", "text Sam that this is great")) assertFalse(l, Talk.leansOn(l))
+        for (l in listOf("send it to Sam", "tell her I'm late", "please forward this to mum")) assertTrue(l, Talk.leansOn(l))
+        // The answer stands beside its name.
+        fun raw(i: Int, s: String, l: Int, t: Int, w: Int = 300) = Pilot.Companion.Raw(i, "Text", s, "", "", "", "", 0, l, t, l + w, t + 40)
+        val s = listOf(raw(0, "Model", 50, 100), raw(1, "SM-S711B", 50, 145), raw(2, "Android version", 50, 300), raw(3, "16", 50, 345), raw(4, "Battery", 50, 500), raw(5, "57%", 700, 500, 90))
+        assertEquals("Android version" to "16", Apprentice.found("which android version is on here", "You're on Android 16.", s)); assertEquals("16", Apprentice.value(s, "Android version")); assertEquals("57%", Apprentice.value(s, "Battery")); assertEquals("SM-S711B", Apprentice.value(s, "model"))
+        assertEquals("Build number" to "sdk_gphone64_x86-userdebug 14 UE1A.23 dev-keys", Apprentice.found("what's the build number", "The build number is sdk_gphone64_x86-userdebug 14 UE1A.23 dev-keys.", s + raw(6, "Build number", 50, 700) + raw(7, "sdk_gphone64_x86-userdebug 14 UE1A.23 dev-keys", 50, 745, 900)))
+        assertNull("that's not what was asked", Apprentice.found("how warm is it", "It's 16 degrees.", s))
+    }
+    /** The same job in other words, and jobs that only look like it. A mix-up is worse than asking an AI. */
+    @Test fun sameJob() {
+        val other = listOf("open my orders on amazon" to "open my wishes on amazon",
+            "show my saved posts on instagram" to "show my liked posts on instagram",
+            "open battery usage" to "open data usage",
+            "what's my android version" to "what's my kernel version",
+            "show me the font size page" to "show me the screen size page",
+            "open the ringtone page" to "open the notification sound page",
+            "open my followers on instagram" to "open my following on instagram",
+            "show my watch history on youtube" to "show my search history on youtube",
+            "find Sam's profile on instagram" to "find Lisa's profile on instagram",
+            "what's the build number" to "what's the serial number",
+            "how much storage is left" to "how much battery is left",
+            "open display settings" to "open sound settings",
+            "open the morning alarm" to "open the evening alarm",
+            "show my archived stories" to "show my archived posts",
+            "open the camera settings" to "open the gallery settings",
+            "show the weather in Paris" to "show the weather in Rome",
+            "open wallpaper settings" to "open ringtone settings",
+            "show my playlists on spotify" to "show my albums on spotify",
+            "show my playlists on spotify" to "show my playlists on youtube",
+            "look for pasta recipes" to "look for pizza recipes",
+            "open screen timeout" to "open screen resolution",
+            "what's the wifi name" to "what's the bluetooth name",
+            "open the software update page" to "open the software information page",
+            "open app permissions" to "open app notifications",
+            "show me today's calendar" to "show me tomorrow's calendar",
+            "open my inbox" to "open my drafts",
+            "show the first photo" to "show the last photo",
+            "what is the highest price on this page" to "what is the lowest price on this page",
+            "show my steps today" to "show my steps yesterday",
+            "open the front camera" to "open the back camera", "open the camera" to "open the camera settings", "turn on the lamp" to "turn off the lamp")
+        assertEquals(emptyList<Any>(), other.filter { (a, b) -> Kin.same(a, b) })
+        val same = listOf("show me the font size page" to "open font size in settings",
+            "what's my android version" to "which android version is on my phone",
+            "go to my saved posts on instagram" to "open my saved posts in instagram",
+            "open the battery usage page" to "show battery usage",
+            "take me to screen resolution" to "open the screen resolution settings",
+            "find the text size page" to "find the font size page",
+            "open my watch history on youtube" to "show my viewing history on youtube",
+            "how much storage is left" to "how much storage do I have left",
+            "what's my storage space" to "how much storage space is free",
+            "bring me to app permissions" to "show me the app permissions",
+            "where is the software update page" to "open software update",
+            "show my order history on amazon" to "show my past orders on amazon",
+            "open wallpaper settings" to "open the background settings",
+            "show me my step count" to "show my steps",
+            "which build number is this" to "what's the build number",
+            "open language settings" to "go to languages",
+            "what model is my phone" to "what phone model do I have",
+            "show the screen timeout page" to "open the display timeout page",
+            "open my alarms list" to "open my list of alarms",
+            "find my downloads on youtube" to "open youtube downloads")
+        val missed = same.filter { (a, b) -> !Kin.same(a, b) }; println("same job, not seen: $missed"); assertTrue("$missed", missed.size <= 8)
+    }
+    /** In the evening, only when there's something to show, and only once. */
+    @Test fun eveningWords() {
+        for (x in listOf("take your evening test", "Nova, do the evening test", "show me what you learned today", "show me what you've learned")) assertTrue(x, Evening.ASK.matches(x))
+        for (x in listOf("take a test", "test my evening alarm", "what did you learn today")) assertFalse(x, Evening.ASK.matches(x))
+        assertTrue("4 things" in Evening.line(4, 0)); assertTrue("once more" in Evening.line(0, 2))
+        val m = Evening.Mark("open my font page", Apprentice.Kind.Page, true, 3400, 21_000, "Gemini", 2, 4, true, true, true, ""); val told = Evening.told(Evening.Report("2026-12-27", listOf(m, m.copy(task = "that other page", ok = false, hers = false, why = "I couldn't find “About”"))))
+        assertTrue(told, "1 of 2" in told && "3.4s, Gemini took 21s" in told && "mine now" in told && "couldn't find" in told); assertTrue(Evening.told(Evening.Report("x", emptyList())).startsWith("I've got nothing"))
+    }
+
     @Test fun ownBrainKnowsItsLimits() {
         assertNotNull(OwnBrain.wake(ctx))
         for ((s, n) in listOf("what song is playing" to "song", "make my screen brighter" to "bright_up")) assertEquals(s, n, OwnBrain.reads(ctx, s)?.name)

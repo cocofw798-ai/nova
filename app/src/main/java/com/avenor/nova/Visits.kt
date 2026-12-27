@@ -68,7 +68,7 @@ object Visits {
     fun leave() = Agent.onMain { VisitOverlay.end(End.Interrupted) }
 
     /** The phone was unlocked, or another app came up. */
-    fun awake(c: Context) { runCatching { Season.check(c) }; runCatching { Hobby.show(c) }; if (synchronized(queue) { queue.isNotEmpty() }) wake(); if (due(c)) Agent.background { runCatching { think(c) }.onFailure { thinking = false; ActivityLog.log("warn", "What she wants: ${it.javaClass.simpleName}") } } }
+    fun awake(c: Context) { runCatching { Season.check(c) }; runCatching { Evening.check(c) }; runCatching { Hobby.show(c) }; if (synchronized(queue) { queue.isNotEmpty() }) wake(); if (due(c)) Agent.background { runCatching { think(c) }.onFailure { thinking = false; ActivityLog.log("warn", "What she wants: ${it.javaClass.simpleName}") } } }
 
     private fun wake() = Agent.onMain {
         if (pump?.isActive != true) pump = scope.launch {
@@ -160,7 +160,7 @@ object Visits {
         return null
     }
     /** Money, passwords, health, the camera and the phone app: nobody wants her there. */
-    private fun private(svc: AgentService, pkg: String): Boolean {
+    internal fun private(svc: AgentService, pkg: String): Boolean {
         val label = svc.launchableApps()[pkg] ?: pkg
         return Explore.off(label, pkg) || Regex("(?i)permissioncontroller|incallui|telecom|credentialmanager").containsMatchIn(pkg)
     }

@@ -134,6 +134,7 @@ object Messenger {
         // The first message to a new username or number gets one yes: a typo must never reach a stranger.
         val key = (if (app == "whatsapp" || app == "sms") "phone" else app) + ":" + value
         val firstTime = key !in who.trusted
+        if (draftOnly && firstTime) return Out.Say("I've never written to ${who.name} there before")
         if (firstTime || !words) {
             val ok = Agent.confirm(svc, (if (firstTime) "First message to ${who.name} ($shown on ${Vault.appName(app)})" else "Send to ${who.name} on ${Vault.appName(app)}") + ": “${msg.text}”. Send it?", if (firstTime) "first_message" else "own_words")
             if (!ok.startsWith("The user said YES") && !ok.startsWith("Approved")) return Out.Say(if (ok.contains("said NO")) "Okay, I didn't send it." + (if (firstTime) " If $shown is wrong, just tell me the right one." else "") else "I didn't send it: you didn't answer. Ask me again when you're ready.")
@@ -253,7 +254,14 @@ object Messenger {
 
     private fun core(s: String) = s.filter { it.isLetterOrDigit() }.lowercase()
 
+    /** In her evening test: write it, look at it, wipe it. Send stays untouched. */
+    @Volatile internal var draftOnly = false
+    @Volatile internal var writtenAt = 0L; private set
+    internal const val WRITTEN = "Written, not sent."
     private suspend fun press(svc: AgentService, who: Vault.Page, app: String, text: String): Out {
+        if (draftOnly) { val there = svc.waitFor(3000) { core(svc.composer().orEmpty()).contains(core(text)) } != null; writtenAt = System.currentTimeMillis()
+            svc.type(null, "", false); val gone = svc.waitFor(2500) { !core(svc.composer().orEmpty()).contains(core(text)) } != null
+            return Out.Say(if (!there) "the words weren't in the box" else if (gone) WRITTEN else "it's written, but I couldn't wipe it: take a look at ${who.name}'s chat") }
         Agent.setStatus(svc, "sending")
         svc.settledScreen()
         var pressed = false

@@ -49,13 +49,15 @@ object Finder {
         if (inTitle == 0) return 0.0
         return (inTitle + 0.8 * inPath) / a.size * (0.55 + 0.45 * inTitle / t.size)
     }
+    private val INSIDE = Regex("(?i)do not disturb|bedtime|\\bmodes\\b|routines")
     /**
      * The one that was asked for, or null when she can't be sure: every word has to be in it, it has to be about little else, and nothing
      * else may fit as well. (A wrong switch is worse than asking her AI.)
      */
     fun best(asked: String, hits: List<Hit>): Hit? {
         val a = words(asked)
-        val ok = hits.filter { h -> val t = words(h.title); val p = words(h.path); a.all { it in t || it in p } && a.count { it in t } * 2 >= a.size && t.count { it !in a } <= if (a.size >= 2) 2 else 0 }
+        // "Touch sounds" is also in Do not disturb: what may still make a sound then. Only when that was asked for.
+        val ok = hits.filter { h -> !INSIDE.containsMatchIn(h.path) || INSIDE.containsMatchIn(asked) }.filter { h -> val t = words(h.title); val p = words(h.path); a.all { it in t || it in p } && a.count { it in t } * 2 >= a.size && t.count { it !in a } <= if (a.size >= 2) 2 else 0 }
             .map { it to fit(asked, it) }.sortedByDescending { it.second }
         val top = ok.firstOrNull() ?: return null
         // The same switch can be listed twice; two different ones that fit as well: not sure.

@@ -141,6 +141,20 @@ class ScreensTest {
         MainActivity.brainSays = ""
     }
 
+    /** Jobs she took over from her AIs, and what her own eyes are worth. */
+    @Config(qualifiers = "w411dp-h2600dp-night-xxhdpi")
+    @Test fun c4_apprentice() {
+        val c: Context = ApplicationProvider.getApplicationContext(); org.junit.Assert.assertNotNull(OwnBrain.wake(c)); val page = Apprentice.Kind.Page
+        fun job(i: Int, t: String, k: Apprentice.Kind, ai: String, a: Long, me: Long, p: Int, why: String = "", to: List<String> = emptyList()) = Apprentice.Job(i, t, k, "Settings", ai, a, listOf("open Settings", "tap \"Display\""), ms = me, passes = p, why = why, to = to)
+        try {
+            Apprentice.reset(c, listOf(job(1, "pick a good present for Sam", Apprentice.Kind.Watch, "Gemini", 40_000, 0, 0, "I'd have to really do it to practise it"), job(2, "tell Aliza I'm nearly home", Apprentice.Kind.Text, "Groq", 14_200, 6_100, 1, to = listOf("Aliza", "instagram", "I'm nearly home")),
+                job(3, "what's the build number", Apprentice.Kind.Answer, "NVIDIA", 18_700, 5_200, 1), job(4, "give my taps a little click", Apprentice.Kind.Switch, "Groq", 16_400, 4_800, 2), job(5, "open my font size page", page, "Gemini", 21_300, 3_400, 2)))
+            val e = Evening.Mark("open my font size page", page, true, 3400, 21_300, "Gemini", 2, 4, true, true, true, ""); Evening.last.value = Evening.Report("2026-12-27", listOf(e, e, e, e.copy(ok = false, why = "x")))
+            OwnEyes.reset(c, mapOf("com.instagram.android" to OwnEyes.Score(41, 27, 14, 14, "11111111111111"), "com.android.settings" to OwnEyes.Score(63, 45, 22, 21, "11101111111111111111"), "com.google.android.youtube" to OwnEyes.Score(18, 9, 4, 4, "1111")))
+            MainActivity.startTab = Tab.Brain; rule.activityRule.scenario.recreate(); shot("60_apprentice")
+        } finally { Apprentice.reset(c); Evening.last.value = null; OwnEyes.reset(c) }
+    }
+
     @Test fun c2_routines() {
         val c: Context = ApplicationProvider.getApplicationContext()
         Routines.addFromWords(c, Routines.IDEAS[0]); Routines.addFromWords(c, Routines.IDEAS[1])
