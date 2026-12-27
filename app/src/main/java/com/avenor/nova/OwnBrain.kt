@@ -23,7 +23,10 @@ object OwnBrain {
 
     val version = mutableIntStateOf(0)
     /** [born]: how she came out of school, before anything she learned here. */
-    private class Mind(val net: Cortex, val born: Cortex, val means: Map<String, Meaning>, val keep: List<Pair<String, String>>)
+    private class Mind(val net: Cortex, val born: Cortex, val means: Map<String, Meaning>, val keep: List<Pair<String, String>>, had: Float? = null) {
+        /** How much of what she keeps she has right. Counted once: it takes a second or two. */
+        val known by lazy { had ?: known(net, keep) }
+    }
     @Volatile private var mind: Mind? = null
     @Volatile var last: Pair<String, String>? = null; private set // what she did herself just now: the sentence, and what she took it for
     private val lock = Any()
@@ -130,10 +133,10 @@ object OwnBrain {
         synchronized(lock) {
             val old = lessons(c).filterNot { it.said.equals(s, true) }; val l = Lesson(s, name, from, System.currentTimeMillis())
             // She tries it on a copy first: what she knew has to stay as good as it was.
-            val net = m.net.copy(); net.practise((old.takeLast(30) + l).map { it.name to it.said }, m.keep, m.born); val was = known(m.net, m.keep); val now = known(net, m.keep)
+            val net = m.net.copy(); net.practise((old.takeLast(30) + l).map { it.name to it.said }, m.keep, m.born); val was = m.known; val now = known(net, m.keep)
             if (now < was - 0.03f) { ActivityLog.log("info", "Own brain: that lesson would make her forget other things (${pc(was)} → ${pc(now)}), so it didn't go in"); return false }
             lessonsFile(c).writeText((old + l).takeLast(MOST).joinToString("\n") { JSONObject().put("s", it.said).put("n", it.name).put("f", it.from).put("t", it.at).toString() })
-            mind = Mind(net, m.born, m.means, m.keep)
+            mind = Mind(net, m.born, m.means, m.keep, now)
         }
         exam(c) // every lesson gets its mark
         ActivityLog.log("ai", "Own brain: learned that this means ${if (name == OTHER) "something for my AIs" else m.means[name]!!.what}")
