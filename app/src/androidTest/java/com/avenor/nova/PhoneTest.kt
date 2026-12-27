@@ -1392,7 +1392,7 @@ class PhoneTest {
         ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit(); Explore.lockAfter = false
         val start = bt()
         try {
-            shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; out.append("off: ${bt()}\n"); assumeTrue("Bluetooth doesn't go off here", bt() == "0")
+            shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; out.append("off: ${bt()}\n"); org.junit.Assume.assumeTrue("Bluetooth doesn't go off here", bt() == "0")
             home(s); shell("am start --activity-clear-task -a android.settings.BLUETOOTH_SETTINGS"); Thread.sleep(3500); out.append("front page: ${bt()}\n${runBlocking { s.places(true, false) }}\n")
             val tap = runBlocking { s.findAndClick("See all") }; Thread.sleep(4000); out.append("$tap; after See all: ${bt()}\n")
             shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; home(s)
