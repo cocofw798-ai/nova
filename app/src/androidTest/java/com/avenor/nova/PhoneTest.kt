@@ -371,6 +371,7 @@ class PhoneTest {
 
     @Test fun l_followsAPlanAcrossAppsAndKeepsNotes() {
         val s = svc()
+        shell("am force-stop com.android.settings"); shell("am force-stop com.google.android.settings.intelligence") // the test before this one may have left its search open
         home(s)
         Agent.testPlanner = { listOf("Open Settings", "Open Display and note if dark theme is on", "Open Clock", "Tell the user what you found") }
         val script = Script(listOf(
