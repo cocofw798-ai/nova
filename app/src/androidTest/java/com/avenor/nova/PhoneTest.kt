@@ -1398,7 +1398,7 @@ class PhoneTest {
             shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; home(s)
             Explore.careful = false; Vault.reset(ctx)
             val r = runTask("explore Settings for 3 minutes", Script(emptyList()), 240_000); out.append("bold: ${bt()}\n$r\n" + ActivityLog.entries.takeLast(60).joinToString("\n") { "[${it.kind}] ${it.text}" })
-            assertEquals(out.toString(), "0", bt())
+            assertEquals(out.toString(), "0", bt()); assertTrue(r, "put it back" in r && "You're back" !in r)
         } finally {
             Explore.careful = true; Explore.lockAfter = true; Agent.stop(); Vault.reset(ctx); ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit(); shell("cmd bluetooth_manager ${if (start == "1") "enable" else "disable"}"); home(s)
             File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_flips.txt").writeText(out.toString())

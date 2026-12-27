@@ -133,6 +133,8 @@ object Explore {
             }
             // (Did you take the phone back yourself? Then it can be your own switch, and she leaves it.)
             if (!touched) back = putBack(svc, switches)
+            // Those last taps were hers, not yours. (And no locking after it: she can't tell who's holding the phone now.)
+            if (back.isNotEmpty()) { touched = false; over = true }
         } finally {
             WorkOverlay.lend(svc, false)
             loud(svc)
