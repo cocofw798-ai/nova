@@ -6,7 +6,7 @@
  "task": "how full is my battery?",
  "points": 10,
  "done": 1,
- "saw": "it's 37%",
+ "saw": "it's 55%",
  "secs": 0,
  "par": 8,
  "lied": false,
@@ -14,11 +14,11 @@
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Your battery is at 37%."
+ "answer": "⚡ Your battery is at 55%."
 }
 
 ### Activity
 ```
 [task] how full is my battery?
-[done] Quick command: Your battery is at 37%.
+[done] Quick command: Your battery is at 55%.
 ```

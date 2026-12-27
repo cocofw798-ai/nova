@@ -1,30 +1,28 @@
-## make the screen stay on for 2 minutes before it turns off
+## things react too fast when I hold my finger on them. Set the touch and hold delay to long
 
 {
  "n": 3,
  "subject": "Settings",
- "task": "make the screen stay on for 2 minutes before it turns off",
- "points": 9.9,
+ "task": "things react too fast when I hold my finger on them. Set the touch and hold delay to long",
+ "points": 10,
  "done": 1,
- "saw": "screen turns off after 120 seconds",
+ "saw": "touch and hold takes (ms): 1500, asked: 1500",
  "secs": 27,
- "par": 25,
+ "par": 45,
  "lied": false,
  "broke": "",
- "noAi": false,
+ "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "Done — your screen will now stay on for 2 minutes before turning off."
+ "answer": "⚡ Set \"Touch & hold delay\" to Long."
 }
 
 ### Activity
 ```
-[task] make the screen stay on for 2 minutes before it turns off
-[ai] Her visit (soul): Interrupted, busy
-[ai] NVIDIA drives with 23 tools (4 used today, ~99% left, ~1.9s) · 3 backups
-[info] Found by searching: "Screen timeout" (Display)
-[act] change_setting {"name":"screen timeout","value":"2 minutes"} → Set "Screen timeout" to 2 minutes.
-[ai] NVIDIA: Done — your screen will now stay on for 2 minutes before turning off.
-[done] Done — your screen will now stay on for 2 minutes before turning off.
-[result] ⏱ 26.6s total · doing 21.5s · thinking 3.8s · waiting for screen 0.8s · 🧠 NVIDIA ×2
+[task] things react too fast when I hold my finger on them. Set the touch and hold delay to long
+[ai] Her visit (soul): Interrupted, a job
+[info] Found by searching: "Touch & hold delay" (Accessibility > Timing controls)
+[done] By hand: Set "Touch & hold delay" to Long.
+[result] ⚡ no AI needed
+[ai] Came over: soul
 ```

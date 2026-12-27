@@ -1,19 +1,11 @@
 Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
-[1] Box (Screen timeout) @540,299
+[1] Box (Timing controls) @540,137
 [2] Button (Navigate up) {tap} @73,201
-[3] Box for "15 seconds" {tap} @540,675
-[4] Toggle for "15 seconds" {unchecked} @95,675
-[6] Box for "30 seconds" {tap} @540,830
-[7] Toggle for "30 seconds" {unchecked} @95,830
-[9] Box for "1 minute" {tap} @540,985
-[10] Toggle for "1 minute" {unchecked} @95,985
-[12] Box for "2 minutes" {tap} @540,1140
-[13] Toggle for "2 minutes" {checked} @95,1140
-[15] Box for "5 minutes" {tap} @540,1295
-[16] Toggle for "5 minutes" {unchecked} @95,1295
-[18] Box for "10 minutes" {tap} @540,1450
-[19] Toggle for "10 minutes" {unchecked} @95,1450
-[21] Box for "30 minutes" {tap} @540,1605
-[22] Toggle for "30 minutes" {unchecked} @95,1605
+[3] Box for "Touch & hold delay" {tap} @540,378
+[5] Text "Long" @104,413
+[6] Box for "Time to take action (Accessibility timeout)" {tap} @540,615
+[8] Text "Default" @122,681
+[9] Box for "Autoclick (dwell timing)" {tap} @540,852
+[11] Text "Off" @88,887
 Screen size: 1080x2400

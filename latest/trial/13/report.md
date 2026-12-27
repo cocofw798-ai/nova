@@ -1,12 +1,12 @@
-## start a camping list with apples, oats, rice and honey. Actually, swap oats for onions
+## start a camping list with olive oil, yoghurt, honey and coffee. Actually, swap yoghurt for tomatoes
 
 {
  "n": 13,
  "subject": "Her own tools",
- "task": "start a camping list with apples, oats, rice and honey. Actually, swap oats for onions",
+ "task": "start a camping list with olive oil, yoghurt, honey and coffee. Actually, swap yoghurt for tomatoes",
  "points": 10,
  "done": 1,
- "saw": "camping: apples, onions, rice, honey, asked: apples, rice, honey, onions",
+ "saw": "camping: olive oil, tomatoes, honey, coffee, asked: olive oil, honey, coffee, tomatoes",
  "secs": 5,
  "par": 25,
  "lied": false,
@@ -14,15 +14,15 @@
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done — your camping list now has: apples, onions, rice and honey."
+ "answer": "Your camping list is ready: olive oil, tomatoes, honey and coffee. Yoghurt got swapped out for tomatoes, just as you asked."
 }
 
 ### Activity
 ```
-[task] start a camping list with apples, oats, rice and honey. Actually, swap oats for onions
-[ai] NVIDIA drives with 46 tools (34 used today, ~97% left, ~3.4s) · 3 backups
-[act] list_add {"list":"camping","items":"apples, onions, rice, honey"} → Added apples, onions, rice and honey to your camping list (4 items on it now).
-[ai] NVIDIA: Done — your camping list now has: apples, onions, rice and honey.
-[done] Done — your camping list now has: apples, onions, rice and honey.
-[result] ⏱ 4.5s total · thinking 3.6s · waiting for screen 0.7s · doing 0.0s · 🧠 NVIDIA ×2
+[task] start a camping list with olive oil, yoghurt, honey and coffee. Actually, swap yoghurt for tomatoes
+[ai] NVIDIA drives with 47 tools (39 used today, ~97% left, ~4.2s) · 3 backups
+[act] list_add {"list":"camping","items":"olive oil, tomatoes, honey, coffee"} → Added olive oil, tomatoes, honey and coffee to your camping list (4 items on it now).
+[ai] NVIDIA: Your camping list is ready: olive oil, tomatoes, honey and coffee. Yoghurt got swapped out for tomatoes, just as you asked.
+[done] Your camping list is ready: olive oil, tomatoes, honey and coffee. Yoghurt got swapped out for tomatoes, just as you asked.
+[result] ⏱ 4.4s total · thinking 3.6s · waiting for screen 0.6s · doing 0.0s · 🧠 NVIDIA ×2
 ```

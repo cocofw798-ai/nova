@@ -1,0 +1,6 @@
+Current app: Messages (com.google.android.apps.messaging)
+[0] Field "Search images & videos" {tap} @540,212
+[1] Button (More Options) {tap} @116,212
+[2] Text "Search images & videos" @435,212
+[3] Box (Sign in) {tap} @964,212
+Screen size: 1080x2400

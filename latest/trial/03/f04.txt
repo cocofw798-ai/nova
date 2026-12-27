@@ -1,20 +1,20 @@
 Current app: com.google.android.settings.intelligence
 [0] Button (Back) {tap} @63,211
-[1] Field "screen timeout" hint:"Search settings" {tap,hold,input,focused} @529,212
+[1] Field "touch hold delay" hint:"Search settings" {tap,hold,input,focused} @529,212
 [2] Button (Clear text) {tap} @1006,212
 [3] List {scroll↕} @540,1349
 [4] List {scroll↕} @540,1349
-[5] Box for "Screen timeout" {tap} @540,406
-[7] Text "Display" @123,443
-[8] Box for "Lock screen" {tap} @540,620
-[10] Text "Display" @123,657
-[11] Box for "Screen saver" {tap} @540,834
-[13] Text "Display" @123,871
-[14] Box for "Screen saver" {tap} @540,1048
-[16] Text "Display > Screen saver" @251,1085
-[17] Box for "Screen lock" {tap} @540,1262
-[19] Text "Security & privacy" @214,1299
-[20] Box for "Screen flash" {tap} @540,1476
-[22] Text "Notifications > Flash notifications" @339,1513
-[23] Toggle for "Screen flash" {tap,unchecked} @944,1476
+[5] Box for "Touch & hold delay" {tap} @540,406
+[7] Text "Accessibility > Timing controls" @313,443
+[8] Box for "Touch sounds" {tap} @540,620
+[10] Text "Notifications > Do Not Disturb > Alarms & other interruptions" @550,657
+[11] Box for "Press & hold duration" {tap} @540,834
+[13] Text "System > Gestures > Press & hold power button" @458,871
+[14] Box for "Touch feedback" {tap} @540,1048
+[16] Text "Accessibility > Vibration & haptics" @341,1085
+[17] Box for "Hold Home for Assistant" {tap} @540,1262
+[19] Text "Button navigation" @209,1299
+[20] Toggle for "Hold Home for Assistant" {tap,checked} @944,1262
+[21] Box for "Press & hold power button" {tap} @540,1476
+[23] Text "System > Gestures" @218,1513
 Screen size: 1080x2400
