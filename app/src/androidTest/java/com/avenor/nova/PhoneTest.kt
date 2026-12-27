@@ -1117,12 +1117,16 @@ class PhoneTest {
             assertEquals("battery", OwnBrain.think("gimme juice stats")!!.name); for (l in OwnBrain.lessons(ctx)) OwnBrain.forget(ctx, l)
             // Everything it knows can really be done by hand, without an AI. (Not the ones that cut the test phone off.)
             val bad = ArrayList<String>()
-            for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents") }) {
+            for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents", "lock", "hot_on", "hot_off") }) {
                 // Scrolling is for the app you're in.
                 if (m.name.startsWith("scroll")) { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2000) }
-                val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a) { log.appendText(ActivityLog.entries.takeLast(14).joinToString("") { "   ${it.text.take(200)}\n" } + "   on screen: ${s.currentPackage()} | ${s.readScreen().take(700).replace("\n", " / ")}\n"); look(s, "own_${m.name}") }; if ("an AI did it" in a || "script ended" in a) bad += m.name }
+                val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40").replace("@", "clock").replace("~", "6:40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a) { log.appendText(ActivityLog.entries.takeLast(14).joinToString("") { "   ${it.text.take(200)}\n" } + "   on screen: ${s.currentPackage()} | ${s.readScreen().take(700).replace("\n", " / ")}\n"); look(s, "own_${m.name}") }; if ("an AI did it" in a || "script ended" in a) bad += m.name }
             assertTrue("$bad", bad.isEmpty())
-        } finally { Agent.testBrain = null; shell("cmd uimode night no"); shell("settings put system font_scale 1.0"); shell("settings put system screen_brightness 120"); shell("cmd notification set_dnd off"); shell("settings put system accelerometer_rotation 0"); shell("svc wifi enable"); home(s) }
+            // The hotspot isn't on every phone: only written down. And the lock: really dark, and awake again after.
+            for (x in listOf("turn on hotspot", "turn off hotspot")) log.appendText("$x: ${runTask(x, none, 30_000)}\n")
+            home(s); val a = runTask("time to lock this thing", none, 30_000); val pm = ctx.getSystemService(android.os.PowerManager::class.java); val dark = until(6000) { !pm.isInteractive }; log.appendText("lock: $a, dark $dark\n"); shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard"); Thread.sleep(1500)
+            assertTrue(a, "Locking" in a && dark)
+        } finally { Agent.testBrain = null; shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard"); shell("pm clear com.google.android.deskclock"); shell("cmd uimode night no"); shell("settings put system font_scale 1.0"); shell("settings put system screen_brightness 120"); shell("cmd notification set_dnd off"); shell("settings put system accelerometer_rotation 0"); shell("svc wifi enable"); home(s) }
     }
 
     /** Two apps at once: who is on top, what she sees in each, swapping them, one of them closed again, and from the app you're in. */

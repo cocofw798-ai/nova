@@ -1,7 +1,12 @@
 name: Lessons for her own brain
 
 # Free AIs write how people would say things. Two are her teachers, a third one writes her exam. (brain-lessons branch)
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: "1: a second helping, only for the jobs with few lessons"
+        default: ""
 
 permissions:
   contents: write
@@ -14,6 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 .github/scripts/brain_lessons.py
         env:
+          EXTRA: ${{ inputs.extra }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
       - run: |
           cd out && git init -q && git checkout -q -b brain-lessons && git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"

@@ -45,17 +45,17 @@ object OwnBrain {
     fun wake(c: Context): Any? = load(c)
     private fun load(c: Context): Mind? = mind ?: synchronized(lock) { mind ?: runCatching {
         val a = c.assets; fun open(n: String) = a.open("brain/$n")
-        val net = Cortex.read(open("own.bin"), WordSense.read(open("words.txt"), open("sense.bin")))
+        val net = Cortex.read(open("own.bin"), WordSense.read(open("words.txt"), open("sense.bin"))); val reader = open("reader.bin").use { Reader.read(it) }; net.with(reader)
         val means = open("meanings.txt").bufferedReader().readLines().map { it.split('|') }.filter { it.size == 3 }.associate { it[0] to Meaning(it[0], it[1], it[2]) }
         val keep = open("keep.tsv").bufferedReader().readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }
+        reader.prime(keep.map { it.second }, open("keep.bin").use { it.readBytes() })
         val born = net.copy(); net.practise(lessons(c).map { it.name to it.said }, keep, born)
         Mind(net, born, means, keep)
     }.onFailure { ActivityLog.log("warn", "Her own brain didn't wake up: ${it.message}") }.getOrNull()?.also { mind = it; Agent.onMain { version.intValue++ } } }
 
     /** What it means, when she's sure of it. Null: that's for her AIs. */
     fun reads(c: Context, said: String): Reading? {
-        val m = load(c) ?: return null; if (!fits(said)) return null
-        val (n, p) = m.net.guess(said)[0]; val w = m.means[n] ?: return null
+        val m = load(c) ?: return null; val (n, p) = m.net.guess(said)[0]; if (!Judge.fits(said, n)) return null; val w = m.means[n] ?: return null
         if (p < Judge.need(n)) return null
         return Reading(n, fill(w.canon, said) ?: return null, w.what, p)
     }
@@ -64,27 +64,32 @@ object OwnBrain {
     /** For her page: what goes on in there with this sentence. */
     fun think(said: String): Thinking? { val m = mind ?: return null; if (said.isBlank()) return null
         val g = m.net.guess(said); val w = m.means[g[0].first]
-        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && fits(said) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said) != null, w == null) }
+        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && Judge.fits(said, g[0].first) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said) != null, w == null) }
     fun all(): List<Meaning> = mind?.means?.values?.toList().orEmpty()
 
     /** Short, one thing, nobody's words in quotes. */
     internal fun fits(said: String): Boolean = Judge.fits(said)
 
-    internal fun fill(canon: String, said: String): String? = Judge.fill(canon, said)
+    internal fun fill(canon: String, said: String): String? = Judge.fill(canon, said, AgentService.instance?.launchableApps()?.values ?: Judge.KNOWN)
+    /** Something goes in its place: a number, an app or a time. */
+    fun open(canon: String) = canon.any { it in "#@~" }
 
     fun didIt(c: Context, said: String, r: Reading) { last = said to r.name; prefs(c).edit().putInt("did", did(c) + 1).apply(); Agent.onMain { version.intValue++ } }
 
     // ---------- Exams ----------
 
+    /** Reads the exam questions already, so the mark after a lesson doesn't keep you waiting. */
+    fun warm(c: Context) { val m = load(c) ?: return; m.net.reader?.ahead(Marks.questions(c).map { it.second }) }
+
     /** She sits her exam, here and now. [each]: which question, and whether she had it right. Off the main thread. */
     fun exam(c: Context, each: (Int, Boolean) -> Unit = { _, _ -> }): Judge.Mark? {
-        val m = load(c) ?: return null; val q = Marks.questions(c); if (q.isEmpty()) return null
+        val m = load(c) ?: return null; val q = Marks.questions(c); if (q.isEmpty()) return null; m.net.reader?.ahead(q.map { it.second })
         return Judge.exam(m.net, m.means.mapValues { it.value.canon }, q, each).also { Marks.keep(c, it, lessons(c).size); Agent.onMain { version.intValue++ } }
     }
     /** What to ask you about in a lesson: what she's worst at, and what you haven't told her about yet. */
     fun ask(c: Context, n: Int = 5): List<Meaning> {
         val m = load(c) ?: return emptyList(); val by = Judge.exam(m.net, m.means.mapValues { it.value.canon }, Marks.questions(c)).by; val had = lessons(c).filter { it.from == "you" }.groupingBy { it.name }.eachCount()
-        return m.means.values.filter { '#' !in it.canon }.shuffled().sortedBy { (had[it.name] ?: 0) * 0.5f + (by[it.name]?.let { x -> x[1] / x[0].toFloat() } ?: 1f) }.take(n * 3).shuffled().take(n)
+        return m.means.values.filter { !open(it.canon) }.shuffled().sortedBy { (had[it.name] ?: 0) * 0.5f + (by[it.name]?.let { x -> x[1] / x[0].toFloat() } ?: 1f) }.take(n * 3).shuffled().take(n)
     }
     /** Your words for [want]. What she'd have made of it, before she learns it: "yes" (she'd have done it), "nearly" (right, not sure), or what she took it for. */
     fun answered(c: Context, want: Meaning, said: String): String {
@@ -103,6 +108,7 @@ object OwnBrain {
         if (name != null) { teach(c, said, name, "ai"); return }
         // It was something else than she would have guessed: worth remembering too, but only when she was leaning towards it.
         val m = load(c) ?: return; val (n, p) = m.net.guess(said)[0]
+        if (acts.size == 1 && (n == "open_app" && acts[0].first == "open_app" || n == "alarm" && acts[0].first == "set_alarm")) return // she had it right
         if (n != OTHER && p > 0.6f) teach(c, said, OTHER, "ai")
     }
 
@@ -116,7 +122,7 @@ object OwnBrain {
             "ringer_mode" -> mapOf("silent" to "silent", "vibrate" to "vibrate", "normal" to "sound_on")[a.optString("mode")]
             "change_setting" -> if (!a.has("on")) null else when (a.optString("name").lowercase()) {
                 "dark theme", "dark mode" -> onOff("dark"); "wi-fi", "wifi" -> onOff("wifi"); "bluetooth" -> onOff("bt"); "airplane mode", "flight mode" -> onOff("plane"); "do not disturb" -> onOff("dnd")
-                "battery saver", "power saving" -> onOff("saver"); "auto-rotate", "auto rotate", "auto-rotate screen" -> onOff("rotate"); "mobile data" -> onOff("data"); "location" -> onOff("gps"); else -> null }
+                "battery saver", "power saving" -> onOff("saver"); "auto-rotate", "auto rotate", "auto-rotate screen" -> onOff("rotate"); "mobile data" -> onOff("data"); "location" -> onOff("gps"); "hotspot", "mobile hotspot", "wi-fi hotspot" -> onOff("hot"); else -> null }
             "media" -> mapOf("pause" to "pause", "play" to "play", "next" to "next", "previous" to "prev", "now_playing" to "song")[a.optString("action")]
             "press" -> mapOf("home" to "home", "back" to "back", "recents" to "recents", "notifications" to "notifs")[a.optString("key")]
             "start_focus" -> "focus_on"; "stop_focus" -> "focus_off"; "list_reminders" -> "reminders"; "set_timer" -> "timer"
@@ -126,7 +132,7 @@ object OwnBrain {
 
     /** One more lesson. True when it went in. Off the main thread. */
     fun teach(c: Context, said: String, name: String, from: String): Boolean {
-        val s = said.trim(); if (!fits(s) || Vault.secret(s)) return false
+        val s = said.trim(); if (!Judge.fits(s, name) || Vault.secret(s)) return false
         val m = load(c) ?: return false; if (name != OTHER && name !in m.means) return false
         // With a number in it she has to know where it goes, otherwise it teaches her something she can't do.
         if (name != OTHER && fill(m.means[name]!!.canon, s) == null) return false

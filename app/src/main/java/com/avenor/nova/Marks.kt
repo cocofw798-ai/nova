@@ -11,6 +11,8 @@ import java.io.File
 object Marks {
     /** [lessons]: how many lessons she'd had by then. */
     data class Point(val lessons: Int, val mark: Float, val understood: Float, val alone: Float, val oops: Int, val at: Long = 0)
+    /** Which exam: marks of another one don't belong on the same line. */
+    private const val EXAM = 2
     private var sheet: List<Pair<String, String>>? = null
     private fun rows(c: Context, n: String) = runCatching { c.assets.open("brain/$n").bufferedReader().readLines().map { it.split('\t') } }.getOrDefault(emptyList())
     private fun plain(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), "").trim()
@@ -22,12 +24,12 @@ object Marks {
 
     private fun file(c: Context) = File(c.filesDir, "own_marks.json")
     /** Her marks since she's with you, oldest first. */
-    fun since(c: Context): List<Point> = runCatching { file(c).readLines().map { JSONObject(it) }.map { Point(it.getInt("n"), it.getDouble("m").toFloat(), it.getDouble("u").toFloat(), it.getDouble("a").toFloat(), it.getInt("o"), it.getLong("t")) } }.getOrDefault(emptyList())
+    fun since(c: Context): List<Point> = runCatching { file(c).readLines().map { JSONObject(it) }.filter { it.optInt("e", 1) == EXAM }.map { Point(it.getInt("n"), it.getDouble("m").toFloat(), it.getDouble("u").toFloat(), it.getDouble("a").toFloat(), it.getInt("o"), it.getLong("t")) } }.getOrDefault(emptyList())
     @Synchronized fun keep(c: Context, m: Judge.Mark, lessons: Int) {
         val p = since(c); val now = Point(lessons, m.mark, 100f * m.right / m.asked, 100f * m.alone / maxOf(1, m.jobs), m.oops, System.currentTimeMillis())
         // Sitting it twice with the same brain is the same mark: that's no new point on the line.
         val l = (if (p.lastOrNull()?.lessons == lessons) p.dropLast(1) else p) + now
-        file(c).writeText(l.takeLast(200).joinToString("\n") { JSONObject().put("n", it.lessons).put("m", it.mark.toDouble()).put("u", it.understood.toDouble()).put("a", it.alone.toDouble()).put("o", it.oops).put("t", it.at).toString() })
+        file(c).writeText(l.takeLast(200).joinToString("\n") { JSONObject().put("n", it.lessons).put("m", it.mark.toDouble()).put("u", it.understood.toDouble()).put("a", it.alone.toDouble()).put("o", it.oops).put("t", it.at).put("e", EXAM).toString() })
     }
 
     // ---------- Your way of saying it ----------

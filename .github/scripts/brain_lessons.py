@@ -23,6 +23,8 @@ STYLES = ["as commands of one to five words, with as many different words for th
 # What the brain already had thousands of lessons in: other angles.
 MORE = ["the way somebody says it who doesn't know the official name of the function and describes it instead", "as an annoyed or tired person who says it in passing, still clearly asking for exactly this now", "with verbs and phrasings hardly anybody would think of first, all still natural English"]
 NEW = {"open_app", "alarm", "screenshot", "lock", "hot_on", "hot_off", "now", "storage", "quick"}
+# A second helping for the jobs that have few lessons (EXTRA=1): every teacher, every angle.
+EXTRA = MORE + ["as a question that is really a request (can, could, may, is there, do, what, how)", "with the reason they want it in the same short sentence", "in one, two or three words only", "starting with the thing itself instead of the verb", "naming the function by other words people use for it, old-fashioned or technical or half wrong", "relaxed, like talking to a friend who holds the phone for them"]
 def job(name, what, model, style, out):
     q = f"Somebody talks to an assistant on their Android phone. What they want is exactly this and nothing else: {what}. Write 35 different things they could say, {style}. Every line has to be clear enough that a friend would know they want this. " + ("Use many different apps, well-known and less known ones. " if name == "open_app" else "Use many different times, written in many ways. " if name == "alarm" else "Use many different numbers. " if "#" in what or "exact" in what or "timer" in what else "") + "One per line, English, no numbering, no quotes, nothing else."
     l = ask(model, q)
@@ -36,12 +38,15 @@ def near(name, what, model, out):
     with lock: out.extend(("other", x) for x in l)
 def main():
     teach, th, exam = [], [], []
-    for i, m in enumerate(means):
+    extra = os.environ.get("EXTRA") == "1"
+    if extra: th = [(m[0], m[2], t, st, teach) for m in means if m[0] in NEW for st in EXTRA for t in TEACH]
+    for i, m in enumerate(means if not extra else []):
         for k, st in enumerate(STYLES + MORE[:1] if m[0] in NEW else MORE): th.append((m[0], m[2], TEACH[(i + k) % 3], st, teach))
     def oth(o, model, out): 
         l = ask(model, f"Write 45 different things somebody could say to the assistant on their phone, all of this kind: {o}. Short, natural, varied. One per line, English, no numbering, no quotes, nothing else.")
         with lock: out.extend(("other", x) for x in l)
     ts = [threading.Thread(target=job, args=x) for x in th] + [threading.Thread(target=oth, args=(o, TEACH[(i + k) % 3], teach)) for i, o in enumerate(OTHER) for k in range(2)] + [threading.Thread(target=near, args=(m[0], m[2], TEACH[i % 3], teach)) for i, m in enumerate(means)] + [threading.Thread(target=job, args=(m[0], m[2], EXAM[0], st, exam)) for m in means if m[0] in NEW for st in STYLES[1:3]] + [threading.Thread(target=near, args=(m[0], m[2], EXAM[0], exam)) for m in means if m[0] in NEW]
+    if extra: ts = ts[:len(th)] + [threading.Thread(target=near, args=(m[0], m[2], t, teach)) for m in means if m[0] in NEW for t in TEACH]
     sem = threading.Semaphore(16)
     def run(t):
         with sem: t.start(); t.join()

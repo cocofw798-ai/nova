@@ -49,3 +49,12 @@ lists|show my lists|showing all the lists that were made
 scroll_down|scroll down|scrolling down
 scroll_up|scroll up|scrolling up
 timer|set a timer for #|setting a countdown timer for a number of minutes, seconds or hours
+open_app|open @|opening an app
+alarm|set an alarm for ~|setting an alarm
+screenshot|take a screenshot|taking a screenshot
+lock|lock my phone|locking the phone
+hot_on|turn on hotspot|turning the hotspot on
+hot_off|turn off hotspot|turning the hotspot off
+now|what time is it|telling the time and the date
+storage|how much storage do i have left|telling how much space is left on the phone
+quick|open quick settings|pulling down the quick settings

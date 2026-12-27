@@ -24,14 +24,15 @@ class WordSense(words: List<String>, private val vec: ByteArray) {
     }
 }
 
-/** One sentence, the way the network sees it. */
-class Seen(val dense: FloatArray, val sparse: IntArray)
+/** One sentence, the way the network sees it. [first]: what her [Reader] made of it, when there is one. */
+class Seen(val dense: FloatArray, val sparse: IntArray, val first: FloatArray? = null)
 
 /**
  * Nova's own brain: a small neural network that is hers. It runs on the phone, needs no internet and no key, has no daily
  * limit, and it learns: every lesson moves its numbers a little. No Android in here, so it can be trained and examined anywhere.
  *
- * One layer that looks (word sense, plus the words and bits of words themselves), one that thinks, one that decides.
+ * One layer that looks (word sense, plus the words and bits of words themselves), one that thinks, one that decides. Beside it sits her
+ * [Reader], which sees the sentence as a whole. They each have half a say: where the one is wrong the other often isn't. Her lessons on the phone go in here.
  */
 class Cortex private constructor(val names: List<String>, private val sense: WordSense, val hidden: Int, private val buckets: Int) {
     private val dense = sense.dim * 2 + 2
@@ -48,6 +49,10 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
     private var ge = arrayOfNulls<FloatArray>(buckets); private var ga = Array(hidden) { FloatArray(dense) }; private var gb = FloatArray(hidden)
     private var go = Array(outs) { FloatArray(hidden) }; private var gc = FloatArray(outs); private var begin = 0f
 
+    var reader: Reader? = null; private set
+    /** From now on they think together. */
+    fun with(r: Reader): Cortex { require(r.names == names) { "the reader knows other things" }; reader = r; return this }
+
     fun see(said: String): Seen {
         val w = words(said); val sum = FloatArray(sense.dim); val top = FloatArray(sense.dim) { -1f }; var n = 0f
         for (x in w) { val k = if (x in FILLER) 0.35f else 1f; if (sense.into(x, k, sum, top)) n += k }
@@ -60,7 +65,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
         for (x in w) if (x.length > 2) { val p = "<$x>"; for (j in 0..p.length - 3) add("t" + p.substring(j, j + 3)) }
         // Words that belong together without standing together: "turn the bluetooth on my phone off".
         for (i in w.indices) for (j in i + 2..minOf(i + 6, w.size - 1)) if (w[i] !in FILLER && w[j] !in FILLER) add("s" + w[i] + " " + w[j])
-        return Seen(d, s.map { if (it < 0) it + buckets else it }.toIntArray())
+        return Seen(d, s.map { if (it < 0) it + buckets else it }.toIntArray(), reader?.odds(said))
     }
 
     private class Thought(val h: FloatArray, val p: FloatArray)
@@ -69,7 +74,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
         for (i in s.sparse) { val r = e[i]; for (j in h.indices) h[j] += r[j] * k }
         for (j in h.indices) { val r = a[j]; var x = h[j]; for (d in r.indices) x += r[d] * s.dense[d]; h[j] = if (x > 0 && (drop == null || drop.nextFloat() > 0.25f)) (if (drop == null) x else x / 0.75f) else 0f }
         val p = FloatArray(names.size); var top = -1e9f
-        for (n in p.indices) { var x = 0f; for (m in made[n]) { val r = o[m]; x += c[m]; for (j in h.indices) x += r[j] * h[j] }; p[n] = x; if (x > top) top = x }
+        for (n in p.indices) { var x = 0f; for (m in made[n]) { val r = o[m]; x += c[m]; for (j in h.indices) x += r[j] * h[j] }; p[n] = if (s.first == null) x else SAY * (x + max(s.first[n], FLOOR)); if (p[n] > top) top = p[n] }
         var sum = 0f; for (n in p.indices) { p[n] = exp(p[n] - top); sum += p[n] }; for (n in p.indices) p[n] /= sum
         return Thought(h, p)
     }
@@ -122,10 +127,12 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
         for (m in listOf(e, a, arrayOf(b), o, arrayOf(c))) for (r in m) { val top = r.maxOf { kotlin.math.abs(it) }; writeFloat(top); if (top > 0) for (x in r) writeByte(Math.round(x / top * 127)) }
         flush()
     }
-    fun copy(): Cortex = Cortex(names, sense, hidden, buckets).also { n -> listOf(e to n.e, a to n.a, o to n.o).forEach { (x, y) -> for (i in x.indices) x[i].copyInto(y[i]) }; b.copyInto(n.b); c.copyInto(n.c) }
+    fun copy(): Cortex = Cortex(names, sense, hidden, buckets).also { n -> n.reader = reader; listOf(e to n.e, a to n.a, o to n.o).forEach { (x, y) -> for (i in x.indices) x[i].copyInto(y[i]) }; b.copyInto(n.b); c.copyInto(n.c) }
 
     companion object {
         private const val VERSION = 2; private const val SMALL = 1e-6f
+        /** How loud each half speaks, and how much the reader can hold against something at most: a lesson of yours has to be able to win from it. */
+        var SAY = 0.6f; var FLOOR = -6f
         private val FILLER = "the a an my is it to of and please can you could would i me in on off at for this that be do nova hey".split(' ').toSet() - setOf("on", "off")
 
         fun words(said: String): List<String> = said.lowercase().replace('\u2019', '\'').replace(Regex("wi[- ]fi"), "wifi").replace(Regex("\\d+(?:[.,:]\\d+)?"), " # ").replace("%", " percent ").replace("'s ", " is ").replace("n't", " not")

@@ -98,6 +98,8 @@ object QuickCommands {
             return skill(svc, "flashlight", JSONObject().put("on", it.groupValues[4] == "on"))
         }
 
+        itself(svc, t)?.let { return it }
+
         // Alarms, timers and reminders, with an optional name ("called pasta", "to call mum")
         timeJob(t, said = input)?.let { (name, args) -> return skill(svc, name, args) }
         Reminders.byHand(svc, t)?.let { return it }
@@ -132,6 +134,33 @@ object QuickCommands {
         }
 
         return null
+    }
+
+    /** The phone itself: the time, the space that's left, a screenshot, the lock. */
+    private fun itself(svc: AgentService, t: String): String? {
+        fun soon(ms: Long, then: () -> Unit) = android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching(then) }, ms)
+        told(t)?.let { return it }
+        return when (t) {
+            "open quick settings", "show quick settings", "quick settings" -> svc.press("quick_settings")
+            "take a screenshot", "screenshot" -> if (android.os.Build.VERSION.SDK_INT < 28) null else {
+                // Without her own window in it.
+                WorkOverlay.setHidden(true); soon(450) { svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) }; soon(1500) { WorkOverlay.setHidden(false) }
+                "Taking a screenshot 📸 You'll find it with your photos."
+            }
+            "lock my phone", "lock the phone", "lock my screen" -> if (android.os.Build.VERSION.SDK_INT < 28) null else {
+                soon(900) { svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN) }; "Locking your phone 🌙"
+            }
+            else -> null
+        }
+    }
+    /** What she can just tell you, without touching anything. */
+    internal fun told(t: String, now: java.util.Date = java.util.Date()): String? = when {
+        Regex("^what(?:'?s| is) the time$|^what time is it$|^what(?:'?s| is)? (?:the )?(?:date|day)(?: is it)?(?: today)?$").matches(t) -> {
+            val l = java.util.Locale.getDefault(); "It's ${java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, l).format(now)}, ${java.text.SimpleDateFormat("EEEE d MMMM", java.util.Locale.ENGLISH).format(now)}."
+        }
+        t == "how much storage do i have left" || t == "how much storage is left" -> runCatching { Stats.storage() }.getOrNull()?.takeIf { it.totalGb > 0 }?.let { s ->
+            val free = s.totalGb - s.usedGb; "You have ${if (free < 10) "%.1f".format(java.util.Locale.ENGLISH, free) else "${Math.round(free)}"} GB free of ${Math.round(s.totalGb)} GB." + if (free / s.totalGb < 0.08f) " That's getting tight." else "" }
+        else -> null
     }
 
     private val LIST_NAMES = Regex("^(shopping|groceries|grocery|todo|to do|to-do|ideas|movies|books|packing|gifts|wishlist)$")

@@ -2282,7 +2282,7 @@ other	Can you send this to my coworker's inbox?
 other	Can you set a alarm on my watch?
 other	Can you set a timer on my laptop?
 other	Can you set a timer on the TV?
-other	Can you set an alarm for 7 AM tomorrow?
+alarm	Can you set an alarm for 7 AM tomorrow?
 other	Can you show me a recipe for pancakes?
 other	Can you show me how to adjust the volume?
 other	Can you show me how to fix Bluetooth connection issues
@@ -3002,8 +3002,8 @@ other	Open the bus schedule.
 other	Open the calendar on the mirror.
 other	Open the calendar to next Friday.
 other	Open the camera on the tablet.
-other	Open the camera.
-other	Open the clock app.
+open_app	Open the camera.
+open_app	Open the clock app.
 other	Open the contacts and call the last person I texted.
 other	Open the contacts list.
 other	Open the curtains in the bedroom.
@@ -3013,13 +3013,13 @@ other	Open the document on my work computer.
 other	Open the email app.
 other	Open the file manager.
 other	Open the front curtains
-other	Open the gallery.
+open_app	Open the gallery.
 other	Open the garage door from my phone.
 other	Open the garage from my car.
 other	Open the kitchen curtains
 other	Open the living room curtains halfway.
 other	Open the maps app to downtown.
-other	Open the maps app.
+open_app	Open the maps app.
 other	Open the messenger app.
 other	Open the music player.
 other	Open the notes app and start typing.
@@ -3473,16 +3473,16 @@ other	Set a timer on my watch.
 other	Set a weekly review reminder and enable dark mode on my laptop
 other	Set alarm for 5 AM workout
 other	Set alarm for 6:30 AM Monday
-other	Set alarm for 6am tomorrow
+alarm	Set alarm for 6am tomorrow
 other	Set alarm for early flight tomorrow
 other	Set alarm for morning run
 other	Set alarm to wake up early
-other	Set an alarm for 10 PM
-other	Set an alarm for 5 AM
+alarm	Set an alarm for 10 PM
+alarm	Set an alarm for 5 AM
 other	Set an alarm for 5 AM tomorrow and download the new podcast
-other	Set an alarm for 5:45 AM
-other	Set an alarm for 7 AM tomorrow
-other	Set an alarm for 7 AM.
+alarm	Set an alarm for 5:45 AM
+alarm	Set an alarm for 7 AM tomorrow
+alarm	Set an alarm for 7 AM.
 other	Set an alarm for 8 AM and call my sister
 other	Set an alarm for 9 AM sharp.
 other	Set an alarm for my flight departure.
@@ -3496,7 +3496,7 @@ other	Set an alarm for the weekend trip.
 other	Set an alarm for the weekend.
 other	Set an alarm on my watch.
 other	Set an alarm on the bedside clock.
-other	Set my alarm for 7 AM.
+alarm	Set my alarm for 7 AM.
 other	Set my alarm for tomorrow.
 other	Set my phone to silent when I get home
 other	Set my status to busy when I join a meeting
@@ -3915,11 +3915,11 @@ other	Video call Emma.
 other	Void that.
 other	Wake me gently at seven if the alarm doesn't go off
 other	Wake me up at 6:30 on weekdays
-other	Wake me up at 6:45 AM please.
-other	Wake me up at 6:45 AM tomorrow
-other	Wake me up at 7 AM tomorrow
+alarm	Wake me up at 6:45 AM please.
+alarm	Wake me up at 6:45 AM tomorrow
+alarm	Wake me up at 7 AM tomorrow
 other	Wake me up at 7:15 AM on weekends
-other	Wake me up at 7:30 tomorrow
+alarm	Wake me up at 7:30 tomorrow
 other	Wake me up at 8 AM daily
 other	Wake me up at six thirty next Monday
 other	Wake me up gently at 7 AM.
@@ -3960,7 +3960,7 @@ other	What time does the next train leave
 other	What time is it in Paris?
 other	What time is it in Tokyo right now?
 other	What time is it on my watch?
-other	What time is it?
+now	What time is it?
 other	What time is my 3 PM meeting?
 other	What time is my dentist appointment?
 other	What time is the game on?
@@ -11757,7 +11757,7 @@ other	Can you turn it on?
 other	Can you turn off Do Not Disturb after I wake up?
 other	Can you turn on the flashlight at sunset?
 other	Can you turn on the flashlight in the camera app?
-other	Can you turn the screen off?
+lock	Can you turn the screen off?
 other	Can you verify if battery saver is blocking location services in another app?
 other	Can you verify if the location is currently off?
 other	Can you wake it up?
@@ -12978,7 +12978,7 @@ other	Once battery full unplug charger
 other	Open Spotify and play my workout playlist and turn off Wi-Fi
 other	Open Spotify and send my location to Sarah
 other	Open YouTube Music.
-other	Open YouTube.
+open_app	Open YouTube.
 other	Open app on the watch.
 other	Open email on the laptop.
 other	Open maps and navigate home and increase volume
@@ -12990,8 +12990,8 @@ other	Open on the laptop now.
 other	Open on the laptop.
 other	Open the Notes app.
 other	Open the bedroom blinds.
-other	Open the calendar app.
-other	Open the camera app.
+open_app	Open the calendar app.
+open_app	Open the camera app.
 other	Open the kitchen blinds.
 other	Open the shop app.
 other	Open this app on the TV.
@@ -13470,16 +13470,16 @@ other	Set a timer for ten minutes when I start studying
 other	Set a wake-up alarm for 7 am tomorrow
 other	Set airplane mode for later tonight.
 other	Set alarm for 5:30 AM Monday
-other	Set alarm for 6 AM tomorrow
+alarm	Set alarm for 6 AM tomorrow
 other	Set an alarm for 10 pm to start winding down
-other	Set an alarm for 11 PM.
+alarm	Set an alarm for 11 PM.
 other	Set an alarm for 11 pm to go to bed
 other	Set an alarm for 5:45 am every day
 other	Set an alarm for 6 am and open the calendar
-other	Set an alarm for 6:30 AM
-other	Set an alarm for 6:30 tomorrow morning
-other	Set an alarm for 7:45.
-other	Set an alarm for 8 AM.
+alarm	Set an alarm for 6:30 AM
+alarm	Set an alarm for 6:30 tomorrow morning
+alarm	Set an alarm for 7:45.
+alarm	Set an alarm for 8 AM.
 other	Set an alarm for 8:30 on weekdays
 other	Set an alarm for 9 am on weekends
 other	Set an alarm for five thirty tomorrow
@@ -14053,9 +14053,9 @@ other	Wait, increase the speaker test volume
 other	Wait, is location even enabled?
 other	Wait, let me adjust the size later.
 other	Wait, set the volume lower for bedtime
-other	Wake me at 6 AM tomorrow.
+alarm	Wake me at 6 AM tomorrow.
 other	Wake me at 7:30 on weekends.
-other	Wake me up at 6 tomorrow morning
+alarm	Wake me up at 6 tomorrow morning
 other	Wake me up at 7 am every weekday
 other	Wake me up at 7:30 on Monday
 other	Wake me up at 8 am on Saturday

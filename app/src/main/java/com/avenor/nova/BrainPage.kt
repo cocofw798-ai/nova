@@ -38,7 +38,7 @@ fun BrainPage(say: String = "") {
     val v by OwnBrain.version
     var said by remember { mutableStateOf(say) }
     var choose by remember { mutableStateOf(false) }; var told by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { OwnBrain.wake(ctx) } }
+    LaunchedEffect(Unit) { withContext(Dispatchers.Default) { OwnBrain.wake(ctx); OwnBrain.warm(ctx) } }
     val lessons = remember(v) { OwnBrain.lessons(ctx).reversed() }
     val think = remember(v, said) { OwnBrain.think(said) }
     fun teach(name: String) { val s = said; choose = false; scope.launch { val ok = withContext(Dispatchers.IO) { OwnBrain.teach(ctx, s, name, "you") }
@@ -73,7 +73,7 @@ fun BrainPage(say: String = "") {
                 Text("Then it means…", color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("None of these", true) { teach(OwnBrain.OTHER) }
-                    OwnBrain.all().filter { '#' !in it.canon }.forEach { m -> Pill(m.canon, false) { teach(m.name) } }
+                    OwnBrain.all().filter { !OwnBrain.open(it.canon) }.forEach { m -> Pill(m.canon, false) { teach(m.name) } }
                 }
             }
         }

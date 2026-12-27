@@ -17,9 +17,9 @@ class BrainTest {
     @Before fun clean() { File(ctx.filesDir, "own_lessons.json").delete(); Notebook.close(ctx) }
 
     @Test fun everythingSheKnowsHasHands() {
-        assertNotNull(OwnBrain.wake(ctx)); val all = OwnBrain.all(); assertTrue("${all.size}", all.size > 45)
+        assertNotNull(OwnBrain.wake(ctx)); val all = OwnBrain.all(); assertEquals(60, all.size)
         val quick = File("src/main/java/com/avenor/nova/QuickCommands.kt").readText()
-        for (m in all) { val c = m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40")
+        for (m in all) { val c = m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40").replace("@", "clock").replace("~", "6:40")
             // (The rest goes through QuickCommands, which really does things: checked on the test phone.)
             val hand = Smarts.handParts(c) != null || Smarts.scrolls(c) != null || Usage.isAsk(QuickCommands.clean(c))
             if (!hand) println("quick: ${m.name} = $c")
@@ -34,17 +34,28 @@ class BrainTest {
         assertEquals("set the brightness to 30%", OwnBrain.fill("set the brightness to #%", "brightness at 30")); assertNull(OwnBrain.fill("turn on dark mode", "dark mode at 10"))
     }
 
+    /** The jobs with something in them: an app, a time, a length. Only when it's clear which. */
+    @Test fun fillsInWhatYouSaid() {
+        fun f(c: String, s: String) = Judge.fill(c, s, listOf("Instagram", "YouTube", "YouTube Music", "Clock", "Google Maps", "TikTok"))
+        for ((s, w) in listOf("could i see insta please" to "open Instagram", "you tube time" to "open YouTube", "get youtube music up" to "open YouTube Music", "open instagram and like something" to null, "instagram or tiktok" to null, "open pixolo" to "open pixolo", "open it" to null)) assertEquals(s, w, f("open @", s))
+        for ((s, w) in listOf("i have to get up at quarter to eight tomorrow" to "7:45 tomorrow", "seven thirty alarm pls" to "7:30", "alarm at ten tonight" to "10:00 pm", "alarm 0630" to "6:30", "wake me in 20 minutes" to null, "alarm between 7 and 8" to null, "wake me at 3 tonight" to null, "alarm for half 7" to null)) assertEquals(s, w?.let { "set an alarm for $it" }, f("set an alarm for ~", s))
+        for (s in listOf("7:45 am tomorrow", "7:30", "10:00 pm", "6:30", "19:45", "12:00 pm")) assertEquals(s, "set_alarm", QuickCommands.timeJob("set an alarm for $s")?.first)
+        assertEquals("set a timer for 390 seconds", f("set a timer for #", "6 minutes and 30 seconds for the eggs")); assertEquals("set a timer for 30 minutes", f("set a timer for #", "half an hour timer")); assertEquals("set the volume to 25%", f("set the volume to #%", "volume at twenty five"))
+        assertTrue(Judge.fits("make the text bigger")); assertFalse(Judge.fits("text mum i'm late")); assertFalse(Judge.fits("wifi off tomorrow")); assertTrue(Judge.fits("wake me at 7 tomorrow", "alarm")); assertFalse(Judge.fits("do that every day"))
+        val t = QuickCommands.told("what time is it", java.util.Date(0))!!; assertTrue(t, t.startsWith("It's ") && "1970" !in t && ("January" in t || "December" in t)); assertNull(QuickCommands.told("what time is it in tokyo"))
+    }
+
     @Test fun herMarkIsHonest() {
         File(ctx.filesDir, "own_marks.json").delete(); assertNotNull(OwnBrain.wake(ctx)); val q = Marks.questions(ctx); assertTrue("${q.size}", q.size > 300)
         // Nothing that's in the exam is in what she practises with, and the school's last mark is the mark she really gets.
         fun plain(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), "").trim()
         val keep = ctx.assets.open("brain/keep.tsv").bufferedReader().readLines().map { plain(it.substringAfter('\t')) }.toSet(); assertTrue(q.none { plain(it.second) in keep })
-        val m = OwnBrain.exam(ctx)!!; val s = Marks.school(ctx); assertTrue("${s.size}", s.size > 8); assertEquals(s.last().mark, m.mark, 0.02f); assertTrue("${m.mark}", m.mark > 8f)
+        val m = OwnBrain.exam(ctx)!!; val s = Marks.school(ctx); assertTrue("${s.size}", s.size > 5); assertEquals(s.last().mark, m.mark, 0.02f); assertTrue("${m.mark}", m.mark > 8f)
         assertTrue("${m.oops} of ${m.alone}", m.oops * 20 < m.alone + m.oops)
         assertEquals(1, Marks.since(ctx).size); OwnBrain.exam(ctx); assertEquals("same brain, same mark, no new point", 1, Marks.since(ctx).size)
         assertEquals(5, OwnBrain.ask(ctx).size)
         // Taught her one of the questions by accident: it doesn't count any more.
-        val x = q.first { it.first != Judge.OTHER && Judge.fits(it.second) && it.second.none(Char::isDigit) }; assertTrue(OwnBrain.teach(ctx, x.second, x.first, "you")); assertEquals(q.size - 1, Marks.questions(ctx).size)
+        val x = q.first { it.first != Judge.OTHER && '=' !in it.first && Judge.fits(it.second) && it.second.none(Char::isDigit) }; assertTrue(OwnBrain.teach(ctx, x.second, x.first, "you")); assertEquals(q.size - 1, Marks.questions(ctx).size)
     }
 
     @Test fun lessonsDontCostHerWhatSheKnew() {

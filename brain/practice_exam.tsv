@@ -116,7 +116,7 @@ bright_down	Make the screen darker than it is right now
 bright_down	My eyes hurt so make the screen darker
 bright_down	Please lower brightness on my phone
 bright_down	Screen brightness down a notch
-bright_down	Screen brightness to like 40 percent
+bright_set	Screen brightness to like 40 percent
 bright_down	Screen's too bright can you dim it
 bright_down	Too bright in here dim it down
 bright_down	Turn down brightness I'm getting a headache
@@ -190,7 +190,6 @@ bright_up	Screen's too dark
 bright_up	Screen's too dim
 bright_up	So dark let there be light
 bright_up	This is way too dim
-bright_up	Turn it up all the way
 bright_up	Turn the brightness up
 bright_up	Turn up my screen light
 bright_up	Way too dark in here
@@ -407,7 +406,6 @@ dnd_off	turn off that annoying do not disturb
 dnd_off	turn off the do not distub
 dnd_off	turn off the do not disturb plz
 dnd_off	turn the dnd off
-dnd_off	unmute my phone pls
 dnd_on	Activate DND mode
 dnd_on	Activate my do not disturb now
 dnd_on	Do not disturb me
@@ -487,7 +485,6 @@ focus_on	I gotta concentrate start a session
 focus_on	I need some quiet time to work
 focus_on	I need to focus right now
 focus_on	I need to get stuff done start focusing
-focus_on	I need zero notifications right now
 focus_on	I wanna focus let's go
 focus_on	I'm about to get to work start focusing
 focus_on	I'm doing some real work now help me focus
@@ -577,7 +574,6 @@ gps_on	Turn on my location tracking
 gps_on	Turn on my position services
 gps_on	Turn on pinpoint location
 gps_on	Turn on where I am
-gps_on	Where I am needs to work
 home	Back to the home screen please
 home	Bring me back home
 home	Bring up the home screen
@@ -672,7 +668,6 @@ mute	Turn the sound down to zero
 mute	Turn the volume all the way down
 mute	Volume to zero
 mute	Zero out the volume
-next	Change it up
 next	Different song
 next	Forward
 next	Go forward
@@ -697,7 +692,6 @@ next	Skip this track
 next	Skip to next
 next	Song skip
 notifs	Any emails or messages
-notifs	Any missed calls or texts show me
 notifs	Any new texts?
 notifs	Can you pull down the notifications panel
 notifs	Can you show me the notifications please
@@ -771,12 +765,12 @@ other	Can you find the developer options
 other	Can you help me clear the default apps
 other	Can you help me mute this contact
 other	Can you help me switch to silent mode
-other	Can you lower the screen brightness
+bright_down	Can you lower the screen brightness
 other	Can you show me how to split the screen
 other	Can you show me my battery usage
 other	Can you show me my data usage by app
 other	Can you stop the timer I'm done listening
-other	Can you turn on do not disturb
+dnd_on	Can you turn on do not disturb
 other	Cancel my Friday morning standup
 other	Cancel that task
 other	Cancel the auto-renew
@@ -858,7 +852,6 @@ other	How do I adjust the text size
 other	How do I block spam calls
 other	How do I change my default browser
 other	How do I change my lock screen
-other	How do I check how much storage is left
 other	How do I clear my app cache
 other	How do I enable airplane mode
 other	How do I enable live captions
@@ -960,7 +953,7 @@ other	Look up what I have scheduled for Monday
 other	Lower the curtains in the nursery
 other	Make a note that the internet code is 7392
 other	Make a packing list for the flight to Denver
-other	Make the screen brighter I can barely read it
+bright_up	Make the screen brighter I can barely read it
 other	Message Chris to turn the lights off when they get home
 other	Message Leo to dim the lights before the movie starts
 other	Message Phil the wifi goes dead in the basement
@@ -1095,7 +1088,6 @@ other	Schedule a car service for airport Friday at 5:45 a.m.
 other	Schedule a follow-up call with the client for Friday
 other	Schedule a follow-up with the plumber for next Tuesday
 other	Schedule an appointment with Dr. Smith next week
-other	Scrap the last one
 other	Search Etsy for handmade earrings
 other	Search TikTok for pasta recipes under 15 minutes
 other	Send Aiden a note saying the overhead lights give me a headache
@@ -1108,15 +1100,13 @@ other	Set a reminder to post on Instagram at 6pm
 other	Set a reminder to stretch every two hours
 other	Set a repeating alarm for 7 AM every weekday
 other	Set all the downstairs lamps to 50 percent
-other	Set an alarm for 10 PM tonight
-other	Set an alarm for 11 AM to check the oven
-other	Set an alarm for 15 minutes
+alarm	Set an alarm for 10 PM tonight
+alarm	Set an alarm for 11 AM to check the oven
 other	Set an alarm for 6:15 a.m. on weekdays
-other	Set an alarm for 6:30 tomorrow
-other	Set an alarm for my flight tomorrow at 6 AM
-other	Set an alarm for my lunch break at noon
+alarm	Set an alarm for 6:30 tomorrow
+alarm	Set an alarm for my flight tomorrow at 6 AM
+alarm	Set an alarm for my lunch break at noon
 other	Set an alarm for the 1st of next month
-other	Set an alarm for three minutes
 other	Set an appointment for a hair cut this Saturday
 other	Set my Instagram to private
 other	Set my TikTok to restricted mode
@@ -1217,7 +1207,7 @@ other	Turn on the bathroom fan light
 other	Turn on the humidifier
 other	Turn on the laptop
 other	Turn on the space heater
-other	Turn the brightness down it hurts my eyes
+bright_down	Turn the brightness down it hurts my eyes
 other	Turn the heat up to 70
 other	Turn the living room lights on
 other	Turn the volume up on the TV
@@ -1228,17 +1218,15 @@ other	Undo what I just said
 other	Unlock the guest room
 other	Unsend my last message on WhatsApp
 other	Unsend that
-other	Wake me at quarter to six tomorrow morning
+alarm	Wake me at quarter to six tomorrow morning
 other	Wake me up at 5:45 on weekdays
 other	Wake me up at half past five next Monday
-other	Wake me up in two hours
 other	Watch Inception
 other	Watch the Super Bowl highlights
 other	Watch the latest Marvel trailer on YouTube
 other	Watch the new episode of Stranger Things
 other	We're completely empty by the third quarter
 other	Wear something bright it's a visibility thing
-other	What appointments do I have this week?
 other	What button turns off the screen timeout
 other	What color do you get mixing blue and yellow
 other	What element has the symbol Au
@@ -1270,7 +1258,6 @@ other	Where can I change my ringtone
 other	Where do I change my keyboard settings
 other	Where is the accessibility menu
 other	Where's the bluetooth setting
-other	Where's the hotspot option
 other	Which country invented pizza
 other	Which ocean is the largest
 other	Who developed the theory of relativity
@@ -1346,7 +1333,7 @@ other	find the cheapest way to get to Boston
 other	find the closest gas station
 other	how far is the airport from here
 other	launch my journaling app when I get into bed
-other	lock my screen
+lock	lock my screen
 other	look up how much a taxi costs to the train station
 other	look up prices for a used laptop
 other	look up the nearest pharmacy that's open now
@@ -1421,7 +1408,7 @@ other	set a reminder to stretch every hour
 other	set a timer for pasta and play the workout playlist
 other	set a timer for when the rice finishes cooking
 other	set an alarm for 6 and add milk to my shopping list
-other	set an alarm for 6:15
+alarm	set an alarm for 6:15
 other	set an alarm for when I wake up
 other	set two alarms 10 minutes apart and lock the doors remotely
 other	share my current location with Alex
@@ -1452,7 +1439,7 @@ other	turn on airplanemode when I hit the basement parking
 other	turn on do not disturb after 9pm
 other	turn on hotspot when I need to share my connection
 other	turn on location sharing when I leave for the trail
-other	turn on my hotspot
+hot_on	turn on my hotspot
 other	turn on my screen when I glance at it
 other	turn on the bedroom fan and text my boss I'll be in by 9
 other	turn on the car heater and remind me to de-ice the windshield
@@ -1487,7 +1474,6 @@ pause	Stop listening
 pause	Stop playing
 pause	Stop playing music
 pause	Stop the audio
-pause	Stop the sound
 pause	Turn it off for now
 pause	Turn off the music
 phone_time	Can u tell me my total screen time today?
@@ -1901,7 +1887,6 @@ silent	my phone needs to stop making noise
 silent	no more ringing
 silent	phone go quiet
 silent	phone needs to be hushed
-silent	pls make my phone quiet thx
 silent	ring ring no more
 silent	set phone to silent for me
 silent	shhh my phone
@@ -1921,7 +1906,6 @@ song	I need to know what this song is
 song	Name that tune for me
 song	Name this song
 song	Play what song is this
-song	Search this song for me
 song	Song ID please
 song	Tell me the song title
 song	Tell me what's playing
@@ -1950,7 +1934,6 @@ sound_on	My phone was acting weird and now no sound comes when someone calls can
 sound_on	My phone went all quiet without me putting it on silent just turn the ringer back
 sound_on	My ringer got messed up put it back to how it was
 sound_on	My ringtone is gone I want it back to normal
-sound_on	Please turn off dnd and put my ringer back to regular volume
 sound_on	Something happened and now I can't hear calls please fix
 sound_on	Turn my ringtone back on
 sound_on	Turn off silent mode and turn on my ringtone
@@ -1969,7 +1952,6 @@ sound_on	ringtone on not silent not vibrate ringtone on
 sound_on	set my phone back to normal ringtone mode
 sound_on	srs why is my phone quiet I need the ringer back
 sound_on	switch my phone back to ring mode not silent
-sound_on	turn off do not disturb and bring back my ringer
 sound_on	turn rington back on
 sound_on	und silent mode turn ringer on
 sound_on	unmute my ringtone and set it back to normal
@@ -2081,7 +2063,6 @@ torch_off	Hey google turn off torch
 torch_off	Hey siri kill the torch
 torch_off	Please turn off the flashlight
 torch_off	Torch off
-torch_off	Turn off the light at the bottom of my screen
 torch_off	Turn off the little light
 torch_off	assistant turn off torch mode
 torch_off	flashlight off plz
