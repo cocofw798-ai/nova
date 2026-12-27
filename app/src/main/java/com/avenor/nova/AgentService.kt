@@ -1256,7 +1256,7 @@ class AgentService : AccessibilityService() {
         super.startActivity(intent)
         val at = homeAt; if (System.currentTimeMillis() - at > 1500 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
         val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
-        Agent.background { kotlinx.coroutines.delay(1300); if (homeAt == at && currentPackage() == Moments.home(this)) runCatching { open(again) } }
+        Agent.background { Thread.sleep(1300); if (homeAt == at && currentPackage() == Moments.home(this)) runCatching { open(again) } }
     }
 
     // ---------- Apps ----------
