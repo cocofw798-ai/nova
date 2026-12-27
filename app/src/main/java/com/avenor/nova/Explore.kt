@@ -58,6 +58,26 @@ object Explore {
     private val PAGE = Regex("(?i)^(home|settings?|profile|you|me|library|search|explore|discover|browse|notifications?|activity|downloads?|history|subscriptions?|following|for you|reels|shorts|videos?|music|podcasts?|playlists?|albums?|artists?|songs|favou?rites?|saved|bookmarks|watch later|trending|popular|categories|calendar|alarms?|clock|world clock|timer|stopwatch|bedtime|photos|pictures|gallery|collections|library|files|images|documents|audio|recent|today|week|month|weather|news|maps?|routes?|lists?|notes?|tasks?|reminders?|messages?|chats?|updates|communities|groups?|marketplace|menu|tabs|general|display|battery|storage|sound( and vibration)?|sounds? & vibration|privacy|security|about( phone)?|language|themes?|appearance|data usage|statistics|stats)$")
     fun page(label: String) = PAGE.matches(label.trim())
     fun allowed(label: String) = Ways.keep(label) && !Ways.acts(label) && !NOT.containsMatchIn(label)
+    /** Pages in Android's settings that switch something on just by being opened: "See all" devices and "Pair new device" turn Bluetooth on.
+     *  (Found on the test phone: she only looked, and Bluetooth was on.) */
+    private val FLIPS = Regex("(?i)^(see all|pair (a )?new device|previously connected.*|saved devices|hotspot.*|tethering.*)$")
+    internal var careful = true // the tests open such a page on purpose
+    private fun door(c: Context, name: String) = !careful || !FLIPS.matches(name.trim()) && name !in prefs(c).getStringSet("flips", emptySet()).orEmpty()
+    /** The big switches. Looking around may never change one, whatever a page does by itself. */
+    internal fun big(c: Context): Map<String, Boolean> = runCatching { fun g(k: String) = android.provider.Settings.Global.getInt(c.contentResolver, k, 0) != 0
+        linkedMapOf("Bluetooth" to g("bluetooth_on"), "Wi-Fi" to g("wifi_on"), "Airplane mode" to g("airplane_mode_on"), "Battery Saver" to g("low_power")) }.getOrDefault(emptyMap())
+    private var flipped = ""
+    /** Something Android switched while she looked is put back, and she says so. */
+    private suspend fun putBack(svc: AgentService, was: Map<String, Boolean>): String {
+        val now = big(svc); val out = StringBuilder()
+        for ((k, v) in was) if (now[k] != null && now[k] != v) {
+            svc.settingsSwitch(k, v); for (t in 0 until 12) { if (big(svc)[k] == v) break; delay(400) }
+            val ok = big(svc)[k] == v; ActivityLog.log("warn", "$k went ${if (v) "off" else "on"} while I looked around ($flipped); ${if (ok) "put back" else "couldn't put it back"}")
+            out.append("\n" + if (ok) "A page I opened turned $k ${if (v) "off" else "on"} by itself. I put it back, and I won't open that page again."
+                else "A page I opened turned $k ${if (v) "off" else "on"} by itself, and I couldn't put it back. Could you do that? Sorry 💜")
+        }
+        return out.toString()
+    }
     /** Something on this screen she has no business with. */
     private val PRIVATE = Regex("(?i)\\b(account balance|iban|card number|cvv|pin code|saldo|rekeningnummer|one-time code|verification code|passcode)\\b")
 
@@ -92,20 +112,23 @@ object Explore {
         if (apps.isEmpty()) return "I've looked at all your apps in the last two weeks. Name one if you want me to look again."
         val end = SystemClock.elapsedRealtime() + w.minutes * 60_000L
         val found = ArrayList<Found>(); var seen = 0; var over = false
-        touched = false
+        touched = false; flipped = ""
+        val switches = big(svc); var back = ""
         quiet(svc)
         Agent.setStatus(svc, "exploring")
         WorkOverlay.lend(svc, true)
         try {
             for ((pkg, label) in apps) {
-                if (SystemClock.elapsedRealtime() > end - 8_000 || touched) break
+                if (SystemClock.elapsedRealtime() > end - 8_000 || touched || flipped.isNotEmpty()) break
                 if (km.isKeyguardLocked) { over = true; break }
                 val left = minOf(end, SystemClock.elapsedRealtime() + (if (w.app.isEmpty()) 75_000L else w.minutes * 60_000L))
-                val l = runCatching { app(svc, pkg, label, left) }.getOrElse { e -> if (e is CancellationException) throw e; ActivityLog.log("warn", "Exploring $label: ${e.message}"); emptyList() }
+                val l = runCatching { app(svc, pkg, label, left, switches) }.getOrElse { e -> if (e is CancellationException) throw e; ActivityLog.log("warn", "Exploring $label: ${e.message}"); emptyList() }
                 prefs(svc).edit().putLong("at_$pkg", System.currentTimeMillis()).apply()
                 seen++
                 if (l.isNotEmpty()) { found.add(Found(label, l)); ActivityLog.log("ai", "Explored $label: ${l.joinToString(", ")}") }
             }
+            // (Did you take the phone back yourself? Then it can be your own switch, and she leaves it.)
+            if (!touched) back = putBack(svc, switches)
         } finally {
             WorkOverlay.lend(svc, false)
             loud(svc)
@@ -114,7 +137,7 @@ object Explore {
         // Learning counts: that's how she grows up. (Not endlessly: at most 25 points a time.)
         if (n > 0) Agent.onMain { Diary.learned(minOf(25, n)) }
         val told = (if (touched) "You're back, so I stopped 💜 " else "") + if (n == 0) "I looked into $seen ${if (seen == 1) "app" else "apps"} and found nothing new this time."
-            else "I explored $seen ${if (seen == 1) "app" else "apps"} and found $n new ${if (n == 1) "place" else "places"} ✨\n" + found.take(8).joinToString("\n") { "• **${it.app}**: ${it.places.take(6).joinToString(", ")}${if (it.places.size > 6) "…" else ""}" }
+            else "I explored $seen ${if (seen == 1) "app" else "apps"} and found $n new ${if (n == 1) "place" else "places"} ✨\n" + found.take(8).joinToString("\n") { "• **${it.app}**: ${it.places.take(6).joinToString(", ")}${if (it.places.size > 6) "…" else ""}" } + back
         if (!touched) {
             svc.press("home")
             // You lent her an unlocked phone: she doesn't leave it lying around open.
@@ -124,8 +147,8 @@ object Explore {
     }
 
     /** One app. The new places she found in it. */
-    private suspend fun app(svc: AgentService, pkg: String, label: String, end: Long): List<String> {
-        fun stop() = touched || SystemClock.elapsedRealtime() > end
+    private suspend fun app(svc: AgentService, pkg: String, label: String, end: Long, switches: Map<String, Boolean>): List<String> {
+        fun stop() = touched || flipped.isNotEmpty() || SystemClock.elapsedRealtime() > end
         fun here() = svc.currentPackage() == pkg
         fun mine(s: String) = here() && !Smarts.signInWall(s) && !PRIVATE.containsMatchIn(s)
         Agent.setStatus(svc, "exploring $label")
@@ -143,13 +166,15 @@ object Explore {
         val chats = Ways.chatApp(label)
         // Settings lists your apps by name; which ones you have (a bank, say) is not a place to look around in.
         val yours = if (rows) svc.launchableApps().values.map { it.lowercase() }.toSet() else emptySet()
-        var spots = svc.places(rows, chats).take(if (rows) 14 else 9)
+        suspend fun places(r: Boolean, ch: Boolean) = svc.places(r, ch).filter { !rows || door(svc, it) }
+        var spots = places(rows, chats).take(if (rows) 14 else 9)
         /** The screen after a tap. Apps take a moment to show a page, so when nothing seems to have happened she looks again. */
         suspend fun after(what: String, was: String): String {
             var s = svc.settledScreen(null, before = was)
             var t = 0
             while (!Ways.moved(was, s) && t++ < 4 && !stop()) { delay(300); s = svc.settledScreen(null, 900) }
             ActivityLog.log("act", "looked at \"$what\" in $label → ${if (Ways.moved(was, s)) "a page" else "nothing new"}")
+            if (!touched && big(svc) != switches) { flipped = what; prefs(svc).edit().putStringSet("flips", prefs(svc).getStringSet("flips", emptySet()).orEmpty() + what).apply() }
             return s
         }
         /** Back where the buttons are. */
@@ -158,7 +183,7 @@ object Explore {
                 if (stop()) return false
                 // A page can open in another window (Android's own sound picker): out of there with back, and only then open the app again.
                 if (!here() && t < 2) { val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) }
-                else if (here()) { val l = svc.places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label, front = true); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
+                else if (here()) { val l = places(rows, chats); if (spots.count { it in l } * 2 >= spots.size) return true; val was = svc.read(); svc.press("back"); svc.settledScreen(null, before = was) } else { svc.openApp(label, front = true); svc.lastOpenedPkg = null; svc.settledScreen(pkg) }
             }
             return false
         }
@@ -167,7 +192,7 @@ object Explore {
         for (screen in 0..(if (rows) 3 else 0)) {
         if (screen > 0) {
             if (stop() || !svc.scroll(null, "down", again = false).startsWith("Swiped down.")) break
-            spots = svc.places(rows, chats).filter { it !in tried }
+            spots = places(rows, chats).filter { it !in tried }
             if (spots.isEmpty()) continue
             walk.open(label, svc.read())
         }
@@ -183,7 +208,7 @@ object Explore {
             if (Ways.moved(a, b)) {
                 walk.tap(s, true, b)
                 // One level deeper, only for buttons that are surely pages, and never inside your messages.
-                if (!Ways.inboxName(s) && !chats) for (d in svc.places(rows, false).filter { it !in spots && it.lowercase() !in yours && (rows || page(it) && it !in tried) }.take(if (rows) 4 else 2)) {
+                if (!Ways.inboxName(s) && !chats) for (d in places(rows, false).filter { it !in spots && it.lowercase() !in yours && (rows || page(it) && it !in tried) }.take(if (rows) 4 else 2)) {
                     if (stop()) break
                     tried.add(d) // the tab the app opened on shows up beside every other tab: once is enough
                     val x = svc.read()

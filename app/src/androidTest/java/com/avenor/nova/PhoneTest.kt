@@ -1386,6 +1386,25 @@ class PhoneTest {
 
     private fun state() = shell("settings get global wifi_on") + shell("settings get global bluetooth_on") + shell("cmd uimode night") + shell("settings get global airplane_mode_on") + shell("settings get secure location_mode") + shell("settings get global low_power") + shell("settings get system screen_off_timeout") + shell("settings get system font_scale") + shell("settings get global zen_mode")
 
+    /** Some pages switch Bluetooth on just by being opened. She stays away from them; and should one do it anyway, she puts it back and says so. */
+    @Test fun y_pagesThatFlip() {
+        val s = svc(); val out = StringBuilder(); fun bt() = shell("settings get global bluetooth_on").trim()
+        ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit(); Explore.lockAfter = false
+        val start = bt()
+        try {
+            shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; out.append("off: ${bt()}\n"); assumeTrue("Bluetooth doesn't go off here", bt() == "0")
+            home(s); shell("am start --activity-clear-task -a android.settings.BLUETOOTH_SETTINGS"); Thread.sleep(3500); out.append("front page: ${bt()}\n${runBlocking { s.places(true, false) }}\n")
+            val tap = runBlocking { s.findAndClick("See all") }; Thread.sleep(4000); out.append("$tap; after See all: ${bt()}\n")
+            shell("cmd bluetooth_manager disable"); for (t in 0 until 20) { if (bt() == "0") break; Thread.sleep(500) }; home(s)
+            Explore.careful = false; Vault.reset(ctx)
+            val r = runTask("explore Settings for 3 minutes", Script(emptyList()), 240_000); out.append("bold: ${bt()}\n$r\n" + ActivityLog.entries.takeLast(60).joinToString("\n") { "[${it.kind}] ${it.text}" })
+            assertEquals(out.toString(), "0", bt())
+        } finally {
+            Explore.careful = true; Explore.lockAfter = true; Agent.stop(); Vault.reset(ctx); ctx.getSharedPreferences("nova_explore", Context.MODE_PRIVATE).edit().clear().commit(); shell("cmd bluetooth_manager ${if (start == "1") "enable" else "disable"}"); home(s)
+            File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y_flips.txt").writeText(out.toString())
+        }
+    }
+
     /** Settings is where a wrong tap would change your phone: a minute of looking around, and everything is as it was. */
     @Test fun y_exploresSettings() {
         val s = svc()
