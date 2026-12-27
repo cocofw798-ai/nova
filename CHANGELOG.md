@@ -11,6 +11,7 @@ Made by Avenor Digital Studios.
 - She understands "half an hour", "ten minutes", "half past six" and "twenty five percent", and no longer stops at "make the text bigger" because it has the word text in it.
 - What you teach her on the phone sticks firmly after one lesson far more often: 58 of 60, was 33 of 60.
 - A job you showed her yourself now always goes before what her own brain thinks you mean.
+- Found why a page sometimes was not there: Android carries out a Home press a moment late, and threw away what she had just opened (8 of 120 quick tries). She looks now, and opens it once more.
 - The hotspot goes on and off by hand. "Open quick settings" looks whether it really came down.
 - The app is no longer built with Android's debug brakes on. The app is about 18 MB bigger because of her new half.
 

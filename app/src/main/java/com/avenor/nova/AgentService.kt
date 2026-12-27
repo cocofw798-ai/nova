@@ -1238,12 +1238,25 @@ class AgentService : AccessibilityService() {
 
     fun press(key: String): String = when (key.lowercase()) {
         "back" -> if (performGlobalAction(GLOBAL_ACTION_BACK)) "Pressed back." else "Failed."
-        "home" -> if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went home." else "Failed."
+        "home" -> { homeAt = System.currentTimeMillis(); if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went home." else "Failed." }
         "recents" -> if (performGlobalAction(GLOBAL_ACTION_RECENTS)) "Opened recent apps." else "Failed."
         "notifications" -> if (performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) "Opened notifications." else "Failed."
         "quick_settings" -> if (performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)) "Opened quick settings." else "Failed."
         "enter" -> pressEnter()
         else -> "Unknown key \"$key\"."
+    }
+
+    @Volatile private var homeAt = 0L
+    /**
+     * Android takes a moment to carry out Home. What she opened in that moment was thrown away again by the older Home press
+     * (8 of 120 times on the practice phones, only after a few quick presses). So right after Home: look, and open it once more.
+     * Only for opening an app or a settings page; anything else (an alarm, a message) is never sent twice.
+     */
+    override fun startActivity(intent: Intent) {
+        super.startActivity(intent)
+        val at = homeAt; if (System.currentTimeMillis() - at > 1500 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
+        val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
+        Agent.background { kotlinx.coroutines.delay(1300); if (homeAt == at && currentPackage() == Moments.home(this)) runCatching { open(again) } }
     }
 
     // ---------- Apps ----------
