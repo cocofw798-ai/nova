@@ -1256,7 +1256,9 @@ class AgentService : AccessibilityService() {
         super.startActivity(intent)
         val at = homeAt; if (System.currentTimeMillis() - at > 1500 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
         val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
-        Agent.background { Thread.sleep(1300); if (homeAt == at && currentPackage() == Moments.home(this)) runCatching { open(again) } }
+        Agent.background { val home = Moments.home(this); Thread.sleep(1300)
+            // Seen on a slow phone: Home came 1.7 seconds late.
+            for (i in 0 until 6) { if (homeAt != at) return@background; if (currentPackage() == home) { runCatching { open(again) }; return@background }; Thread.sleep(400) } }
     }
 
     // ---------- Apps ----------
