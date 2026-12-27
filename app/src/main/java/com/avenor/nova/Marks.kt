@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * What her own brain scores. The exam is always the same: questions a person wrote, which are never in her lessons. So when the mark
+ * What her own brain scores. The exam is always the same: questions her teacher wrote, which are never in her lessons. So when the mark
  * goes up she really got better, and when a lesson hurts, you see that too. It all happens on the phone, no AI involved.
  */
 object Marks {
@@ -13,7 +13,9 @@ object Marks {
     data class Point(val lessons: Int, val mark: Float, val understood: Float, val alone: Float, val oops: Int, val at: Long = 0)
     private var sheet: List<Pair<String, String>>? = null
     private fun rows(c: Context, n: String) = runCatching { c.assets.open("brain/$n").bufferedReader().readLines().map { it.split('\t') } }.getOrDefault(emptyList())
-    fun questions(c: Context): List<Pair<String, String>> = sheet ?: rows(c, "exam.tsv").filter { it.size == 2 }.map { it[0] to it[1] }.also { sheet = it }
+    private fun plain(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), "").trim()
+    /** The exam. If you happened to teach her one of its sentences, that one doesn't count any more. */
+    fun questions(c: Context): List<Pair<String, String>> { val all = sheet ?: rows(c, "exam.tsv").filter { it.size == 2 }.map { it[0] to it[1] }.also { sheet = it }; val had = OwnBrain.lessons(c).map { plain(it.said) }.toSet(); return if (had.isEmpty()) all else all.filter { plain(it.second) !in had } }
     /** How it went at school, before she came to your phone: her mark after so many lessons. */
     private var past: List<Point>? = null
     fun school(c: Context): List<Point> = past ?: rows(c, "school.tsv").filter { it.size == 5 }.mapNotNull { r -> runCatching { Point(r[0].toInt(), r[1].toFloat(), r[2].toFloat(), r[3].toFloat(), r[4].toInt()) }.getOrNull() }.also { past = it }

@@ -1110,6 +1110,10 @@ class PhoneTest {
         val s = svc(); assertNotNull(OwnBrain.wake(ctx)); val none = Script(listOf(Turn(listOf(call("finish", "message" to "an AI did it")), "")))
         try {
             val t = System.nanoTime(); repeat(50) { OwnBrain.think("my eyes hurt from this screen") }; log.appendText("own brain: ${(System.nanoTime() - t) / 50_000} us a thought\n")
+            // Her exam and a lesson, on a real phone: how long, and what the mark does.
+            var t1 = System.nanoTime(); val m = OwnBrain.exam(ctx)!!; log.appendText("exam: ${m.mark} (${m.right} of ${m.asked}, alone ${m.alone}, wrong ${m.oops}) in ${(System.nanoTime() - t1) / 1_000_000} ms\n"); assertTrue("${m.mark}", m.mark > 8f)
+            for ((x, n) in listOf("gimme juice stats" to "battery", "screen's frying me" to "bright_down", "what's this banger" to "song")) { t1 = System.nanoTime(); val ok = OwnBrain.teach(ctx, x, n, "you"); log.appendText("lesson $x: $ok in ${(System.nanoTime() - t1) / 1_000_000} ms, mark ${Marks.since(ctx).last().mark}\n"); assertTrue(x, ok) }
+            assertEquals("battery", OwnBrain.think("gimme juice stats")!!.name); for (l in OwnBrain.lessons(ctx)) OwnBrain.forget(ctx, l)
             // Everything it knows can really be done by hand, without an AI. (Not the ones that cut the test phone off.)
             val bad = ArrayList<String>()
             for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents") }) {

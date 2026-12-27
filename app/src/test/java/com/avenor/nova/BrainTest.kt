@@ -42,8 +42,9 @@ class BrainTest {
         val m = OwnBrain.exam(ctx)!!; val s = Marks.school(ctx); assertTrue("${s.size}", s.size > 8); assertEquals(s.last().mark, m.mark, 0.02f); assertTrue("${m.mark}", m.mark > 8f)
         assertTrue("${m.oops} of ${m.alone}", m.oops * 20 < m.alone + m.oops)
         assertEquals(1, Marks.since(ctx).size); OwnBrain.exam(ctx); assertEquals("same brain, same mark, no new point", 1, Marks.since(ctx).size)
-        // What gets a job wrong costs a point; keeping her hands off what isn't hers wins one.
-        assertTrue(OwnBrain.ask(ctx).size == 5)
+        assertEquals(5, OwnBrain.ask(ctx).size)
+        // Taught her one of the questions by accident: it doesn't count any more.
+        val x = q.first { it.first != Judge.OTHER && Judge.fits(it.second) && it.second.none(Char::isDigit) }; assertTrue(OwnBrain.teach(ctx, x.second, x.first, "you")); assertEquals(q.size - 1, Marks.questions(ctx).size)
     }
 
     @Test fun lessonsDontCostHerWhatSheKnew() {

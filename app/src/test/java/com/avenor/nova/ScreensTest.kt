@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
@@ -111,6 +112,21 @@ class ScreensTest {
         shot("3_lists")
     }
 
+    /** A whole lesson, tapped through: five questions, each with an answer she says something about, and at the end what it did to her mark. */
+    @Config(qualifiers = "w411dp-h2400dp-night-xxhdpi")
+    @Test fun c4_lessonTime() {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        java.io.File(c.filesDir, "own_lessons.json").delete(); java.io.File(c.filesDir, "own_marks.json").delete(); org.junit.Assert.assertNotNull(OwnBrain.wake(c)); OwnBrain.exam(c)
+        MainActivity.startTab = Tab.Brain; rule.activityRule.scenario.recreate(); rule.mainClock.autoAdvance = false
+        fun there(t: String) = rule.onAllNodes(androidx.compose.ui.test.hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        fun until(t: String) { val end = System.currentTimeMillis() + 20_000; while (!there(t) && System.currentTimeMillis() < end) { rule.mainClock.advanceTimeBy(100); org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(30) }; org.junit.Assert.assertTrue(t, there(t)) }
+        until("Teach me"); rule.onNodeWithText("Teach me").performClick()
+        for (i in 1..5) { until("$i of 5"); rule.onNode(androidx.compose.ui.test.hasTestTag("lesson")).performTextInput("bloop number " + listOf("one", "two", "three", "four", "five")[i - 1] + " please"); rule.mainClock.advanceTimeBy(100)
+            if (i == 2) shot("59_lesson"); rule.onNodeWithText("That's how").performClick(); until(if (i < 5) "Next" else "Done"); if (i == 1) shot("59_lesson_reply"); rule.onNodeWithText(if (i < 5) "Next" else "Done").performClick() }
+        until("Lesson over!"); shot("59_lesson_done"); org.junit.Assert.assertEquals(5, Marks.yours(c).length); org.junit.Assert.assertTrue(OwnBrain.lessons(c).size >= 4)
+    }
+
+    @Config(qualifiers = "w411dp-h2400dp-night-xxhdpi")
     @Test fun c3_ownBrain() {
         val c: Context = ApplicationProvider.getApplicationContext()
         java.io.File(c.filesDir, "own_lessons.json").delete()

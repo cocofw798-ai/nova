@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,12 +34,12 @@ private fun two(x: Float) = String.format(java.util.Locale.US, "%.2f", x)
 fun MarksCard() {
     val ctx = LocalContext.current; val scope = rememberCoroutineScope(); val v by OwnBrain.version
     val school = remember { Marks.school(ctx) }; val since = remember(v) { Marks.since(ctx) }; val now = since.lastOrNull() ?: school.lastOrNull()
-    val asked = remember { Marks.questions(ctx) }
+    val asked = remember(v) { Marks.questions(ctx) }; var paper by remember { mutableStateOf(asked) }
     LaunchedEffect(OwnBrain.awake) { if (OwnBrain.awake && Marks.since(ctx).lastOrNull()?.lessons != OwnBrain.lessons(ctx).size) withContext(Dispatchers.Default) { OwnBrain.exam(ctx) } }
     // The exam, played back at a speed you can follow.
     var at by remember { mutableIntStateOf(-1) }; var good by remember { mutableStateOf(BooleanArray(0)) }; var done by remember { mutableStateOf("") }
-    fun sit() { if (at >= 0) return; done = ""; scope.launch {
-        val r = BooleanArray(asked.size); val t0 = System.nanoTime(); val m = withContext(Dispatchers.Default) { OwnBrain.exam(ctx) { i, ok -> r[i] = ok } } ?: return@launch; val ms = (System.nanoTime() - t0) / 1_000_000
+    fun sit() { if (at >= 0) return; done = ""; paper = asked; scope.launch {
+        val r = BooleanArray(paper.size); val t0 = System.nanoTime(); val m = withContext(Dispatchers.Default) { OwnBrain.exam(ctx) { i, ok -> r[i] = ok } } ?: return@launch; val ms = (System.nanoTime() - t0) / 1_000_000
         good = r; for (i in r.indices) { at = i; if (i < 12) delay(140) else if (i % 6 == 0) delay(70) }; delay(300); at = -1
         done = "${m.right} of ${m.asked} understood. (It really took me ${if (ms < 1000) "$ms thousandths of a second" else one(ms / 1000f) + " seconds"}; this was the slow version for you.)" } }
 
@@ -52,7 +53,7 @@ fun MarksCard() {
             if (OwnBrain.awake && !run) Box(Modifier.padding(bottom = 8.dp)) { Pill("Sit the exam", true) { sit() } }
         }
         if (at >= 0) { val ok = good.getOrElse(at) { false }
-            Text("${if (ok) "✓" else "✗"}  “${asked[at].second}”", color = if (ok) Nova.Text else Nova.Pink, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(vertical = 6.dp)) }
+            Text("${if (ok) "✓" else "✗"}  “${paper.getOrNull(at)?.second.orEmpty()}”", color = if (ok) Nova.Text else Nova.Pink, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(vertical = 6.dp)) }
         if (done.isNotEmpty()) Text(done, color = Nova.PinkLight, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 6.dp))
         Curve(school, since)
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { Dot(Nova.Violet, "at school"); Dot(Nova.Pink, "with you") }
@@ -62,7 +63,7 @@ fun MarksCard() {
         }
         val yours = remember(v) { Marks.yours(ctx) }
         if (yours.length >= 5) Text("Your own way of saying things: I got ${yours.takeLast(20).count { it == '1' }} of the last ${minOf(20, yours.length)} the first time.", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
-        Text("Always the same ${asked.size} questions, and I never get to learn from them. So when this goes up, I really got better.", color = Nova.Faint, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
+        Text("Always the same ${asked.size} questions from my teacher, and I never get to learn from them (teach me one by accident and it stops counting). So when this goes up, I really got better. Doing nothing at all already gives you a 3: some of them aren't jobs.", color = Nova.Faint, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -113,7 +114,7 @@ fun LessonTime() {
             if (reply.isEmpty()) {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
                     if (said.isEmpty()) Text("The way you'd really say it", color = Nova.Faint, fontSize = 15.sp)
-                    BasicTextField(said, { said = it.take(110) }, singleLine = true, textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp), cursorBrush = SolidColor(Nova.Pink), modifier = Modifier.fillMaxWidth()) }
+                    BasicTextField(said, { said = it.take(110) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("lesson"), textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp), cursorBrush = SolidColor(Nova.Pink)) }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Pill(if (busy) "Thinking…" else "That's how", true) { answer() }; Pill("Skip", false) { if (!busy) next() } }
             } else { Text("“$said”", color = Nova.Muted, fontSize = 14.sp); Text(reply, color = Nova.PinkLight, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(vertical = 8.dp)); Pill(if (i + 1 < list.size) "Next" else "Done", true) { next() } }
         }

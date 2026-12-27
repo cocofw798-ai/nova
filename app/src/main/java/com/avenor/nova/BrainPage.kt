@@ -49,6 +49,8 @@ fun BrainPage(say: String = "") {
         Text("The AIs I borrow forget everything and have limits. This one is mine: it lives on your phone, works offline and learns from every lesson.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
 
+        MarksCard()
+        LessonTime()
         GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
             Cells(think?.lights)
             Spacer(Modifier.height(10.dp))
@@ -75,9 +77,6 @@ fun BrainPage(say: String = "") {
                 }
             }
         }
-
-        MarksCard()
-        LessonTime()
 
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Fact("${OwnBrain.knows}", "things I know", Modifier.weight(1f))
@@ -111,7 +110,7 @@ fun BrainPage(say: String = "") {
     Text(text, color = if (pink) Nova.OnPink else Nova.Text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
 }
 @Composable private fun Bar(what: String, p: Float, first: Boolean) = Column(Modifier.padding(vertical = 4.dp)) {
-    Row { Text(what, color = if (first) Nova.Text else Nova.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f)); Text("${Math.round(p * 100)}%", color = if (first) Nova.Pink else Nova.Faint, fontSize = 12.sp, textAlign = TextAlign.End) }
+    Row { Text(what, color = if (first) Nova.Text else Nova.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(end = 10.dp)); Text("${Math.round(p * 100)}%", color = if (first) Nova.Pink else Nova.Faint, fontSize = 12.sp, textAlign = TextAlign.End) }
     Spacer(Modifier.height(3.dp))
     Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(Nova.Glass)) { Box(Modifier.fillMaxWidth(p.coerceIn(0.01f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (first) Nova.PinkGradient else SolidColor(Nova.Faint))) }
 }

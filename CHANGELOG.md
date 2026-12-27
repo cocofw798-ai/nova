@@ -3,8 +3,8 @@
 Made by Avenor Digital Studios.
 
 ## 27 December 2026, later: her own brain goes to school
-- A sealed exam of 356 questions written by a person. Nothing in it is ever in her lessons, on the computer or on the phone, and it was only used for marks, never to choose anything.
-- About 12,000 more lessons, thrown out where her "classmates" were sure the AI that wrote it had it wrong. New ones for turned-around sentences ("undo dark mode", "no mobile data please"). A wider feeling for words (18,000 of them).
+- A sealed exam of 356 questions, written by her teacher. Nothing in it is ever in her lessons, on the computer or on the phone, and it was only used for marks, never to choose anything.
+- 19,710 lessons (was 7,794). Where her "classmates" were sure the AI that wrote one had it wrong, it went out. New ones for turned-around sentences ("undo dark mode", "no mobile data please"). A wider feeling for words (18,000 of them).
 - On that exam: 7.65 before, 8.24 now. She does 71% of these jobs by herself (was 50%). Of what she does by herself about 4 in 100 are wrong (7 of 182; it was 3 of 128).
 - Lessons on the phone used to cost her what she already knew: 60 of them took her from 8.58 to 8.16. Now they leave it alone (8.58 to 8.68).
 - My own brain: her marks as a line, an exam you can watch, and Lesson time: five things, and how you would say them.
