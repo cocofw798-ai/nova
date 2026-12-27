@@ -38,15 +38,16 @@ def near(name, what, model, out):
     with lock: out.extend(("other", x) for x in l)
 def main():
     teach, th, exam = [], [], []
-    extra = os.environ.get("EXTRA") == "1"
-    if extra: th = [(m[0], m[2], t, st, teach) for m in means if m[0] in NEW for st in EXTRA for t in TEACH]
+    extra = os.environ.get("EXTRA", ""); some = [m for m in means if (m[0] in NEW) == (extra == "1")]
+    if extra == "1": th = [(m[0], m[2], t, st, teach) for m in some for st in EXTRA for t in TEACH]
+    if extra == "2": th = [(m[0], m[2], TEACH[(i + k + j) % 3], st, teach) for i, m in enumerate(some) for k, st in enumerate(EXTRA[3:]) for j in range(2)]
     for i, m in enumerate(means if not extra else []):
         for k, st in enumerate(STYLES + MORE[:1] if m[0] in NEW else MORE): th.append((m[0], m[2], TEACH[(i + k) % 3], st, teach))
     def oth(o, model, out): 
         l = ask(model, f"Write 45 different things somebody could say to the assistant on their phone, all of this kind: {o}. Short, natural, varied. One per line, English, no numbering, no quotes, nothing else.")
         with lock: out.extend(("other", x) for x in l)
     ts = [threading.Thread(target=job, args=x) for x in th] + [threading.Thread(target=oth, args=(o, TEACH[(i + k) % 3], teach)) for i, o in enumerate(OTHER) for k in range(2)] + [threading.Thread(target=near, args=(m[0], m[2], TEACH[i % 3], teach)) for i, m in enumerate(means)] + [threading.Thread(target=job, args=(m[0], m[2], EXAM[0], st, exam)) for m in means if m[0] in NEW for st in STYLES[1:3]] + [threading.Thread(target=near, args=(m[0], m[2], EXAM[0], exam)) for m in means if m[0] in NEW]
-    if extra: ts = ts[:len(th)] + [threading.Thread(target=near, args=(m[0], m[2], t, teach)) for m in means if m[0] in NEW for t in TEACH]
+    if extra: ts = ts[:len(th)] + [threading.Thread(target=near, args=(m[0], m[2], t, teach)) for i, m in enumerate(some) for t in (TEACH if extra == "1" else TEACH[i % 3:][:1])]
     sem = threading.Semaphore(16)
     def run(t):
         with sem: t.start(); t.join()

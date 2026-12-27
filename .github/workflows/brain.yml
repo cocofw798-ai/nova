@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       extra:
-        description: "1: a second helping, only for the jobs with few lessons"
+        description: "A second helping. 1: for the newest jobs, 2: for all the others"
         default: ""
 
 permissions:
@@ -14,7 +14,7 @@ permissions:
 jobs:
   lessons:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - run: python3 .github/scripts/brain_lessons.py
