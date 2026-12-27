@@ -76,6 +76,9 @@ fun BrainPage(say: String = "") {
             }
         }
 
+        MarksCard()
+        LessonTime()
+
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Fact("${OwnBrain.knows}", "things I know", Modifier.weight(1f))
             Fact("${lessons.size}", "lessons since", Modifier.weight(1f))
@@ -103,7 +106,7 @@ fun BrainPage(say: String = "") {
 @Composable private fun Fact(n: String, what: String, m: Modifier) = GlassCard(m, padding = 14.dp) {
     Text(n, fontFamily = Nova.Serif, fontSize = 28.sp, color = Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp)
 }
-@Composable private fun Pill(text: String, pink: Boolean, onClick: () -> Unit) = Box(Modifier.clip(RoundedCornerShape(50))
+@Composable internal fun Pill(text: String, pink: Boolean, onClick: () -> Unit) = Box(Modifier.clip(RoundedCornerShape(50))
     .then(if (pink) Modifier.background(Nova.PinkGradient) else Modifier.background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp)) {
     Text(text, color = if (pink) Nova.OnPink else Nova.Text, fontSize = 12.sp, fontWeight = FontWeight.Medium)
 }

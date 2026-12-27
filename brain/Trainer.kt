@@ -1,59 +1,87 @@
 import com.avenor.nova.*
 import java.io.File
 
-/** Trains Nova's own brain and examines it on sentences it never saw. "train": writes the brain; "try": learns from half of the ways to say it and is tested on the other half. */
-fun main(args: Array<String>) {
-    val root = File(args[1]); val r = java.util.Random(11); val assets = File(root, "app/src/main/assets/brain")
-    val sense = WordSense.read(File(assets, "words.txt").inputStream(), File(assets, "sense.bin").inputStream())
-    if (args[0] == "ask") { val b = Cortex.read(File(assets, "own.bin").inputStream(), sense); args.drop(2).forEach { s -> println(s + " → " + b.guess(s).joinToString { "%s %.2f".format(it.first, it.second) }) }; return }
-    if (args[0] == "teach1") { val keep = File(assets, "keep.tsv").readLines().map { it.split('\t') }.map { it[0] to it[1] }
-        for (most in listOf(12, 40)) args.drop(2).chunked(2).forEach { (n, s) -> val b = Cortex.read(File(assets, "own.bin").inputStream(), sense); b.practise(listOf(n to s), keep, most = most); println("$most: $s → " + b.guess(s).joinToString { "%s %.2f".format(it.first, it.second) }) }; return }
-    // How well does she learn on the phone? Sentences she got wrong are the lessons; half of the exam shows what it does to the rest.
-    if (args[0] == "teach") {
-        val keep = File(assets, "keep.tsv").readLines().map { it.split('\t') }.map { it[0] to it[1] }; val all = File(root, "brain/exam.tsv").readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }.shuffled(r)
-        fun new() = Cortex.read(File(assets, "own.bin").inputStream(), sense)
-        val b0 = new(); val (a, rest) = all.partition { Math.floorMod(it.second.hashCode(), 2) == 0 }; val wrong = a.filter { (n, s) -> n != "other" && b0.guess(s)[0].let { it.first != n || it.second < 0.9f } }
-        fun score(b: Cortex): String { val g = rest.map { (n, s) -> n to b.guess(s)[0] }; val act = g.filter { it.second.first != "other" && it.second.second >= 0.9f }; return "right %.1f%%, acts %d, wrong %d".format(100f * g.count { it.first == it.second.first } / g.size, act.size, act.count { it.first != it.second.first }) }
-        println("before: ${score(b0)}")
-        for ((rate, start, mix) in listOf(Triple(0.02f, 0.3f, 6), Triple(0.02f, 0.3f, 12)))
-            for (k in listOf(1, 10, 60)) { val b = new(); val l = wrong.take(k); val t = System.currentTimeMillis(); b.practise(l, keep, rate, start, 12, mix)
-                println("rate $rate start $start mix $mix, $k lessons: ${l.count { (n, s) -> b.guess(s)[0].first == n }} landed, ${l.count { (n, s) -> b.guess(s)[0].let { it.first == n && it.second >= 0.9f } }} surely; the rest: ${score(b)} (${System.currentTimeMillis() - t} ms)") }
-        return
+/**
+ * Nova's own brain at school. "try": learns and sits the practice exam (choices are made on that one). "train": also writes the brain
+ * for the app. "exam": the sealed exam, for a mark only. A sentence that's in an exam is thrown out of the lessons first.
+ */
+class Lessons(val root: File) {
+    val assets = File(root, "app/src/main/assets/brain"); val sense = (System.getenv("SENSE")?.let(::File) ?: assets).let { WordSense.read(File(it, "words.txt").inputStream(), File(it, "sense.bin").inputStream()) }
+    val canon = School.canon(root); val names = canon.keys.toList() + Judge.OTHER
+    val practice = School.rows(File(root, "brain/practice_exam.tsv")); val sealed = School.rows(File(root, "brain/exam_sealed.tsv"))
+    private val exams = (practice + sealed).map { School.norm(it.second) }.toSet()
+    private fun mine(l: List<Pair<String, String>>) = l.filter { it.first in names && School.norm(it.second).let { s -> s.isNotEmpty() && s !in exams } }.distinctBy { School.norm(it.second) }
+    /** The ways to say it that people wrote down, spelled out. */
+    fun lines(r: java.util.Random, job: Int = 26, other: Int = 60): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>(); var n = ""
+        fun add(l: String, many: Int) { val s = HashSet<String>(); repeat(many * 2) { if (s.size < many) s.add(Cortex.say(l, r)) }; out.addAll(s.map { n to it }) }
+        File(root, "brain/lessons.txt").forEachLine { l -> if (l.startsWith("= ")) n = l.drop(2).substringBefore(" |").trim() else if (l.isNotBlank() && l[0] != '#') add(l, job) }
+        n = Judge.OTHER; File(root, "brain/other.txt").forEachLine { l -> if (l.isNotBlank() && !l.startsWith("# ")) add(l, other) }
+        return mine(out)
     }
-    val names = ArrayList<String>(); val lines = ArrayList<Pair<Int, String>>()
-    File(root, "brain/lessons.txt").forEachLine { l -> if (l.startsWith("= ")) names.add(l.drop(2).substringBefore(" |").trim()) else if (l.isNotBlank() && l[0] != '#') lines.add(names.lastIndex to l) }
-    names.add("other"); File(root, "brain/other.txt").forEachLine { l -> if (l.isNotBlank() && !l.startsWith("# ")) lines.add(names.lastIndex to l) }
-    fun file(n: String) = File(root, "brain/$n").takeIf { it.exists() }?.readLines().orEmpty().mapNotNull { l -> l.split('\t').takeIf { it.size == 2 && it[0] in names }?.let { names.indexOf(it[0]) to it[1] } }
-    val half = args[0] == "try"; val learn = ArrayList<Pair<Int, String>>(); val test = ArrayList<Pair<Int, String>>()
-    lines.forEachIndexed { i, (n, l) -> val out = half && i % 4 == 3; val many = if (n == names.lastIndex) 60 else 26; val s = HashSet<String>(); repeat(many * 2) { if (s.size < many) s.add(Cortex.say(l, r)) }; (if (out) test else learn).addAll(s.take(if (out) 6 else many).map { n to it }) }
-    // "tune": choices are made on written sentences kept apart, so the exam stays a real exam.
-    val tune = args[0] == "tune"; val hidden = System.getenv("HIDDEN")?.toInt() ?: 64; val clean = System.getenv("CLEAN") == "1"; val times = System.getenv("TIMES")?.toInt() ?: 3; val rate = System.getenv("RATE")?.toFloat() ?: 0.05f
-    var written = file("written.tsv"); if (tune) { val (a, b) = written.partition { Math.floorMod(it.second.lowercase().hashCode(), 7) != 0 }; written = a; test.addAll(b) } else if (!half) test.addAll(file("exam.tsv"))
-    val t0 = System.currentTimeMillis()
-    // The AIs that wrote them get some wrong ("turn on the flashlight" as an example of something else). Learned without a sentence, does the rest say loudly that it means something else? Then it's out.
-    if (clean && written.isNotEmpty()) {
-        val out = (0 until 4).toList().parallelStream().map { k ->
-            val b = Cortex.new(names, sense); val rr = java.util.Random(k + 3L); val l = (learn + written.filterIndexed { i, _ -> i % 4 != k }.flatMap { listOf(it, it) }).map { it.first to b.see(it.second) }.toMutableList()
-            repeat(4) { l.shuffle(rr); for ((n, s) in l) b.learn(s, n, 0.05f, rr) }
-            written.filterIndexed { i, _ -> i % 4 == k }.filter { (n, s) -> b.guess(s)[0].let { it.first != names[n] && it.second > 0.75f } } }.toList().flatten().toSet()
-        println("${out.size} muddled lessons left out, like: " + out.take(6).joinToString(" | ") { "${it.second} (${names[it.first]})" }); written = written.filter { it !in out }
+    fun written(vararg f: String) = mine(f.flatMap { File(root, "brain/$it").takeIf(File::exists)?.let(School::rows).orEmpty() })
+}
+
+/** Typing the way people type: one or two letters gone, doubled, swapped, or the neighbour's. */
+fun sloppy(s: String, r: java.util.Random): String {
+    val w = s.split(' ').toMutableList(); val at = w.indices.filter { w[it].length > 3 && w[it].all(Char::isLetter) }; if (at.isEmpty()) return s
+    repeat(if (at.size > 3 && r.nextInt(3) == 0) 2 else 1) { val i = at[r.nextInt(at.size)]; val x = StringBuilder(w[i]); if (x.length > 3) { val k = 1 + r.nextInt(x.length - 2)
+        when (r.nextInt(4)) { 0 -> x.deleteCharAt(k); 1 -> x.insert(k, x[k]); 2 -> { val c = x[k]; x.setCharAt(k, x[k + 1]); x.setCharAt(k + 1, c) }; else -> { val row = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm").first { x[k].lowercaseChar() in it || it[0] == 'z' }; val p = row.indexOf(x[k].lowercaseChar()); if (p >= 0) x.setCharAt(k, row[if (p == 0) 1 else p - 1]) } }; w[i] = x.toString() } }
+    return w.joinToString(" ")
+}
+private val BEFORE = listOf("hey", "hey nova", "ok", "um", "please", "can you", "could you", "could you maybe", "hey can u", "yo", "nova", "pls", "i want you to", "can you please", "hi")
+private val AFTER = listOf("please", "pls", "thanks", "thx", "for me", "real quick", "now", "lol", "ok", "if you don't mind", "right now", "asap", "nova", "would you", "thank you")
+fun wrapped(s: String, r: java.util.Random) = (if (r.nextBoolean()) BEFORE[r.nextInt(BEFORE.size)] + " " else "") + s.trimEnd('.', '!') + (if (r.nextInt(3) > 0) " " + AFTER[r.nextInt(AFTER.size)] else "")
+
+class Plan(val hidden: Int, val buckets: Int, val rate: Float, val rounds: Int, val times: Int, val typos: Int, val wrap: Int, val seed: Long, val blur: Float, val avg: Int)
+
+fun school(l: Lessons, p: Plan, base: List<Pair<String, String>>, extra: List<Pair<String, String>>, soft: Map<String, FloatArray> = emptyMap(), step: (Int, Cortex) -> Unit = { _, _ -> }): Cortex {
+    val r = java.util.Random(p.seed); val b = Cortex.new(l.names, l.sense, p.hidden, p.seed, p.buckets)
+    fun see(x: Pair<String, String>, from: String = x.second) = Triple(l.names.indexOf(x.first), b.see(x.second), soft[from])
+    val fixed = base.map { see(it) } + extra.map { see(it) }.let { e -> List(p.times) { e }.flatten() }; var mean: Cortex? = null; var read = 0; step(0, b)
+    for (k in 1..p.rounds) {
+        // Every round other typos and other words around it: the meaning is what stays the same.
+        val fresh = (extra + base.filter { r.nextInt(3) == 0 }).flatMap { x -> val o = ArrayList<Triple<Int, Seen, FloatArray?>>(); if (r.nextInt(100) < p.typos) o += see(x.first to sloppy(x.second, r), x.second); if (r.nextInt(100) < p.wrap && x.first != Judge.OTHER) o += see(x.first to wrapped(x.second, r), x.second); o }
+        for ((n, s, w) in (fixed + fresh).shuffled(r)) { b.learn(s, n, p.rate, r, w, p.blur); step(++read, b) }
+        if (k > p.rounds - p.avg) { val m = mean; if (m == null) mean = b.copy() else m.blend(b, 1f / (k - (p.rounds - p.avg))) }
     }
-    learn.addAll(written.flatMap { x -> List(times) { x } })
-    val brain = Cortex.new(names, sense, hidden); val seen = learn.map { it.first to brain.see(it.second) }.toMutableList()
-    val rounds = args.getOrNull(2)?.toInt() ?: 8
-    for (k in 1..rounds) { seen.shuffle(r); var miss = 0f; for ((n, s) in seen) miss += brain.learn(s, n, rate, r); if (k == 1 || k == rounds) println("round $k: surprised %.3f".format(miss / seen.size)) }
-    println("${learn.size} sentences learned in ${System.currentTimeMillis() - t0} ms, ${names.size} meanings")
-    val out = java.io.ByteArrayOutputStream(); brain.write(out); val small = Cortex.read(out.toByteArray().inputStream(), sense); println("brain: ${out.size() / 1024} kB")
-    data class T(val want: String, val got: String, val p: Float, val s: String)
-    val g = test.map { (n, s) -> small.guess(s)[0].let { T(names[n], it.first, it.second, s) } }; val jobs = g.filter { it.want != "other" }; val oth = g.filter { it.want == "other" }
-    println("test: ${g.size} sentences (${jobs.size} jobs, ${oth.size} other) · first guess right: jobs ${100 * jobs.count { it.want == it.got } / maxOf(1, jobs.size)}%, other ${100 * oth.count { it.got == "other" } / maxOf(1, oth.size)}%")
-    for (t in listOf(0.5f, 0.7f, 0.8f, 0.9f, 0.95f)) { val act = g.filter { it.got != "other" && it.p >= t }; println("  sure from $t: does ${100 * jobs.count { it.got == it.want && it.p >= t } / maxOf(1, jobs.size)}% of the jobs herself; wrong ${act.count { it.got != it.want }} of ${act.size} times (${act.count { it.want == "other" }} on 'other')") }
-    g.filter { it.got != "other" && it.p >= 0.8f && it.got != it.want }.sortedByDescending { it.p }.take(40).forEach { println("   ✗ %.2f %s, was %s: %s".format(it.p, it.got, it.want, it.s)) }
-    if (args.getOrNull(3) == "low") jobs.filter { it.got != it.want || it.p < 0.8f }.take(60).forEach { println("   ? %.2f %s, was %s: %s".format(it.p, it.got, it.want, it.s)) }
-    if (args[0] == "train") {
-        File(assets, "own.bin").writeBytes(out.toByteArray())
-        File(assets, "meanings.txt").writeText(File(root, "brain/lessons.txt").readLines().filter { it.startsWith("= ") }.joinToString("\n") { it.drop(2).split("|").joinToString("|") { x -> x.trim() } })
-        // What she repeats while she learns something new, so she doesn't lose it.
-        File(assets, "keep.tsv").writeText(names.indices.flatMap { n -> learn.filter { it.first == n }.map { it.second }.distinct().shuffled(r).take(if (n == names.lastIndex) 400 else 26).map { names[n] to it } }.joinToString("\n") { "${it.first}\t${it.second}" })
+    return mean ?: b
+}
+fun small(l: Lessons, b: Cortex): Pair<Cortex, ByteArray> { val o = java.io.ByteArrayOutputStream(); b.write(o); return Cortex.read(o.toByteArray().inputStream(), l.sense) to o.toByteArray() }
+
+/**
+ * Classmates: each learns from three quarters of the written lessons and says what it makes of the last quarter. Where they loudly say something
+ * else, the AI that wrote the lesson had it wrong, and it goes out. Where they doubt, so may she ([trust]: how much the label still counts).
+ */
+fun classmates(l: Lessons, p: Plan, base: List<Pair<String, String>>, extra: List<Pair<String, String>>, trust: Float, loud: Float, mates: Int = 4): Pair<List<Pair<String, String>>, Map<String, FloatArray>> {
+    val o = java.util.concurrent.ConcurrentHashMap<String, FloatArray>()
+    (0 until mates).toList().parallelStream().forEach { k -> val b = school(l, Plan(p.hidden, p.buckets, p.rate, 5, p.times, p.typos, p.wrap, p.seed + 31 + k, p.blur, 0), base, extra.filterIndexed { i, _ -> i % mates != k }); extra.filterIndexed { i, _ -> i % mates == k }.forEach { o[it.second] = b.odds(b.see(it.second)) } }
+    val good = extra.filter { (n, s) -> val q = o[s]!!; val top = q.indices.maxByOrNull { q[it] }!!; !(l.names[top] != n && q[top] >= loud) }
+    return good to if (trust >= 1f) emptyMap() else good.associate { (n, s) -> val q = o[s]!!; val x = l.names.indexOf(n); s to FloatArray(q.size) { (1 - trust) * q[it] + if (it == x) trust else 0f } }
+}
+
+/** What she keeps on the phone to refresh old things with while she learns new ones. */
+fun keep(l: Lessons, all: List<Pair<String, String>>, each: Int, other: Int): List<Pair<String, String>> { val r = java.util.Random(4); return l.names.flatMap { n -> all.filter { it.first == n }.shuffled(r).take(if (n == Judge.OTHER) other else each) } }
+
+fun main(a: Array<String>) {
+    val l = Lessons(File(a[1])); fun env(k: String, d: String) = System.getenv(k) ?: d
+    val p = Plan(env("HIDDEN", "64").toInt(), env("BUCKETS", "16384").toInt(), env("RATE", "0.05").toFloat(), env("ROUNDS", "6").toInt(), env("TIMES", "2").toInt(), env("TYPOS", "60").toInt(), env("WRAP", "60").toInt(), env("SEED", "7").toLong(), env("BLUR", "0").toFloat(), env("AVG", "0").toInt())
+    val base = l.lines(java.util.Random(11)); val books = l.written(*env("BOOKS", "written.tsv").split(',').toTypedArray())
+    when (System.getenv("MODE") ?: a[0]) {
+        "try" -> { val t0 = System.currentTimeMillis(); val b = small(l, school(l, p, base, books)); println(env("TAG", "") + " " + School.say(Judge.exam(b.first, l.canon, l.practice)) + " · ${b.second.size / 1024} kB, ${(System.currentTimeMillis() - t0) / 1000}s") }
+        // The brain for the app, and the line she climbed: the sealed exam after so many sentences. Nothing is chosen by looking at it.
+        "train" -> { val at = listOf(0, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000); val line = ArrayList<String>()
+            fun mark(n: Int, b: Cortex) = Judge.exam(b, l.canon, l.sealed).let { m -> println("after $n sentences: " + School.say(m)); line += java.lang.String.format(java.util.Locale.US, "%d\t%.2f\t%.1f\t%.1f\t%d", n, m.mark, 100f * m.right / m.asked, 100f * m.alone / m.jobs, m.oops) }
+            var last = 0; val b = small(l, school(l, p, base, books) { n, b -> last = n; if (n in at) mark(n, b) }); mark(last, b.first)
+            File(l.assets, "own.bin").writeBytes(b.second); File(l.assets, "school.tsv").writeText(line.joinToString("\n") + "\n"); File(l.assets, "exam.tsv").writeText(l.sealed.joinToString("\n") { "${it.first}\t${it.second}" } + "\n")
+            File(l.assets, "keep.tsv").writeText(keep(l, base + books, env("KEEP", "26").toInt(), env("KEEPO", "400").toInt()).joinToString("\n") { "${it.first}\t${it.second}" })
+            println("practice: " + School.say(Judge.exam(b.first, l.canon, l.practice))) }
+        // Lessons on the phone: half of the practice exam plays a person who teaches her one sentence at a time, the other half says what that did.
+        "teach" -> { val r = java.util.Random(env("SEED", "7").toLong()); val (person, rest) = l.practice.shuffled(r).let { it.take(it.size / 2) to it.drop(it.size / 2) }
+            var b = Cortex.read(File(l.assets, "own.bin").inputStream(), l.sense); val k = keep(l, base + books, env("KEEP", "26").toInt(), env("KEEPO", "400").toInt()); val had = ArrayList<Pair<String, String>>(); val born = b
+            val need = person.filter { (n, s) -> n != Judge.OTHER && Judge.fits(s) && Judge.fill(l.canon[n].orEmpty(), s) != null && b.guess(s)[0].let { it.first != n || it.second < Judge.need(n) } }
+            print(env("TAG", "") + " 0: %.2f".format(Judge.exam(b, l.canon, rest).mark)); val t = System.currentTimeMillis()
+            for (x in need.take(60)) { val c = b.copy(); c.practise(had.takeLast(30) + x, k, born); b = c; had += x; if (had.size in listOf(5, 15, 30, 60)) print(" · ${had.size}: %.2f".format(Judge.exam(b, l.canon, rest).mark)) }
+            println(" · knows ${had.count { b.guess(it.second)[0].first == it.first }} of ${had.size} taught · " + School.say(Judge.exam(b, l.canon, rest)) + " · ${(System.currentTimeMillis() - t) / had.size} ms a lesson") }
     }
 }

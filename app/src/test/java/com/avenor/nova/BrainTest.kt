@@ -34,6 +34,27 @@ class BrainTest {
         assertEquals("set the brightness to 30%", OwnBrain.fill("set the brightness to #%", "brightness at 30")); assertNull(OwnBrain.fill("turn on dark mode", "dark mode at 10"))
     }
 
+    @Test fun herMarkIsHonest() {
+        File(ctx.filesDir, "own_marks.json").delete(); assertNotNull(OwnBrain.wake(ctx)); val q = Marks.questions(ctx); assertTrue("${q.size}", q.size > 300)
+        // Nothing that's in the exam is in what she practises with, and the school's last mark is the mark she really gets.
+        fun plain(s: String) = s.lowercase().replace(Regex("[^a-z0-9 ]"), "").trim()
+        val keep = ctx.assets.open("brain/keep.tsv").bufferedReader().readLines().map { plain(it.substringAfter('\t')) }.toSet(); assertTrue(q.none { plain(it.second) in keep })
+        val m = OwnBrain.exam(ctx)!!; val s = Marks.school(ctx); assertTrue("${s.size}", s.size > 8); assertEquals(s.last().mark, m.mark, 0.02f); assertTrue("${m.mark}", m.mark > 8f)
+        assertTrue("${m.oops} of ${m.alone}", m.oops * 20 < m.alone + m.oops)
+        assertEquals(1, Marks.since(ctx).size); OwnBrain.exam(ctx); assertEquals("same brain, same mark, no new point", 1, Marks.since(ctx).size)
+        // What gets a job wrong costs a point; keeping her hands off what isn't hers wins one.
+        assertTrue(OwnBrain.ask(ctx).size == 5)
+    }
+
+    @Test fun lessonsDontCostHerWhatSheKnew() {
+        assertNotNull(OwnBrain.wake(ctx)); val was = OwnBrain.exam(ctx)!!.mark
+        val mine = listOf("it's a cave in here" to "torch_on", "screen's frying me" to "bright_down", "shut your trap phone" to "mute", "gimme juice stats" to "battery", "wassup today" to "brief", "bounce to the last one" to "prev", "nighty night phone" to "dnd_on", "go dark on me" to "dark_on", "cut the cord on wifi" to "wifi_off", "what's this banger" to "song", "smol text begone" to "text_up", "brain time" to "focus_on")
+        var went = 0; for ((s, n) in mine) if (OwnBrain.teach(ctx, s, n, "you")) went++
+        assertTrue("$went", went >= 11); assertTrue(mine.count { OwnBrain.think(it.first)!!.name == it.second } >= went)
+        val now = Marks.since(ctx).last().mark; println("mark $was -> $now after $went lessons"); assertTrue("$was -> $now", now > was - 0.15f); assertEquals(went, Marks.since(ctx).last().lessons)
+        Marks.noteYours(ctx, true); assertEquals('1', Marks.yours(ctx).last())
+    }
+
     @Test fun ownBrainLearnsAndUnlearns() {
         assertNotNull(OwnBrain.wake(ctx)); val s = "goodnight little one"
         assertNull(OwnBrain.reads(ctx, s))

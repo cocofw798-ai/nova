@@ -115,7 +115,10 @@ class ScreensTest {
         val c: Context = ApplicationProvider.getApplicationContext()
         java.io.File(c.filesDir, "own_lessons.json").delete()
         org.junit.Assert.assertNotNull(OwnBrain.wake(c))
+        java.io.File(c.filesDir, "own_marks.json").delete(); OwnBrain.exam(c)
         OwnBrain.teach(c, "goodnight little one", "dnd_on", "you"); OwnBrain.teach(c, "it's a cave in here", "torch_on", "ai")
+        for ((s, n) in listOf("screen's frying me" to "bright_down", "what's this banger" to "song", "nighty night phone" to "dnd_on")) OwnBrain.teach(c, s, n, "you")
+        repeat(9) { Marks.noteYours(c, it % 4 != 1) }
         MainActivity.startTab = Tab.Brain; MainActivity.brainSays = "my eyes hurt from this screen"
         rule.activityRule.scenario.recreate()
         shot("58_own_brain")
