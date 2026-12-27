@@ -441,3 +441,44 @@ how (long|much time|many hours) (was i|have i been|did i spend|have i spent|did 
 (the |my |)(pasta|pizza|eggs|tea|rice|laundry|cake) (needs|need|takes|has to cook|must cook|has to be in the oven) (for |)# (minutes|min|more minutes)
 (tell me|let me know|beep|ping me|give me a shout) (when|after|once) # (minutes|min|seconds|hours)( are up| have passed| is over| are over|)
 (wake me|i'm taking a nap, wake me) (in|after) # (minutes|min|hours)
+= open_app | open @ | opening one app by its name, and nothing more
+(can you |please |could you |hey |)(open|launch|start|open up|go to|bring up|fire up|pull up|show me) (the |my |)@( app|)( please| for me| now| real quick|)
+(i want to|i wanna|i need to|let me|time to) (go on|check|open|get on|see|look at|use) (the |my |)@( app|)( now| for a bit| please|)
+(take me to|get me into|switch to|jump to|hop on) (the |my |)@( app|)( please| now|)
+@( app|)( please| pls| now| open|)
+= alarm | set an alarm for ~ | setting an alarm for one clock time, today or tomorrow
+(can you |please |)(set|make|put|create) (an |my |the |)alarm (for|at|to) ~( please| for me| tomorrow|)
+(wake me up|wake me|get me up|get me out of bed|i need to wake up|i have to be up|i wanna wake up) (at|by|around) ~( please| tomorrow|)
+alarm (at |for |)~( please| tomorrow| pls|)
+(don't let me sleep past|make some noise at|ring at|buzz me at) ~( please| tomorrow|)
+= screenshot | take a screenshot | taking a screenshot of what's on the screen now
+(can you |please |)(take|grab|make|do|get) (a |another |me a |)(screenshot|screen shot|screen grab|screencap|ss)( please| of this| now| for me|)
+(screenshot|screen shot|screenshot this|ss this|capture this|capture the screen|snap this screen|save a picture of my screen|save what's on my screen)( please| now| for me|)
+= lock | lock my phone | locking the phone and turning the screen off
+(can you |please |)(lock|lock up) (my |the |this |)(phone|screen|device)( please| now| for me|)
+(turn|switch|shut) (my |the |)(screen|display) off( please| now| for me|)
+(turn|switch|shut) off (my |the |)(screen|display)( please| now|)
+(screen off|lock it|lock up|put the phone to sleep|i'm done with my phone, lock it|make the screen go black)( please| now|)
+= hot_on | turn on hotspot | turning on the mobile hotspot so other devices can use the internet
+(can you |please |)(turn|switch|put) (on |)(the |my |)(hotspot|wifi hotspot|mobile hotspot|personal hotspot|tethering)( on|)( please|)
+(enable|activate|start|open|i need) (the |my |a |)(hotspot|wifi hotspot|mobile hotspot|tethering)( please| now| for my laptop|)
+(share|let my laptop use|let my tablet use|let sam use) my (internet|connection|mobile data|data)( please| for a bit|)
+(hotspot|tethering) (on|back on)( please| now|)
+= hot_off | turn off hotspot | turning off the mobile hotspot
+(can you |please |)(turn|switch|put) (the |my |)(hotspot|wifi hotspot|mobile hotspot|tethering) off( please|)
+(turn|switch|shut) off (the |my |)(hotspot|wifi hotspot|mobile hotspot|tethering)( please| now|)
+(disable|stop|kill|end|close|no more) (the |my |)(hotspot|wifi hotspot|mobile hotspot|tethering|internet sharing)( please| now|)
+(stop sharing|don't share|quit sharing) my (internet|connection|data)( please| anymore| now|)
+hotspot off( please| now|)
+= now | what time is it | what time it is now, or which day or date it is today
+(what time is it|what's the time|whats the time|got the time|do you have the time|tell me the time|time please|time check|how late is it)( now| right now| please| nova|)
+(what day is it|what's the date|whats the date|what date is it|which day is it|what's today's date|tell me the date|what day are we)( today| now| please|)
+is it (monday|friday|the weekend|late|midnight|noon) (yet|already|today)
+= storage | how much storage do i have left | how much free storage space is left on the phone
+how much (storage|space|free space|memory|room|storage space) (do i have|have i got|is there|is) (left|free|available|)( on my phone| on this thing| on here|)
+(is my (phone|storage) (full|almost full)|am i (running out of|low on) (storage|space))( yet| already|)
+(check|show|tell me) (my |the |)(storage|free space|storage space|remaining space|phone storage)( please| left| for me|)
+(storage left|free space|storage check|space left)( please|)
+= quick | open quick settings | pulling down the quick settings panel with the switches
+(open|show|pull down|bring up|give me|get me) (the |my |)(quick settings|quick panel|quick toggles|quick settings panel|control panel|toggles)( please| for me| now|)
+(quick settings|quick panel|toggles)( please| pls| now|)
