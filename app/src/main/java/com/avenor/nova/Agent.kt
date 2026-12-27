@@ -1074,11 +1074,11 @@ object Agent {
                 is Smarts.Hand.Brightness -> {
                     setStatus(svc, "setting the brightness")
                     var at: Int? = null
-                    for (go in 0..1) { // a slow phone shows the slider a moment too late: look once more
+                    for (go in 0..2) { // a slow phone shows the slider, or where it is now, a moment too late: look again
                         svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
                         val out = svc.setSlider(null, j.percent, "brightness")
                         at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
-                        if (at != null) break
+                        if (at != null && kotlin.math.abs(at - j.percent) <= 5) break
                         ActivityLog.log("info", "Brightness, try ${go + 1}: ${out.take(120)}")
                     }
                     if (at != null && kotlin.math.abs(at - j.percent) <= 5) "Brightness is at $at%." else null
