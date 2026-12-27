@@ -46,6 +46,23 @@ class Looked(private val before: String = "") {
         return if (names.isEmpty()) null else Choice(priced, names.filter { it !in priced })
     }
 
+    /** She's about to take one, but it isn't (surely) the cheapest: why not to tap yet. */
+    fun dearer(task: String, pressed: String, screen: String): String? {
+        if (!TAKES.matches(pressed)) return null
+        val c = cheapest(task) ?: return null; val page = labels(screen).firstOrNull(); val best = c.best
+        return if (c.missing.isNotEmpty()) "Not tapped yet: you don't know which one is cheapest. You haven't seen the price of: ${c.missing.take(8).joinToString()}. Open each one and look, then choose."
+            else if (best != null && page in c.priced && c.priced[page]!! > best.value + 0.005) "Not tapped: ${best.key} is cheaper (${best.value} against ${c.priced[page]}). Go to that one." else null
+    }
+
+    /** What goes along with the new screen, counted from all she has seen. */
+    fun hints(task: String, screen: String): String = buildString {
+        sameNo()?.let { append("\n\nYou've been on this page before, and it still says \"$it\". That won't change by looking again. If every place the user named says no, finish now and tell them so honestly; otherwise go to the one you haven't looked in yet.") }
+        if (NOTHING_HERE.containsMatchIn(screen)) append("\n\nAndroid has no switches for this app: it has its own. Open the app itself and look inside, behind \"Me\", \"Profile\", \"Settings\" or \"Preferences\".")
+        total(task)?.let { append("\n\n${it.words()} (Counted for you. Is there a \"Show more\" or more below? Then look there too before you use it.)") }
+    }
+    fun deeper(app: String) = "Not finished: " + (if (pagesIn(app) == 0) "you haven't looked in $app itself. Open it and look there first." else "you've only seen ${pagesIn(app)} of $app's own pages. Open $app again and go deeper.") +
+        " An app's own settings are inside the app, often two or three pages deep: behind \"Me\", \"Profile\", \"Account\", \"More\", a picture, a gear or a menu, and then \"Settings\" or \"Preferences\". What Android's settings say about it doesn't count."
+
     /** She's back on a page that already said "sold out": that doesn't change by looking again. */
     fun sameNo(): String? = pages[last]?.takeIf { (visits[last] ?: 0) >= 2 }?.firstOrNull { SOLD.containsMatchIn(it) }?.removeSuffix(" (off)")
     val text get() = before + "\n" + pages.values.joinToString("\n") { it.joinToString("\n") }
@@ -91,6 +108,7 @@ class Looked(private val before: String = "") {
 
         private fun has(line: String, w: String) = Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}(?![\\p{L}\\d])").containsMatchIn(line)
         private val CHEAP = Regex("(?i)\\b(?:cheapest|least expensive|lowest[- ]priced)\\s+((?:[\\p{L}-]+ ){0,2}?[\\p{L}-]+)(?=\\s+(?:in|at|on|from|and|for|of|that|with|to|you|i)\\b|[,.!?]|$)")
+        private val NOTHING_HERE = Regex("(?i)\\bthis app (?:does not|doesn['’]t) (?:send|post) notifications\\b")
         private val LISTS = Regex("(?i)^(?:results|search|showing|all|popular|we found|nothing)\\b")
         /** Buttons that make the choice final. */
         internal val TAKES = Regex("(?i)^(?:add(?: it)? to|put (?:it )?in|choose|select this|order|buy|book|reserve)\\b.{0,30}$")

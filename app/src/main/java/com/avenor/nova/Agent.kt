@@ -1285,6 +1285,49 @@ object Agent {
         return Thought((r ?: main.await()).getOrThrow().also { Router.record(driver, true, System.currentTimeMillis() - t0) }, driver, brain)
     }
 
+    /** The tools that only look or ask. */
+    private suspend fun lookTool(svc: AgentService, cfg: AiConfig, prompt: String, call: Call): String = when (call.name) {
+        "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")) }
+        "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
+        "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
+        "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
+        "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
+        else -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
+    }
+
+    private suspend fun goTo(svc: AgentService, a: JSONObject, walk: Ways.Walk): String {
+        val path = Ways.find(svc, a.optString("app"), a.optString("place"))
+        return if (path == null) "Unknown place. Open the app and find it yourself."
+        else {
+            val n = Ways.go(svc, path)
+            if (n == path.size) { walk.walked(path, svc.read()); "Done. You're at ${path.joinToString(" > ") { it.name }}." }
+            else "Couldn't get further than ${path.take(maxOf(1, n)).joinToString(" > ") { it.name }}: look at the screen and go on from there yourself."
+        }
+    }
+
+    /** Checks a switch really changed (found on the test phone: a tap on a sliding panel missed, and she said "it's on"). */
+    private suspend fun switched(svc: AgentService, id: Int, label: String, was: Boolean, r: String, step: String?, recipe: ArrayList<String>, flipped: ArrayList<String>): String {
+        var now: Boolean? = null
+        for (t in 0 until 8) { delay(350); now = svc.switchStateNow(id); if (now != was) break }
+        val mine = recipe.isNotEmpty() && recipe.last() == step; val old = if (was) "on" else "off"; val new = if (was) "off" else "on"
+        if (now == was) {
+            if (mine) recipe.removeAt(recipe.size - 1)
+            return "Tapped, but \"$label\" is still $old: the tap didn't change it. Look at the screen and try again."
+        }
+        // Remembered as "set it to on", never as "tap it": tapping again would turn it back off.
+        if (mine) recipe[recipe.size - 1] = "switch \"$label\" $new"
+        flipped.add("$label: $new")
+        return "$r You switched \"$label\" $new (it was $old before)."
+    }
+
+    private suspend fun cleanShot(svc: AgentService): String? { WorkOverlay.setHidden(true); delay(60); return try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) } }
+
+    private suspend fun backTo(svc: AgentService, app: String?): String { if (app != null) svc.openApp(app); return svc.settledScreen(app) }
+
+    /** The look before "done": what the screen says, what the phone itself says, and all she has seen. */
+    private suspend fun lastCheck(svc: AgentService, cfg: AiConfig, prompt: String, progress: List<String>, last: String, track: PlanTrack, before: Proof.Before, seen: Looked, raw: String, pressed: String?): Check? =
+        analyze(svc, cfg, prompt, progress, last, svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seen.render(raw, 5000), pressed = pressed)
+
     private suspend fun loop(svc: AgentService, prompt: String, history: List<ChatMsg>, cfg: AiConfig, resume: String = "") {
         Wallet.task = prompt; Wallet.reset()
         val first = firstWords(svc, prompt, history, resume)
@@ -1553,8 +1596,7 @@ object Agent {
                 val n = if (said.trimEnd().endsWith("?") || Smarts.noSuchApp(said, prompt, progress)) null else Looked.neverLooked(prompt, said, seenAll.apps, svc.launchableApps().values, seenAll::pagesIn)
                 if (n != null) {
                     looked++; ActivityLog.log("warn", "Gave up without really looking in $n (${seenAll.pagesIn(n)} pages)")
-                    val m = "Not finished: " + (if (seenAll.pagesIn(n) == 0) "you haven't looked in $n itself. Open it and look there first." else "you've only seen ${seenAll.pagesIn(n)} of $n's own pages. Open $n again and go deeper.") + " An app's own settings are inside the app, often two or three pages deep: behind \"Me\", \"Profile\", \"Account\", \"More\", a picture, a gear or a menu, and then \"Settings\" or \"Preferences\". What Android's settings say about it doesn't count."
-                    return@chk m
+                    return@chk seenAll.deeper(n)
                 }
             }
             // "How much did I spend on food": added up from everything she saw, not only from the last screen.
@@ -1596,7 +1638,7 @@ object Agent {
                     !(dataAnswered && Smarts.isQuestion(prompt))) {
                     setStatus(svc, "checking it's done")
                     val c = clock.time("checking") {
-                        analyze(svc, cfg, prompt, progress, "answer: $said", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000), pressed = unseen)
+                        lastCheck(svc, cfg, prompt, progress, "answer: $said", track, before, seenAll, lastScreenRaw, unseen)
                     }
                     doubt = if (c != null && !c.done) c.text else ""
                     if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
@@ -1611,7 +1653,7 @@ object Agent {
             suspend fun honest(m: String): String {
                 if (finishRejects >= 2 && usedUi && !DOUBTS.containsMatchIn(m)) {
                     setStatus(svc, "checking it's done")
-                    doubt = clock.time("checking") { analyze(svc, cfg, prompt, progress, "answer: $m", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000)) }?.takeIf { !it.done }?.text.orEmpty()
+                    doubt = clock.time("checking") { lastCheck(svc, cfg, prompt, progress, "answer: $m", track, before, seenAll, lastScreenRaw, null) }?.takeIf { !it.done }?.text.orEmpty()
                 }
                 if (doubt.isEmpty() || DOUBTS.containsMatchIn(m)) return m
                 val what = Regex("^Still missing: (.+?)\\. ").find("$doubt ")?.groupValues?.get(1)
@@ -1645,8 +1687,8 @@ object Agent {
                 if (why != null || away && !Helped.waiting()) {
                     val name = if (away) svc.launchableApps()[home!!].takeIf { home != svc.packageName } else null
                     // After a call she goes back to her app herself. Otherwise it can be her own last tap that was slow, so she decides.
-                    if (name != null && why != null) { ActivityLog.log("ai", "Back to $name"); svc.openApp(home!!) } else if (away) ActivityLog.log("warn", "Another app came in front while I was thinking")
-                    val now = svc.settledScreen(if (name != null && why != null) home else null); svc.lastOpenedPkg = null; works = svc.currentPackage()
+                    if (name != null && why != null) ActivityLog.log("ai", "Back to $name") else if (away) ActivityLog.log("warn", "Another app came in front while I was thinking")
+                    val now = backTo(svc, if (name != null && why != null) home else null); svc.lastOpenedPkg = null; works = svc.currentPackage()
                     lastScreen = now; lastScreenRaw = now
                     val m = "Skipped: something came in between (${when (why) { "call" -> "a phone call, it's over now"; "locked" -> "the screen was locked, it's open again"; else -> "another app came to the front" + if (name == null) "" else ". If that wasn't your own last action, go back with open_app \"$name\"" }}). Look at the screen and go on with the job from there. Nothing you did before is lost."
                     turn.calls.forEach { progress.add("${it.name} → skipped, something came in between") }
@@ -1675,10 +1717,7 @@ object Agent {
                     (if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text")).trim().equals(l, true) } else null
                 // "The cheapest": not before she has seen what each of them costs. (In her big exams she took the first one she saw.)
                 val pressed = when (call.name) { "click" -> svc.label(call.args.optInt("id", -1)); "find_and_click" -> call.args.optString("text"); else -> "" }.trim()
-                val dearer = if (Looked.TAKES.matches(pressed) && compared < 4) seenAll.cheapest(prompt)?.let { c -> val page = Looked.labels(lastScreenRaw).firstOrNull()
-                    if (c.missing.isNotEmpty()) "Not tapped yet: you don't know which one is cheapest. You haven't seen the price of: ${c.missing.take(8).joinToString()}. Open each one and look, then choose."
-                    else if (c.best != null && page in c.priced && c.priced[page]!! > c.best.value + 0.005) "Not tapped: ${c.best.key} is cheaper (${c.best.value} against ${c.priced[page]}). Go to that one."
-                    else null } else null
+                val dearer = if (compared < 4) seenAll.dearer(prompt, pressed, lastScreenRaw) else null
                 if (dearer != null) { compared++; ActivityLog.log("warn", dearer.take(200)) }
                 val result = AppsTest.refuseTool(call.name) ?: dearer ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
@@ -1706,26 +1745,14 @@ object Agent {
                     "finish" -> { finishMsg = Smarts.forUser(call.args.optString("message")).ifBlank { "Done." }; "ok" }
                     "calc" -> Sums.say(call.args.optString("sum")) + (seenAll.total(prompt)?.let { s -> " (" + s.words() + ")" } ?: "")
                     "note" -> track.note(call.args.optString("text"))
-                    "look_at_screen" -> { setStatus(svc, "looking"); lookAtScreen(svc, cfg, prompt, call.args.optString("question")).also { lastLook = it } }
-                    "ask_gemini" -> { setStatus(svc, "asking Gemini"); askGemini(cfg, prompt, call.args.optString("question")) }
-                    "look_at_photo" -> { setStatus(svc, "looking at your photo"); Photos.look(svc, cfg, prompt, Extras.kindOf(call.args.optString("kind")), call.args.optString("question")) }
-                    "use_camera" -> { setStatus(svc, "waiting for your photo"); Camera.look(svc, cfg, prompt, call.args.optString("question")) }
-                    "look_up" -> { setStatus(svc, "looking it up"); lookUp(cfg, call.args.optString("question")) }
-                    "go_to" -> {
-                        val path = Ways.find(svc, call.args.optString("app"), call.args.optString("place"))
-                        if (path == null) "Unknown place. Open the app and find it yourself."
-                        else {
-                            val n = Ways.go(svc, path)
-                            if (n == path.size) { walk.walked(path, svc.read()); "Done. You're at ${path.joinToString(" > ") { it.name }}." }
-                            else "Couldn't get further than ${path.take(maxOf(1, n)).joinToString(" > ") { it.name }}: look at the screen and go on from there yourself."
-                        }
-                    }
+                    "look_at_screen" -> lookTool(svc, cfg, prompt, call).also { lastLook = it }
+                    "ask_gemini", "look_at_photo", "use_camera", "look_up", "confirm" -> lookTool(svc, cfg, prompt, call)
+                    "go_to" -> goTo(svc, call.args, walk)
                     "send_message" -> sendMessage(svc, prompt, call.args).let { r ->
                         // A question for you, or "not sent because…": said at once. (Her AI once thought about it for 20 more seconds.)
                         if (turn.calls.size == 1 && r.startsWith(TELL_USER)) sayNow = r.removePrefix(TELL_USER)
                         r
                     }
-                    "confirm" -> confirm(svc, call.args.optString("question"), call.args.optString("kind"))
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
@@ -1751,20 +1778,7 @@ object Agent {
                         }
                         if (stepName != null && !FAILED.containsMatchIn(r)) recipe.add(
                             if (call.name == "set_slider" && r.contains(" is now at ")) "set slider \"${r.substringBefore(" is now at ")}\" to ${call.args.optInt("percent")}" else stepName)
-                        if (switchWas != null && r.startsWith("Done")) {
-                            // Check it really changed (found on the test phone: a tap on a sliding panel missed, and she said "it's on").
-                            var now: Boolean? = null
-                            for (t in 0 until 8) { delay(350); now = svc.switchStateNow(call.args.optInt("id", -1)); if (now != switchWas) break }
-                            if (now == switchWas) {
-                                if (recipe.isNotEmpty() && recipe.last() == stepName) recipe.removeAt(recipe.size - 1)
-                                r = "Tapped, but \"$switchLabel\" is still ${if (switchWas) "on" else "off"}: the tap didn't change it. Look at the screen and try again."
-                            } else {
-                                // Remembered as "set it to on", never as "tap it": tapping again would turn it back off.
-                                if (recipe.isNotEmpty() && recipe.last() == stepName) recipe[recipe.size - 1] = "switch \"$switchLabel\" ${if (switchWas) "off" else "on"}"
-                                flipped.add("$switchLabel: ${if (switchWas) "off" else "on"}")
-                                r += " You switched \"$switchLabel\" ${if (switchWas) "off" else "on"} (it was ${if (switchWas) "on" else "off"} before)."
-                            }
-                        }
+                        if (switchWas != null && r.startsWith("Done")) r = switched(svc, call.args.optInt("id", -1), switchLabel, switchWas, r, stepName, recipe, flipped)
                         if (call.name == "change_setting" && r.startsWith("Turned")) flipped.add("${call.args.optString("name")}: ${if (call.args.optBoolean("on")) "on" else "off"}")
                         delay(60)
                         r
@@ -1812,7 +1826,7 @@ object Agent {
             if (finishMsg != null && !proven && !svc.shielded() && !Smarts.noSuchApp(finishMsg!!, prompt, progress) && (unseen != null || checking || (uiActions >= 2 && checkOn(svc))) && usedUi && finishRejects < 2) {
                 setStatus(svc, "checking it's done")
                 val c = clock.time("checking") {
-                    analyze(svc, cfg, prompt, progress, "finish: $finishMsg", svc.settledScreen(), finishing = true, doneWhen = track.doneWhen, plan = track, facts = Proof.facts(svc, before), saw = seenAll.render(lastScreenRaw, 5000), pressed = unseen)
+                    lastCheck(svc, cfg, prompt, progress, "finish: $finishMsg", track, before, seenAll, lastScreenRaw, unseen)
                 }
                 doubt = if (c != null && !c.done) c.text else ""
                 if (c != null && !c.done && (finishRejects == 0 || c.text.startsWith("Still missing"))) { // a second time only when it can say what's missing
@@ -1924,9 +1938,7 @@ object Agent {
             val failedAll = acted.isNotEmpty() && results.filter { it.first.name in UI_TOOLS }.all { FAILED.containsMatchIn(it.second) }
             if (checking && acted.isNotEmpty() && !failedAll) {
                 if (brain is GeminiBrain) {
-                    WorkOverlay.setHidden(true)
-                    delay(60)
-                    shot = try { svc.screenshotJpeg() } finally { WorkOverlay.setHidden(false) }
+                    shot = cleanShot(svc)
                 } else if (acted.any { it.name in CHECK_TOOLS } && skipCheck) {
                     // The last check said she's on track and this step changed the screen: trust it this once
                     // (every other check). Checks were up to a third of a task's time on the test phone.
@@ -1945,9 +1957,7 @@ object Agent {
                     }
                 }
             }
-            seenAll.sameNo()?.let { no -> screen += "\n\nYou've been on this page before, and it still says \"$no\". That won't change by looking again. If every place the user named says no, finish now and tell them so honestly; otherwise go to the one you haven't looked in yet." }
-            if (NOTHING_HERE.containsMatchIn(lastScreenRaw)) screen += "\n\nAndroid has no switches for this app: it has its own. Open the app itself and look inside, behind \"Me\", \"Profile\", \"Settings\" or \"Preferences\"."
-            seenAll.total(prompt)?.let { screen += "\n\n${it.words()} (Counted for you. Is there a \"Show more\" or more below? Then look there too before you use it.)" }
+            screen += seenAll.hints(prompt, lastScreenRaw)
             Smarts.notChosen(prompt, lastScreenRaw)?.let { screen += "\n\nNote: \"$it\" is on this screen but not selected yet (unchecked)." }
             // An "easy" task that's turning out hard (many steps, or stuck): switch to planner & doer mode.
             val repeating = Smarts.goingInCircles(recentActions)
@@ -2643,8 +2653,6 @@ object Agent {
             null -> "No answer after 2 minutes. Don't do it. Finish and tell the user."
         }
     }
-
-    private val NOTHING_HERE = Regex("(?i)\\bthis app (?:does not|doesn['’]t) (?:send|post) notifications\\b")
 
     /** Tools that tap and type on screen: watched for getting stuck. */
     private val UI_TOOLS = setOf("go_to", "click", "long_click", "find_and_click", "tap", "swipe", "scroll", "press", "type_text", "open_app", "set_slider")
