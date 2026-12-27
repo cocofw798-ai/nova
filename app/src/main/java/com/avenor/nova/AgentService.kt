@@ -455,6 +455,7 @@ class AgentService : AccessibilityService() {
             // Its own page where the phone has one (Android 10+); Samsung has it on the Display page.
             names.contains("dark theme") -> Intent("android.settings.DARK_THEME_SETTINGS").resolveActivity(packageManager)?.let { "android.settings.DARK_THEME_SETTINGS" } ?: android.provider.Settings.ACTION_DISPLAY_SETTINGS
             names.contains("battery saver") -> android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS
+            names.contains("hotspot") -> "android.settings.TETHER_SETTINGS"
             else -> null
         }
         // On a settings page the switch's row says e.g. "Use Wi‑Fi" or "Airplane mode".
@@ -463,6 +464,7 @@ class AgentService : AccessibilityService() {
             names.contains("bluetooth") -> listOf("use bluetooth")
             names.contains("location") -> listOf("use location")
             names.contains("battery saver") -> listOf("use battery saver")
+            names.contains("hotspot") -> listOf("use wi-fi hotspot", "use wi‑fi hotspot", "mobile hotspot")
             else -> emptyList()
         }
         if (page != null) {
@@ -474,6 +476,8 @@ class AgentService : AccessibilityService() {
                 flipOnScreen(rowNames, want)?.let { return it }
                 // The Wi-Fi page fills in slowly, and its switch is at the top: wait for it instead of scrolling past it.
                 if (names.contains("wifi")) repeat(4) { kotlinx.coroutines.delay(600); read(); flipOnScreen(rowNames, want)?.let { return it } }
+                // Android has the hotspot's own switch one page further; Samsung right here.
+                if (names.contains("hotspot")) { if (listOf("Wi‑Fi hotspot", "Wi-Fi hotspot", "Mobile Hotspot").any { findAndClick(it, searchList = false).startsWith("Done") }) { kotlinx.coroutines.delay(900); read(); flipOnScreen(rowNames, want)?.let { return it } } }
                 // Further down the page (airplane mode is below the other network rows).
                 if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
             }

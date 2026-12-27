@@ -86,11 +86,11 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
      * "what's the right answer" but "stay the way you were". Only what she knows of words and pieces of words moves, how she thinks doesn't.
      * (Measured: 60 lessons the old way cost her 0.4 on her exam, this way they win her 0.1.) It stops as soon as the new ones have landed: every extra round only costs old ones.
      */
-    fun practise(new: List<Pair<String, String>>, keep: List<Pair<String, String>>, born: Cortex, rate: Float = 0.02f, start: Float = 0.3f, most: Int = 40, mix: Int = 6) {
+    fun practise(new: List<Pair<String, String>>, keep: List<Pair<String, String>>, born: Cortex, rate: Float = 0.08f, start: Float = 0.3f, most: Int = 40, mix: Int = 6) {
         val add = new.mapNotNull { (n, s) -> names.indexOf(n).takeIf { it >= 0 }?.let { it to see(s) } }; if (add.isEmpty() || keep.isEmpty()) return
         val r = java.util.Random(5); fresh(start); val old = arrayOfNulls<Pair<Seen, FloatArray>>(keep.size)
         for (round in 0 until most) {
-            val todo = add.filter { (n, s) -> think(s).p[n] < 0.93f }; if (todo.isEmpty()) break
+            val todo = add.filter { (n, s) -> think(s).p[n] < SURE }; if (todo.isEmpty()) break
             for ((n, s) in todo.shuffled(r)) { learn(s, n, rate, words = true); repeat(mix) { val i = r.nextInt(keep.size); val (x, p) = old[i] ?: see(keep[i].second).let { it to born.odds(it) }.also { old[i] = it }; learn(x, 0, rate, soft = p, words = true) } }
         }
     }
@@ -132,7 +132,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
     companion object {
         private const val VERSION = 2; private const val SMALL = 1e-6f
         /** How loud each half speaks, and how much the reader can hold against something at most: a lesson of yours has to be able to win from it. */
-        var SAY = 0.6f; var FLOOR = -6f
+        var SAY = 0.6f; var FLOOR = -6f; var SURE = 0.97f
         private val FILLER = "the a an my is it to of and please can you could would i me in on off at for this that be do nova hey".split(' ').toSet() - setOf("on", "off")
 
         fun words(said: String): List<String> = said.lowercase().replace('\u2019', '\'').replace(Regex("wi[- ]fi"), "wifi").replace(Regex("\\d+(?:[.,:]\\d+)?"), " # ").replace("%", " percent ").replace("'s ", " is ").replace("n't", " not")

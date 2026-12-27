@@ -27,10 +27,16 @@ class Reader private constructor(private val at: Map<String, Int>, val dim: Int,
         out.add(at.getValue("[SEP]")); return out.toIntArray()
     }
 
+    private fun four(y: FloatArray, to: Int, n: Int, w: FloatArray, at: Int, a: Float, b: Float, c: Float, d: Float) {
+        val at2 = at + n; val at3 = at2 + n; val at4 = at3 + n
+        for (j in 0 until n) y[to + j] += a * w[at + j] + b * w[at2 + j] + c * w[at3 + j] + d * w[at4 + j]
+    }
     private fun Mat.by(x: FloatArray, n: Int): FloatArray { // n rows of x, each times this
-        val y = FloatArray(n * cols)
-        for (r in 0 until n) { val to = r * cols; System.arraycopy(plus, 0, y, to, cols)
-            for (i in 0 until rows) { val s = x[r * rows + i]; if (s == 0f) continue; val row = i * cols; for (j in 0 until cols) y[to + j] += s * w[row + j] } }
+        val y = FloatArray(n * cols); for (r in 0 until n) System.arraycopy(plus, 0, y, r * cols, cols)
+        // Four rows at a time, and all the words with those four before it goes on: then what it needs is still close by. Much faster on a phone.
+        var i = 0
+        while (i + 3 < rows) { for (r in 0 until n) { val f = r * rows + i; four(y, r * cols, cols, w, i * cols, x[f], x[f + 1], x[f + 2], x[f + 3]) }; i += 4 }
+        while (i < rows) { for (r in 0 until n) { val s = x[r * rows + i]; val row = i * cols; val to = r * cols; for (j in 0 until cols) y[to + j] += s * w[row + j] }; i++ }
         return y
     }
     private fun even(x: FloatArray, n: Int, by: FloatArray, plus: FloatArray) { // every word's numbers back around zero

@@ -36,6 +36,9 @@ android {
         }
     }
 
+    // The same key and the same app, but without the brakes Android puts on an app that's being debugged.
+    buildTypes { getByName("debug") { isDebuggable = false } }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
