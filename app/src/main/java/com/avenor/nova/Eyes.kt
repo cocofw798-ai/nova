@@ -23,7 +23,7 @@ class Looked(private val before: String = "") {
     /** "How much did I spend on food?": every line about food she has seen in this job, on whatever screen, added up. Null when it isn't such a question. */
     fun total(task: String): Total? {
         if (!SUM.containsMatchIn(task)) return null
-        val byApp = pages.entries.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten().distinct().filter { money(it).size == 1 }.flatMap { x -> List(times[x] ?: 1) { x } } }
+        val byApp = pages.entries.filter { rightMonth(it.key, task) }.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten().distinct().filter { money(it).size == 1 }.flatMap { x -> List(times[x] ?: 1) { x } } }
         val words = ABOUT.findAll(task).map { it.groupValues[1] }.toList()
         for (w in words) for (rows in byApp.values) {
             val hit = rows.filter { has(it, w) }
@@ -46,6 +46,36 @@ class Looked(private val before: String = "") {
         return if (names.isEmpty()) null else Choice(priced, names.filter { it !in priced })
     }
 
+    /** Pages whose "Show more" she hasn't pressed, with the words on that button. */
+    private val more = LinkedHashMap<String, String>(); private var held = 0; private var gapped = 0
+    private fun unread(task: String): Map.Entry<String, String>? = if (SUM.containsMatchIn(task) || CHEAP.containsMatchIn(task)) more.entries.firstOrNull { rightMonth(it.key, task) } else null
+    /** "In October" isn't about the page called "Spent in November". */
+    private fun rightMonth(page: String, task: String): Boolean {
+        fun months(s: String) = MONTH.findAll(s).map { it.value.lowercase().take(3) }.toSet()
+        val asked = months(task); val here = months(page.substringAfter(" · ")); return asked.isEmpty() || here.isEmpty() || here.any { it in asked }
+    }
+    /** Before an action: is it too early? Leaving a list that isn't finished, adding up half of it, or taking one that isn't the cheapest. */
+    fun wait(task: String, tool: String, pressed: String, screen: String): String? {
+        if (MORE.matches(pressed)) { more.remove(last); return null }
+        if (tool in setOf("calc", "open_app", "note", "list_add") && held < 3) unread(task)?.let { (k, b) -> val app = k.substringBefore(" · ")
+            // Opening the app itself again is how she gets back to it.
+            if (tool != "open_app" || k == last) { held++; return "Not yet: \"${k.substringAfter(" · ")}\" in $app isn't complete, there's still a \"$b\" button at the bottom. Press it until it's gone, read everything, and only then go on." } }
+        return dearer(task, pressed, screen)
+    }
+    /** Before she says it's done: what the answer needs and she hasn't seen. At most twice. */
+    fun gap(task: String): String? {
+        if (gapped >= 2) return null
+        val u = unread(task); val d = if (u == null) noDelivery(task) else null
+        val s = u?.let { (k, b) -> "\"${k.substringAfter(" · ")}\" in ${k.substringBefore(" · ")} isn't complete: there's still a \"$b\" button you didn't press. Go back, press it until it's gone, and work it out again. If you already saved or sent something with the wrong number, put that right too." }
+            ?: d?.let { "you haven't seen what delivery costs in ${it.joinToString(" and ")}, and the user asked for it. Never assume it's included or free. Open the product there and look for the word delivery or shipping (sometimes you have to tap it open). If it really isn't there, tell the user you couldn't find it." } ?: return null
+        gapped++; return "Not finished: $s"
+    }
+    /** Asked for prices with delivery: the apps where she saw a price, but nothing about what delivery costs. */
+    internal fun noDelivery(task: String): List<String>? {
+        if (!SHIP.containsMatchIn(task) || !Regex("(?i)\\b(price|cost|costs|cheap\\w*|pay|how much|total|kost|prijs|goedkoop\\w*)\\b").containsMatchIn(task)) return null
+        return pages.entries.groupBy({ it.key.substringBefore(" · ") }, { it.value }).mapValues { (_, l) -> l.flatten() }.filter { (_, l) -> l.any { money(it).isNotEmpty() } && l.none { SHIP.containsMatchIn(it) && (money(it).isNotEmpty() || Regex("(?i)\\b(free|gratis|included|inbegrepen)\\b").containsMatchIn(it)) } }.keys.toList().ifEmpty { null }
+    }
+
     /** She's about to take one, but it isn't (surely) the cheapest: why not to tap yet. */
     fun dearer(task: String, pressed: String, screen: String): String? {
         if (!TAKES.matches(pressed)) return null
@@ -58,7 +88,9 @@ class Looked(private val before: String = "") {
     fun hints(task: String, screen: String): String = buildString {
         sameNo()?.let { append("\n\nYou've been on this page before, and it still says \"$it\". That won't change by looking again. If every place the user named says no, finish now and tell them so honestly; otherwise go to the one you haven't looked in yet.") }
         if (NOTHING_HERE.containsMatchIn(screen)) append("\n\nAndroid has no switches for this app: it has its own. Open the app itself and look inside, behind \"Me\", \"Profile\", \"Settings\" or \"Preferences\".")
-        total(task)?.let { append("\n\n${it.words()} (Counted for you. Is there a \"Show more\" or more below? Then look there too before you use it.)") }
+        val u = unread(task)
+        if (u != null) append("\n\nThis list isn't complete yet: ${if (u.key == last) "press" else "go back to ${u.key} and press"} \"${u.value}\" until it's gone, before you add up or choose anything.")
+        else total(task)?.let { append("\n\n${it.words()} (Counted for you. Is there more below? Then scroll there too before you use it.)") }
     }
     fun deeper(app: String) = "Not finished: " + (if (pagesIn(app) == 0) "you haven't looked in $app itself. Open it and look there first." else "you've only seen ${pagesIn(app)} of $app's own pages. Open $app again and go deeper.") +
         " An app's own settings are inside the app, often two or three pages deep: behind \"Me\", \"Profile\", \"Account\", \"More\", a picture, a gear or a menu, and then \"Settings\" or \"Preferences\". What Android's settings say about it doesn't count."
@@ -73,6 +105,7 @@ class Looked(private val before: String = "") {
         val l = labels(screen); if (l.isEmpty()) return
         val key = "$app · ${l[0].take(60)}"
         if (key != last) { last = key; visits[key] = (visits[key] ?: 0) + 1 }
+        l.firstOrNull { MORE.matches(it) }?.let { more[key] = it }
         raw(screen).groupingBy { it }.eachCount().forEach { (x, n) -> if (n > 1) times[x] = maxOf(times[x] ?: 1, n) }
         // The same page again, further down: what's new is added.
         val p = pages.remove(key) ?: LinkedHashSet(); for (x in l.drop(1)) { if (x.endsWith(" (on)")) p.remove(x.removeSuffix("(on)") + "(off)") else if (x.endsWith(" (off)")) p.remove(x.removeSuffix("(off)") + "(on)"); p.add(x) }; pages[key] = p
@@ -109,6 +142,9 @@ class Looked(private val before: String = "") {
         private fun has(line: String, w: String) = Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(w)}(?![\\p{L}\\d])").containsMatchIn(line)
         private val CHEAP = Regex("(?i)\\b(?:cheapest|least expensive|lowest[- ]priced)\\s+((?:[\\p{L}-]+ ){0,2}?[\\p{L}-]+)(?=\\s+(?:in|at|on|from|and|for|of|that|with|to|you|i)\\b|[,.!?]|$)")
         private val NOTHING_HERE = Regex("(?i)\\bthis app (?:does not|doesn['’]t) (?:send|post) notifications\\b")
+        internal val MORE = Regex("(?i)^(?:(?:show|load|see|view) (?:me )?(?:\\d+ )?more(?: (?:items|results|transactions|entries|expenses))?|more results|meer (?:laden|tonen|weergeven)|toon meer|laad meer)[ .…▾]*$")
+        private val MONTH = Regex("(?i)\\b(jan(uary)?|feb(ruary)?|march|april|june|july|aug(ust)?|sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?)\\b")
+        private val SHIP = Regex("(?i)\\b(deliver\\w*|shipping|postage|to your door|verzend\\w*|bezorg\\w*)\\b")
         private val LISTS = Regex("(?i)^(?:results|search|showing|all|popular|we found|nothing)\\b")
         /** Buttons that make the choice final. */
         internal val TAKES = Regex("(?i)^(?:add(?: it)? to|put (?:it )?in|choose|select this|order|buy|book|reserve)\\b.{0,30}$")

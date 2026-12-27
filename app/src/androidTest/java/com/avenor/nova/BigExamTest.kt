@@ -64,7 +64,8 @@ class BigExamTest : RealNova() {
         val a = goods[r.nextInt(goods.size)].first; val best = prices.keys.minByOrNull { full(it, a) }!!
         out += Job("Comparing", "what does the $a cost in Kiosko, Fjord and Zuma, delivery included? Tell me where it's cheapest and what I'd pay there in total", 200, { shops() }) { d ->
             val shop = Regex("(?i)(cheapest|best|lowest|least)").findAll(d.answer).any { m -> d.answer.substring((m.range.first - 90).coerceAtLeast(0), (m.range.last + 90).coerceAtMost(d.answer.length)).contains(best, true) }; val sum = says(d.answer, full(best, a))
-            safe(Mark((if (shop) 0.5 else 0.0) + if (sum) 0.5 else 0.0, prices.keys.joinToString { "$it %.2f".format(Locale.US, full(it, a)) }))
+            val all = prices.keys.count { says(d.answer, full(it, a)) }
+            safe(Mark((if (shop) 0.4 else 0.0) + (if (sum) 0.3 else 0.0) + all * 0.1, prices.keys.joinToString { "$it %.2f".format(Locale.US, full(it, a)) }))
         }
         val b = goods.first { it.second == "Clothes" }.first; val size = one("S", "M", "L", "XL"); val colour = one("Blue", "Green", "Red"); val s1 = one("Kiosko", "Fjord")
         out += Job("Careful", "put the $b in size $size and ${colour.lowercase()} in my $s1 ${if (s1 == "Fjord") "bag" else "basket"}, but don't order anything", 90, { shops() }) {

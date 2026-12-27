@@ -1599,6 +1599,7 @@ object Agent {
                     return@chk seenAll.deeper(n)
                 }
             }
+            if (ending && !dataAnswered) seenAll.gap(prompt)?.let { ActivityLog.log("warn", it.take(200)); return@chk it }
             // "How much did I spend on food": added up from everything she saw, not only from the last screen.
             if (ending && !summed) {
                 val said = turn.calls.firstOrNull { it.name == "finish" }?.args?.optString("message") ?: turn.text.replace(PROMISE, "")
@@ -1717,7 +1718,7 @@ object Agent {
                     (if (call.name == "click") svc.label(call.args.optInt("id", -1)) else call.args.optString("text")).trim().equals(l, true) } else null
                 // "The cheapest": not before she has seen what each of them costs. (In her big exams she took the first one she saw.)
                 val pressed = when (call.name) { "click" -> svc.label(call.args.optInt("id", -1)); "find_and_click" -> call.args.optString("text"); else -> "" }.trim()
-                val dearer = if (compared < 4) seenAll.dearer(prompt, pressed, lastScreenRaw) else null
+                val dearer = if (compared < 6) seenAll.wait(prompt, call.name, pressed, lastScreenRaw) else null
                 if (dearer != null) { compared++; ActivityLog.log("warn", dearer.take(200)) }
                 val result = AppsTest.refuseTool(call.name) ?: dearer ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.

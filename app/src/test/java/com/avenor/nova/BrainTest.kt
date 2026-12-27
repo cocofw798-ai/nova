@@ -147,4 +147,22 @@ class BrainTest {
         s.add(screen("Penny", "Spent", *(1..8).map { "Shop $it · Fun € $it,00" }.toTypedArray())); val none = s.total("how much did I spend on travel in November")!!; assertTrue(none.lines.isEmpty() && none.saidIn("Nothing!") && "None of the" in none.words())
         val x = arrayOf("Lunde rain jacket", "€ 34,90", "XL (sold out)"); s.add(screen("Fjord", *x)); assertNull(s.sameNo()); s.add(screen("Fjord", *x)); assertNull("still the same visit", s.sameNo()); s.add(screen("Fjord", "Clothes", "Lunde rain jacket")); s.add(screen("Fjord", *x)); assertEquals("XL (sold out)", s.sameNo())
     }
+
+    @Test fun finishesTheListFirst() {
+        val job = "how much did I spend on travel in October according to Penny? Save it in Notely"; val s = Looked()
+        s.add(screen("Penny", "Spent in November", "Boat · Travel € 100,00", "Bus · Travel € 50,00")); assertNull("another month doesn't count", s.total(job))
+        s.add(screen("Penny", "Spent in October", "Corner shop · Travel € 7,95", "Cinema · Travel € 12,75", "Show more"))
+        assertTrue("Show more" in s.wait(job, "calc", "", "")!!); assertTrue(s.wait(job, "open_app", "", "")!!.startsWith("Not yet")); assertTrue(s.gap(job)!!.startsWith("Not finished")); assertTrue("isn't complete" in s.hints(job, ""))
+        assertNull(s.wait(job, "click", "Show more", "")); s.add(screen("Penny", "Spent in October", "Corner shop · Travel € 7,95", "Cinema · Travel € 12,75", "Station · Travel € 49,85"))
+        assertNull(s.wait(job, "calc", "", "")); assertNull(s.gap(job)); assertEquals(70.55, s.total(job)!!.sum, 0.001)
+        val n = Looked(); n.add(screen("Chat", "News", "Hello", "Show more")); assertNull("only when it matters", n.wait("read me the news", "open_app", "", ""))
+    }
+
+    @Test fun neverAssumesDelivery() {
+        val job = "what does the lamp cost in Kiosko and Fjord, delivery included?"; val s = Looked()
+        s.add(screen("Kiosko", "Lamp", "€ 20,25", "Delivery € 4,95")); assertNull(s.gap(job))
+        s.add(screen("Fjord", "Lamp", "€ 61,95", "Delivery and returns ▾")); assertEquals(listOf("Fjord"), s.noDelivery(job)); assertTrue("Fjord" in s.gap(job)!!)
+        s.add(screen("Fjord", "Lamp", "€ 61,95", "We bring it to your door for € 6,50. Returns are free.")); assertNull(s.gap(job)); assertNull(s.noDelivery("what does the lamp cost in Fjord?"))
+        val z = Looked(); z.add(screen("Zuma", "Lamp", "€ 41,75", "Free delivery from € 40, otherwise € 3,50")); assertNull(z.gap(job))
+    }
 }
