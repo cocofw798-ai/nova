@@ -94,7 +94,7 @@ class AgentService : AccessibilityService() {
         if (event == null) return
         if (Teach.active.value) runCatching { Teach.onEvent(this, event) } else runCatching { Helped.onEvent(this, event) }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
-            event.packageName?.toString()?.let { if (it != packageName) front = it }
+            event.packageName?.toString()?.let { if (it != packageName) { front = it; shownAt = System.currentTimeMillis() } }
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }
             event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) }; runCatching { Watch.app(this, p) } }
@@ -198,18 +198,29 @@ class AgentService : AccessibilityService() {
      * if the old one is still there, home first and once more.
      */
     suspend fun arrive(open: () -> String): String {
-        val before = read()
-        val r = open()
-        fun fresh(s: String) = s != before && !s.startsWith("(") && !s.contains("(no readable elements)")
-        if (waitFor(2500, ::fresh) == null) {
-            press("home"); kotlinx.coroutines.delay(500)
-            val home = read()
+        val before = read(); val home = Moments.home(this)
+        fun blank(s: String) = s.startsWith("(") || s.contains("(no readable elements)")
+        fun atHome(s: String) = home != null && s.lineSequence().first().contains("($home)")
+        val t0 = System.currentTimeMillis()
+        val r = open(); val page = r.startsWith("Opened") // then the home screen is never the answer
+        fun fresh(s: String) = s != before && !blank(s) && !(page && atHome(s))
+        var got = waitFor(2500, ::fresh) != null
+        // A slow phone isn't a missing page: as long as Android hasn't shown anything new, it's still on its way.
+        // (Pressing Home here used to throw away the page that was almost there, on a phone that needed 3 to 5 seconds.)
+        if (!got && page && shownAt < t0) got = waitFor(4500, ::fresh) != null
+        if (!got) {
+            press("home"); waitFor(2000, ::atHome); kotlinx.coroutines.delay(400)
+            val was = read()
             open()
-            waitFor(2500) { it != home && !it.startsWith("(") && !it.contains("(no readable elements)") }
+            waitFor(if (page) 6000 else 2500) { it != was && !blank(it) && !(page && atHome(it)) }
         }
         settledScreen(maxMs = 1500)
+        // An older Home press came after all: it's being opened again (see startActivity).
+        if (page && atHome(read())) { waitFor(4000) { !blank(it) && !atHome(it) }; settledScreen(maxMs = 1500) }
         return r
     }
+    /** When Android last put something else in front. */
+    @Volatile private var shownAt = 0L
 
     /** Android's "Font size added to Quick Settings" bubble covers the page she just changed: close it. True if it was there. */
     private fun closeTip(): Boolean {
