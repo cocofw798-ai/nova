@@ -814,7 +814,7 @@ object Agent {
             ?: Smarts.changeIt(prompt)?.let { nr -> messages.filter { it.text != prompt }.takeLast(2).joinToString(" ") { it.text }.takeIf { it.any(Char::isDigit) }?.let { PhoneData.mentioned(svc, it) }?.let { listOf("change $it's number to $nr" to Smarts.Hand.NewNumber(it, nr)) } }
         val msg = if (hand0 != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // Nothing her hands know word for word: does her own brain know what it means? Only when it's sure, and only things that can be undone.
-        val own = if (hand0 != null || msg != null || way != null || fix || wantsUndo || resume.startsWith("You already") || explain.isNotEmpty() || !OwnBrain.awake) null else runCatching { OwnBrain.reads(svc, prompt) }.getOrNull()
+        val own = if (hand0 != null || msg != null || way != null || fix || wantsUndo || resume.startsWith("You already") || explain.isNotEmpty() || !OwnBrain.awake || Procedures.ownWay(svc, prompt)) null else runCatching { OwnBrain.reads(svc, prompt) }.getOrNull()
         val hand = hand0 ?: own?.let { Smarts.handParts(it.canon) }
         if (own != null) {
             ActivityLog.log("ai", "My own brain: “${prompt.take(80)}” means ${own.what} (${Math.round(own.sure * 100)}% sure)")

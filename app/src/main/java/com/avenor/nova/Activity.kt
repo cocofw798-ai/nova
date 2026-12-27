@@ -73,8 +73,10 @@ object ActivityLog {
  * that worked. Next time a similar task comes up, she gets them as a head start.
  */
 object Procedures {
-    /** [part]: only the first bit of the way is sure, the rest depends on what she finds. [from]: the one this was made from. */
-    data class Recipe(val task: String, val steps: List<String>, val time: Long, val uses: Int, val part: Boolean = false, val from: Recipe? = null)
+    /** [part]: only the first bit of the way is sure, the rest depends on what she finds. [from]: the one this was made from. [taught]: you showed her. */
+    data class Recipe(val task: String, val steps: List<String>, val time: Long, val uses: Int, val part: Boolean = false, val from: Recipe? = null, val taught: Boolean = false)
+    /** Your own way, or a longer one that worked: that goes before what she thinks a sentence means. */
+    fun ownWay(c: Context, task: String) = replayable(c, task)?.let { it.taught || it.steps.size > 2 } == true
 
     val version = mutableIntStateOf(0)
     private var list: MutableList<Recipe>? = null
@@ -90,7 +92,7 @@ object Procedures {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val s = o.getJSONArray("s")
-                l.add(Recipe(o.getString("t"), (0 until s.length()).map { s.getString(it) }, o.optLong("d"), o.optInt("u")))
+                l.add(Recipe(o.getString("t"), (0 until s.length()).map { s.getString(it) }, o.optLong("d"), o.optInt("u"), taught = o.optBoolean("y")))
             }
         }
         list = l
@@ -100,7 +102,7 @@ object Procedures {
     @Synchronized
     private fun save(c: Context) {
         val arr = JSONArray()
-        load(c).forEach { arr.put(JSONObject().put("t", it.task).put("s", JSONArray(it.steps)).put("d", it.time).put("u", it.uses)) }
+        load(c).forEach { arr.put(JSONObject().put("t", it.task).put("s", JSONArray(it.steps)).put("d", it.time).put("u", it.uses).put("y", it.taught)) }
         runCatching { file(c).writeText(arr.toString()) }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }
@@ -243,7 +245,7 @@ object Procedures {
         synchronized(this) {
             val l = load(c)
             l.removeAll { taskKey(it.task) == taskKey(task) }
-            l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 2))
+            l.add(Recipe(task.take(200), steps.take(25), System.currentTimeMillis(), 2, taught = true))
             while (l.size > 40) l.removeAt(0)
         }
         save(c)

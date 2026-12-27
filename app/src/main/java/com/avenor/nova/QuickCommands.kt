@@ -141,7 +141,9 @@ object QuickCommands {
         fun soon(ms: Long, then: () -> Unit) = android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ runCatching(then) }, ms)
         told(t)?.let { return it }
         return when (t) {
-            "open quick settings", "show quick settings", "quick settings" -> svc.press("quick_settings")
+            "open quick settings", "show quick settings", "quick settings" -> svc.press("quick_settings").also {
+                // Now and then a busy phone says yes and nothing comes down: look, and press once more.
+                soon(1300) { if (svc.rootInActiveWindow?.packageName != "com.android.systemui") svc.press("quick_settings") } }
             "take a screenshot", "screenshot" -> if (android.os.Build.VERSION.SDK_INT < 28) null else {
                 // Without her own window in it.
                 WorkOverlay.setHidden(true); soon(450) { svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) }; soon(1500) { WorkOverlay.setHidden(false) }

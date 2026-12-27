@@ -2,6 +2,18 @@
 
 Made by Avenor Digital Studios.
 
+## 27 December 2026, evening: her second school year
+- Her own brain has a second half now, one that reads a sentence as a whole instead of word by word. It started as the open model all-MiniLM-L6-v2 (Apache 2.0) and went to Nova's own school after that. Both halves have a say. Still only on the phone, still no internet needed.
+- 50,989 lessons (was 19,710), and a new kind: the same job, but not asked for ("don't…", "how do I…", "I'll do that later").
+- On the same 349 sealed questions as before: 8.38 to 9.13. She does 88% of those jobs by herself (was 71%). Wrong: 6 of 224 (was 4 of 179).
+- Nine new jobs she understands without an AI: opening an app, setting an alarm, a screenshot, locking the phone, hotspot on and off, the time and date, how much space is left, and quick settings. 102 new sealed questions about those: 8.63, 86% by herself, 4 of 61 wrong.
+- The whole new exam (451 questions): 9.01. The marks of the old exam aren't on her line any more, because it's another exam.
+- She understands "half an hour", "ten minutes", "half past six" and "twenty five percent", and no longer stops at "make the text bigger" because it has the word text in it.
+- What you teach her on the phone sticks firmly after one lesson far more often: 58 of 60, was 33 of 60.
+- A job you showed her yourself now always goes before what her own brain thinks you mean.
+- The hotspot goes on and off by hand. "Open quick settings" looks whether it really came down.
+- The app is no longer built with Android's debug brakes on. The app is about 18 MB bigger because of her new half.
+
 ## 27 December 2026, later: her own brain goes to school
 - A sealed exam of 356 questions, written by her teacher. Nothing in it is ever in her lessons, on the computer or on the phone, and it was only used for marks, never to choose anything.
 - 19,710 lessons (was 7,794). Where her "classmates" were sure the AI that wrote one had it wrong, it went out. New ones for turned-around sentences ("undo dark mode", "no mobile data please"). A wider feeling for words (18,000 of them).

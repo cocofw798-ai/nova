@@ -284,7 +284,8 @@ class PhoneTest {
         assertTrue(s.press("quick_settings").startsWith("Opened"))
         val tiles = Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE)
         // Android reopens the panel on the page used last: back to the first one.
-        if (s.waitFor(6000) { tiles.containsMatchIn(it) } == null) repeat(3) { s.swipe(200f, 900f, 900f, 900f); delay(900) }
+        if (s.waitFor(4000) { tiles.containsMatchIn(it) } == null && s.currentPackage() != "com.android.systemui") s.press("quick_settings") // a busy phone sometimes says yes and nothing comes down
+        if (s.waitFor(4000) { tiles.containsMatchIn(it) } == null) repeat(3) { s.swipe(200f, 900f, 900f, 900f); delay(900) }
         s.waitFor(4000) { tiles.containsMatchIn(it) }; val screen = s.readScreen()
         look(s, "j1_quick_settings")
         assertTrue(screen, tiles.containsMatchIn(screen))
