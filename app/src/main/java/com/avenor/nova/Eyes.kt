@@ -79,7 +79,8 @@ class Looked(private val before: String = "") {
         private val NO = Regex("(?i)\\b(no|none|nothing|not|never|nowhere|isn['’]?t|aren['’]?t|doesn['’]?t|don['’]?t|couldn['’]?t|can['’]?t|sold out)\\b")
         /** "Flock doesn't send any notifications", without ever having looked in Flock: the app's name, or null. */
         fun neverLooked(task: String, said: String, apps: Set<String>, installed: Collection<String>, pages: (String) -> Int = { 9 }): String? =
-            if (!NO.containsMatchIn(said)) null else installed.filter { it.length > 2 && Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(it)}(?![\\p{L}\\d])").containsMatchIn(task) }.firstOrNull { n -> apps.none { it.startsWith(n, true) } || OWN.containsMatchIn(task) && pages(n) < 4 }
+            if (!NO.containsMatchIn(said)) null else installed.filter { it.length > 2 && !it.equals("settings", true) && // Android's own settings: there she has a search that looks everywhere
+                Regex("(?i)(?<![\\p{L}\\d])${Regex.escape(it)}(?![\\p{L}\\d])").containsMatchIn(task) }.firstOrNull { n -> apps.none { it.startsWith(n, true) } || OWN.containsMatchIn(task) && pages(n) < 4 }
 
         /** "Do everything that's on that note": what she needs is only known once she's read it, so then she gets all her tools. */
         val FOLLOWS = Regex("(?i)\\b(?:do|follow|handle|work through|take care of|sort out|carry out|finish)\\b.{0,60}\\b(?:note|list|message|mail|email|page|says?|on it|in it|instructions?|steps)\\b|\\b(?:note|list|message|mail)\\b.{0,60}\\b(?:do|follow|handle)\\b.{0,30}\\b(?:everything|all|it|what)\\b")

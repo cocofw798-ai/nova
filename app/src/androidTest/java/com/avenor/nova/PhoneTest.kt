@@ -138,7 +138,7 @@ class PhoneTest {
         look(s, "d1_typed")
         assertTrue(typed, typed.startsWith("Typed"))
         // The results reload while she looks: give the screen a moment.
-        assertNotNull(s.readScreen(), s.waitFor(5000) { Regex("(?i)wi[-‑]?fi").containsMatchIn(it) })
+        assertNotNull(s.readScreen(), s.waitFor(15_000) { Regex("(?i)wi[-‑]?fi").containsMatchIn(it) })
         home(s)
     }
 
@@ -283,7 +283,9 @@ class PhoneTest {
         home(s)
         assertTrue(s.press("quick_settings").startsWith("Opened"))
         val tiles = Regex("Internet|Wi.?Fi|Bluetooth|Flashlight|Airplane", RegexOption.IGNORE_CASE)
-        s.waitFor(8000) { tiles.containsMatchIn(it) }; val screen = s.readScreen()
+        // Android reopens the panel on the page used last: back to the first one.
+        if (s.waitFor(6000) { tiles.containsMatchIn(it) } == null) repeat(3) { s.swipe(200f, 900f, 900f, 900f); delay(900) }
+        s.waitFor(4000) { tiles.containsMatchIn(it) }; val screen = s.readScreen()
         look(s, "j1_quick_settings")
         assertTrue(screen, tiles.containsMatchIn(screen))
         s.press("back"); delay(800); s.press("back"); delay(800)

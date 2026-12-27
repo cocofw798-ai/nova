@@ -127,5 +127,6 @@ class BrainTest {
         assertNull("not a question about a total", s.total("find food in Penny")); assertNull(s.total("how much did I spend on books in November")); assertEquals(listOf(1234.5, 1234.5, 12.0), Looked.money("€ 1.234,50 or $1,234.50 or 12 euro"))
         val f = "Flock bothers me too much. Turn off everything it can notify me about"; val apps = listOf("Flock"); val said = "Flock doesn't send any notifications."
         assertEquals("one page isn't looking", "Flock", Looked.neverLooked(f, said, setOf("Flock"), apps) { 1 }); assertNull(Looked.neverLooked(f, said, setOf("Flock"), apps) { 5 }); assertEquals(1, s.pagesIn("Penny"))
+        assertNull("Android's own settings have a search", Looked.neverLooked("find the zebra stripes option in settings", "I couldn't find the zebra stripes option.", setOf("Settings"), listOf("Settings")) { 1 })
     }
 }
