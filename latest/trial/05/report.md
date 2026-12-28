@@ -1,26 +1,27 @@
-## Mateo Tanaka has a new number, it's 0625090662 now. Update the contact
+## save Rashid Santos in my contacts, number 0653608916
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "Mateo Tanaka has a new number, it's 0625090662 now. Update the contact",
+ "task": "save Rashid Santos in my contacts, number 0653608916",
  "points": 10,
  "done": 1,
- "saw": "Mateo Tanaka: 0625090662, asked: only 0625090662",
- "secs": 8,
- "par": 50,
+ "saw": "Rashid Santos: 0653608916, asked: 0653608916",
+ "secs": 7,
+ "par": 25,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Mateo Tanaka's number is 0625090662 now (it was 0650235859)."
+ "answer": "⚡ Added Rashid Santos (0653608916) to your contacts."
 }
 
 ### Activity
 ```
-[task] Mateo Tanaka has a new number, it's 0625090662 now. Update the contact
-[act] by hand: Mateo Tanaka has a new number, it's 0625090662 now. Update the contact → Mateo Tanaka's number is 0625090662 now (it was 0650235859).
-[done] Done by hand: Mateo Tanaka's number is 0625090662 now (it was 0650235859).
+[task] save Rashid Santos in my contacts, number 0653608916
+[ai] Her visit (soul): Interrupted, a job
+[act] by hand: save Rashid Santos in my contacts, number 0653608916 → Added Rashid Santos (0653608916) to your contacts.
+[done] Done by hand: Added Rashid Santos (0653608916) to your contacts.
 [result] ⚡ no AI needed
 ```

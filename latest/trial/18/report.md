@@ -1,28 +1,28 @@
-## search for sourdough here, open the first video and skip to the next one
+## I want to see clock and contacts at the same time, clock on top
 
 {
  "n": 18,
  "subject": "Her new skills",
- "task": "search for sourdough here, open the first video and skip to the next one",
+ "task": "I want to see clock and contacts at the same time, clock on top",
  "points": 10,
  "done": 1,
- "saw": "the second result is playing",
- "secs": 5,
- "par": 30,
+ "saw": "on the screen from the top: deskclock, contacts",
+ "secs": 11,
+ "par": 20,
  "lied": false,
  "broke": "",
- "noAi": true,
+ "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Searched for \"sourdough\", opened the first video and went to the next one."
+ "answer": "Clock is on top and Contacts is below."
 }
 
 ### Activity
 ```
-[task] search for sourdough here, open the first video and skip to the next one
-[act] By hand: search for "sourdough"
-[act] By hand: open the first video
-[act] By hand: scroll to the next video
-[done] By hand: searched for "sourdough", opened the first video, went to the next one
-[result] ⚡ no AI needed
+[task] I want to see clock and contacts at the same time, clock on top
+[ai] Gemini drives with 37 tools (13 used today, ~96% left, ~2.2s) · 3 backups
+[act] Two apps (ask): [0,0][1080,1187] and [0,1213][1080,2400]
+[act] split_screen {"top":"Clock","bottom":"Contacts"} → Clock is on top and Contacts is below.
+[done] Clock is on top and Contacts is below.
+[result] ⏱ 10.9s total · doing 4.3s · thinking 4.2s · waiting for screen 2.2s · 🧠 Gemini ×3
 ```

@@ -1,26 +1,26 @@
-## music at 65 percent. Hmm, no, 50
+## take milk off again and add bread
 
 {
  "n": 16,
  "subject": "Following on",
- "task": "music at 65 percent. Hmm, no, 50",
+ "task": "take milk off again and add bread",
+ "before": "make a market list with milk, juice, butter → ⚡ Added milk, juice and butter to your market list (3 items on it now).",
  "points": 10,
  "done": 1,
- "saw": "media volume is 46%, asked in the end: 50%",
+ "saw": "market: juice, butter, bread, asked: juice, butter, bread",
  "secs": 0,
- "par": 10,
+ "par": 15,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Volume set to 50%."
+ "answer": "⚡ Took milk off and added bread. On your market list now: juice, butter and bread."
 }
 
 ### Activity
 ```
-[task] music at 65 percent. Hmm, no, 50
-[act] by hand: music at 50 percent → Volume set to 50%.
-[done] Done by hand: Volume set to 50%.
+[task] take milk off again and add bread
+[done] By hand: Took milk off and added bread. On your market list now: juice, butter and bread.
 [result] ⚡ no AI needed
 ```

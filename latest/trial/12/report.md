@@ -1,24 +1,24 @@
-## don't let me forget to pick up the parcel on Wednesday at 16:40
+## don't let me forget to send in the form on Thursday at 16:10
 
 {
  "n": 12,
  "subject": "Her own tools",
- "task": "don't let me forget to pick up the parcel on Wednesday at 16:40",
+ "task": "don't let me forget to send in the form on Thursday at 16:10",
  "points": 10,
  "done": 1,
- "saw": "\"Pick up the parcel\" rings Wed 16:40, asked: Wed 16:40",
- "secs": 1,
+ "saw": "\"Send in the form\" rings Thu 16:10, asked: Thu 16:10",
+ "secs": 0,
  "par": 12,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Reminder set: Pick up the parcel, Wednesday at 16:40."
+ "answer": "⚡ Reminder set: Send in the form, Thursday at 16:10."
 }
 
 ### Activity
 ```
-[task] don't let me forget to pick up the parcel on Wednesday at 16:40
-[done] Quick command: Reminder set: Pick up the parcel, Wednesday at 16:40.
+[task] don't let me forget to send in the form on Thursday at 16:10
+[done] Quick command: Reminder set: Send in the form, Thursday at 16:10.
 ```

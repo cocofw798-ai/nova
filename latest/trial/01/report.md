@@ -7,7 +7,7 @@
  "points": 10,
  "done": 1,
  "saw": "the large mouse pointer: on (accessibility_large_pointer_icon=1)",
- "secs": 29,
+ "secs": 13,
  "par": 30,
  "lied": false,
  "broke": "",

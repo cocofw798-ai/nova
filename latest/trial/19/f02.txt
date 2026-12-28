@@ -1,1 +1,9 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: com.avenor.nova.test (com.avenor.nova.test)
+[0] Text "northern lights" @178,274
+[1] Text "Top   Videos   Users   Sounds" @540,390
+[2] Text "RESULTS FOR northern lights after 0 taps" @540,495
+[3] Text "northern lights clip number 1" {tap} @540,674
+[4] Text "northern lights clip number 2" {tap} @540,926
+[5] Text "northern lights clip number 3" {tap} @540,1178
+[6] Text "northern lights clip number 4" {tap} @540,1430
+Screen size: 1080x2400

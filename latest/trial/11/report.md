@@ -1,40 +1,36 @@
-## is Noor Rossi in my contacts? If not, save them with the number 0683441157
+## if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes
 
 {
  "n": 11,
  "subject": "If and else",
- "task": "is Noor Rossi in my contacts? If not, save them with the number 0683441157",
+ "task": "if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes",
  "points": 10,
  "done": 1,
- "saw": "Noor Rossi: 0656570527, should be only 0656570527 (was there already)",
- "secs": 32,
+ "saw": "the battery is 66%, the screen turns off after 600 seconds, asked: 600",
+ "secs": 21,
  "par": 35,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Found \"Noor Rossi\" already exists in contacts with number 0656570527.\n\nThe contact **Noor Rossi** is already in your contacts with the number **0656570527**. I won't save the new number 0683441157 since the contact already exists.\n\nWould you like me to update the number to 0683441157 instead?"
+ "answer": "Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**."
 }
 
 ### Activity
 ```
-[task] is Noor Rossi in my contacts? If not, save them with the number 0683441157
-[ai] Plan: Open Contacts → Look up the contact "Noor Rossi" → note whether contact exists → if contact does not exist, new_contact name="Noor Rossi" number="0683441157" → Look up the contact "Noor Rossi" to verify it was saved (done when: Contact "Noor Rossi" is present in the Contacts app with phone number 0683441157)
-[ai] NVIDIA drives with 51 tools (32 used today, ~97% left, ~4.3s) · 3 backups
-[act] open_app {"name":"Contacts"} → Opened Contacts.
-[act] wait {"seconds":2} → Waited. The screen is the same as before. If you were waiting for a page to load: this is all of it. Use what's here, or go another way.
-[act] find_contact {"name":"Noor Rossi"} → Noor Rossi: 0656570527
-[info] NVIDIA was slow, so NVIDIA (quick) took over
-[ai] NVIDIA (quick): Step 2: Found "Noor Rossi" already exists in contacts with number 0656570527.
-
-The contact **Noor Rossi** is already in your contacts with the number **0656570527**. I won't save the new number 0683441157 since the contact already exists.
-
-Would you like me to update the number to 0683441157 instead?
-[done] Step 2: Found "Noor Rossi" already exists in contacts with number 0656570527.
-
-The contact **Noor Rossi** is already in your contacts with the number **0656570527**. I won't save the new number 0683441157 since the contact already exists.
-
-Would you like me to update the number to 0683441157 instead?
-[result] ⏱ 30.6s total · waiting for screen 12.9s · thinking 11.9s · planning 2.2s · doing 2.1s · 🧠 NVIDIA ×6, Gemini ×1, Groq ×1
+[task] if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes
+[ai] Her visit (soul): Interrupted, busy
+[ai] Plan: Open the settings page battery → note current battery level → press back → Open the settings page screen_timeout → if battery level is under 50% then tap "1 minute" else tap "10 minutes" (done when: Screen timeout is set to 1 minute when battery is under 50%, otherwise it is set to 10 minutes)
+[ai] NVIDIA drives with 51 tools (24 used today, ~98% left, ~3.2s) · 3 backups
+[act] open_settings {"page":"battery"} → Opened the battery settings page.
+[act] note {"text":"Battery level: 66% (not under 50%)"} → Noted (1 note so far).
+[act] open_settings {"page":"screen_timeout"} → Opened the screen timeout settings page.
+[act] click {"id":12,"label":"Screen timeout"} → Done.
+[result] Check: The screen shows a list of screen timeout duration options. Next: tap 10 minutes because the battery level is 66% which is not under 50%
+[act] click {"id":18,"label":"10 minutes"} → Done. You switched "10 minutes" on (it was off before).
+[ai] NVIDIA: Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**.
+[done] Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**.
+[result] ⏱ 20.6s total · thinking 11.1s · doing 3.7s · waiting for screen 1.9s · checking 1.7s · planning 1.0s · 🧠 NVIDIA ×7, Gemini ×3, Groq ×1
+[ai] Came over: soul
 ```

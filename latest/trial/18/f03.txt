@@ -1,8 +1,1 @@
-Current app: com.avenor.nova.test (com.avenor.nova.test)
-[0] Text "Following" @126,274
-[1] Text "For You" @567,274
-[2] Text "Search" {tap} @981,274
-[3] List {scroll↔} @540,1285
-[4] Text "Video 20 by cat.fan20 #funny number 140" @540,1285
-[5] Text "Home   Friends   Inbox   Profile" @540,2284
-Screen size: 1080x2400
+(The screen can't be read right now. Try waiting or pressing back.)

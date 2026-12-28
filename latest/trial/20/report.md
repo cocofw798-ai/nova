@@ -1,25 +1,25 @@
-## when my battery gets below 27%, turn on notification dots
+## tell me when Hugo Lindqvist writes back
 
 {
  "n": 20,
  "subject": "Her new skills",
- "task": "when my battery gets below 27%, turn on notification dots",
+ "task": "tell me when Hugo Lindqvist writes back",
  "points": 10,
  "done": 1,
- "saw": "the battery went to 23%, and notification dots went on by itself",
+ "saw": "she's keeping an eye on: Hugo Lindqvist texts you",
  "secs": 0,
- "par": 15,
+ "par": 12,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Saved! When your battery drops to 27%, I'll do this: Turn on notification dots. Just once. Say \"every time\" if you always want it."
+ "answer": "⚡ Saved! I'll keep an eye on it and come over when Hugo Lindqvist texts you 👀 Tip: switch on **Better ears** in ⚙ Settings, then I don't miss any."
 }
 
 ### Activity
 ```
-[task] when my battery gets below 27%, turn on notification dots
-[info] Keeping an eye: Low
-[done] Quick command: Saved! When your battery drops to 27%, I'll do this: Turn on notification dots. Just once. Say "every time" if you always want it.
+[task] tell me when Hugo Lindqvist writes back
+[info] Keeping an eye: Message
+[done] Quick command: Saved! I'll keep an eye on it and come over when Hugo Lindqvist texts you 👀 Tip: switch on **Better ears** in ⚙ Settings, then I don't miss any.
 ```

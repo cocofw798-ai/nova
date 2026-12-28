@@ -1,8 +1,0 @@
-Current app: Messages (com.google.android.apps.messaging)
-[0] Button "Sign In" {tap} @540,2132
-[1] Button "Use Messages without an account" {tap} @540,2258
-[2] Image (Illustration of the media sharing feature) @539,725
-[3] Text "Share videos as they're meant to be seen" @540,1290
-[4] Text "Preserve sharp video clarity when you sign in and send Google Photos links." @540,1433
-[5] Text "How it works" {tap} @540,1546
-Screen size: 1080x2400

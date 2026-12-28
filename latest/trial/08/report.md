@@ -1,29 +1,30 @@
-## save the number that called me last as Djamila Okafor
+## I need an alarm 30 minutes before tomorrow's exam, it's in my calendar
 
 {
  "n": 8,
  "subject": "Two apps",
- "task": "save the number that called me last as Djamila Okafor",
+ "task": "I need an alarm 30 minutes before tomorrow's exam, it's in my calendar",
  "points": 10,
  "done": 1,
- "saw": "Djamila Okafor: 0612830939, asked: 0612830939",
- "secs": 15,
- "par": 40,
+ "saw": "the next alarm rings Tue 06:50, asked: Tue 06:50",
+ "secs": 6,
+ "par": 35,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done! I saved the last caller (0612830939) as Djamila Okafor in your contacts."
+ "answer": "Alarm set for 06:50 tomorrow (\"Exam\")."
 }
 
 ### Activity
 ```
-[task] save the number that called me last as Djamila Okafor
-[ai] NVIDIA drives with 43 tools (13 used today, ~99% left, ~1.8s) · 3 backups
-[act] recent_calls {"count":5} → Sun 08:56 incoming: 0612830939 (0612830939), 0 min
-[act] new_contact {"name":"Djamila Okafor","phone":"0612830939"} → Added Djamila Okafor (0612830939) to your contacts. It's saved, nothing more to tap.
-[ai] NVIDIA: Done! I saved the last caller (0612830939) as Djamila Okafor in your contacts.
-[done] Done! I saved the last caller (0612830939) as Djamila Okafor in your contacts.
-[result] ⏱ 14.3s total · thinking 5.7s · doing 5.5s · waiting for screen 2.7s · 🧠 NVIDIA ×3
+[task] I need an alarm 30 minutes before tomorrow's exam, it's in my calendar
+[ai] NVIDIA drives with 32 tools (10 used today, ~99% left, ~2.8s) · 3 backups
+[ai] Her visit (soul): Interrupted, a job
+[act] calendar_events {"days":2} → Tue 29 Dec 07:20–08:20: Exam
+[act] set_alarm {"hour":6,"minute":50,"label":"Exam","day":"tomorrow"} → Alarm set for 06:50 tomorrow ("Exam").
+[info] One shortcut did the whole task: answering without another AI turn
+[done] Alarm set for 06:50 tomorrow ("Exam").
+[result] ⏱ 5.4s total · thinking 4.8s · waiting for screen 0.3s · doing 0.0s · 🧠 NVIDIA ×2
 ```
