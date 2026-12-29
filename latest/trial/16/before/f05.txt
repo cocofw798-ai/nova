@@ -1,0 +1,22 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Color correction) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] List {scroll↕} @540,1467
+[4] Text "Adjust how colors display on your phone" @394,644
+[5] Text "Red" @550,781
+[6] Text "Orange" @550,919
+[7] Text "Yellow" @550,1057
+[8] Text "Green" @550,1195
+[9] Text "Cyan" @550,1333
+[10] Text "Blue" @550,1471
+[11] Text "Purple" @550,1609
+[12] Text "Gray" @550,1747
+[13] Box for "Use color correction" {tap} @540,1956
+[14] Box for "Use color correction" {tap} @540,1956
+[16] Toggle for "Use color correction" {checked} @912,1956
+[17] Box for "Red-green" {tap} @540,2200
+[18] Toggle for "Red-green" {checked} @95,2200
+[20] Text "Green weak, deuteranomaly" @593,2235
+[21] Box for "Red-green" {tap} @540,2320
+Screen size: 1080x2400

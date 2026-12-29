@@ -1,0 +1,20 @@
+Current app: Pixel Launcher (com.google.android.apps.nexuslauncher)
+[0] List {scroll↕} @540,1200
+[1] List {hold,scroll↔} @561,359
+[2] Box for "00:53" {tap} @561,359
+[3] Text "00:53" {tap} @165,316
+[4] Text "Nova" {tap} @182,402
+[5] Box (Page 1 of 2) @123,474
+[6] Text "Gmail" {tap,hold} @414,1615
+[7] Text "Photos" {tap,hold} @666,1615
+[8] Text "YouTube" {tap,hold} @918,1615
+[9] Box (Home) @540,1232
+[10] Text "Phone" {tap,hold} @162,1970
+[11] Text "Messages" {tap,hold} @414,1970
+[12] Text "Chrome" {tap,hold} @666,1970
+[13] Text "Instagram" (Predicted app: Instagram) {tap,hold} @918,1970
+[14] Box (Search) {tap,hold} @539,2207
+[15] Image (Google app) {tap} @149,2207
+[16] Image (Voice search) {tap} @804,2207
+[17] Button (Google Lens) {tap} @930,2207
+Screen size: 1080x2400

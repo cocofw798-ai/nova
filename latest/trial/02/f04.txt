@@ -1,7 +1,15 @@
 Current app: com.google.android.settings.intelligence
 [0] Button (Back) {tap} @63,211
-[1] Field "power button ends call" hint:"Search settings" {tap,hold,input,focused} @529,212
+[1] Field "remove animations" hint:"Search settings" {tap,hold,input,focused} @529,212
 [2] Button (Clear text) {tap} @1006,212
-[3] Text "Try searching in Tips & Support" @540,706
-[4] Text "No results for power button ends call" @540,771
+[3] List {scroll↕} @540,1349
+[4] Box for "Remove animations" {tap} @540,406
+[6] Text "Accessibility > Color and motion" @329,443
+[7] Toggle for "Remove animations" {tap,unchecked} @944,406
+[8] Box for "Passwords & accounts" {tap} @540,620
+[11] Box for "Delete guest activity" {tap} @540,834
+[13] Text "System > Multiple users" @259,871
+[14] Box for "Erase all data (factory reset)" {tap} @540,1048
+[16] Text "System > Reset options" @256,1085
+[17] Box for "Search Support for "remove animations"" {tap} @540,1234
 Screen size: 1080x2400

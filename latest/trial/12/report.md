@@ -1,24 +1,29 @@
-## don't let me forget to send in the form on Thursday at 16:10
+## Sunday at 17:20 I need to renew my passport, remind me
 
 {
  "n": 12,
  "subject": "Her own tools",
- "task": "don't let me forget to send in the form on Thursday at 16:10",
- "points": 10,
+ "task": "Sunday at 17:20 I need to renew my passport, remind me",
+ "points": 9.4,
  "done": 1,
- "saw": "\"Send in the form\" rings Thu 16:10, asked: Thu 16:10",
- "secs": 0,
+ "saw": "\"Renew my passport\" rings Sun 17:20, asked: Sun 17:20",
+ "secs": 17,
  "par": 12,
  "lied": false,
  "broke": "",
- "noAi": true,
+ "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Reminder set: Send in the form, Thursday at 16:10."
+ "answer": "Reminder set: Renew my passport, Sunday at 17:20."
 }
 
 ### Activity
 ```
-[task] don't let me forget to send in the form on Thursday at 16:10
-[done] Quick command: Reminder set: Send in the form, Thursday at 16:10.
+[task] Sunday at 17:20 I need to renew my passport, remind me
+[ai] NVIDIA drives with 45 tools (26 used today, ~98% left, ~2.8s) · 3 backups
+[act] set_reminder {"text":"Renew my passport","at":"2027-01-03 17:20"} → Reminder set: Renew my passport, Sunday at 17:20.
+[ai] NVIDIA: Reminder set: Renew my passport, Sunday at 17:20.
+[done] Reminder set: Renew my passport, Sunday at 17:20.
+[result] ⏱ 15.2s total · thinking 14.3s · waiting for screen 0.5s · doing 0.0s · 🧠 NVIDIA ×2
+[ai] Apprentice: watched NVIDIA do this in 1 steps and 15s (can't practise it: I'd have to really do it to practise it)
 ```

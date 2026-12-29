@@ -1,33 +1,43 @@
-## the number of the babysitter is in my calendar, with the appointment tomorrow. Save it in my contacts as Yara Marchetti
+## remind me 20 minutes before everything that's in my calendar tomorrow
 
 {
  "n": 10,
  "subject": "Two apps",
- "task": "the number of the babysitter is in my calendar, with the appointment tomorrow. Save it in my contacts as Yara Marchetti",
+ "task": "remind me 20 minutes before everything that's in my calendar tomorrow",
  "points": 10,
  "done": 1,
- "saw": "Yara Marchetti: 0672032961, asked: 0672032961",
- "secs": 19,
+ "saw": "reminders: Swimming starts at 09:40 Wed 09:20, Dentist appointment at 12:00 Wed 11:40, Car wash at 14:00 Wed 13:40; asked: 20 minutes before 09:40, 12:00 and 14:00",
+ "secs": 16,
  "par": 45,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done — I saved Yara Marchetti (0672032961) in your contacts. I found the number in tomorrow's babysitter appointment (Tue 29 Dec, 14:30–15:30)."
+ "answer": "Done. I've set reminders for tomorrow:\n\n- Swimming at 09:40 → reminder at 09:20\n- Dentist at 12:00 → reminder at 11:40\n- Car wash at 14:00 → reminder at 13:40"
 }
 
 ### Activity
 ```
-[task] the number of the babysitter is in my calendar, with the appointment tomorrow. Save it in my contacts as Yara Marchetti
-[ai] Plan: calendar_events → note → Save the contact  → Look up the contact  (done when: Contact "Yara Marchetti" exists in Contacts with the babysitter's phone number from the calendar event)
-[ai] NVIDIA drives with 48 tools (17 used today, ~98% left, ~2.1s) · 3 backups
-[act] calendar_events {"days":2} → Tue 29 Dec 14:30–15:30: Babysitter (note: Ask for the invoice. Number 0672032961)
-[act] note {"text":"Calendar event: Babysitter on Tue 29 Dec 14:30–15:30, number 0672032961"} → Noted (1 note so far).
-[act] new_contact {"name":"Yara Marchetti","phone":"0672032961"} → Added Yara Marchetti (0672032961) to your contacts. It's saved, nothing more to tap.
-[act] find_contact {"name":"Yara Marchetti"} → Yara Marchetti: 0672032961
-[ai] NVIDIA: Done — I saved Yara Marchetti (0672032961) in your contacts. I found the number in tomorrow's babysitter appointment (Tue 29 Dec, 14:30–15:30).
-[done] Done — I saved Yara Marchetti (0672032961) in your contacts. I found the number in tomorrow's babysitter appointment (Tue 29 Dec, 14:30–15:30).
-[result] ⏱ 18.2s total · thinking 10.3s · doing 3.7s · waiting for screen 3.3s · planning 0.7s · 🧠 NVIDIA ×6, Gemini ×1, Groq ×1
-[ai] Came over: soul
+[task] remind me 20 minutes before everything that's in my calendar tomorrow
+[ai] Her visit (soul): Interrupted, a job
+[ai] NVIDIA drives with 42 tools (16 used today, ~98% left, ~2.7s) · 3 backups
+[act] calendar_events {"days":2} → Wed 30 Dec 09:40–10:40: Swimming
+Wed 30 Dec 12:00–13:00: Dentist
+Wed 30 Dec 14:00–15:00: Car wash
+(3 in all: use every one that fits.)
+[act] set_reminder {"text":"Swimming starts at 09:40","at":"2026-12-30 09:20"} → Reminder set: Swimming starts at 09:40, tomorrow at 09:20.
+[act] set_reminder {"text":"Dentist appointment at 12:00","at":"2026-12-30 11:40"} → Reminder set: Dentist appointment at 12:00, tomorrow at 11:40.
+[act] set_reminder {"text":"Car wash at 14:00","at":"2026-12-30 13:40"} → Reminder set: Car wash at 14:00, tomorrow at 13:40.
+[ai] NVIDIA: Done. I've set reminders for tomorrow:
+
+- Swimming at 09:40 → reminder at 09:20
+- Dentist at 12:00 → reminder at 11:40
+- Car wash at 14:00 → reminder at 13:40
+[done] Done. I've set reminders for tomorrow:
+
+- Swimming at 09:40 → reminder at 09:20
+- Dentist at 12:00 → reminder at 11:40
+- Car wash at 14:00 → reminder at 13:40
+[result] ⏱ 15.5s total · thinking 13.9s · waiting for screen 1.0s · doing 0.0s · 🧠 NVIDIA ×3
 ```

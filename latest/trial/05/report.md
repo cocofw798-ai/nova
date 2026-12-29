@@ -1,27 +1,26 @@
-## save Rashid Santos in my contacts, number 0653608916
+## save Aylin Dekker in my contacts, number 0611214827
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "save Rashid Santos in my contacts, number 0653608916",
+ "task": "save Aylin Dekker in my contacts, number 0611214827",
  "points": 10,
  "done": 1,
- "saw": "Rashid Santos: 0653608916, asked: 0653608916",
- "secs": 7,
+ "saw": "Aylin Dekker: 0611214827, asked: 0611214827",
+ "secs": 9,
  "par": 25,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Added Rashid Santos (0653608916) to your contacts."
+ "answer": "⚡ Added Aylin Dekker (0611214827) to your contacts."
 }
 
 ### Activity
 ```
-[task] save Rashid Santos in my contacts, number 0653608916
-[ai] Her visit (soul): Interrupted, a job
-[act] by hand: save Rashid Santos in my contacts, number 0653608916 → Added Rashid Santos (0653608916) to your contacts.
-[done] Done by hand: Added Rashid Santos (0653608916) to your contacts.
+[task] save Aylin Dekker in my contacts, number 0611214827
+[act] by hand: save Aylin Dekker in my contacts, number 0611214827 → Added Aylin Dekker (0611214827) to your contacts.
+[done] Done by hand: Added Aylin Dekker (0611214827) to your contacts.
 [result] ⚡ no AI needed
 ```

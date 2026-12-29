@@ -1,0 +1,7 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] Text "How navigation data makes Maps better" @540,881
+[1] Text "Google uses your and other people's navigation data to improve Maps for everyone.  As you navigate, Google collects details, such as GPS location and the route you took. This data may be used to make information, including real-time traffic conditions and disruptions, visible to others and help them" @540,1378
+[2] Button "Learn more" {tap} @253,1848
+[3] Button (Dismiss) {tap} @540,1984
+[4] Box "Dismiss" @540,1983
+Screen size: 1080x2400

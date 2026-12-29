@@ -1,36 +1,33 @@
-## if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes
+## is Bram Haddad in my contacts? If not, save them with the number 0685720450
 
 {
  "n": 11,
  "subject": "If and else",
- "task": "if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes",
+ "task": "is Bram Haddad in my contacts? If not, save them with the number 0685720450",
  "points": 10,
  "done": 1,
- "saw": "the battery is 66%, the screen turns off after 600 seconds, asked: 600",
- "secs": 21,
+ "saw": "Bram Haddad: 0687981656, should be only 0687981656 (was there already)",
+ "secs": 19,
  "par": 35,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**."
+ "answer": "Bram Haddad is already in your contacts, saved with the number 0687981656. I didn't add a new contact since they were already there."
 }
 
 ### Activity
 ```
-[task] if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes
+[task] is Bram Haddad in my contacts? If not, save them with the number 0685720450
 [ai] Her visit (soul): Interrupted, busy
-[ai] Plan: Open the settings page battery → note current battery level → press back → Open the settings page screen_timeout → if battery level is under 50% then tap "1 minute" else tap "10 minutes" (done when: Screen timeout is set to 1 minute when battery is under 50%, otherwise it is set to 10 minutes)
-[ai] NVIDIA drives with 51 tools (24 used today, ~98% left, ~3.2s) · 3 backups
-[act] open_settings {"page":"battery"} → Opened the battery settings page.
-[act] note {"text":"Battery level: 66% (not under 50%)"} → Noted (1 note so far).
-[act] open_settings {"page":"screen_timeout"} → Opened the screen timeout settings page.
-[act] click {"id":12,"label":"Screen timeout"} → Done.
-[result] Check: The screen shows a list of screen timeout duration options. Next: tap 10 minutes because the battery level is 66% which is not under 50%
-[act] click {"id":18,"label":"10 minutes"} → Done. You switched "10 minutes" on (it was off before).
-[ai] NVIDIA: Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**.
-[done] Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**.
-[result] ⏱ 20.6s total · thinking 11.1s · doing 3.7s · waiting for screen 1.9s · checking 1.7s · planning 1.0s · 🧠 NVIDIA ×7, Gemini ×3, Groq ×1
-[ai] Came over: soul
+[ai] Plan: Open Contacts → Look up the contact Bram Haddad → note whether Bram Haddad was found → if not found, new_contact Bram Haddad 0685720450 → Look up the contact Bram Haddad → note that Bram Haddad is now saved with number 0685720450 (done when: Bram Haddad appears in contacts with phone number 0685720450)
+[ai] NVIDIA drives with 45 tools (21 used today, ~98% left, ~3.9s) · 3 backups
+[info] My own eyes would have done the same: open
+[act] open_app {"name":"Contacts"} → Opened Contacts.
+[act] find_contact {"name":"Bram Haddad"} → Bram Haddad: 0687981656
+[act] note {"text":"Bram Haddad is already in contacts with number 0687981656"} → Noted (1 note so far).
+[ai] NVIDIA: Bram Haddad is already in your contacts, saved with the number 0687981656. I didn't add a new contact since they were already there.
+[done] Bram Haddad is already in your contacts, saved with the number 0687981656. I didn't add a new contact since they were already there.
+[result] ⏱ 18.3s total · thinking 11.7s · waiting for screen 4.1s · planning 1.3s · doing 0.0s · 🧠 NVIDIA ×5, Gemini ×1, Groq ×1
 ```

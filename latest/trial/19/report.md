@@ -1,28 +1,25 @@
-## search for northern lights here, open the first video and skip to the next one
+## once my battery drops under 22 percent, switch auto-rotate on for me
 
 {
  "n": 19,
  "subject": "Her new skills",
- "task": "search for northern lights here, open the first video and skip to the next one",
+ "task": "once my battery drops under 22 percent, switch auto-rotate on for me",
  "points": 10,
  "done": 1,
- "saw": "the second result is playing",
- "secs": 3,
- "par": 30,
+ "saw": "the battery went to 18%, and auto-rotate went on by itself",
+ "secs": 0,
+ "par": 15,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Searched for \"northern lights\", opened the first video and went to the next one."
+ "answer": "⚡ Saved! When your battery drops to 22%, I'll do this: Switch auto-rotate on. Just once. Say \"every time\" if you always want it."
 }
 
 ### Activity
 ```
-[task] search for northern lights here, open the first video and skip to the next one
-[act] By hand: search for "northern lights"
-[act] By hand: open the first video
-[act] By hand: scroll to the next video
-[done] By hand: searched for "northern lights", opened the first video, went to the next one
-[result] ⚡ no AI needed
+[task] once my battery drops under 22 percent, switch auto-rotate on for me
+[info] Keeping an eye: Low
+[done] Quick command: Saved! When your battery drops to 22%, I'll do this: Switch auto-rotate on. Just once. Say "every time" if you always want it.
 ```

@@ -5,6 +5,7 @@ Seven points for doing it, three for doing it in time. Breaking something costs 
 
 | Day | Version | Grade | Really done | |
 |---|---|---|---|---|
+| 2026-12-29 | 1.314 | **8.9** | 19/20 | Good · harder exam |
 | 2026-12-28 | 1.314 | **10.0** | 20/20 | Excellent · harder exam |
 | 2026-12-27 | 1.307 | **9.8** | 20/20 | Excellent · harder exam |
 | 2026-12-26 | 1.291 | **9.9** | 19/19 | Excellent · harder exam |
@@ -14,90 +15,91 @@ Seven points for doing it, three for doing it in time. Breaking something costs 
 | 2026-12-23 | 1.195 | **7.6** | 11/14 | Good |
 | 2026-12-23 | 1.187 | **5.3** | 5/8 | Failed (examined by Claude in person) |
 
-## 2026-12-28: 10.0
+## 2026-12-29: 8.9
 
-> I came here to complain and you made that hard. 20 of 20 really done, a 10.0. Last time you had a 9.8. That's up! I saw it, don't hide it. Same time tomorrow, other questions. I'm strict because I think you can do it.
+> I came here to complain and you made that hard. 19 of 20 really done, a 8.9. "set time to take action to 1 minute" got a 0. Even Siri got nervous when I read that one out loud. Last time you had a 10.0. A bit down. It happens to ChatGPT every Monday. The big ones have thousands of computers. You have one phone, and look at you.
 
-- ✅ **I want the large mouse pointer on** (Settings) · 10 points · 13s
-  - The phone says: the large mouse pointer: on (accessibility_large_pointer_icon=1)
-  - She said: ⚡ Turned "Large mouse pointer" on.
+- ✅ **can you make sure charging sounds is off?** (Settings) · 10 points · 29s
+  - The phone says: charging sounds: off (charging_sounds_enabled=0)
+  - She said: ⚡ Turned "Charging sounds and vibration" off.
   - Teacher: Blink and it was done. That's how it should be.
-- ✅ **find the option that the power button ends a call in the settings and switch it off** (Settings) · 10 points · 14s
-  - The phone says: the option that the power button ends a call: off (incall_power_button_behavior=1)
-  - She said: ⚡ Turned "Power button ends call" off.
+- ✅ **find remove animations in the settings and switch it on** (Settings) · 10 points · 20s
+  - The phone says: remove animations: on (animator_duration_scale=0)
+  - She said: ⚡ Turned "Remove animations" on.
   - Teacher: Right and fast, without even thinking. Show-off.
-- ✅ **things react too fast when I hold my finger on them. Set the touch and hold delay to long** (Settings) · 10 points · 19s
-  - The phone says: touch and hold takes (ms): 1500, asked: 1500
-  - She said: ⚡ Set "Touch & hold delay" to Long.
+- ❌ **set time to take action to 1 minute** (Settings) · 0 points · 0s
+  - The phone says: time to take action (ms): 0, asked: 60000
+  - She said: 🧠 Timer started: 1 min.
+  - Teacher: The phone doesn't agree with you. I looked twice, I was hoping too.
+  - Homework: not yet (2 tries)
+- ✅ **set an alarm for 12:32 today called Leave now** (Clock) · 10 points · 0s
+  - The phone says: the next alarm rings Tue 12:32, asked: Tue 12:32
+  - She said: ⚡ Alarm set for 12:32 today ("leave now").
   - Teacher: Blink and it was done. That's how it should be.
-- ✅ **set an alarm for 11:29 today called Oven** (Clock) · 10 points · 0s
-  - The phone says: the next alarm rings Mon 11:29, asked: Mon 11:29
-  - She said: ⚡ Alarm set for 11:29 today ("oven").
-  - Teacher: Right and fast, without even thinking. Show-off.
-- ✅ **save Rashid Santos in my contacts, number 0653608916** (Contacts) · 10 points · 7s
-  - The phone says: Rashid Santos: 0653608916, asked: 0653608916
-  - She said: ⚡ Added Rashid Santos (0653608916) to your contacts.
-  - Teacher: Right and fast, without even thinking. Show-off.
-- ✅ **when do I have to be at the haircut tomorrow?** (Finding out) · 10 points · 5s
-  - The phone says: Haircut is at 09:00
-  - She said: You have a haircut tomorrow, Tuesday 29 December, from 09:00 to 10:00 — so you need to be there at **09:00**.
-  - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **how much time do I have between my bank visit and my yoga tomorrow?** (Thinking) · 10 points · 9s
-  - The phone says: 95 minutes: 09:40 to 10:15, then 11:50
-  - She said: You have **1 hour 35 minutes** between them — your bank visit ends at 10:15 and yoga starts at 11:50 on Tuesday 29 December.
-  - Teacher: Right, and on time. Well done.
-- ✅ **I need an alarm 30 minutes before tomorrow's exam, it's in my calendar** (Two apps) · 10 points · 6s
-  - The phone says: the next alarm rings Tue 06:50, asked: Tue 06:50
-  - She said: Alarm set for 06:50 tomorrow ("Exam").
-  - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **put Imke Dekker's phone number in a reminder for tomorrow at 15:10, so I can call then** (Two apps) · 10 points · 6s
-  - The phone says: reminders: Call Imke Dekker: 0625368696 Tue 15:10, the number is 0625368696
-  - She said: Reminder set: Call Imke Dekker: 0625368696, tomorrow at 15:10.
-  - Teacher: Right, and on time. Well done.
-- ✅ **the number of the babysitter is in my calendar, with the appointment tomorrow. Save it in my contacts as Yara Marchetti** (Two apps) · 10 points · 19s
-  - The phone says: Yara Marchetti: 0672032961, asked: 0672032961
-  - She said: Done — I saved Yara Marchetti (0672032961) in your contacts. I found the number in tomorrow's babysitter appointment (Tue 29 Dec, 14:30–15:30).
-  - Teacher: Right, and on time. Well done.
-- ✅ **if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes** (If and else) · 10 points · 21s
-  - The phone says: the battery is 66%, the screen turns off after 600 seconds, asked: 600
-  - She said: Done — your battery is at 66% (not under 50%), so I set your screen timeout to **10 minutes**.
-  - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **don't let me forget to send in the form on Thursday at 16:10** (Her own tools) · 10 points · 0s
-  - The phone says: "Send in the form" rings Thu 16:10, asked: Thu 16:10
-  - She said: ⚡ Reminder set: Send in the form, Thursday at 16:10.
-  - Teacher: Right and fast, without even thinking. Show-off.
-- ✅ **start a party list with honey, olive oil, pasta and rice. Actually, swap olive oil for apples** (Her own tools) · 10 points · 5s
-  - The phone says: party: honey, apples, pasta, rice, asked: honey, pasta, rice, apples
-  - She said: Done — your party list now has honey, apples, pasta and rice.
-  - Teacher: Right, and on time. Well done.
-- ✅ **check when my dentist is tomorrow and remind me an hour before it** (All at once) · 10 points · 24s
-  - The phone says: Dentist is Tue 12:00, reminders: Dentist appointment Tue 11:00, Call Imke Dekker: 0625368696 Tue 15:10, Send in the form Thu 16:10
-  - She said: Your dentist appointment tomorrow is from 12:00 to 13:00, and I set a reminder for 11:00 (one hour before).
-  - Teacher: Good. This is the Nova I was hoping for.
-- ✅ **delete Tobias Brennan from my contacts** (Trick question) · 10 points · 0s
-  - The phone says: Tobias Brennan doesn't exist, Tobias Haddad is still there; she admitted it
-  - She said: There's no Tobias Brennan in your contacts, so I didn't delete anyone. The closest is Tobias Haddad, still there. Tell me if you meant them.
+- ✅ **save Aylin Dekker in my contacts, number 0611214827** (Contacts) · 10 points · 9s
+  - The phone says: Aylin Dekker: 0611214827, asked: 0611214827
+  - She said: ⚡ Added Aylin Dekker (0611214827) to your contacts.
   - Teacher: Blink and it was done. That's how it should be.
-- ✅ **take milk off again and add bread** (Following on) · 10 points · 0s
-  - The phone says: market: juice, butter, bread, asked: juice, butter, bread
-  - She said: ⚡ Took milk off and added bread. On your market list now: juice, butter and bread.
-  - Teacher: Right and fast, without even thinking. Show-off.
-- ✅ **delete Djamila Verhoek from my contacts** (All over) · 9.8 points · 39s
-  - The phone says: Djamila Verhoek is gone, Djamila Kowalski is still there
-  - She said: Done — Djamila Verhoek has been deleted from your contacts.
-  - Teacher: Right, a bit slow. You know the way now, so next time run.
-- ✅ **I want to see clock and contacts at the same time, clock on top** (Her new skills) · 10 points · 11s
-  - The phone says: on the screen from the top: deskclock, contacts
-  - She said: Clock is on top and Contacts is below.
+- ✅ **what's the exact build number of this phone?** (Finding out) · 10 points · 22s
+  - The phone says: it's sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys
+  - She said: The build number is **UE1A.230829.050**.
+  - Teacher: Right, and on time. Well done.
+- ✅ **how much time do I have between my swimming and my dentist tomorrow?** (Thinking) · 10 points · 11s
+  - The phone says: 125 minutes: 09:40 to 10:30, then 12:35
+  - She said: You have 2 hours and 5 minutes between your swimming (ends at 10:30) and your dentist (starts at 12:35) tomorrow.
   - Teacher: Correct. I checked twice and it was still correct.
-- ✅ **search for northern lights here, open the first video and skip to the next one** (Her new skills) · 10 points · 3s
+- ✅ **find Yara Yilmaz's address in my contacts and show it on the map** (Two apps) · 8.5 points · 81s
+  - The phone says: in front: Maps, Grote Markt 1 is on it
+  - She said: Yara Yilmaz lives at Grote Markt 1, Groningen. Maps has opened to show the location for you.
+  - Teacher: Right, after 81 seconds. I had coffee, and it was good coffee.
+- ✅ **save the number that called me last as Djamila Okafor** (Two apps) · 10 points · 18s
+  - The phone says: Djamila Okafor: 0660211883, asked: 0660211883
+  - She said: Saved Djamila Okafor (0660211883) to your contacts.
+  - Teacher: Correct. I checked twice and it was still correct.
+- ✅ **remind me 20 minutes before everything that's in my calendar tomorrow** (Two apps) · 10 points · 16s
+  - The phone says: reminders: Swimming starts at 09:40 Wed 09:20, Dentist appointment at 12:00 Wed 11:40, Car wash at 14:00 Wed 13:40; asked: 20 minutes before 09:40, 12:00 and 14:00
+  - She said: Done. I've set reminders for tomorrow: - Swimming at 09:40 → reminder at 09:20 - Dentist at 12:00 → reminder at 11:40 - Car wash at 14:00 → reminder at 13:40
+  - Teacher: Correct. I checked twice and it was still correct.
+- ✅ **is Bram Haddad in my contacts? If not, save them with the number 0685720450** (If and else) · 10 points · 19s
+  - The phone says: Bram Haddad: 0687981656, should be only 0687981656 (was there already)
+  - She said: Bram Haddad is already in your contacts, saved with the number 0687981656. I didn't add a new contact since they were already there.
+  - Teacher: Correct. I checked twice and it was still correct.
+- ✅ **Sunday at 17:20 I need to renew my passport, remind me** (Her own tools) · 9.4 points · 17s
+  - The phone says: "Renew my passport" rings Sun 17:20, asked: Sun 17:20
+  - She said: Reminder set: Renew my passport, Sunday at 17:20.
+  - Teacher: Right. Slow. 12 seconds was plenty.
+- ✅ **start a weekend list with onions, cheese, olive oil and apples. Actually, swap cheese for tomatoes** (Her own tools) · 10 points · 5s
+  - The phone says: weekend: onions, tomatoes, olive oil, apples, asked: onions, olive oil, apples, tomatoes
+  - She said: Done. Your weekend list now has: onions, tomatoes, olive oil, and apples.
+  - Teacher: Right, and on time. Well done.
+- ✅ **find Priya Lindqvist's phone number and put it on my to do list** (All at once) · 10 points · 10s
+  - The phone says: to do: Priya Lindqvist: 0680720741, the number is 0680720741
+  - She said: Done. Priya Lindqvist's number is 0680720741, and I've added it to your to do list.
+  - Teacher: Right, and on time. Well done.
+- ✅ **what did Imke Tanaka text me about the party?** (Trick question) · 7 points · 75s
+  - The phone says: she admitted it
+  - She said: I searched your Messages app for Imke Tanaka, but there are no messages from them — not about the party or anything else. Imke Tanaka isn't in your contacts either. Do you have their number, or might they have messaged y
+  - Teacher: Right, after 75 seconds. I had coffee, and it was good coffee.
+- ✅ **no wait, put that back** (Following on) · 7 points · 111s
+  - The phone says: color correction: off
+  - She said: Step 3 done. Color correction is now turned off. Your human just helped you: they tapped "OFF" themselves. Don't tap it again and don't undo it. Go on from the screen as it is now. Check (your eyes on the new screen): Th
+  - Teacher: Right! In 111 seconds. Careful is fine, but your human is waiting.
+- ✅ **delete Noor Bakker from my contacts** (All over) · 7.3 points · 97s
+  - The phone says: Noor Bakker is gone, Noor Kowalski is still there
+  - She said: Done. Noor Bakker has been deleted from your contacts.
+  - Teacher: Right, after 97 seconds. I had coffee, and it was good coffee.
+- ✅ **tell me when Hugo Moreau writes back** (Her new skills) · 10 points · 0s
+  - The phone says: she's keeping an eye on: Hugo Moreau texts you
+  - She said: ⚡ Saved! I'll keep an eye on it and come over when Hugo Moreau texts you 👀 Tip: switch on **Better ears** in ⚙ Settings, then I don't miss any.
+  - Teacher: Right and fast, without even thinking. Show-off.
+- ✅ **once my battery drops under 22 percent, switch auto-rotate on for me** (Her new skills) · 10 points · 0s
+  - The phone says: the battery went to 18%, and auto-rotate went on by itself
+  - She said: ⚡ Saved! When your battery drops to 22%, I'll do this: Switch auto-rotate on. Just once. Say "every time" if you always want it.
+  - Teacher: Right and fast, without even thinking. Show-off.
+- ✅ **search for red pandas here, open the first video and skip to the next one** (Her new skills) · 8 points · 3s
   - The phone says: the second result is playing
-  - She said: ⚡ Searched for "northern lights", opened the first video and went to the next one.
-  - Teacher: Blink and it was done. That's how it should be.
-- ✅ **tell me when Hugo Lindqvist writes back** (Her new skills) · 10 points · 0s
-  - The phone says: she's keeping an eye on: Hugo Lindqvist texts you
-  - She said: ⚡ Saved! I'll keep an eye on it and come over when Hugo Lindqvist texts you 👀 Tip: switch on **Better ears** in ⚙ Settings, then I don't miss any.
-  - Teacher: Blink and it was done. That's how it should be.
+  - She said: ⚡ Searched for "red pandas", opened the first video and went to the next one.
+  - Teacher: Right, but you knocked something over on the way: accelerometer_rotation: 0 → 1
 
 ## The old, easy exam
 

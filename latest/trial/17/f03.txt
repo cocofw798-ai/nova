@@ -1,37 +1,39 @@
 Current app: Contacts (com.google.android.contacts)
-[0] Box {tap} @540,1200
-[1] Field "Search contacts" {tap} @540,212
-[2] Button (Open navigation drawer) {tap} @116,212
-[3] Text "Search contacts" @332,212
-[4] Image (More options) {tap,hold} @841,212
-[5] Box (Signed in as Device Account and settings.) {tap} @971,212
-[6] List {scroll↔} @540,362
-[7] Button "Phone contacts" {tap,unchecked} @241,362
-[8] Button "Email contacts" {tap,unchecked} @651,362
-[9] Button "Company" {tap,unchecked} @971,362
-[10] Text "Device • 6 contacts" @246,493
-[11] Box for "D" {tap,hold} @540,638
-[12] Text "D" @73,638
-[13] Text "Djamila Kowalski" @664,638
-[14] Box for "Djamila Verhoek" {tap,hold} @540,785
-[15] Text "Djamila Verhoek" @664,785
-[16] Box for "I" {tap,hold} @540,932
-[17] Text "I" @73,932
-[18] Text "Imke Dekker" @664,932
-[19] Box for "R" {tap,hold} @540,1079
-[20] Text "R" @73,1079
-[21] Text "Rashid Santos" @664,1079
-[22] Box for "T" {tap,hold} @540,1226
-[23] Text "T" @73,1226
-[24] Text "Tobias Haddad" @664,1226
-[25] Box for "Y" {tap,hold} @540,1373
-[26] Text "Y" @73,1373
-[27] Text "Yara Marchetti" @664,1373
-[28] Button (Create contact) {tap} @943,2011
-[29] Box (Contacts) {selected} @180,2232
-[30] Text "Contacts" {selected} @180,2282
-[31] Box (Highlights) {tap} @540,2232
-[32] Text "Highlights" @539,2282
-[33] Box (Fix & manage) {tap} @900,2232
-[34] Text "Fix & manage" @899,2282
+[0] Field "Search contacts" {tap} @540,212
+[1] Button (Open navigation drawer) {tap} @116,212
+[2] Text "Search contacts" @332,212
+[3] Image (More options) {tap,hold} @841,212
+[4] Box (Signed in as Device Account and settings.) {tap} @971,212
+[5] List {scroll↔} @540,362
+[6] Button "Phone contacts" {tap,unchecked} @241,362
+[7] Button "Email contacts" {tap,unchecked} @651,362
+[8] Button "Company" {tap,unchecked} @971,362
+[9] Text "Device • 7 contacts" @246,493
+[10] Box for "A" {tap,hold} @540,638
+[11] Text "A" @73,638
+[12] Text "Aylin Dekker" @664,638
+[13] Box for "B" {tap,hold} @540,785
+[14] Text "B" @73,785
+[15] Text "Bram Haddad" @664,785
+[16] Box for "D" {tap,hold} @540,932
+[17] Text "D" @73,932
+[18] Text "Djamila Okafor" @664,932
+[19] Box for "N" {tap,hold} @540,1079
+[20] Text "N" @73,1079
+[21] Text "Noor Bakker" @664,1079
+[22] Box for "Noor Kowalski" {tap,hold} @540,1226
+[23] Text "Noor Kowalski" @664,1226
+[24] Box for "P" {tap,hold} @540,1373
+[25] Text "P" @73,1373
+[26] Text "Priya Lindqvist" @664,1373
+[27] Box for "Y" {tap,hold} @540,1520
+[28] Text "Y" @73,1520
+[29] Text "Yara Yilmaz" @664,1520
+[30] Button (Create contact) {tap} @943,2011
+[31] Box (Contacts) {selected} @180,2232
+[32] Text "Contacts" {selected} @180,2282
+[33] Box (Highlights) {tap} @540,2232
+[34] Text "Highlights" @539,2282
+[35] Box (Fix & manage) {tap} @900,2232
+[36] Text "Fix & manage" @899,2282
 Screen size: 1080x2400

@@ -1,0 +1,4 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] Text "Welcome to Google Maps Navigation" @540,1441
+[1] Text "Don’t forget to pay attention to your surroundings and always obey the law. These terms ap" {tap} @540,1568
+Screen size: 1080x2400
