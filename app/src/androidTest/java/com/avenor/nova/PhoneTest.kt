@@ -1124,7 +1124,7 @@ class PhoneTest {
             assertEquals("battery", OwnBrain.think("gimme juice stats")!!.name); for (l in OwnBrain.lessons(ctx)) OwnBrain.forget(ctx, l)
             // Everything it knows can really be done by hand, without an AI. (Not the ones that cut the test phone off.)
             val bad = ArrayList<String>()
-            for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents", "lock", "hot_on", "hot_off") }) {
+            for (m in OwnBrain.all().filter { it.name !in setOf("wifi_off", "data_off", "plane_on", "focus_on", "back", "home", "recents", "lock", "hot_on", "hot_off") && !Judge.desk(it.name) }) { // (her desk needs people and appointments that are there: y9_desk)
                 // Scrolling is for the app you're in.
                 if (m.name.startsWith("scroll")) { ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage("com.android.settings")!!.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(2000) }
                 val a = runTask(m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40").replace("@", "clock").replace("~", "6:40"), none, 30_000); log.appendText("${m.name}: $a\n"); if ("an AI did it" in a) { log.appendText(ActivityLog.entries.takeLast(14).joinToString("") { "   ${it.text.take(200)}\n" } + "   on screen: ${s.currentPackage()} | ${s.readScreen().take(700).replace("\n", " / ")}\n"); look(s, "own_${m.name}") }; if ("an AI did it" in a || "script ended" in a) bad += m.name }
@@ -1389,6 +1389,9 @@ class PhoneTest {
             want("delete Noor Bakker from my contacts", "Shall I delete Noor Bakker", "stays", answer = "no"); if (PhoneData.called(ctx, "Noor Bakker")?.size != 1) bad.add("Noor went after a no")
             want("delete Noor Bakker from my contacts", "is gone", answer = "yes"); if (PhoneData.called(ctx, "Noor Bakker")?.isNotEmpty() != false) bad.add("Noor is still there"); look(s, "y9_deleted"); if (PhoneData.called(ctx, "Yara Santos")?.size != 1) bad.add("Yara went too")
             want("where does Bram Verhoek live? Open it in Maps", "Coolsingel 40", "map"); look(s, "y9_map")
+            // Every job of the desk that her own brain knows, with somebody and something that's really there.
+            Reminders.add(ctx, JSONObject().put("text", "buy stamps").put("in_minutes", 600)); val known = OwnBrain.all().filter { Judge.desk(it.name) || it.name.startsWith("about_") }; if (known.size != 17) bad.add("knows ${known.size} desk jobs")
+            for (m in known) want(m.canon.replace("&", "Bram Verhoek").replace("^", "yoga").replace("*", "buy stamps").replace("#", "30 minutes").replace("%", "tomorrow"), "⚡"); shell("pm clear com.google.android.deskclock")
             // Her own brain, with words her hands don't know, about people and appointments that are really there.
             var own = 0; val say = listOf("until when does my yoga last" to "12:45", "yara's cell number pls" to "0633334444", "in which street does bram verhoek live" to "Coolsingel", "drop the plumber reminder" to "Plumber", "get me up half an hour before the dentist tomorrow" to "08:50", "how late am i done tomorrow" to "15:30")
             for ((x, h) in say) if (run(x).let { h in it && "An AI" !in it }) own++; log.appendText("her own brain: $own of ${say.size}\n")
