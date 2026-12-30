@@ -85,4 +85,15 @@ def main():
     for n, l in (("written", teach), ("practice", exam), ("sealed", paper)):
         s = sorted(set(l)); open(f"out/{n}.tsv", "w").write("\n".join("\t".join(x) for x in s) + "\n"); print(n, len(s), "sentences;", len({x[0] for x in s}), "of", len(means) + 1, "meanings")
     print("trouble:", bad)
-main()
+def models():
+    """Which AIs NVIDIA has now, and whether they answer. (extra = models)"""
+    d = [m["id"] for m in json.load(urllib.request.urlopen(urllib.request.Request("https://integrate.api.nvidia.com/v1/models", headers={"Authorization": "Bearer " + KEY}), timeout=60))["data"]]; print(len(d), "models"); print("\n".join(sorted(d)))
+    tool = [{"type": "function", "function": {"name": "tap", "description": "Tap a button", "parameters": {"type": "object", "properties": {"id": {"type": "integer"}}, "required": ["id"]}}}]
+    for m in [x for x in d if re.search(r"nemotron-3|nemotron-4|qwen4|qwen3|laguna|glm|kimi|deepseek|gpt-oss|mistral-(small|medium|large)|llama-4", x)]:
+        time.sleep(2); t = time.time()
+        try:
+            b = json.dumps({"model": m, "messages": [{"role": "user", "content": "On the screen: [3] OK, [4] Cancel. Tap OK."}], "tools": tool, "max_tokens": 400}).encode()
+            c = json.load(urllib.request.urlopen(urllib.request.Request("https://integrate.api.nvidia.com/v1/chat/completions", b, {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"}), timeout=60))["choices"][0]["message"].get("tool_calls")
+            print(f"ANSWERS {m} {time.time() - t:.1f}s", c[0]["function"]["arguments"] if c else "no tool call")
+        except Exception as e: print("NO", m, str(e)[:60])
+models() if os.environ.get("EXTRA") == "models" else main()

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       extra:
-        description: "A second helping. 1: for the newest jobs, 2: for all the others"
+        description: "A second helping. 1: for the newest jobs, 2: for all the others. models: only look which AIs there are"
         default: ""
 
 permissions:
@@ -22,6 +22,7 @@ jobs:
           EXTRA: ${{ inputs.extra }}
           NVIDIA_KEY: ${{ secrets.NVIDIA_KEY }}
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
-      - run: |
+      - if: inputs.extra != 'models'
+        run: |
           cd out && git init -q && git checkout -q -b brain-lessons && git config user.name "nova-bot" && git config user.email "nova-bot@users.noreply.github.com"
           git add -A && git commit -qm "Lessons" && git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" HEAD:brain-lessons
