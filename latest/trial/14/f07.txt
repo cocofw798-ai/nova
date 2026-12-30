@@ -1,0 +1,21 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Date & time) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Date" {tap,disabled} @540,856
+[5] Text "December 30, 2026" {disabled} @223,891
+[6] Box for "Time" {tap,disabled} @540,1062
+[8] Text "09:32" {disabled} @109,1097
+[9] Text "Time zone" @550,1253
+[10] Box for "Use location" {tap} @540,1558
+[12] Text "Location may be used to set time zone" @379,1593
+[13] Toggle for "Use location" {unchecked} @965,1558
+[14] Box for "Time zone" {tap,disabled} @540,1764
+[16] Text "GMT+00:00 Coordinated Universal Time" {disabled} @391,1799
+[17] Text "Time format" @550,1955
+[18] Box for "Use locale default" {tap} @540,2079
+[20] Toggle for "Use locale default" {unchecked} @965,2079
+[21] Box for "Use 24-hour format" {tap} @540,2247
+[23] Text "13:00" @109,2295
+[24] Toggle for "Use 24-hour format" {checked} @965,2260
+Screen size: 1080x2400

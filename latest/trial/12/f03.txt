@@ -1,0 +1,17 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] Box (Open account menu) {tap} @985,202
+[1] Box (Search…) {tap} @540,569
+[2] Text "Search…" @471,569
+[3] Button (Voice search) {tap} @827,569
+[4] Button (Camera search) {tap} @964,569
+[5] Box (Discover) {selected} @134,2263
+[6] Text "Discover" {selected} @134,2300
+[7] Box (Snapshot) {tap} @337,2263
+[8] Text "Snapshot" @337,2300
+[9] Box (Search) {tap} @540,2263
+[10] Text "Search" @540,2300
+[11] Box (Collections Button) {tap} @743,2263
+[12] Text "Collections" @743,2300
+[13] Box (More) {tap} @946,2263
+[14] Text "More" @946,2300
+Screen size: 1080x2400

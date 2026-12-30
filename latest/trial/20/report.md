@@ -1,29 +1,25 @@
-## search for red pandas here, open the first video and skip to the next one
+## once my battery drops under 22 percent, switch color inversion on for me
 
 {
  "n": 20,
  "subject": "Her new skills",
- "task": "search for red pandas here, open the first video and skip to the next one",
- "points": 8,
+ "task": "once my battery drops under 22 percent, switch color inversion on for me",
+ "points": 10,
  "done": 1,
- "saw": "the second result is playing",
- "secs": 3,
- "par": 30,
+ "saw": "the battery went to 18%, and color inversion went on by itself",
+ "secs": 0,
+ "par": 15,
  "lied": false,
- "broke": "accelerometer_rotation: 0 → 1",
+ "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Searched for \"red pandas\", opened the first video and went to the next one."
+ "answer": "⚡ Saved! When your battery drops to 22%, I'll do this: Switch color inversion on. Just once. Say \"every time\" if you always want it."
 }
 
 ### Activity
 ```
-[task] search for red pandas here, open the first video and skip to the next one
-[ai] Her visit (again537747266): Interrupted, a job
-[act] By hand: search for "red pandas"
-[act] By hand: open the first video
-[act] By hand: scroll to the next video
-[done] By hand: searched for "red pandas", opened the first video, went to the next one
-[result] ⚡ no AI needed
+[task] once my battery drops under 22 percent, switch color inversion on for me
+[info] Keeping an eye: Low
+[done] Quick command: Saved! When your battery drops to 22%, I'll do this: Switch color inversion on. Just once. Say "every time" if you always want it.
 ```

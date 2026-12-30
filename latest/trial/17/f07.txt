@@ -1,9 +1,0 @@
-Current app: Contacts (com.google.android.contacts)
-[0] Box for "Delete" {tap} @812,233
-[2] Box for "Share" {tap} @812,359
-[4] Box for "Add to Home screen" {tap} @812,485
-[6] Box for "Set ringtone" {tap} @812,611
-[8] Box for "Route to voicemail" {tap} @812,737
-[10] Box for "Block numbers" {tap} @812,863
-[12] Box for "Help & feedback" {tap} @812,989
-Screen size: 1080x2400

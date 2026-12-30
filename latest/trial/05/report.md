@@ -1,26 +1,26 @@
-## save Aylin Dekker in my contacts, number 0611214827
+## Djamila Tanaka has a new number, it's 0644880293 now. Update the contact
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "save Aylin Dekker in my contacts, number 0611214827",
+ "task": "Djamila Tanaka has a new number, it's 0644880293 now. Update the contact",
  "points": 10,
  "done": 1,
- "saw": "Aylin Dekker: 0611214827, asked: 0611214827",
- "secs": 9,
- "par": 25,
+ "saw": "Djamila Tanaka: 0644880293, asked: only 0644880293",
+ "secs": 5,
+ "par": 50,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Added Aylin Dekker (0611214827) to your contacts."
+ "answer": "⚡ Djamila Tanaka's number is 0644880293 now (it was 0640868789)."
 }
 
 ### Activity
 ```
-[task] save Aylin Dekker in my contacts, number 0611214827
-[act] by hand: save Aylin Dekker in my contacts, number 0611214827 → Added Aylin Dekker (0611214827) to your contacts.
-[done] Done by hand: Added Aylin Dekker (0611214827) to your contacts.
+[task] Djamila Tanaka has a new number, it's 0644880293 now. Update the contact
+[act] by hand: Djamila Tanaka has a new number, it's 0644880293 now. Update the contact → Djamila Tanaka's number is 0644880293 now (it was 0640868789).
+[done] Done by hand: Djamila Tanaka's number is 0644880293 now (it was 0640868789).
 [result] ⚡ no AI needed
 ```

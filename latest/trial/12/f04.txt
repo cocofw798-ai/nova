@@ -1,0 +1,7 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] SearchPlate for "Go to Discover" {tap} @540,212
+[1] Box (Go to Discover) {tap} @84,212
+[2] Field "Search…" {tap,hold,input,focused} @545,212
+[3] Box for "Voice Search" {tap} @985,212
+[4] Image (Voice Search) {tap} @985,212
+Screen size: 1080x2400

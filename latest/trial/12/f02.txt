@@ -1,0 +1,6 @@
+Current app: Google (com.google.android.googlequicksearchbox)
+[0] Box (Search…) {tap} @540,569
+[1] Text "Search…" @471,569
+[2] Button (Voice search) {tap} @827,569
+[3] Button (Camera search) {tap} @964,569
+Screen size: 1080x2400

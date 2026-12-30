@@ -1,5 +1,0 @@
-Current app: Maps (com.google.android.apps.maps)
-[0] List (driving directions) {scroll↔} @540,1168
-[1] List {scroll↕} @540,1168
-[2] Box {tap} @540,1168
-Screen size: 1080x2400

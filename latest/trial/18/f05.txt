@@ -1,0 +1,5 @@
+Current app: Contacts (com.google.android.contacts)
+(Two apps share the screen. Contacts (com.google.android.contacts) is on top; a question on the screen covers the other one.)
+[0] Button "Skip" {tap} @659,497
+[1] Button "Sign in" {tap} @896,497
+Screen size: 1080x2400

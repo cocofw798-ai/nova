@@ -1,0 +1,9 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] Box for "Tired of typing?" {tap} @540,493
+[2] Text "Sign in to get suggestions from your search history and Google Contacts." @540,460
+[3] Box "Sign in to save your searches" @375,595
+[4] Button (Navigate up) {tap} @94,212
+[5] Field for "Search here" {tap} @540,212
+[6] Field "Search here" {tap,hold,input,focused} @539,212
+[7] Button (Voice search) {tap} @986,212
+Screen size: 1080x2400

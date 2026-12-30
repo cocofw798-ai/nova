@@ -1,12 +1,12 @@
-## start a weekend list with onions, cheese, olive oil and apples. Actually, swap cheese for tomatoes
+## start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples
 
 {
  "n": 13,
  "subject": "Her own tools",
- "task": "start a weekend list with onions, cheese, olive oil and apples. Actually, swap cheese for tomatoes",
+ "task": "start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples",
  "points": 10,
  "done": 1,
- "saw": "weekend: onions, tomatoes, olive oil, apples, asked: onions, olive oil, apples, tomatoes",
+ "saw": "camping: olive oil, apples, tomatoes, yoghurt, asked: olive oil, tomatoes, yoghurt, apples",
  "secs": 5,
  "par": 25,
  "lied": false,
@@ -14,15 +14,15 @@
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Done. Your weekend list now has: onions, tomatoes, olive oil, and apples."
+ "answer": "Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt."
 }
 
 ### Activity
 ```
-[task] start a weekend list with onions, cheese, olive oil and apples. Actually, swap cheese for tomatoes
-[ai] NVIDIA drives with 35 tools (29 used today, ~98% left, ~4.0s) · 3 backups
-[act] list_add {"list":"weekend","items":"onions, tomatoes, olive oil, apples"} → Added onions, tomatoes, olive oil and apples to your weekend list (4 items on it now).
-[ai] NVIDIA: Done. Your weekend list now has: onions, tomatoes, olive oil, and apples.
-[done] Done. Your weekend list now has: onions, tomatoes, olive oil, and apples.
-[result] ⏱ 5.2s total · thinking 4.3s · waiting for screen 0.7s · doing 0.0s · 🧠 NVIDIA ×2
+[task] start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples
+[ai] NVIDIA drives with 52 tools (81 used today, ~94% left, ~4.0s) · 3 backups
+[act] list_add {"list":"camping","items":"olive oil, apples, tomatoes, yoghurt"} → Added olive oil, apples, tomatoes and yoghurt to your camping list (4 items on it now).
+[ai] NVIDIA: Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt.
+[done] Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt.
+[result] ⏱ 4.8s total · thinking 4.2s · waiting for screen 0.5s · doing 0.0s · 🧠 NVIDIA ×2
 ```

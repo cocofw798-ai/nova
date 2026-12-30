@@ -1,29 +1,28 @@
-## can you make sure charging sounds is off?
+## find media recommendations in the settings and switch it on
 
 {
  "n": 1,
  "subject": "Settings",
- "task": "can you make sure charging sounds is off?",
+ "task": "find media recommendations in the settings and switch it on",
  "points": 10,
  "done": 1,
- "saw": "charging sounds: off (charging_sounds_enabled=0)",
- "secs": 29,
+ "saw": "media recommendations: on (qs_media_recommend=1)",
+ "secs": 19,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Charging sounds and vibration\" off."
+ "answer": "⚡ Turned \"Show media recommendations\" on."
 }
 
 ### Activity
 ```
-[task] can you make sure charging sounds is off?
-[info] Found by searching: "Charging sounds and vibration" (Sound & vibration)
-[act] by hand: turn off charging sounds → Turned "Charging sounds and vibration" off.
-[done] Done by hand: Turned "Charging sounds and vibration" off.
+[task] find media recommendations in the settings and switch it on
+[info] Found by searching: "Show media recommendations" (Sound & vibration > Media)
+[act] by hand: turn on media recommendations → Turned "Show media recommendations" on.
+[done] Done by hand: Turned "Show media recommendations" on.
 [result] ⚡ no AI needed
-[ai] Who she is: silencer of sudden noises, whispering in the dark, apprehensive of loud watts
-[ai] Came over: soul
+[ai] Who she is: whispering to hidden switches, secretly fond of machinery gears, easily lost in deep menus
 ```

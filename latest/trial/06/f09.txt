@@ -11,7 +11,7 @@ Current app: Settings (com.android.settings)
 [12] Text "14" @84,715
 [13] Text "Device identifiers" @550,871
 [14] Text "IP address" @187,995
-[15] Text "fe80::e9a:5982:edb1:a095 10.0.2.16 fec0::22b0:9f03:ad34:f65e fec0::5ab2:ed5b:4c25:be99" @287,1121
+[15] Text "fe80::b219:4d75:5c9c:451f 10.0.2.16 fec0::4229:2ba7:419f:3774 fec0::bfb3:2d55:147b:d86" @285,1121
 [16] Box for "Wi‑Fi MAC address" {tap} @540,1356
 [18] Text "To view, choose saved network" @317,1391
 [19] Text "Device Wi‑Fi MAC address" @372,1536
@@ -19,7 +19,7 @@ Current app: Settings (com.android.settings)
 [21] Text "Bluetooth address" @276,1742
 [22] Text "01:00:00:bb:bb:bb" @211,1803
 [23] Text "Up time" @153,1948
-[24] Text "03:05" @109,2009
+[24] Text "03:33" @109,2009
 [25] Box for "Send feedback about this device" {tap} @540,2154
 [27] Box for "Build number" {tap,hold} @540,2284
 Screen size: 1080x2400

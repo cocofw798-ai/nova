@@ -1,0 +1,33 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] Box {tap} @540,1168
+[1] Field (Search here) {tap} @410,212
+[2] Text "Search here" @475,212
+[3] Button (Voice search) {tap} @852,212
+[4] Box (Sign in) {tap} @982,212
+[5] List {scroll↕} @540,1314
+[6] List (Explore this area) @540,1983
+[7] Text "Latest in the area" @540,1713
+[8] Box (Post number 1, Posted 28 minutes ago) @540,2057
+[9] Box for "Iron Jasen" {tap} @540,1864
+[11] Text "Local Guide · 146 photos" @603,1887
+[12] Box for "Photo of Sutton Parks" {tap} @540,2133
+[13] Box (Photo of Sutton Parks) @540,2138
+[14] List {scroll↔} @555,354
+[15] Button "Restaurants" (Search for Restaurants) {tap} @201,354
+[16] Button "Gas" (Search for Gas) {tap} @486,354
+[17] Button "Parks" (Search for Parks) {tap} @714,354
+[18] Button "Groceries" (Search for Groceries) {tap} @961,354
+[19] Box (Layers) {tap} @1004,514
+[20] Box (Explore) {selected} @108,2253
+[21] Text "Explore" {selected} @108,2292
+[22] Box (Go) {tap} @324,2253
+[23] Text "Go" @324,2292
+[24] Box (Saved) {tap} @540,2253
+[25] Text "Saved" @540,2292
+[26] Box (Contribute) {tap} @756,2253
+[27] Text "Contribute" @756,2292
+[28] Box (Updates) {tap} @972,2253
+[29] Text "Updates" @971,2292
+[30] Button (Directions) {tap} @965,1505
+[31] Box (Location services disabled. Enable location services to re-center map to your location.) {tap} @980,1306
+Screen size: 1080x2400
