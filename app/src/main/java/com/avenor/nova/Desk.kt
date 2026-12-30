@@ -50,7 +50,8 @@ object Desk {
             Do.DropReminder -> notes(c, j.about).singleOrNull()?.let { one(j) }
             Do.When, Do.Long, Do.Where, Do.Alarm, Do.Remind -> event(c, j.about, j.day)?.let { one(j) }
             Do.Between -> if (event(c, j.about, j.day) == null || event(c, j.more, j.day) == null) null else one(j)
-            Do.Day, Do.Free, Do.Next, Do.RemindAll -> events(c, j.day)?.let { one(j) }
+            Do.Free -> if (j.about.isEmpty()) events(c, j.day)?.let { one(j) } else event(c, j.about, j.day)?.takeIf { !it.allDay && it.end > it.begin }?.let { one(j) }
+            Do.Day, Do.Next, Do.RemindAll -> events(c, j.day)?.let { one(j) }
             Do.People -> events(c, j.day)?.takeIf { names(c, it).isNotEmpty() }?.let { one(j) }
             Do.Caller, Do.Missed -> PhoneData.rings(c)?.let { one(j) }
             Do.NewList -> one(j)
@@ -123,7 +124,8 @@ object Desk {
             Do.Where -> event(c, j.about, j.day)?.let { e -> say(if (e.place.isEmpty()) "Your calendar doesn't say where ${e.title} is. It's ${at(e)}." else "${e.title} is at ${e.place}, ${at(e)}.") }
             Do.Between -> { val (a, b) = listOf(event(c, j.about, j.day) ?: return null, event(c, j.more, j.day) ?: return null).sortedBy { it.begin }; if (a.allDay || b.allDay || a.begin == b.begin && a.title == b.title) return null
                 say(if (b.begin <= a.end) "None: ${a.title} ends at ${hm(a.end)}, and ${b.title} starts at ${hm(b.begin)}." else "${lasts(b.begin - a.end)}: ${a.title} ends at ${hm(a.end)}, and ${b.title} starts at ${hm(b.begin)}.") }
-            Do.Free -> { val l = events(c, j.day)?.filter { !it.allDay } ?: return null; val e = l.maxByOrNull { it.end }
+            Do.Free -> if (j.about.isNotEmpty()) event(c, j.about, j.day)?.let { e -> val next = events(c, "")?.firstOrNull { !it.allDay && it.begin >= e.end && it.begin - e.end < 6 * 3_600_000L }
+                say("${e.title} is over at ${hm(e.end)} ${onDay(e.begin)}." + if (next == null) "" else " After that comes ${next.title}, at ${hm(next.begin)}.") } else { val l = events(c, j.day)?.filter { !it.allDay } ?: return null; val e = l.maxByOrNull { it.end }
                 say(if (e == null) "There's nothing in your calendar ${day(j)}, so you're free all day." else if (e.end <= now) "You're free now: your last appointment, ${e.title}, was over at ${hm(e.end)}." else "From ${hm(e.end)} ${day(j)}, that's when ${e.title} is over.") }
             Do.Day -> { val l = events(c, j.day) ?: return null
                 say(if (l.isEmpty()) "There's nothing in your calendar ${day(j)}." else "${day(j).removePrefix("on ").replaceFirstChar { it.uppercase() }} you have:\n" + l.joinToString("\n") { e -> "• " + (if (e.allDay) "all day" else hm(e.begin) + "–" + hm(e.end)) + "  ${e.title}" + if (e.place.isEmpty()) "" else " @ ${e.place}" }) }

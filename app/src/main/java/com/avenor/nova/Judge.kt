@@ -77,8 +77,11 @@ object Judge {
     private val OPENER = Regex("(?i)\\b(?:open(?: up)?|launch|start|fire up|pull up|bring up|go to|switch to|take me to|go on)\\s+(?:up )?(?:the |my )?([\\p{L}\\p{N}' ]{2,24}?)(?: app)?(?: (?:please|pls|for me|now|real quick|thanks|thx|rn))*[.!]?$")
 
     /** What to say to her hands: [canon] with the number, the time or the app from the sentence in its place. When something has no place she didn't get all of it: null. */
+    private val AFTER = Regex("(?i)\\b(?:after|once|when)\\s+(?!(?:my |the |that |this |our )?(?:very )?(?:last|final|all|everything|work|that|am|can|will|do|is|are|does|i)\\b)[\\p{L}]")
     fun fill(canon: String, said: String, apps: Collection<String> = KNOWN, around: DeskWords.Around = AROUND): String? {
         if (canon.any { it in "&^*" } || " %" in canon) { var c = canon
+            // "When am I free after yoga": then it's about yoga. After something she doesn't know: not hers.
+            if ("after my last" in c && AFTER.containsMatchIn(said)) { if (DeskWords.thing(said, around.events) == null) return null; c = "when am i free after ^ %" }
             if ('&' in c) c = c.replace("&", DeskWords.person(said, around.people)?.first ?: return null)
             if ('^' in c) c = c.replace("^", DeskWords.thing(said, around.events)?.first?.lowercase() ?: return null)
             if ('*' in c) c = c.replace("*", DeskWords.thing(said, around.notes)?.first?.lowercase() ?: return null)

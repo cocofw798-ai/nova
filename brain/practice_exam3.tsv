@@ -1,0 +1,332 @@
+about_android	Android version here
+about_android	Can you tell me my Android version?
+about_android	Confirm which Android edition I'm running
+about_android	Give me the Android version information.
+about_android	Give me the Android version, please.
+about_android	I need to know the Android version, like right now.
+about_android	I want to know my Android version
+about_android	I want to know the Android version on my phone.
+about_android	Tell me what Android OS version this phone is using.
+about_android	What Android OS version am I using?
+about_android	Which Android OS variant is running
+about_android	Which Android edition do I have
+about_android	Which Android firmware version is installed
+about_android	could you look up the android version on this phone
+about_android	what is the android version of this device
+about_android	what version of android am i running on this device
+about_build	Build code
+about_build	Build details
+about_build	Could you glance at the build info real quick?
+about_build	Current build
+about_build	How is the build logged here?
+about_build	Is the build number visible here?
+about_build	Read the build number, please.
+about_build	Tell me this phone's build info
+about_build	What build is this?
+about_build	What's the build label
+about_build	What's the build label on this version?
+about_build	What's the build version?
+about_build	build date
+about_build	what is the build number for this phone
+about_build	what version build is this
+about_build	what's the exact build code for my phone
+about_model	Can you check what kind of phone this is?
+about_model	Device model identifier now
+about_model	Identify the specific handset model within my grasp.
+about_model	Model name please.
+about_model	Reveal the model name
+about_model	Samsung model
+about_model	Samsung model query
+about_model	Tell me the phone model name
+about_model	This thing’s slow what model is it
+about_model	What phone model am I using
+about_model	What type of phone am I on
+about_model	What's the make and model here?
+about_model	Which model is my phone?
+about_model	Which phone model am I holding
+about_model	Which phone model is this phone
+about_model	give me my device model
+call_last	Check the last incoming call.
+call_last	Do you know who the last phone call was from?
+call_last	Give me the last caller.
+call_last	Previous call display header
+call_last	Previous call originator
+call_last	Tell me who called most recently
+call_last	What was my last call?
+call_last	What was the name of the person who called me last?
+call_last	What was the name on my last call?
+call_last	What’s the identity behind the last call I received?
+call_last	What’s the number associated with the last call?
+call_last	Who was it that just called?
+call_last	Who was the last call before this one
+call_last	Who was the last person to call my number
+call_last	last call who name
+call_last	who was the most recent call from
+call_missed	Did I miss any calls from my boss? Important matters must be addressed.
+call_missed	Did I miss any important calls? I need to prioritize callback timing.
+call_missed	Exhume the missed rings from my device's forgotten cache.
+call_missed	I missed some calls, what were they?
+call_missed	I want the missed calls.
+call_missed	List missed calls from this morning. Only one is from my friend.
+call_missed	Missed calls
+call_missed	Show me my missed calls
+call_missed	Unanswered calls
+call_missed	What calls came in before I woke up? Check overnight misses first.
+call_missed	What calls did I miss today? I need a quick rundown of missed calls.
+call_missed	What missed calls do I have?
+call_missed	Where are my missed calls?
+call_missed	Who called me and I didn't answer?
+call_missed	bring up my missed calls
+call_missed	i want to read my missed calls
+ev_alarm	Alarm 30 mins before Sam's 11am flight
+ev_alarm	Alarm before sister's wedding
+ev_alarm	Can you set an alarm 30 minutes before my dentist appointment?
+ev_alarm	Could you set a pre-meeting alarm 30 minutes early?
+ev_alarm	I need a buzz 1 hour before my sister's wedding rehearsal
+ev_alarm	I need an alarm set for half an hour before Sam's dentist appointment.
+ev_alarm	I need an alarm to go off thirty minutes before Sam's dentist appointment.
+ev_alarm	I'm bad with timings—make it ring 40 minutes before Mike's show
+ev_alarm	Make a pre-warn alarm 20 minutes early for my piano recital
+ev_alarm	Set a chime 20 minutes early for Sam's surprise party
+ev_alarm	Set an alarm 30 minutes before Sam's meeting
+ev_alarm	Set an alarm before Sam's dentist visit.
+ev_alarm	Set an alarm to ring before the dentist.
+ev_alarm	Wake me 30 minutes early for my dentist appointment next Tuesday
+ev_alarm	could Sam set an alarm before the dentist at four thirty
+ev_alarm	set it to chime thirty minutes before the appointment
+ev_day	Any plans with Mom and Dad this weekend
+ev_day	Can you tell me what's in Sam's calendar for today?
+ev_day	Does Sam have anything on his calendar Friday?
+ev_day	Open my calendar for today.
+ev_day	Show me Sam’s calendar for tomorrow.
+ev_day	What appointments does Alex have on Friday?
+ev_day	What's Sam's plan today
+ev_day	What's Sam's schedule today
+ev_day	What's on the calendar Friday
+ev_day	What’s happening on Sam’s calendar tomorrow?
+ev_day	What’s happening with Sam’s calendar tomorrow?
+ev_day	any plans on my calendar for friday?
+ev_day	check my calendar for tomorrow, will ya?
+ev_day	is there anything on my calendar for tomorrow morning
+ev_day	mom's appointment tomorrow
+ev_day	what do i have planned for today
+ev_free	After my last meeting, when am I free to begin again?
+ev_free	Can you give me Sam's free time after the last thing?
+ev_free	Can you see when the vet finishes? Need to slot something in.
+ev_free	Clear after?
+ev_free	Tell me when I'm free after the last appointment wraps up.
+ev_free	What time am I free after this meeting?
+ev_free	What time am I free post Sam’s appointment?
+ev_free	What time does the dentist finish on Monday?
+ev_free	What time does the dentist finish on Thursday?
+ev_free	What's the next available time after my last event?
+ev_free	free once the dentist confirms
+ev_free	looking past Sam's final appointment to available time
+ev_free	what time Sam wraps up after the final dentist visit
+ev_free	what time does the dentist’s schedule clear after the last patient monday
+ev_free	when am i free after my last thing on the calendar
+ev_free	when tom free
+ev_long	Can you check how long Sam’s meeting ends? I want to catch him after lunch.
+ev_long	Cleaning appointment takes how long?
+ev_long	Duration of Sam's dentist visit
+ev_long	How long does the dentist appointment take next week?
+ev_long	How long does the dentist appointment take with the specialist?
+ev_long	How long does the lawyer meeting go
+ev_long	How long is Sam at the dentist
+ev_long	How long is my dentist checkup
+ev_long	How long is the appointment scheduled for Thursday morning?
+ev_long	How long is the dentist today
+ev_long	How long’s my dentist’s time block on Friday?
+ev_long	how long does the cleaning take with the dentist next week
+ev_long	how long does the nightguard fitting take
+ev_long	how long will the appointment with the dentist last this coming monday
+ev_long	the duration of my lunch
+ev_long	what is the length of the wisdom teeth removal
+ev_next	Next appointment when
+ev_next	Sam's next cleaning session booked
+ev_next	What's the next item on my calendar?
+ev_next	What's the next thing I need to do?
+ev_next	What's the next thing I'm doing?
+ev_next	What's the upcoming appointment?
+ev_next	What's the upcoming event on my calendar?
+ev_next	When's my next thing
+ev_next	When's the next appointment I've got?
+ev_next	When's the next thing I'm doing?
+ev_next	When's the next time Sam's around?
+ev_next	Which time is next for the orthodontist?
+ev_next	do you know what's on my calendar next
+ev_next	may I ask what Sam's next appointment is
+ev_next	what's the next available moment
+ev_next	when Sam's next dental begins
+ev_remind	Alert me 15 minutes before Dr. Smith’s meeting Friday
+ev_remind	Dentist appointment today alert 30 minutes before
+ev_remind	I need a heads-up 30 minutes before Sam’s dentist check-up.
+ev_remind	I need a nudge 30 minutes before Alex’s birthday party.
+ev_remind	Just a thirty-minute heads up before the dentist.
+ev_remind	Nudge me before Mom's birthday party next Sunday
+ev_remind	Punch in a reminder 30 mins before Grandma’s birthday dinner.
+ev_remind	Remind me 30 minutes before the dentist appointment on Wednesday.
+ev_remind	Remind me before the dentist, thirty minutes early.
+ev_remind	Remind me thirty minutes before the appointment with the dentist.
+ev_remind	Remind me to buy flowers 1 hour before Sarah's wedding on Saturday
+ev_remind	Set a reminder thirty minutes before Sam's appointment.
+ev_remind	Set an alert 60 minutes before the dentist appointment.
+ev_remind	Warn me half an hour before dentist extraction Monday
+ev_remind	Would you notify me 15 minutes before my flight for the family vacation?
+ev_remind	what can I say to set a reminder one hour before the dentist
+ev_when	Any word on when I’m due for a visit Sunday
+ev_when	I need to know when I'm booked with the dentist.
+ev_when	I need to pin down when my dental session is set.
+ev_when	May I get the dentist appointment time
+ev_when	Sam's dentist appointment, what time is it
+ev_when	Thursday's dental time
+ev_when	What day is Dad's meeting with the lawyer?
+ev_when	What day is my crown scheduled this month
+ev_when	What day is the dentist coming by tomorrow
+ev_when	What time is my cleaning with Maria
+ev_when	When is the dentist appointment for Sam?
+ev_when	When is the next open slot with the dentist
+ev_when	When's my turn for the dental consultation?
+ev_when	When's the dentist for next year?
+ev_when	When's the scheduled time for a cleaning with the dentist?
+ev_when	what’s the time of the dentist appointment
+ev_where	Check where Liam’s dentist is—next week.
+ev_where	Do you know where Sam’s dentist visit is?
+ev_where	I need the dentist location now.
+ev_where	Tell me where Sam is with the dentist tomorrow.
+ev_where	Where is Nana's doctor visit on Sunday morning
+ev_where	Where is Sam's dental visit scheduled?
+ev_where	Where is the dental visit on my calendar?
+ev_where	Where is the dentist appointment for Monday?
+ev_where	Where should I go for the birthday party with Emma
+ev_where	Where should I go for the dentist appointment after noon Wednesday
+ev_where	Where’s Ethan’s dental appointment on Wednesday?
+ev_where	Where’s the dentist’s slot?
+ev_where	where does the hygienist fit in
+ev_where	where is my appointment at the dentist's
+ev_where	where is the appointment with the dentist listed
+ev_where	where’s my dentist now
+other	Are you trying to tell me about the 30 minute dentist
+other	Ask Google Assistant to find info about that Android version
+other	Block unknown numbers automatically
+other	Can I ask my wife to cancel the dentist reminder for me
+other	Can you explain how the contacts feature shows addresses?
+other	Can you not tell me the duration of the dentist appointment?
+other	Can you sync this appointment with my smartwatch calendar?
+other	Cancel the dentist alert from the Apple Watch
+other	Cross-reference these dates with my printed planner sheets.
+other	Did it actually save last night?
+other	Did you know my calendar app syncs with Google Calendar?
+other	Export next month's schedule to a spreadsheet for planning.
+other	How can I adjust its sensitivity?
+other	How do I access it on my watch?
+other	How do I turn off the dentist 30 minute warning
+other	How does this differ from my smart watch's calendar sync?
+other	How long does the reminder take?
+other	I already have a calendar alert set.
+other	I want to donate my old phone with that Android version
+other	I was referring to the one on my computer.
+other	I'm napping, keep the phone silent
+other	Ignore the previous command
+other	Is that the one that syncs with the watch?
+other	Is there a way to show Sam's place on Google Maps instead?
+other	It heard something else
+other	Maybe ask Alexa instead
+other	Maybe check after the meeting
+other	My smart speaker isn't responding—check its settings
+other	Please do not calculate the time for my dental appointment.
+other	Remind me about this appointment next month.
+other	Schedule a separate alert for next Tuesday's reminder.
+other	Send a message to Sarah about Sam's new address
+other	Stop telling me how long the dentist appointment takes.
+other	Stop using these words for this model
+other	The alarm on my smartwatch went off instead.
+other	This isn’t urgent right now.
+other	This reminder should wait until I confirm my availability next week
+other	Turn the volume down
+other	What if I have a meeting right before this one?
+other	Why isn't my old phone showing Sam's address anymore?
+other	asking how the feature works
+other	asking to turn off notifications
+other	block calls from private numbers
+other	can you check sam's number on my tablet instead
+other	complaining about too many notifications
+other	confirm the appointment time for me
+other	i was just reading about privacy settings
+other	inform my colleague about the update
+other	is my model still supported
+other	mute the ringer for this contact
+other	open it on the laptop
+other	saying I already know the time
+other	set a reminder to check missed calls next week
+other	skip the calendar and play music
+other	snoozing the calendar alert
+other	turn off the bluetooth right now
+other	what are the limitations of looking up numbers
+other	what happens if I reject a call
+other	what is the storage usage
+other	what model was that again
+rem_drop	Cancel the dentist reminder on Sam
+rem_drop	Cancel the dentist reminder, it's outdated.
+rem_drop	Cancel the reminder about the dentist visit.
+rem_drop	Delete dentist reminder this afternoon
+rem_drop	Delete dentist reminder tomorrow
+rem_drop	Ditch the Thursday reminder Sam set last week
+rem_drop	I need to cancel the dentist reminder for this Friday.
+rem_drop	I want to instruct my phone to remove the dentist reminder.
+rem_drop	Kill that dentist reminder I set earlier.
+rem_drop	Kindly remove the dentist appt reminder for Thursday.
+rem_drop	Please delete the reminder about Sam’s dentist visit on Tuesday.
+rem_drop	Remove the appointment reminder
+rem_drop	Sam’s dentist reminder, please cancel it
+rem_drop	could you get rid of the reminder about the dentist visit
+rem_drop	could you remove the reminder about the dentist for Tuesday
+rem_drop	my reminder to cancel the dentist
+who_address	Find Sam’s place and tell me.
+who_address	I need Sam's address now
+who_address	Lisa home address
+who_address	Mike's address FOR DELIVERY
+who_address	Mike's address URGENT
+who_address	Need Sam's address not today
+who_address	Pull Sam's address from my phone records for the surprise anniversary dinner
+who_address	Sam's home location
+who_address	Sam’s street address
+who_address	The actual address of Sam's house
+who_address	The dentist’s office address? It’s due soon.
+who_address	Tommy home address
+who_address	is sam's address available
+who_address	tell me where Sam lives, from my contacts
+who_address	what address does sam have
+who_address	what's Sam's home address and read it back to me
+who_map	Find Sam's address on the map
+who_map	I need Sam on the map
+who_map	I'm looking for Sam's address on the map.
+who_map	Map where they are
+who_map	Put Sam's location on the map.
+who_map	Sam's whereabouts on map
+who_map	Where is my brother's house on the map
+who_map	may I see Sam's location on the map
+who_map	may I view Sam's location on the map
+who_map	pin Sam's location
+who_map	put Sam on the map for me
+who_map	what is Sam's address on the map
+who_map	what map shows Sam's location
+who_map	where does sam live on map
+who_map	where is sam living map
+who_map	where sam's home is on map
+who_number	Can you get me Sam's contact info, they're a dentist and I have a filling Wednesday?
+who_number	Can you look up Sam's phone number please?
+who_number	Find Sam's number
+who_number	Get Sam's digits from my contacts list, please.
+who_number	Give me Sam's number, they're my dentist and I have a cleaning tomorrow.
+who_number	I have to confirm my dentist visit on Friday with their office—what's their number saved as?
+who_number	Look Sam's number up.
+who_number	Please tell Sam on my phone who called.
+who_number	Sam phone number
+who_number	Sam's contact info
+who_number	Sam's dentist called—how do I find their number?
+who_number	Uncle Bob's phone
+who_number	What's the dentist's number on file
+who_number	What's the dentist's phone number?
+who_number	What's the number for Sam
+who_number	could sam's number be found

@@ -41,6 +41,8 @@ object DeskWords {
 
     private val NEXT = rx("(?:what|when|where)(?:'s| is) my next (?:appointment|meeting|event|thing|plan)|what do i have next|what's next (?:$CAL|today)")
     private val FREE = listOf(rx("(?:when|what time) (?:am|will) i (?:be )?(?:free|done|finished)(?: again)?(?: $DAY)?(?: after my last (?:appointment|meeting|thing))?(?: $DAY)?"), rx("when (?:does|is) my last (?:appointment|meeting|thing) (?:end|over|finish|finished|done)(?: $DAY)?"))
+    /** "When am I free after yoga" is about yoga, not about the end of the day. */
+    private val FREEAFTER = rx("(?:when|what time|from when) (?:am|will) i (?:be )?(?:free|done|finished)(?: again)?(?: $DAY)? after $MY$WHAT(?: $DAY)?")
     private val DAYPLAN = listOf(rx("what(?:'s| is| do i have| have i got) $CAL(?: $DAY)?"), rx("what(?:'s| do i have| have i got)(?: planned| to do| on| going on)?(?: $DAY)"), rx("(?:do i have|have i got) (?:anything|something|any appointments|any plans|plans|appointments|any meetings)(?: planned| on)?(?: $CAL)?(?: $DAY)(?: $CAL)?"),
         rx("(?:show me |show |read me |read |tell me )(?:my )?(?:calendar|agenda|schedule|appointments)(?: $DAY)?"))
     private val HOWLONG = listOf(rx("how long (?:is|does|will) $MY$WHAT(?: take| last| be)?(?: $DAY)?"))
@@ -125,6 +127,7 @@ object DeskWords {
         if (ANDROID.matches(t)) return Job(Do.Android)
         if (NEXT.matches(t)) return Job(Do.Next)
         FREE.on(t)?.let { return Job(Do.Free, day = day(it).ifEmpty { "today" }) }
+        FREEAFTER.find(t)?.groupValues?.drop(1)?.let { g -> return Job(Do.Free, about = about(g[1]) ?: return null, day = day(listOf(g[0], g[2]))) }
         DAYPLAN.on(t)?.let { return Job(Do.Day, day = day(it).ifEmpty { "today" }) }
         HOWLONG.on(t)?.let { g -> return Job(Do.Long, about = about(notDay(g).firstOrNull() ?: return null) ?: return null, day = day(g)) }
         WHERE.find(t)?.groupValues?.drop(1)?.let { g -> return Job(Do.Where, about = about(g[0]) ?: return null, day = day(g.drop(1))) }

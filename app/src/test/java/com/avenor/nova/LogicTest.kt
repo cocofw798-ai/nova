@@ -2229,6 +2229,7 @@ Screen size: 1080x2400
         fun ev(s: String, what: String, about: String, day: String, mins: Int = 0) = assertEquals(s, listOf(d[what], about, day, mins), p(s)?.let { listOf(it.what, it.about, it.day, it.mins) })
         ev("what time is my dentist tomorrow?", "When", "dentist", "tomorrow"); ev("when do I have to be at the swimming tomorrow?", "When", "swimming", "tomorrow"); ev("when does my class start on friday", "When", "class", "friday")
         ev("how long is my bank visit tomorrow?", "Long", "bank visit", "tomorrow"); ev("where's my interview", "Where", "interview", ""); ev("when am I free again after my last appointment tomorrow?", "Free", "", "tomorrow")
+        ev("when am I free after yoga on friday?", "Free", "yoga", "friday"); ev("when will I be done after my dentist tomorrow", "Free", "dentist", "tomorrow")
         ev("check when my moving day is tomorrow and set an alarm 45 minutes before it", "Alarm", "moving day", "tomorrow", 45); ev("I need an alarm 75 minutes before tomorrow's flight, it's in my calendar", "Alarm", "flight", "tomorrow", 75)
         ev("check when my job interview is tomorrow and remind me an hour before it", "Remind", "job interview", "tomorrow", 60); ev("remind me half an hour before my haircut on friday", "Remind", "haircut", "friday", 30)
         ev("remind me 20 minutes before everything that's in my calendar tomorrow", "RemindAll", "", "tomorrow", 20); ev("what do I have on friday", "Day", "", "friday"); ev("I don't need to book the train anymore, cancel that reminder", "DropReminder", "book the train", "")
@@ -2250,6 +2251,8 @@ Screen size: 1080x2400
         assertEquals("where does Sam live", DeskWords.mask("where does Zoë Haddad live", a)); assertEquals("when is my dentist tomorrow", DeskWords.mask("when is my job interview tomorrow", a)); assertEquals("turn on wifi", DeskWords.mask("turn on wifi", a))
         assertEquals("what's Zoë Haddad's address", Judge.fill("what's &'s address", "where zoë at, address pls", around = a)); assertEquals("remind me 60 minutes before yoga tomorrow", Judge.fill("remind me # before ^ %", "remind me 60 min before yoga tomorrow", around = a)); assertNull(Judge.fill("remind me # before ^ %", "remind me before yoga", around = a))
         assertEquals("when is yoga", Judge.fill("when is ^ %", "when's yoga again", around = a)); assertEquals("cancel the reminder about water the plants", Judge.fill("cancel the reminder about *", "forget the plants reminder", around = a))
+        // Free after yoga isn't free for the day. And after something she doesn't know, it's not hers.
+        val free = "when am i free after my last appointment %"; assertEquals("when am i free after yoga tomorrow", Judge.fill(free, "yoga over tomorrow, when am i free after yoga", around = a)); assertEquals("when am i free after my last appointment tomorrow", Judge.fill(free, "how late am i done after everything tomorrow", around = a)); assertNull(Judge.fill(free, "am i free after the dance class tomorrow", around = a))
         assertTrue(Judge.fits("remind me an hour before the dentist tomorrow", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist and then text Sam", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist"))
     }
 

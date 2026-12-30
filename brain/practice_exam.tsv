@@ -949,7 +949,7 @@ other	Life is chaotic but we're doing fine
 other	Lock the back patio
 other	Lock the front door
 other	Lock the smart locks
-other	Look up what I have scheduled for Monday
+ev_day	Look up what I have scheduled for Monday
 other	Lower the curtains in the nursery
 other	Make a note that the internet code is 7392
 other	Make a packing list for the flight to Denver
@@ -1449,7 +1449,7 @@ other	turn up the heat and text David the wifi password is on the fridge
 other	turn up the volume when I get to the gym
 other	vibrate on incoming calls when I'm in a library
 other	what songs are on hold right now
-other	what time is my next meeting
+ev_next	what time is my next meeting
 other	what's my step count today
 other	what's the stock price of Tesla
 other	what's the traffic like right now

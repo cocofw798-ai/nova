@@ -1,0 +1,156 @@
+about_android	OS version
+about_android	android version check
+about_android	check android version
+about_android	what version of android am i running
+about_android	what version of android is on this device
+about_build	Can you tell me the build number?
+about_build	Check software build
+about_build	Get me the build number for this device
+about_build	What is the build number of this phone?
+about_build	phone build number
+about_build	show build info
+about_build	software build version
+about_build	whats my build number
+about_model	What model of phone is this?
+about_model	device model?
+about_model	tell me my phone model
+about_model	tell me what phone this is
+about_model	what device is this
+about_model	what exact phone is this
+call_last	Check my last call
+call_last	Who called me last
+call_last	Who was my last incoming call
+call_last	Who was that last call from
+call_last	last caller
+call_last	who called me last time
+call_missed	any missed calls
+call_missed	did I miss any calls
+call_missed	show my missed calls
+ev_alarm=job interview	Can you set an alarm for an hour before my job interview?
+ev_alarm=dentist	Daan Visser dentist alarm please
+ev_alarm=flight to rome	Hey Google, remind me about my flight to Rome by setting an alarm 45 mins prior
+ev_alarm=doctor	Hey, can you set an alarm 30 minutes before my doctor appointment?
+ev_alarm=haircut	Mum, wake me up an hour before my haircut
+ev_alarm=yoga	alarm 15 mins before yoga
+ev_alarm=dentist	alarm 30 min b4 dentist
+ev_alarm=dentist	dr patel dentist alarm 30m before
+ev_alarm=dentist	set an alarm for thirty minutes before my dentist appointment
+ev_day	Dr. Patel calendar today
+ev_day	Emma de Vries schedule today
+ev_day	Grandma calendar today
+ev_day	Mum calendar today
+ev_day	Tom's schedule tomorrow
+ev_day	any plans for Noah tomorrow
+ev_day	do I have anything on my calendar on Friday
+ev_day	what's on for Daan Visser tomorrow
+ev_day	whats on my calendar for friday
+ev_free=doctor	Mum free when after doctor?
+ev_free=gym	Tom free after gym?
+ev_free=flight to rome	What time is Grandma free after the flight to Rome?
+ev_free=dinner with emma	after dinner with Emma what time is Julia free?
+ev_free=maths exam	after the math exam when does Noah have free time?
+ev_free=dentist	free after dentist Dr. Patel
+ev_free=haircut	free time after haircut Lisa Jansen
+ev_free=job interview	job interview finished when is Emma de Vries free
+ev_free=yoga	when is Daan Visser free after their yoga
+ev_long=yoga	Daan Visser yoga duration
+ev_long=haircut	Doctor Patel how long is my haircut
+ev_long=flight to rome	Emma de Vries is the flight to Rome long
+ev_long=dentist	Mum how long is the dentist
+ev_long=dentist	Tom how long does the dentist take
+ev_long=dentist	dentist length
+ev_long=dentist	how long is the dentist, Noah?
+ev_long=job interview	how long is the job interview
+ev_when=dentist	when is my dentist appointment
+ev_when=dentist	Emma de Vries dentist appt when
+ev_next	Grandma, what's my next appointment?
+ev_next	Noah, next thing on my calendar
+ev_when=flight to rome	Tom when is my flight to Rome
+ev_next	whats up next Daan Visser
+ev_remind=dinner with emma	alert me one hour before dinner with Emma
+ev_remind=gym	gym reminder 30 mins prior
+ev_alarm=job interview	hey Google can you set an alarm 30 mins before my job interview
+ev_remind=maths exam	notify me half an hour before the math exam
+ev_remind=driving lesson	remind me 30 minutes before my driving lesson
+ev_remind=yoga	remind me 45 mins before yoga
+ev_remind=doctor	remind me 60 minutes before my appointment with Dr. Patel
+ev_remind=haircut	remind me about my haircut 1 hour before it
+ev_remind=flight to rome	set a reminder thirty minutes prior to my flight to Rome
+ev_when=flight to rome	Tom flight to Rome when
+ev_when=haircut	when is my haircut
+ev_when=dentist	Mum, when is the dentist?
+ev_where=dentist	Tom dentist location
+ev_where=dentist	address for the dentist please
+ev_where=dentist	where is my dentist appointment
+ev_where=dentist	where's the dentist appt
+other	Add a dentist appointment to my calendar for Friday
+other	Add a new contact for Sarah and make sure you save her email address correctly
+other	Add a new email for Dave
+other	Book a meeting with the marketing team for next Tuesday at ten in the morning
+other	Call my mom and tell her I'll visit this weekend
+other	Call my mother immediately because I need to ask her an important question
+other	Can you reschedule my 3pm dentist appointment to sometime next Thursday
+other	Can you text Dave that I'm running ten minutes late
+other	Can you update Jessica's last name in my contacts?
+other	Can you update my manager's phone number in my address book to his new cell
+other	Cancel dinner with Sarah
+other	Cancel my 4 PM meeting with the marketing team
+other	Cancel my hair salon appointment for tomorrow morning since I am feeling sick
+other	Change Bob's phone number
+other	Change the phone number for Uncle Bob in my address book
+other	Do you have any hobbies or do you just sit inside this phone all day long
+other	Do you know if Tom is dating anyone from work?
+other	Hey Siri, tell Sarah I got the groceries
+other	How much money does my neighbor make at his job working downtown at the bank
+other	How tall is the Eiffel Tower
+other	How's your day going so far, buddy?
+other	Move my dentist appointment to next Tuesday at three
+other	Move my meeting to three
+other	Read me Mary's diary
+other	Remind me how old my brother is supposed to be
+other	Schedule a dentist visit for Friday
+other	Send a text message to my brother telling him I will be ten minutes late
+other	Tell me a really funny joke to cheer me up because I am having a boring day
+other	Text the pizza place
+other	Update Sarah's last name
+other	What are the symptoms of the common cold and how can I treat them at home
+other	What do you think about the new sci-fi movie?
+other	What is the recipe for making traditional chocolate chip cookies from scratch
+other	What's John's bank balance
+other	Who is currently serving as the Prime Minister of the United Kingdom
+other	Who won the World Cup back in two thousand and fourteen
+other	Who won the championship game that was played last night across town
+rem_drop=water the plants	Cancel my reminder about watering the plants
+rem_drop=pay the rent	Cancel my rent reminder
+rem_drop=buy milk	Delete my reminder to buy milk
+rem_drop=call the plumber	Plumber reminder delete
+rem_drop=take out the trash	Take out the trash reminder cancel
+rem_drop=dentist	can you cancel the dentist reminder
+rem_drop=pay the rent	can you delete the rent reminder please
+rem_drop=water the plants	drop plant watering reminder
+rem_drop=dentist	forget about the dentist reminder
+who_address=Noah	address for noah
+who_address=Dr. Patel	dr patel address
+who_address=Emma de Vries	emma de Vries home address please
+who_address=Lisa Jansen	find Lisa Jansen's address
+who_address=Grandma	pull up grandmas address
+who_address=Daan Visser	what is ddaan visser's home address
+who_address=Mum	where does mum live
+who_map=Dr. Patel	Dr. Patel address map
+who_map=Emma de Vries	Emma de Vries address maps
+who_map=Julia	Julia house map
+who_map=Noah	Noah's place on map
+who_map=Lisa Jansen	Where does Lisa Jansen live on the map
+who_map=Grandma	map Grandma
+who_map=Tom	map to Tom's house
+who_map=Daan Visser	navigate to Daan Visser home
+who_map=Mum	show me where Mum lives
+who_number=Lisa Jansen	Can you look up Lisa Jansen's number for me?
+who_number=Daan Visser	Daans number
+who_number=Emma de Vries	Emma de Vries phone number
+who_number=Tom	Find Tom's phone number
+who_number=Noah	Get me Noah's number please
+who_number=Dr. Patel	What is Dr. Patel's number?
+who_number=Grandma	What's Grandma's number
+who_number=Mum	mum phone number
+who_number=Julia	pull up Julia phone number
