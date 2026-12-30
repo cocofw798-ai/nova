@@ -81,7 +81,7 @@ object Finder {
         return listOf(main, single, main.split(' ').filter { it.length > 3 }.maxByOrNull { it.length }.orEmpty()).filter { it.length > 2 }.distinct()
     }
 
-    val ABOUT = Regex("(?i)\\b(sounds?|audio|tones?|vibrat\\w*|haptics?|pointer|cursor|animations?|screen|display|lock ?screen|power button|side (?:key|button)|captions?|subtitles?|notifications?|gestures?|keyboard|swipe|navigation|wake|" +
+    val ABOUT = Regex("(?i)\\b(sounds?|audio|tones?|vibrat\\w*|haptics?|pointer|cursor|animations?|screen|display|lock ?screen|power button|side (?:key|button)|captions?|subtitles?|notifications?|gestures?|keyboard|swipe|navigation|wake|time to take action|" +
         "magnif\\w*|contrast|talkback|read(?:ing)? aloud|font|colou?rs?|battery|charg\\w*|refresh|motion|smooth\\w*|always[- ]on|edge|bubbles?|spell ?check\\w*|autocorrect|auto-correct|predictive|suggestions?|assistant|clipboard|screensaver|screen saver|wallpaper|icons?|quick settings|" +
         "calls?|flash|blur|transparency|touch|taps?|one-handed|split|multi window|updates?|widgets?|nearby|cast|ringtone|time ?zone|24-hour|optimi[sz]\\w*|adaptive|media|recommendations?|descriptions?)\\b")
     private val ALONE = Regex("(?i)^(?:the |my )?(magnification|talkback|autocorrect|auto-correct|bubbles|haptics|spell ?check(?:er)?|screensaver|screen saver|gestures|animations|predictive text)$")
@@ -93,7 +93,7 @@ object Finder {
         return ALONE.matches(w) || ABOUT.containsMatchIn(w) && words(w).size in 2..7
     }
 
-    private val CHOICE = Regex("(?i)^(?:(?:can|could|would|will) you )?(?:please )?(?:set|change|put|switch|make) (?:the |my )?(.{3,50}?) (?:to|on) (?:the )?([\\p{L}\\p{N}][\\p{L}\\p{N} -]{0,24}?)(?: please)?$")
+    private val CHOICE = Regex("(?i)^(?:(?:can|could|would|will) you )?(?:please )?(?:set|change|put|switch|make) (?:the |my )?(.{3,50}) (?:to|on) (?:the )?([\\p{L}\\p{N}][\\p{L}\\p{N} -]{0,24}?)(?: please)?$")
     /** Has a way of its own, or isn't a setting. */
     private val NO_CHOICE = Regex("(?i)\\b(?:volume|brightness|ringtone|wallpaper|language|font|text|screen time ?out|time ?zone|default|name|list|calendar|reminder|appointment|number|picture|photo)\\b")
     /** "Set the touch and hold delay to long" → that setting, and which of its choices. Also after a sentence about why. */

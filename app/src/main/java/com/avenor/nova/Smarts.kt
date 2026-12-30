@@ -83,6 +83,8 @@ object Smarts {
         data class ScreenTimeout(val option: String) : Hand()
         data class TextSize(val bigger: Boolean) : Hand()
         data class AppNotifications(val app: String, val on: Boolean) : Hand()
+        /** With your people, appointments, reminders or calls (see [Desk]). */
+        data class Errand(val job: DeskWords.Job) : Hand()
     }
     private val SOUND_ON = Regex("^(?:(?:turn|put|switch|set) (?:the |my )?(?:phone'?s? |ringer |ring )?(?:sound|ringer|ringtone)s? (?:back )?(?:on|to normal)(?: again)?|(?:turn|put|switch) (?:back )?on (?:the |my )?(?:phone'?s? )?(?:sound|ringer|ringtone)s?(?: again)?|unmute (?:my |the )?(?:phone|ringer|sound)|(?:take|put|turn|set|switch) (?:the |my )?phone (?:off (?:silent|vibrate|mute)(?: mode)?|(?:back )?(?:to|on) (?:normal|sound|ring)(?: mode)?)|(?:the |my )?sound (?:back )?on(?: again)?)$")
     private val RINGER = Regex("^(?:(?:turn|put|switch|set) )?(?:on |the phone on |my phone on |to )?(silent|vibrate)(?: mode)?(?: on)?$")
@@ -574,7 +576,10 @@ object Smarts {
     private val CALL_LINE = Regex("(?im)^\\W*(?:step\\s*\\d{1,2}\\W*)?[a-z]+(?:_[a-z]+)*\\s*\\(\\s*(?:\\{.*\\}|\"[^\"]*\")?\\s*\\)\\W*$")
 
     /** Her "Step 3:" bookkeeping isn't for the user. */
-    fun forUser(text: String) = text.replace(CALL_LINE, "").replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
+    /** Notes between her and her AIs that one of them copied into its answer. (In her exam: "Your human just helped you: they tapped…") */
+    private val NOTES = Regex("(?is)(?:^|\\n)\\s*(?:Your human just helped you:|Check \\(your eyes|Your plan:).*$")
+    private val STEP_DONE = Regex("(?i)^\\s*step \\d{1,2} (?:is )?(?:done|complete[d]?)[.!:]\\s*(?=\\S)")
+    fun forUser(text: String) = text.replace(NOTES, "").replace(STEP_DONE, "").replace(CALL_LINE, "").replace(Regex("(?im)^\\s*\\**\\s*step\\s*\\d{1,2}\\**\\s*[:.\\-–]\\s*\\**\\s*"), "").trim()
         .removePrefix("⚡").trim() // ⚡ means "no AI needed": her AI copying it from the chat would be a fib
 
     /** A message's text; JSON null (sent when it only made tool calls) is no text, not the word "null". */

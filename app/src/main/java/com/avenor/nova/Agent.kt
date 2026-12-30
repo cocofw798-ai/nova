@@ -829,18 +829,28 @@ object Agent {
         val hand0 = if (fix) null else undo?.back ?: Smarts.handParts(prompt)
             // "Change it to 06…": of the contact it was just about.
             ?: Smarts.changeIt(prompt)?.let { nr -> messages.filter { it.text != prompt }.takeLast(2).joinToString(" ") { it.text }.takeIf { it.any(Char::isDigit) }?.let { PhoneData.mentioned(svc, it) }?.let { listOf("change $it's number to $nr" to Smarts.Hand.NewNumber(it, nr)) } }
-        val msg = if (hand0 != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
+        // Your own people, appointments, reminders and calls: looked up on the phone, done by hand.
+        val desk0 = if (hand0 != null || way != null || fix || wantsUndo || goOn != null || explain.isNotEmpty()) null else runCatching { Desk.hands(svc, prompt) }.getOrNull()
+        val msg = if (hand0 != null || desk0 != null || wantsUndo || fix) null else goOn?.second ?: Messenger.parse(svc, prompt)
         // Nothing her hands know word for word: does her own brain know what it means? Only when it's sure, and only things that can be undone.
-        val own = if (hand0 != null || msg != null || way != null || fix || wantsUndo || resume.startsWith("You already") || explain.isNotEmpty() || !OwnBrain.awake || Procedures.ownWay(svc, prompt)) null else runCatching { OwnBrain.reads(svc, prompt) }.getOrNull()
-        val hand = hand0 ?: own?.let { Smarts.handParts(it.canon) }
+        val own = if (hand0 != null || desk0 != null || msg != null || way != null || fix || wantsUndo || resume.startsWith("You already") || explain.isNotEmpty() || !OwnBrain.awake || Procedures.ownWay(svc, prompt)) null else runCatching { OwnBrain.reads(svc, prompt) }.getOrNull()
+        val desk = desk0 ?: own?.takeIf { Judge.desk(it.name) || it.name.startsWith("about_") }?.let { runCatching { Desk.hands(svc, it.canon) }.getOrNull() }
+        val hand = hand0 ?: desk?.hands?.ifEmpty { null } ?: own?.let { Smarts.handParts(it.canon) }
         if (own != null) {
             ActivityLog.log("ai", "My own brain: “${prompt.take(80)}” means ${own.what} (${Math.round(own.sure * 100)}% sure)")
-            if (hand != null) OwnBrain.didIt(svc, prompt, own)
+            if (hand != null || desk != null) OwnBrain.didIt(svc, prompt, own).takeIf { hand != null }
             else QuickCommands.tryHandle(svc, own.canon)?.let {
                 OwnBrain.didIt(svc, prompt, own); Stats.taskDone(svc); ActivityLog.log("done", "By her own brain: $it"); ActivityLog.log("result", "🧠 no AI needed"); reply("🧠 $it")
                 if (!testing) { Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id); if (asked) spotHabit(svc, prompt) }
                 return
             }
+        }
+        // "Is Bram in my contacts? If not, save them": he is, so there's nothing to do but say so.
+        if (desk != null && desk.hands.isEmpty()) {
+            if (own != null) OwnBrain.didIt(svc, prompt, own)
+            Stats.taskDone(svc); ActivityLog.log("done", "Looked it up: ${desk.why}"); ActivityLog.log("result", "⚡ no AI needed"); reply("${if (own != null) "🧠" else "⚡"} ${desk.why}")
+            if (!testing) { Diary.write(prompt, secs(), 0, false, messages.lastOrNull()?.id); if (asked) spotHabit(svc, prompt) }
+            return
         }
         // "How long was I on TikTok today", "which app takes the most space": counted on the phone.
         val counts = QuickCommands.clean(own?.canon ?: prompt).takeIf { hand == null && msg == null && !wantsUndo && !fix && Usage.isAsk(it) }
@@ -925,12 +935,25 @@ object Agent {
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I got stuck at this part: ${o?.left?.firstOrNull()?.let { Lane.ask(it) } ?: "open the app first"}. For the rest I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
                     if (o != null && o.did.isNotEmpty()) laneNote = "Already done just now by hand: ${o.did.joinToString(", ") { Lane.say(it) }}. Go on from the screen as it is now. Still to do: ${o.left.joinToString(", then ") { Lane.ask(it) }}.\n\n"
                 }
+                var dropNote = ""
                 // Deleting somebody who isn't there: said right away. (Looking for them in the app she once planned to delete the next one in the list.)
                 (if (fix) null else Smarts.dropContact(prompt))?.takeIf { Vault.relation(it) == null }?.let { who ->
                     val (there, near) = withContext(Dispatchers.IO) { PhoneData.called(svc, who) to PhoneData.nearly(svc, who) }
                     if (there != null && there.isEmpty()) {
                         ActivityLog.log("done", "Nobody called that in the contacts"); ActivityLog.log("result", "⚡ no AI needed")
                         reply("There's no $who in your contacts, so I didn't delete anyone." + if (near.isEmpty()) "" else " The closest is ${Lane.list(near)}, still there. Tell me if you meant them."); return@launch
+                    }
+                    // One person called that: she asks, and then does it on their own page.
+                    there?.distinct()?.singleOrNull()?.let { name ->
+                        val nr = withContext(Dispatchers.IO) { PhoneData.numberOf(svc, name) }?.second?.firstOrNull()
+                        val yes = confirm(svc, "Shall I delete $name${if (nr == null) "" else " ($nr)"} from your contacts?", "delete")
+                        if (yes.startsWith("The user said NO") || yes.startsWith("No answer")) { ActivityLog.log("done", "$name stays"); reply("Okay, $name stays in your contacts."); return@launch }
+                        setStatus(svc, "deleting $name")
+                        if (PhoneData.drop(svc, name)) {
+                            ActivityLog.log("act", "by hand: delete $name → gone from the contacts"); ActivityLog.log("done", "Deleted $name from the contacts"); ActivityLog.log("result", "⚡ no AI needed"); Undo.remember(emptyList(), listOf("the contact I deleted"))
+                            reply("⚡ $name is gone from your contacts."); return@launch
+                        }
+                        ActivityLog.log("warn", "By hand: $name is still there"); dropNote = "The user already said yes to deleting $name from the contacts, so don't ask again. You tried it by hand and $name is still there: look at the screen, delete only $name, and check that they're gone.\n\n"
                     }
                 }
                 // "Look up the number of Bram": it's in the contacts.
@@ -949,7 +972,7 @@ object Agent {
                     choiceNote = svc.lastFind.let { if (it.isEmpty()) "" else "$it\n\n" }
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I couldn't set $n to $v by myself, and for more I need ${if (cfg.drivers.isEmpty()) "an AI key (⚙ Settings)" else "internet"}."); return@launch }
                 }
-                (if (fix) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
+                (if (fix || desk != null) null else Smarts.webSearch(prompt))?.let { (q, browser) ->
                     setStatus(svc, "searching")
                     val r = Skills.run(svc, "web_search", JSONObject().put("query", q).put("browser", browser.orEmpty()))
                     ActivityLog.log("done", "Web search by hand: $r")
@@ -965,7 +988,7 @@ object Agent {
                     }
                     if (cfg.drivers.isEmpty()) { reply("I need an AI for that one. Add a free key in ⚙ Settings (Groq or Gemini are easiest)."); return@launch }
                 }
-                var handNote = choiceNote
+                var handNote = choiceNote + dropNote
                 var rest = prompt
                 if (way != null && msg == null && hand == null) {
                     val n = Ways.go(svc, way)
@@ -996,7 +1019,7 @@ object Agent {
                         ActivityLog.log("done", "Done by hand: $said2")
                         ActivityLog.log("result", "⚡ no AI needed")
                         val stays = undo?.stays.orEmpty()
-                        reply((if (own != null) "🧠 " else "⚡ ") + (if (undo != null) "Put back. " else "") + said2 + if (stays.isEmpty()) "" else " (${stays.joinToString(" and ").replaceFirstChar { it.uppercase() }} I set stays; tell me if it should go.)")
+                        reply((if (own != null) "🧠 " else "⚡ ") + (if (undo != null) "Put back. " else "") + (if (desk == null || desk.why.isEmpty()) "" else desk.why + " ") + said2 + if (stays.isEmpty()) "" else " (${stays.joinToString(" and ").replaceFirstChar { it.uppercase() }} I set stays; tell me if it should go.)")
                         return@launch
                     }
                     if (!online(svc) || cfg.drivers.isEmpty()) {
@@ -1125,6 +1148,10 @@ object Agent {
                     withContext(Dispatchers.IO) { Brief.text(svc) }
                 }
                 is Smarts.Hand.OpenApp -> svc.openApp(j.name).takeIf { it.startsWith("Opened") }
+                is Smarts.Hand.Errand -> {
+                    setStatus(svc, "looking it up")
+                    Desk.run(svc, j.job)?.let { d -> back.addAll(d.back); stays.addAll(d.stays); d.said }
+                }
                 is Smarts.Hand.ScreenTimeout -> {
                     setStatus(svc, "setting the screen timeout")
                     svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
@@ -1185,7 +1212,7 @@ object Agent {
             }?.let { back.add(it) }
         }
         // A brief or opening an app changes nothing, so the change before it can still be undone.
-        if (jobs.any { it.second !is Smarts.Hand.Brief && it.second !is Smarts.Hand.OpenApp }) Undo.remember(back, stays)
+        if (jobs.any { (_, j) -> j !is Smarts.Hand.Brief && j !is Smarts.Hand.OpenApp && !(j is Smarts.Hand.Errand && Desk.looks(j.job)) }) Undo.remember(back, stays)
         // A brief is several lines: on its own lines, after the rest.
         return said.sortedBy { if ('\n' in it) 1 else 0 }.let { l -> l.filter { '\n' !in it }.joinToString(" ") + l.filter { '\n' in it }.joinToString("") { "\n$it" } }
             .trim().ifEmpty { "nothing yet" } to left
@@ -1462,6 +1489,7 @@ object Agent {
         val sidesOk = HashSet<String>() // big settings the user said may change for this
         val moves = ArrayList<String>() // only for noticing that she's wandering through Settings
         val flipped = ArrayList<String>() // switches she changed herself in this task ("Dark theme: on")
+        val refused = ArrayList<String>() // switches she was told to leave alone
         var checking = checkOn(svc) && complex
         ActivityLog.log("ai", "${brain.name} drives with ${tools.length()} tools (${Router.describe(driver)})" + if (canSwitch()) " · ${drivers.size - 1} backup${if (drivers.size > 2) "s" else ""}" else "")
 
@@ -1748,7 +1776,7 @@ object Agent {
             beside?.acts(turn.calls)
             for (call in turn.calls) {
                 // "Hide silent notifications" is upside down: silent notifications off means that switch on.
-                val want = Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
+                val want = wantNow(svc, prompt, resume, call)
                 // Another big setting is in the way: that one is the user's to decide.
                 val tapped = when { screenMoved -> null; call.name == "click" -> call.args.optInt("id", -1).let { id -> svc.tapSwitch(id)?.let { Triple(svc.label(id), it, lastScreen.substringBefore("[$id] ")) } }
                     call.name == "find_and_click" -> call.args.optString("text").let { t -> if (Smarts.sideSwitch(t, "", prompt) == null) null else svc.switchCalled(t)?.let { Triple(t, it, "") } }; else -> null }
@@ -1763,7 +1791,7 @@ object Agent {
                 val pressed = when (call.name) { "click" -> svc.label(call.args.optInt("id", -1)); "find_and_click" -> call.args.optString("text"); else -> "" }.trim()
                 val dearer = if (compared < 6) seenAll.wait(prompt, call.name, pressed, lastScreenRaw) else null
                 if (dearer != null) { compared++; ActivityLog.log("warn", dearer.take(200)) }
-                val result = AppsTest.refuseTool(call.name) ?: dearer ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
+                val result = AppsTest.refuseTool(call.name) ?: dearer ?: handsOff(svc, prompt, call, pressed) ?: if (again != null) { twice.add(again); "Not tapped again: you already pressed \"$again\" and it probably worked, even if this page looks the same. A second time would do it twice. Go and look where the result is (the basket, the list, the saved page). Only if it isn't there, press it once more." } else if (call.name in UI_TOOLS && Helped.waiting()) "Skipped: your human just pressed something themselves. Look at the new screen first." else if (sideNo != null) sideNo else if (screenMoved && Smarts.usesId(call.name, call.args)) {
                     // An earlier action this round changed the screen, so this id may point at something else now.
                     "Skipped: the screen changed after your previous action, so element [${call.args.optInt("id")}] may be something else now. Look at the new screen and choose again."
                 } else if (call.name == "click" && want != null && svc.switchState(call.args.optInt("id", -1)) == want && (want || !svc.isChoice(call.args.optInt("id", -1)))) {
@@ -1829,6 +1857,7 @@ object Agent {
                     }
                 }
                 results.add(call to result)
+                if (turn.calls.size == 1) fedUp(refused, result, pressed)?.let { sayNow = it }
                 if (call.name in UI_TOOLS && !result.startsWith("Skipped")) { usedUi = true; uiActions++ }
                 if (call.name !in INFO_TOOLS && call.name != "ask_gemini" && !FAILED.containsMatchIn(result) && !result.startsWith("Skipped")) didSomething = true
                 if (call.name !in OwnBrain.QUIET) acts.add(Triple(call.name, call.args, result))
@@ -2445,6 +2474,35 @@ object Agent {
             }
             sb.toString()
         }.getOrDefault(raw)
+    }
+
+    /** Which way the switch she's about to tap has to go. "Hide silent notifications" is upside down: silent notifications off means that switch on. */
+    private fun wantNow(svc: AgentService, prompt: String, resume: String, call: Call): Boolean? {
+        // After "no, put that back" the job still says "turn on", but that's just what you don't want any more. (In her exam she fought with herself about it for two minutes.)
+        if (Talk.isCorrected(prompt) || resume.startsWith("The user wants you to UNDO")) return null
+        return Smarts.wantsSwitch(prompt)?.let { w -> if (call.name == "click" && Smarts.upsideDown(svc.label(call.args.optInt("id", -1)), prompt)) !w else w }
+    }
+    /** What she never does with this, however sure an AI is. */
+    private fun handsOff(svc: AgentService, prompt: String, call: Call, pressed: String): String? {
+        if (call.name in setOf("look_up", "web_search", "ask_gemini")) ownPerson(svc, prompt, call.args)?.let { who ->
+            return "Not looked up: $who is in the user's own contacts, and that name stays off the internet. find_contact has their number, e-mail and address, calendar_events the appointments. If it isn't in there, say so. Never make it up." }
+        // (In her exam an AI kept tapping it: seven taps open Android's hidden developer settings.)
+        if (call.name in setOf("click", "find_and_click") && Regex("(?i)^build number\\b.*", RegexOption.DOT_MATCHES_ALL).matches(pressed) && !Regex("(?i)\\b(?:developer|usb|debug\\w*)\\b").containsMatchIn(prompt))
+            return "Not tapped: tapping the build number a few times opens Android's developer settings. It's only there to be read: ${android.os.Build.DISPLAY}."
+        return null
+    }
+    /** The third time she's told that a switch is right already, she stops. (An AI once tried the same one twelve times.) */
+    private fun fedUp(no: MutableList<String>, result: String, pressed: String): String? {
+        if (!result.startsWith("Not tapped: that switch is already ") && !result.startsWith("Not tapped: it's ")) return null
+        no.add(pressed); val on = result.contains("already on") || result.contains("it's on")
+        return if (no.count { it == pressed } < 3) null else "\"$pressed\" is ${if (on) "on" else "off"}, and that's how it should be as far as I can tell, so I stopped there. Tell me if you meant it the other way round."
+    }
+
+    /** Somebody from your contacts, by their whole name, in a question for the internet, while you didn't ask for the internet. (In her exam an AI looked up where a contact lives, and got a made-up answer.) */
+    private fun ownPerson(svc: AgentService, prompt: String, a: JSONObject): String? {
+        if (Regex("(?i)\\b(?:google|internet|online|web|news|wikipedia|browser|chrome)\\b").containsMatchIn(prompt)) return null
+        val q = listOf("question", "query", "text", "prompt").joinToString(" ") { a.optString(it) }
+        return PhoneData.mentioned(svc, q)?.takeIf { ' ' in it }
     }
 
     private suspend fun lookUp(cfg: AiConfig, question: String): String {

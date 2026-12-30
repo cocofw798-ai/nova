@@ -144,6 +144,50 @@ object PhoneData {
         runCatching { ctx.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER), "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(n), null)?.use { c -> while (c.moveToNext()) c.getString(0)?.let { x -> out.putIfAbsent(x.filter { it.isDigit() }, x) } } }
         return n to out.values.toList() }
 
+    // ---------- For her desk: the same data, but as it is instead of as a story ----------
+
+    class Event(val title: String, val begin: Long, val end: Long, val allDay: Boolean, val place: String, val note: String)
+    /** What's in the calendar between [from] and [to], in order. Null when she may not look. */
+    fun agenda(ctx: Context, from: Long, to: Long): List<Event>? = if (!has(ctx, Manifest.permission.READ_CALENDAR)) null else runCatching {
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also { ContentUris.appendId(it, from); ContentUris.appendId(it, to) }.build()
+        ctx.contentResolver.query(uri, arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.DESCRIPTION), null, null, "${CalendarContract.Instances.BEGIN} ASC")
+            ?.use { c -> buildList { while (c.moveToNext() && size < 200) add(Event(c.getString(0).orEmpty().trim(), c.getLong(1), c.getLong(2), c.getInt(3) == 1, c.getString(4).orEmpty().trim(), c.getString(5).orEmpty())) } }.orEmpty().filter { it.title.isNotEmpty() }
+    }.getOrNull()
+    /** Everybody's name, for finding out who a sentence is about. */
+    fun people(ctx: Context): List<String> = if (!has(ctx, Manifest.permission.READ_CONTACTS)) emptyList() else runCatching { everybody(ctx).filter { n -> n.any(Char::isLetter) } }.getOrDefault(emptyList())
+    /** Where [name] (just as it's in the contacts) lives. */
+    fun addresses(ctx: Context, name: String): List<String> = runCatching { ctx.contentResolver.query(ContactsContract.CommonDataKinds.StructuredPostal.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.StructuredPostal.FORMATTED_ADDRESS), "${ContactsContract.CommonDataKinds.StructuredPostal.DISPLAY_NAME} = ?", arrayOf(name), null)
+        ?.use { c -> buildList { while (c.moveToNext()) c.getString(0)?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it.replace(Regex("\\s*\\n\\s*"), ", ")) } } }.orEmpty().distinct() }.getOrDefault(emptyList())
+    class Ring(val name: String, val number: String, val at: Long, val missed: Boolean)
+    /** Who called you, the last one first. (Not the calls you made.) Null when she may not look. */
+    fun rings(ctx: Context, most: Int = 20): List<Ring>? = if (!has(ctx, Manifest.permission.READ_CALL_LOG)) null else runCatching {
+        ctx.contentResolver.query(CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE), "${CallLog.Calls.TYPE} != ${CallLog.Calls.OUTGOING_TYPE}", null, "${CallLog.Calls.DATE} DESC")
+            ?.use { c -> buildList { while (c.moveToNext() && size < most) add(Ring(c.getString(0).orEmpty().trim(), c.getString(1).orEmpty().trim(), c.getLong(3), c.getInt(2) == CallLog.Calls.MISSED_TYPE)) } }.orEmpty()
+    }.getOrNull()
+
+    /**
+     * Takes one contact away, on that contact's own page, after you said yes. True only when the phone book says they're gone.
+     * (Her AIs needed 40 to 100 seconds for it, looking through the list.)
+     */
+    suspend fun drop(svc: AgentService, name: String): Boolean {
+        fun ids(): List<Pair<Long, String>> = svc.contentResolver.query(ContactsContract.Contacts.CONTENT_URI, arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.LOOKUP_KEY), "${ContactsContract.Contacts.DISPLAY_NAME} = ?", arrayOf(name), null)?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1).orEmpty()) } }.orEmpty()
+        suspend fun there() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { ids() }.getOrNull() }
+        val (id, key) = there()?.singleOrNull() ?: return false // two people with one name: not for her to pick
+        if (runCatching { svc.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.getLookupUri(id, key)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isFailure) return false
+        if (svc.waitFor(9000) { it.contains(name, true) } == null) return false
+        fun ok(r: String) = r.startsWith("Done")
+        var asked = false; var menu = false
+        for (t in 0 until 9) {
+            if (there()?.isEmpty() == true) return true
+            if (asked) { for (x in listOf("Move to trash", "Move to Recycle bin", "Move to bin", "Delete", "OK")) if (ok(svc.findAndClick(x, searchList = false))) break }
+            else if (listOf("Delete contact", "Delete").any { ok(svc.findAndClick(it, searchList = false)) }) asked = true
+            else if (!menu) { menu = true; if (listOf("More options", "More").none { ok(svc.findAndClick(it, searchList = false)) }) svc.scroll(null, "down") }
+            else svc.scroll(null, "down")
+            kotlinx.coroutines.delay(500)
+        }
+        return there()?.isEmpty() == true
+    }
+
     private fun findContact(ctx: Context, query: String): String {
         if (!has(ctx, Manifest.permission.READ_CONTACTS)) return NO_PERMISSION
         val q = query.trim()

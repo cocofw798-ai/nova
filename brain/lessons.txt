@@ -482,3 +482,120 @@ how much (storage|space|free space|memory|room|storage space) (do i have|have i 
 = quick | open quick settings | pulling down the quick settings panel with the switches
 (open|show|pull down|bring up|give me|get me) (the |my |)(quick settings|quick panel|quick toggles|quick settings panel|control panel|toggles)( please| for me| now|)
 (quick settings|quick panel|toggles)( please| pls| now|)
+= who_number | what's &'s phone number | looking up the phone number of Sam, somebody in their contacts, and telling them
+(what's|whats|what is|give me|tell me|show me|find|look up|get|i need|do you have|do you know) &'s (phone |mobile |cell |)number( please| for me|)
+(what's|give me|find|look up|i need|do i have) the (phone |)number (of|for) &( please|)
+(which|what) number does & have( now|)
+& (phone |)number( please| pls|)
+how can i (call|reach) &, what's the number
+do i have a number for &
+(under|at) (which|what) number can i reach &
+= who_address | what's &'s address | looking up the home address of Sam, somebody in their contacts, and telling them
+(what's|whats|what is|give me|tell me|show me|find|look up|get|i need|do you have) &'s (home |)address( please| for me| again|)
+where does & live( again| now| exactly| these days|)
+(in |)(which|what) (street|city|town) does & live( in| on|)
+(what's|give me|find|i need) the address (of|for) &( please|)
+& (home |)address( please| pls|)
+do (you|we|i) (know|have) where & lives
+remind yourself where & lives and tell me
+= who_map | show &'s address on the map | showing on the map where Sam, somebody in their contacts, lives
+(show|show me|open|find|put|pull up|bring up) (&'s (address|house|home|place)|where & lives) (on|in) (the |a |google |)(map|maps)( please|)
+where does & live(?|,| and) (open|show|find|see) it (in|on) (the |google |)(map|maps)
+(find|look up|get) &'s address (in my contacts |)and (show|open|put) it (on|in) (the |google |)(map|maps)
+(where on the map|where in maps) (does & live|is &'s (house|home|place))
+map (to |)&'s (house|address|place|home)
+(let me see|i want to see) &'s (house|place|address) on (the|a) map
+&'s (place|house|address) on (the map|google maps)( please|)
+= rem_drop | cancel the reminder about * | cancelling one reminder they had set, the one about the dentist, because it isn't needed anymore
+(cancel|delete|remove|drop|forget|scrap|get rid of|kill|clear) (the|my|that) (reminder about |reminder for |reminder to )*( please|)
+(cancel|delete|remove|drop|scrap|get rid of) (the|my|that) * reminder( please|)
+(don't|you don't have to|no need to|stop) remind(ing|) me (about|of|to) *( anymore| any more|)
+i (don't|no longer) (need|have) to * (anymore|any more|after all)(,| so) (cancel|delete|drop|forget) (that|the) reminder
+(the|my) * reminder can go( now| please|)
+i (already did|did|finished|took care of) *, (drop|delete|cancel|forget) (the|that) reminder
+= ev_when | when is ^ % | telling them when an appointment in their calendar is, the dentist
+(when|what time|at what time|what day) is (my |the |)^( %| again|)
+(when|what time) (do i have|have i got) (my |the |)^( %|)
+(when|what time) (do i have to|should i|must i|do i need to) be at (my |the |)^( %|)
+(what time|when) does (my |the |)^ (start|begin)( %|)
+(tell me|remind me|check|look up|find out) (when|what time) (my |the |)^ is( %|)
+^ (at what time|when|what time)( %| again|)
+(is my|is the) ^ (this week|soon)
+what's the time of (my |the |)^( %|)
+when am i (going to|off to) (the |my |)^
+= ev_long | how long is ^ % | telling them how long an appointment in their calendar takes, the dentist
+how long (is|does|will|'s) (my |the |)^( take| last| be|)( %|)
+(what time|when) (does|will|is) (my |the |)^ (end|over|finish|finished|done)( %|)
+(how much time|how many minutes) (does|will|is) (my |the |)^ (take|last|cost me)( %|)
+until (when|what time) (is|does) (my |the |)^( last| go on|)( %|)
+(what's the length of|how long do i have to stay at) (my |the |)^( %|)
+= ev_where | where is ^ % | telling them where an appointment in their calendar is, the dentist
+where (is|'s) (my |the |)^( %| again|)
+where (do i have to|should i|must i|do i need to) (be|go) for (my |the |)^( %|)
+(what's the|in which|which) (address|place|building|location) (of|is|for) (my |the |)^( %|)
+(at |)(what|which) (address|place|location) is (my |the |)^( %|)
+(tell me|check|look up) where (my |the |)^ is( %|)
+= ev_free | when am i free after my last appointment % | telling them from what time they are free, after the last appointment in their calendar
+(when|what time|from what time|from when) am i (free|done|finished|off)( again|)( after my last (appointment|meeting)|)( %|)
+(when|what time) (does|is) my last (appointment|meeting|thing) (end|over|done|finished)( %|)
+(when|what time) (will i be|can i be) (free|done|finished|home free)( %|)
+(what time|when) does my (day|schedule|calendar) end( %|)
+how late am i (busy|booked)( until|)( %|)
+until (when|what time) am i (busy|booked|tied up)( %|)
+when is my calendar empty( again|)( %|)
+= ev_day | what's in my calendar % | telling them what is in their calendar on one day, such as today, tomorrow or friday
+(what's|what is|whats) (in|on) my (calendar|agenda|schedule)( for|)( %|)
+(what do i have|what have i got|what's planned|what's on|what do i have going on|what do i have to do)( %| today)
+(do i have|have i got) (anything|something|any plans|any appointments|any meetings|plans)( planned| on|)( %| today)
+(show me|read me|check|give me|tell me) my (calendar|agenda|schedule|appointments|plans)( for|)( %|)
+(am i|will i be) (busy|booked|free all day)( %| today)
+(what does|how does) my (day|schedule|calendar) look( like|)( %|)
+(my |)(calendar|agenda|appointments|plans|schedule)( for|)( %| today)
+= ev_next | what's my next appointment | telling them what the next appointment in their calendar is, and when
+(what's|when's|what is|when is|where is) my next (appointment|meeting|event|thing|plan)( please|)
+(what's|what is) next( on my calendar| in my calendar| on my schedule| on the agenda|)
+(what|which appointment|which meeting) (do i have|is|comes) (next|up next|first)
+(next (appointment|meeting|event)|next thing in my calendar)( please|)
+what am i (supposed to be doing|doing) next
+(tell me|show me|check) my next (appointment|meeting|event)
+= ev_alarm | set an alarm # before ^ % | setting an alarm that rings some minutes or an hour before an appointment in their calendar, 30 minutes before the dentist
+(set|make|give me|i need|i want|put) an alarm ((# minutes)|(half an hour)|(an hour)) before (my |the |)^( %|)
+(wake me( up|)|get me up|get me out of bed) ((# minutes)|(half an hour)|(an hour)|(two hours)) before (my |the |)^( %|)
+(check|look up|see) when (my |the |)^ is and (set|make) an alarm ((# minutes)|(half an hour)|(an hour)) before (it|that)
+alarm ((# minutes)|(half an hour)|(an hour)) (before|ahead of) (my |the |)^( %|)
+(let my alarm|make the alarm) (ring|go off) ((# minutes)|(half an hour)|(an hour)) before (my |the |)^( %|)
+= ev_remind | remind me # before ^ % | setting a reminder some minutes or an hour before an appointment in their calendar, 30 minutes before the dentist
+(remind me|give me a reminder|set a reminder|warn me|let me know|give me a heads up|ping me|nudge me) ((# minutes)|(half an hour)|(an hour)|(two hours)) before (my |the |)^( %|)
+(remind me of|remind me about|don't let me forget) (my |the |)^ ((# minutes)|(half an hour)|(an hour)) (before|in advance|ahead|beforehand|early)( %|)
+(check|look up|see) when (my |the |)^ is and remind me ((# minutes)|(half an hour)|(an hour)) before (it|that)
+reminder ((# minutes)|(half an hour)|(an hour)) before (my |the |)^( %|)
+= call_last | who called me last | telling them who the last phone call was from
+who (called|rang|phoned|tried to call)( me|)( last| just now| earlier|)
+who (was|is) (that call|the last call|my last call|the last caller)( from|)
+(who was|who's) (calling|ringing|on the phone)( me| just now|)
+(whose|what) (call|number) was that( just now|)
+(show|tell|check)( me|) (the |my |who was my )last (caller|call)
+(did someone|did anyone|did anybody) (just |)(call|ring)( me|)( just now|)
+= call_missed | whose call did i miss | telling them which phone calls they missed
+(whose|which|what) (call|calls) did i miss
+(do i have|did i miss|did i get|have i got|are there) (any |a |)(missed |)calls?
+(show me|read me|check|list|tell me) (my |the |)missed calls?( please|)
+missed calls?( please|)
+who did i miss( a call from|)
+who (called|rang) (while i was (away|gone|asleep)|and i didn't (answer|pick up))
+= about_build | what's the build number of this phone | telling them the build number of the software on this phone
+(what's|what is|give me|read me|tell me|find|look up|i need) (the |my |this phone's )(exact |software |)build number( of (this|my) phone|)( please|)
+(which|what) build (is this phone on|number do i have|am i on|of android is this)
+build number( please|)
+which (one ui|software) (build|number) (do i have|is this)
+= about_model | which model is this phone | telling them which model of phone this is
+(what|which) (model|phone|phone model|type of phone|kind of phone) (is this|do i have|am i (using|holding))( exactly|)
+(what's|tell me|give me|i need) (the |my |this phone's )(model|model name|model number)( of (this|my) phone|)( please|)
+what's this phone called
+(phone |)model (name|number)( please|)
+= about_android | which android version is this | telling them which version of Android this phone has
+(what|which) (version of android|android version|android) (is this|do i have|am i on|is on here|does this phone (have|run))
+(what's|tell me|give me|check) (my|the) android version( please|)
+android version( please|)
+(am i on|is this|do i have) the (latest|newest) android( version|)
+(which|what) android (is my phone running|runs on this phone)

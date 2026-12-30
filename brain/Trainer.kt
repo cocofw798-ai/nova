@@ -10,13 +10,17 @@ class Lessons(val root: File) {
     val canon = School.canon(root); val names = canon.keys.toList() + Judge.OTHER
     val practice = School.rows(File(root, "brain/practice_exam.tsv")); val sealed = School.rows(File(root, "brain/exam_sealed.tsv")); val sealed2 = School.rows(File(root, "brain/exam_sealed2.tsv"))
     val practice2 = File(root, "brain/practice_exam2.tsv").takeIf(File::exists)?.let(School::rows).orEmpty()
+    private fun maybe(f: String) = File(root, "brain/$f").takeIf(File::exists)?.let(School::rows).orEmpty()
+    /** The third year: people, appointments, reminders and calls. */
+    val practice3 = maybe("practice_exam3.tsv"); val sealed3 = maybe("exam_sealed3.tsv"); val paper = sealed + sealed2 + sealed3
     /** FINAL=1: every choice is made, so the practice exam is just more lessons now. The sealed ones never are. */
     private val done = System.getenv("FINAL") == "1"
-    private val exams = ((if (done) emptyList() else practice + practice2) + sealed + sealed2).map { School.norm(it.second) }.toSet()
+    private val exams = ((if (done) emptyList() else practice + practice2 + practice3) + paper).map { School.norm(it.second) }.toSet()
     private fun mine(l: List<Pair<String, String>>) = l.filter { it.first.substringBefore('=') in names && School.norm(it.second).let { s -> s.isNotEmpty() && s !in exams } }.distinctBy { School.norm(it.second) }
     /** "@" becomes an app (one in five a name nobody knows: the phone has those too), "~" a time. */
     private fun put(l0: String, r: java.util.Random): String {
-        val l = l0.replace(Regex("#")) { "${if (r.nextInt(3) == 0) 1 + r.nextInt(99) else 5 * (1 + r.nextInt(19))}" }; if ('@' !in l && '~' !in l) return l
+        val l = l0.replace(Regex("#")) { "${if (r.nextInt(3) == 0) 1 + r.nextInt(99) else 5 * (1 + r.nextInt(19))}" }
+            .replace("&", if (r.nextBoolean()) "Sam" else WHO[r.nextInt(WHO.size)]).replace("^", if (r.nextInt(5) < 2) "dentist" else WHAT[r.nextInt(WHAT.size)]).replace("*", NOTE[r.nextInt(NOTE.size)]).replace("%", DAYS[r.nextInt(DAYS.size)]); if ('@' !in l && '~' !in l) return l
         val a = if (r.nextInt(5) == 0) List(2 + r.nextInt(2)) { listOf("lo", "pix", "zen", "mo", "ka", "ly", "fit", "do", "tra", "vio", "nu", "bo", "ri", "sta", "go", "pa")[r.nextInt(16)] }.joinToString("") else Judge.KNOWN[r.nextInt(Judge.KNOWN.size)]
         val h = 1 + r.nextInt(12); val w = listOf("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")[h - 1]
         val t = when (r.nextInt(9)) { 0 -> "$h"; 1 -> "$h:${10 + r.nextInt(49)}"; 2 -> "${h}am"; 3 -> "$h pm"; 4 -> w; 5 -> "half past $w"; 6 -> "quarter to $w"; 7 -> "$w in the morning"; else -> "$w thirty" }
@@ -31,8 +35,15 @@ class Lessons(val root: File) {
         val around = (System.getenv("AROUND") ?: "60").toInt(); if (around > 0) out.addAll(handsOff(out.filter { it.first != Judge.OTHER }, around, r))
         return mine(out)
     }
-    fun written(vararg f: String) = mine(f.flatMap { File(root, "brain/$it").takeIf(File::exists)?.let(School::rows).orEmpty() } + if (done) (practice + practice2).map { it.first.substringBefore('=') to it.second } else emptyList())
+    /** Written before she had a desk: "what's my next appointment" was something for her AIs then. Those would teach her the wrong thing now. */
+    private fun old(x: Pair<String, String>) = x.first == Judge.OTHER && DeskWords.parse(x.second) != null
+    fun written(vararg f: String) = mine(f.flatMap { File(root, "brain/$it").takeIf(File::exists)?.let(School::rows).orEmpty().filterNot(::old) } + if (done) (practice + practice2 + practice3).filterNot(::old).map { it.first.substringBefore('=') to it.second } else emptyList())
 }
+
+/** People, appointments, reminders and days in her lessons. On the phone yours read as "Sam" and "dentist" to her, so these only have to be a bit of everything. */
+private val WHO = "Lisa,Tom,mum,dad,Emma,Daan Visser,grandma,Noah,Julia,my brother,my boss,Bram Bakker,Priya,Yusuf,Anna Kowalski,Mateo,my sister,uncle Rob,Fatima,Chris,Zoë,Kees de Jong,Maria Rossi,Alex,my landlord,Imke,Ravi Patel,aunt May,Jesse,Sofie".split(',')
+private val WHAT = "haircut,job interview,yoga,flight,meeting,doctor,gym,driving lesson,exam,dinner with Emma,maths exam,swimming,appointment,class,therapy,concert,car service,lunch with Tom,piano lesson,training,party,vet,parents evening,flight to Rome,work shift,physio,standup,choir,date,wedding".split(',')
+private val NOTE = "dentist,water the plants,call the plumber,pay the rent,trash,buy milk,library books,homework,the laundry,passport,pills,groceries,call mum,the parcel,the bins".split(','); private val DAYS = "tomorrow,today,tomorrow,on friday,tonight,on monday,this saturday,tuesday,on wednesday,on sunday,thursday".split(',')
 
 /** The same jobs, but not asked for: a question about it, somebody else's, not now, or already over. All of those are "keep your hands off". */
 private val TALK = listOf("how do i %", "how can i % by myself", "how do you % on an iphone", "don't % yet", "do not % please", "please don't %", "never % without asking me", "did you just %", "why did you %", "why did my phone % by itself", "can you explain how to %", "what happens if i %",
@@ -91,10 +102,10 @@ fun main(a: Array<String>) {
         "try" -> { val t0 = System.currentTimeMillis(); val b = small(l, school(l, p, base, books)); println(env("TAG", "") + " " + School.say(Judge.exam(b.first, l.canon, l.practice)) + " · ${b.second.size / 1024} kB, ${(System.currentTimeMillis() - t0) / 1000}s") }
         // The brain for the app, and the line she climbed: the sealed exam after so many sentences. Nothing is chosen by looking at it.
         "train" -> { val photos = File(env("READER", "")).listFiles().orEmpty().mapNotNull { x -> Regex("r_(\\d+)\\.bin").matchEntire(x.name)?.let { it.groupValues[1].toInt() to x } }.sortedBy { it.first }; require(photos.isNotEmpty()) { "no reader" }
-            val at = HashMap<Int, Cortex>(); val b = small(l, school(l, p, base, books) { n, b -> if (n in photos.dropLast(1).map { it.first }) at[n] = b.copy() }); val paper = l.sealed + l.sealed2; val line = ArrayList<String>()
+            val at = HashMap<Int, Cortex>(); val b = small(l, school(l, p, base, books) { n, b -> if (n in photos.dropLast(1).map { it.first }) at[n] = b.copy() }); val paper = l.paper; val line = ArrayList<String>()
             for ((i, x) in photos.withIndex()) { val r = Reader.read(x.second.inputStream()); r.ahead(paper.map { it.second }); val c = (if (i == photos.lastIndex) b.first else at[x.first] ?: b.first).with(r)
                 val m = Judge.exam(c, l.canon, paper); println("after ${x.first} sentences: ${School.say(m)}"); line += java.lang.String.format(java.util.Locale.US, "%d\t%.2f\t%.1f\t%.1f\t%d", x.first, m.mark, 100f * m.right / m.asked, 100f * m.alone / m.jobs, m.oops)
-                if (i == photos.lastIndex) { println("the old jobs: " + School.say(Judge.exam(c, l.canon, l.sealed)) + "\nthe new jobs: " + School.say(Judge.exam(c, l.canon, l.sealed2)))
+                if (i == photos.lastIndex) { println("the old jobs: " + School.say(Judge.exam(c, l.canon, l.sealed)) + "\nthe new jobs: " + School.say(Judge.exam(c, l.canon, l.sealed2)) + "\nher desk: " + School.say(Judge.exam(c, l.canon, l.sealed3)))
                     val k = keep(l, base + books, env("KEEP", "20").toInt(), env("KEEPO", "400").toInt()); r.ahead(k.map { it.second }); File(l.assets, "keep.bin").writeBytes(r.pack(k.map { it.second })); File(l.assets, "keep.tsv").writeText(k.joinToString("\n") { "${it.first}\t${it.second}" }); x.second.copyTo(File(l.assets, "reader.bin"), true) } }
             File(l.assets, "own.bin").writeBytes(b.second); File(l.assets, "school.tsv").writeText(line.joinToString("\n") + "\n"); File(l.assets, "exam.tsv").writeText(paper.joinToString("\n") { "${it.first}\t${it.second}" } + "\n") }
         // Lessons on the phone: half of the practice exam plays a person who teaches her one sentence at a time, the other half says what that did.

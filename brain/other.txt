@@ -45,3 +45,32 @@
 (what's my|show me the|change the|rename my) hotspot (password|name|settings)( please|)
 (how much storage|how much space) does (instagram|this app|a photo|a movie|windows) (use|take|need)
 (message|text|post|scroll|search|follow someone|like a photo|play a video) (on|in) (instagram|tiktok|youtube|whatsapp|snapchat|facebook)( please| for me|)
+# Your people, appointments and calls: what sounds like a look-up and isn't.
+(call|text|message|ring|facetime|email|whatsapp) &( now| please| that i'm late| back|)
+(add|save|change|delete|update|block) &('s number| in my contacts| from my contacts|)
+(what does|when did|why did|is|does) & (like|say|think|call|coming|have a dog|know)( me| today|)
+(when is|what's) &'s (birthday|favourite colour|job|email|surname|plan)
+(send|give|tell|forward) & my (address|number|location|calendar)
+(what's|give me) (my own|my|your|the police's|the pizza place's|customer service's) (number|address|phone number)
+where does (santa|the president|the king|a polar bear|dracula|taylor swift) live
+(navigate|take me|drive|directions|how do i get|how far is it) to (&'s house|&|the ^|work|the station)
+(when is|what day is) (christmas|easter|new year|the full moon|pride|the next bank holiday|the game|ramadan)( this year|)
+(cancel|move|reschedule|delete|change|postpone) (my |the |)^( to %| to friday| by an hour|)
+(add|put|plan|schedule|book) (a |the |my |)^ (%|friday|at three|in my calendar|on tuesday at two)
+(remind me|set a reminder) (to|about) (the |my |)(^|call &|buy milk|water the plants|take my pills)( %| at five| in ten minutes|)
+(set|make) an alarm for (the |my |)^
+(how long|how much time) (is a football match|does pasta take|do eggs need|is the flight to rome usually|until christmas|did i sleep|have i been on my phone)
+(where is|where's) (my phone|the nearest supermarket|paris|my mum|the remote|the settings app|my order)
+(what should i|do i need to|what can i) (wear|bring|say|eat|prepare)( to| for| before) (the |my |)^
+(how was|i hate|i'm nervous about|i'm scared of|i just got back from|i love) (the |my |)^
+(clear|delete|empty|wipe) (my |)(calendar|call log|missed calls|reminders|contacts)
+(call back|block|text) (the last number|whoever just called|my missed calls|that number)
+(who invented|who called|who is) (the telephone|the police yesterday|the king of spain|elon musk|the first emperor)
+(update|root|unlock|upgrade|install) (android|the software|my phone|the build)
+(what's|is there) (new in|a newer version than) (android 16|this version|one ui 8)
+(how much is|should i buy|is it time for) (this phone|a new phone|the new model)
+(turn on|enable|show|hide) (developer options|developer mode|usb debugging)
+who (will win|is winning|won|is the best|do you like|made you)( tonight| today|)
+(what's|show) (the calendar of the formula 1|the match schedule|the train schedule|the holiday calendar)
+(if|when) (& calls|i miss a call|the ^ is over|i'm free) (turn on the sound|tell me|send a text)
+(tell|ask) & (when|where|what time) the ^ is

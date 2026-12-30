@@ -2217,4 +2217,48 @@ Screen size: 1080x2400
             Scrapbook.testAnswer = { """{"title":"A new page","words":"We did it.","moment":0}""" }; Play.keep(ctx, "x", "Again!", at(16, 12)); assertTrue(Scrapbook.maybe(ctx, at(21, 20))); assertEquals(listOf("The week of the octopus", "A new page"), Scrapbook.pages.map { it.title })
         } finally { Scrapbook.testAnswer = null; Scrapbook.reset(ctx); Hobby.reset(ctx); Play.reset(ctx); Room.reset(ctx); Growth.reset(ctx); Exams.reset(ctx); Visits.reset(ctx) }
     }
+
+    /** Her desk: which sentences are about your people, appointments, reminders and calls, and what exactly is asked. */
+    @Test fun deskReads() {
+        fun p(s: String) = DeskWords.parse(s)
+        val d = DeskWords.Do.values().associateBy { it.name }
+        for ((s, what, who) in listOf(Triple("where does Bram Bakker live? Open it in Maps", "Map", "Bram Bakker"), Triple("find Yara Yilmaz's address in my contacts and show it on the map", "Map", "Yara Yilmaz"), Triple("Nova, where does Zoë live?", "Address", "Zoë"),
+            Triple("what\u2019s my mum\u2019s address", "Address", "mum"), Triple("what's Imke Tanaka's phone number?", "Number", "Imke Tanaka"), Triple("save the number that called me last as Priya Rossi", "SaveCaller", "Priya Rossi"),
+            Triple("find Hugo Moreau's phone number and put it on my to do list", "NumberList", "Hugo Moreau"), Triple("put Sven Hansen's phone number in a reminder for tomorrow at 15:10, so I can call then", "NumberNote", "Sven Hansen")))
+            assertEquals(s, d[what] to who, p(s)?.let { it.what to it.who })
+        fun ev(s: String, what: String, about: String, day: String, mins: Int = 0) = assertEquals(s, listOf(d[what], about, day, mins), p(s)?.let { listOf(it.what, it.about, it.day, it.mins) })
+        ev("what time is my dentist tomorrow?", "When", "dentist", "tomorrow"); ev("when do I have to be at the swimming tomorrow?", "When", "swimming", "tomorrow"); ev("when does my class start on friday", "When", "class", "friday")
+        ev("how long is my bank visit tomorrow?", "Long", "bank visit", "tomorrow"); ev("where's my interview", "Where", "interview", ""); ev("when am I free again after my last appointment tomorrow?", "Free", "", "tomorrow")
+        ev("check when my moving day is tomorrow and set an alarm 45 minutes before it", "Alarm", "moving day", "tomorrow", 45); ev("I need an alarm 75 minutes before tomorrow's flight, it's in my calendar", "Alarm", "flight", "tomorrow", 75)
+        ev("check when my job interview is tomorrow and remind me an hour before it", "Remind", "job interview", "tomorrow", 60); ev("remind me half an hour before my haircut on friday", "Remind", "haircut", "friday", 30)
+        ev("remind me 20 minutes before everything that's in my calendar tomorrow", "RemindAll", "", "tomorrow", 20); ev("what do I have on friday", "Day", "", "friday"); ev("I don't need to book the train anymore, cancel that reminder", "DropReminder", "book the train", "")
+        assertEquals(listOf("dentist", "yoga", "tomorrow"), p("how much time do I have between my dentist and my yoga tomorrow?")?.let { listOf(it.about, it.more, it.day) })
+        assertEquals(listOf("chips", "wine", "nuts"), p("start a party list with chips, cola and nuts. Actually, swap cola for wine")?.items)
+        assertEquals(DeskWords.Cond.Battery(true, 50) to listOf("set the screen timeout to 1 minute", "set the screen timeout to 10 minutes"), p("if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes")?.let { it.cond to it.items })
+        assertEquals(DeskWords.Cond.Busy(true, 660, "tomorrow") to listOf("set an alarm for 07:30 tomorrow", "set an alarm for 09:15 tomorrow"), p("if I have anything before 11 tomorrow, set an alarm for 07:30 tomorrow, otherwise one for 09:15")?.let { it.cond to it.items })
+        assertEquals("add contact Lotte Dekker with number 0612345678", p("is Lotte Dekker in my contacts? If not, save them with the number 0612345678")?.items?.last())
+        // Not on her desk, or not without doubt.
+        for (s in listOf("where is my phone", "what time is it", "what time does the store close", "set an alarm for 7", "remind me to call Sam 20 minutes before dinner", "make a list of my contacts", "where does the king live", "what's my number", "when I get home turn on wifi", "tell Sam where the dentist is", "if it rains tomorrow, remind me")) assertNull(s, p(s))
+        assertTrue(DeskWords.fits("the dentist", "Dentist check-up")); assertTrue(DeskWords.fits("coffee with bram", "Coffee with Bram Ito")); assertFalse(DeskWords.fits("dentist", "Doctor")); assertFalse(DeskWords.fits("the", "Theatre"))
+    }
+
+    /** Whoever it's about: to her own brain it's Sam and the dentist. */
+    @Test fun deskPoints() {
+        val a = DeskWords.Around(listOf("Bram Ito", "Bram Bakker", "Zoë Haddad", "Will Dekker"), listOf("Coffee with Bram Ito", "Yoga", "Job interview"), listOf("Water the plants"))
+        assertEquals("Zoë Haddad", DeskWords.person("where does zoë live", a.people)?.first); assertNull("two of them", DeskWords.person("where does Bram live", a.people)); assertNull(DeskWords.person("when will it rain", a.people))
+        assertEquals("Bram Bakker", DeskWords.person("bram bakker's address", a.people)?.first); assertEquals("Job interview", DeskWords.thing("what time's the interview", a.events)?.first); assertNull(DeskWords.thing("what's the weather", a.events))
+        assertEquals("where does Sam live", DeskWords.mask("where does Zoë Haddad live", a)); assertEquals("when is my dentist tomorrow", DeskWords.mask("when is my job interview tomorrow", a)); assertEquals("turn on wifi", DeskWords.mask("turn on wifi", a))
+        assertEquals("what's Zoë Haddad's address", Judge.fill("what's &'s address", "where zoë at, address pls", around = a)); assertEquals("remind me 60 minutes before yoga tomorrow", Judge.fill("remind me # before ^ %", "remind me 60 min before yoga tomorrow", around = a)); assertNull(Judge.fill("remind me # before ^ %", "remind me before yoga", around = a))
+        assertEquals("when is yoga", Judge.fill("when is ^ %", "when's yoga again", around = a)); assertEquals("cancel the reminder about water the plants", Judge.fill("cancel the reminder about *", "forget the plants reminder", around = a))
+        assertTrue(Judge.fits("remind me an hour before the dentist tomorrow", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist and then text Sam", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist"))
+    }
+
+    /** What went wrong in her exams of 28, 29 and 30 December. */
+    @Test fun examMistakes() {
+        for (s in listOf("no wait, put that back", "no, undo that please", "wait, change it back", "oops, undo", "Actually put it back")) assertTrue(s, Undo.ASK.matches(s))
+        for (s in listOf("no wait, put that on my list", "wait for it to come back")) assertFalse(s, Undo.ASK.matches(s))
+        assertEquals("time to take action" to "1 minute", Finder.choice("set time to take action to 1 minute"))
+        assertEquals("Color correction is now turned off.", Smarts.forUser("Step 3 done. Color correction is now turned off.\n\nYour human just helped you: they tapped \"OFF\" themselves. Don't tap it again.\n\nCheck (your eyes on the new screen): it's off.\n\nYour plan:"))
+        assertEquals("Your plan for tomorrow is empty.", Smarts.forUser("Your plan for tomorrow is empty."))
+    }
 }

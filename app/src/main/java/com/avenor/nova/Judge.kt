@@ -15,9 +15,12 @@ object Judge {
     /** "Text mum…" is a message. "Make the text bigger" isn't. */
     private val TEXTING = Regex("(?i)(?:^|\\b(?:please|you|u|and|to|just|nova|hey|pls|then|now|must|should|a|quick|new)[, ]+)text (?!(?:$SIZE)\\b)\\p{L}")
     private val LATER = Regex("(?i)\\b(tomorrow|tonight at)\\b")
+    /** Jobs with your people, appointments and calls: "remind me an hour before the dentist" is one of hers, "remind me to call Sam" isn't. */
+    fun desk(name: String) = name.startsWith("ev_") || name.startsWith("who_") || name.startsWith("call_") || name == "rem_drop"
+    private val DESK_NOT = Regex("(?i)\\b(and then|message|text|send|tell (?!me)|if|until|except|every(?! ?(?:thing|body|one)))\\b")
     /** Short, one thing, nobody's words in quotes. [name]: an alarm may be for tomorrow. */
-    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..16 &&
-        !NOT_NOW.containsMatchIn(said) && !TEXTING.containsMatchIn(said) && (name == "alarm" || !LATER.containsMatchIn(said))
+    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..(if (desk(name)) 20 else 16) &&
+        if (desk(name)) !DESK_NOT.containsMatchIn(said) && (name == "ev_remind" || name == "rem_drop" || !Regex("(?i)\\bremind me\\b").containsMatchIn(said)) else !NOT_NOW.containsMatchIn(said) && !TEXTING.containsMatchIn(said) && (name == "alarm" || !LATER.containsMatchIn(said))
 
     private val ONES = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")
     private val TENS = listOf("twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety")
@@ -28,7 +31,7 @@ object Judge {
 
     private val UNIT = Regex("(\\d{1,3})(?: more)? ?(s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)\\b")
     /** "ten minutes", "an hour and a half", "6 min 30 sec" → "10 minutes", "90 minutes", "390 seconds". */
-    private fun howLong(said: String): String? {
+    internal fun howLong(said: String): String? {
         val t = digits(said).replace(Regex("\\b(\\d{1,3}) and a half (min\\w*|hours?)")) { m -> if (m.groupValues[2][0] == 'h') "${m.groupValues[1].toInt() * 60 + 30} minutes" else "${m.groupValues[1].toInt() * 60 + 30} seconds" }
             .replace(Regex("\\b(?:an|1) hour and a half\\b"), "90 minutes").replace(Regex("\\b(?:a|1) minute and a half\\b"), "90 seconds")
             .replace(Regex("\\bhalf (?:an|a) hour\\b"), "30 minutes").replace(Regex("\\b(?:a )?quarter of an hour\\b"), "15 minutes").replace(Regex("\\ban hour\\b"), "1 hour").replace(Regex("\\ba minute\\b"), "1 minute")
@@ -74,7 +77,13 @@ object Judge {
     private val OPENER = Regex("(?i)\\b(?:open(?: up)?|launch|start|fire up|pull up|bring up|go to|switch to|take me to|go on)\\s+(?:up )?(?:the |my )?([\\p{L}\\p{N}' ]{2,24}?)(?: app)?(?: (?:please|pls|for me|now|real quick|thanks|thx|rn))*[.!]?$")
 
     /** What to say to her hands: [canon] with the number, the time or the app from the sentence in its place. When something has no place she didn't get all of it: null. */
-    fun fill(canon: String, said: String, apps: Collection<String> = KNOWN): String? {
+    fun fill(canon: String, said: String, apps: Collection<String> = KNOWN, around: DeskWords.Around = AROUND): String? {
+        if (canon.any { it in "&^*" } || " %" in canon) { var c = canon
+            if ('&' in c) c = c.replace("&", DeskWords.person(said, around.people)?.first ?: return null)
+            if ('^' in c) c = c.replace("^", DeskWords.thing(said, around.events)?.first?.lowercase() ?: return null)
+            if ('*' in c) c = c.replace("*", DeskWords.thing(said, around.notes)?.first?.lowercase() ?: return null)
+            if (" %" in c) c = c.replace(" %", (DeskWords.dayIn(said) ?: return null).let { if (it.isEmpty()) "" else " $it" })
+            if ('#' in c) c = c.replace("#", howLong(said)?.takeIf { "second" !in it } ?: return null); return c }
         if ('@' in canon) return if (Regex("(?i)\\b(?:and|or|then|search|play|not|don'?t)\\b").containsMatchIn(said)) null else (app(said, apps) ?: OPENER.find(said.trim())?.groupValues?.get(1)?.trim()?.takeIf { it.split(' ').size <= 3 && it.lowercase() !in setOf("it", "that", "this", "app", "something") })?.let { canon.replace("@", it) }
         if ('~' in canon) return clock(said)?.let { canon.replace("~", it) }
         // "4 me", "2 light mode" and "5g" are words that look like numbers.
@@ -83,6 +92,17 @@ object Judge {
         if ("timer" in canon) return howLong(said)?.let { canon.replace("#", it) }
         val nr = Regex("\\d+").findAll(digits(t)).toList(); if (nr.isEmpty()) return (if (Regex("\\bhalf(?:way)?\\b").containsMatchIn(t)) "50" else if (Regex("\\b(?:full|max|maximum)\\b").containsMatchIn(t)) "100" else null)?.let { canon.replace("#", it) }
         return nr.singleOrNull()?.value?.toIntOrNull()?.takeIf { it in 0..100 }?.let { canon.replace("#", "$it") }
+    }
+
+    /** Made-up people and appointments for the exams. On the phone it's yours. */
+    val AROUND = DeskWords.Around(listOf("Sam", "Lisa Jansen", "Tom", "Mum", "Emma de Vries", "Daan Visser", "Grandma", "Noah", "Dr. Patel", "Julia"), listOf("Dentist", "Haircut", "Flight to Rome", "Job interview", "Yoga", "Dinner with Emma", "Maths exam", "Doctor", "Gym", "Driving lesson"),
+        listOf("Water the plants", "Call the plumber", "Pay the rent", "Take out the trash", "Dentist", "Buy milk"))
+    /** What she makes of a sentence: what it means, how sure, and what her hands have to do (null: not hers, or something is missing). */
+    fun read(net: Cortex, canon: Map<String, String>, said: String, apps: Collection<String> = KNOWN, around: DeskWords.Around = AROUND): Triple<String, Float, String?> {
+        val m = DeskWords.mask(said, around); var (n, p) = net.guess(m)[0]
+        // About somebody or something she knows, but not one of those jobs: then the sentence as it was said.
+        if (m != said && !desk(n)) net.guess(said)[0].let { n = it.first; p = it.second }
+        return Triple(n, p, if (n != OTHER && p >= need(n) && fits(said, n)) fill(canon[n].orEmpty(), said, apps, around) else null)
     }
 
     /** [right]: understood. [alone]: did it herself, rightly. [oops]: did something nobody asked for. [mark]: 0 to 10. */
@@ -94,8 +114,7 @@ object Judge {
     fun exam(net: Cortex, canon: Map<String, String>, rows: List<Pair<String, String>>, each: (Int, Boolean) -> Unit = { _, _ -> }): Mark {
         var jobs = 0; var right = 0; var alone = 0; var oops = 0; var points = 0f; val by = HashMap<String, IntArray>()
         rows.forEachIndexed { i, (asked, said) ->
-            val want = asked.substringBefore('='); val with = asked.substringAfter('=', ""); val (n, p) = net.guess(said)[0]
-            val cmd = if (n != OTHER && p >= need(n) && fits(said, n)) fill(canon[n].orEmpty(), said) else null; val does = cmd != null; val ok = n == want && (cmd == null || with.isEmpty() || cmd.endsWith(" $with", true))
+            val want = asked.substringBefore('='); val with = asked.substringAfter('=', ""); val (n, _, cmd) = read(net, canon, said); val does = cmd != null; val ok = n == want && (cmd == null || with.isEmpty() || cmd.endsWith(" $with", true) || desk(want) && cmd.contains(with, true))
             if (want != OTHER) jobs++
             if (ok) right++; if (does && ok) alone++; if (does && !ok) oops++
             points += if (does && !ok) -1f else if (want == OTHER) 1f else if (!ok) 0f else if (does) 1f else 0.5f

@@ -58,3 +58,20 @@ hot_off|turn off hotspot|turning the hotspot off
 now|what time is it|telling the time and the date
 storage|how much storage do i have left|telling how much space is left on the phone
 quick|open quick settings|pulling down the quick settings
+who_number|what's &'s phone number|a number from your contacts
+who_address|what's &'s address|where somebody lives
+who_map|show &'s address on the map|somebody's address on the map
+rem_drop|cancel the reminder about *|taking a reminder off
+ev_when|when is ^ %|when an appointment is
+ev_long|how long is ^ %|how long an appointment takes
+ev_where|where is ^ %|where an appointment is
+ev_free|when am i free after my last appointment %|when you're done for the day
+ev_day|what's in my calendar %|what's in your calendar
+ev_next|what's my next appointment|your next appointment
+ev_alarm|set an alarm # before ^ %|an alarm before an appointment
+ev_remind|remind me # before ^ %|a reminder before an appointment
+call_last|who called me last|who called last
+call_missed|whose call did i miss|the calls you missed
+about_build|what's the build number of this phone|the build number
+about_model|which model is this phone|which phone this is
+about_android|which android version is this|which Android this is

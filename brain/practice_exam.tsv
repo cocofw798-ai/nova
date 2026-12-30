@@ -1230,7 +1230,7 @@ other	Wear something bright it's a visibility thing
 other	What button turns off the screen timeout
 other	What color do you get mixing blue and yellow
 other	What element has the symbol Au
-other	What time is my next appointment?
+ev_next	What time is my next appointment?
 other	What year did World War II end
 other	What year was the internet invented
 other	What's 1000 minus 367
@@ -1244,7 +1244,7 @@ other	What's 500 times 4
 other	What's 56 divided by 8
 other	What's 78 plus 125
 other	What's 9 times 9
-other	What's on my calendar for Thursday?
+ev_day	What's on my calendar for Thursday?
 other	What's the boiling point of water in Fahrenheit
 other	What's the capital of Japan
 other	What's the gesture for going back

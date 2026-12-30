@@ -26,6 +26,7 @@ object OwnBrain {
     private class Mind(val net: Cortex, val born: Cortex, val means: Map<String, Meaning>, val keep: List<Pair<String, String>>, had: Float? = null) {
         /** How much of what she keeps she has right. Counted once: it takes a second or two. */
         val known by lazy { had ?: known(net, keep) }
+        val canon = means.mapValues { it.value.canon }
     }
     @Volatile private var mind: Mind? = null
     @Volatile var last: Pair<String, String>? = null; private set // what she did herself just now: the sentence, and what she took it for
@@ -56,24 +57,27 @@ object OwnBrain {
 
     /** What it means, when she's sure of it. Null: that's for her AIs. */
     fun reads(c: Context, said: String): Reading? {
-        val m = load(c) ?: return null; val (n, p) = m.net.guess(said)[0]; if (!Judge.fits(said, n)) return null; val w = m.means[n] ?: return null
-        if (p < Judge.need(n)) return null
-        return Reading(n, fill(w.canon, said) ?: return null, w.what, p)
+        val m = load(c) ?: return null; val (n, p, cmd) = Judge.read(m.net, m.canon, said, apps(), Desk.around(c))
+        // "Set time to take action to 1 minute": there is a setting called that. (In her exam she started a timer.)
+        if (n == "timer" && !TIMED.containsMatchIn(said) && SETS.containsMatchIn(said.trim())) return null
+        return Reading(n, cmd ?: return null, m.means[n]?.what ?: return null, p)
     }
 
     class Thinking(val name: String, val best: List<Pair<String, Float>>, val lights: FloatArray, val acts: Boolean, val other: Boolean)
     /** For her page: what goes on in there with this sentence. */
     fun think(said: String): Thinking? { val m = mind ?: return null; if (said.isBlank()) return null
-        val g = m.net.guess(said); val w = m.means[g[0].first]
-        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && Judge.fits(said, g[0].first) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said) != null, w == null) }
+        val around = Desk.known ?: Judge.AROUND; val g = DeskWords.mask(said, around).let { x -> m.net.guess(x).takeIf { x == said || Judge.desk(it[0].first) } } ?: m.net.guess(said); val w = m.means[g[0].first]
+        return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && Judge.fits(said, g[0].first) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said, around) != null, w == null) }
     fun all(): List<Meaning> = mind?.means?.values?.toList().orEmpty()
 
     /** Short, one thing, nobody's words in quotes. */
     internal fun fits(said: String): Boolean = Judge.fits(said)
 
-    internal fun fill(canon: String, said: String): String? = Judge.fill(canon, said, AgentService.instance?.launchableApps()?.values ?: Judge.KNOWN)
+    private val SETS = Regex("(?i)^(?:(?:please|can you|could you|nova),? )*(?:set|change|put|make) (?!(?:it|this|that|me|a|an|one|for)\\b)[\\p{L} ]{4,50} to (?:\\d|\\p{L})"); private val TIMED = Regex("(?i)\\b(?:timer|count ?down|stopwatch|clock|alarm)\\b")
+    private fun apps(): Collection<String> = AgentService.instance?.launchableApps()?.values ?: Judge.KNOWN
+    internal fun fill(canon: String, said: String, around: DeskWords.Around = Judge.AROUND): String? = Judge.fill(canon, said, apps(), around)
     /** Something goes in its place: a number, an app or a time. */
-    fun open(canon: String) = canon.any { it in "#@~" }
+    fun open(canon: String) = canon.any { it in "#@~&^*" } || " %" in canon
 
     fun didIt(c: Context, said: String, r: Reading) { last = said to r.name; prefs(c).edit().putInt("did", did(c) + 1).apply(); Agent.onMain { version.intValue++ } }
 
@@ -109,6 +113,7 @@ object OwnBrain {
         if (name != null) { teach(c, said, name, "ai"); return }
         // It was something else than she would have guessed: worth remembering too, but only when she was leaning towards it.
         val m = load(c) ?: return; val (n, p) = m.net.guess(said)[0]
+        if (Judge.desk(m.net.guess(DeskWords.mask(said, Desk.around(c)))[0].first)) return // a look in your calendar or contacts says nothing about what was asked
         if (acts.size == 1 && (n == "open_app" && acts[0].first == "open_app" || n == "alarm" && acts[0].first == "set_alarm")) return // she had it right
         if (n != OTHER && p > 0.6f) teach(c, said, OTHER, "ai")
     }
@@ -133,10 +138,12 @@ object OwnBrain {
 
     /** One more lesson. True when it went in. Off the main thread. */
     fun teach(c: Context, said: String, name: String, from: String): Boolean {
-        val s = said.trim(); if (!Judge.fits(s, name) || Vault.secret(s)) return false
+        val s0 = said.trim(); if (!Judge.fits(s0, name) || Vault.secret(s0)) return false
         val m = load(c) ?: return false; if (name != OTHER && name !in m.means) return false
         // With a number in it she has to know where it goes, otherwise it teaches her something she can't do.
-        if (name != OTHER && fill(m.means[name]!!.canon, s) == null) return false
+        val around = Desk.around(c); if (name != OTHER && fill(m.means[name]!!.canon, s0, around) == null) return false
+        // About somebody or an appointment: she learns it as "Sam" and "dentist", so it counts for everybody. (And no names end up in her lessons.)
+        val s = DeskWords.mask(s0, around).let { x -> if (x != s0 && (Judge.desk(name) || Judge.desk(m.net.guess(x)[0].first))) x else s0 }
         synchronized(lock) {
             val old = lessons(c).filterNot { it.said.equals(s, true) }; val l = Lesson(s, name, from, System.currentTimeMillis())
             // She tries it on a copy first: what she knew has to stay as good as it was.

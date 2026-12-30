@@ -263,7 +263,7 @@ other	good night
 other	what's the weather tomorrow
 other	how tall is the eiffel tower
 other	what's 15 percent of 80
-other	who called me
+call_last	who called me
 other	send a message to lisa
 other	search for red pandas
 other	buy me new headphones
@@ -292,7 +292,7 @@ other	skip my workout today
 other	go to the next page of the recipe and read it
 other	scroll to the comments and like the first one
 other	write a note about my day
-other	when is my next appointment
+ev_next	when is my next appointment
 other	move my dentist appointment
 other	take me to the train station
 other	find a restaurant nearby

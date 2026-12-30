@@ -7,7 +7,7 @@ import org.json.JSONObject
 
 /** "Undo" / "put it back": reverses the settings she changed last. Undoing twice does it again. */
 object Undo {
-    val ASK = Regex("(?i)^\\s*(?:hey )?(?:nova,? )?(?:please )?(?:undo(?: (?:that|it|this|the last (?:one|thing)|everything))?|(?:put|change|set) (?:it|that|them|everything|things) back(?: (?:again|how (?:it|they) (?:was|were)|the way (?:it|they) (?:was|were)|to normal))?|revert(?: (?:that|it))?)(?: please)?[.!]*\\s*$")
+    val ASK = Regex("(?i)^\\s*(?:(?:hey|nova|no+|nope|wait|stop|sorry|actually|oops|oh|hmm+|please|can you|could you)[,.! ]+)*(?:undo(?: (?:that|it|this|the last (?:one|thing)|everything))?|(?:put|change|set) (?:it|that|them|everything|things) back(?: (?:again|how (?:it|they) (?:was|were)|the way (?:it|they) (?:was|were)|to normal))?|revert(?: (?:that|it))?)(?: please)?[.!]*\\s*$")
 
     /** How to go back, and what can't go back ("the alarm"). */
     data class Last(val back: List<Pair<String, Smarts.Hand>>, val stays: List<String>, val time: Long)

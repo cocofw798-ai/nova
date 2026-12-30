@@ -1349,6 +1349,56 @@ class PhoneTest {
     }
 
     /** What she reads about her hobby really comes from Wikipedia. */
+    /** Her desk: your people, appointments, reminders and calls, by hand. No AI may be asked for any of these. */
+    @Test fun y9_desk() {
+        val s = svc(); home(s); val inst = InstrumentationRegistry.getInstrumentation(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_desk.txt").apply { writeText("") }; val bad = ArrayList<String>()
+        fun sh(script: String): String { val f = File(ctx.getExternalFilesDir(null), "desk.sh").apply { writeText(script) }; return shell("sh ${f.path}").also { f.delete() } }
+        fun contact(name: String, number: String, street: String = "") = sh("""
+            content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+            id=${'$'}(content query --uri content://com.android.contacts/raw_contacts --projection _id --sort "_id DESC" | head -1 | sed 's/.*_id=//')
+            content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:${'$'}id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:"$name"
+            content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:${'$'}id --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:$number --bind data2:i:2
+            ${if (street.isEmpty()) "" else "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:${'$'}id --bind mimetype:s:vnd.android.cursor.item/postal-address_v2 --bind data1:s:\"$street\" --bind data2:i:1"}
+        """.trimIndent())
+        fun day(plus: Int, h: Int, m: Int) = java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, plus); set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0) }.timeInMillis
+        sh("content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=desk&account_type=LOCAL' --bind account_name:s:desk --bind account_type:s:LOCAL --bind name:s:desk --bind calendar_displayName:s:desk --bind calendar_access_level:i:700 --bind ownerAccount:s:desk --bind visible:i:1 --bind sync_events:i:1")
+        val cal = Regex("_id=(\\d+)").findAll(sh("content query --uri content://com.android.calendar/calendars --projection _id")).last().groupValues[1]
+        fun event(title: String, at: Long, mins: Int, where: String = "", note: String = "") = sh("content insert --uri content://com.android.calendar/events --bind calendar_id:i:$cal --bind title:s:'$title' --bind dtstart:l:$at --bind dtend:l:${at + mins * 60_000L} --bind eventTimezone:s:${java.util.TimeZone.getDefault().id}" + (if (where.isEmpty()) "" else " --bind eventLocation:s:'$where'") + if (note.isEmpty()) "" else " --bind description:s:'$note'")
+        val script = Script(listOf(Turn(listOf(call("finish", "message" to "An AI did this.")), "")))
+        /** [answer] to her question, if she has one. */
+        fun run(say: String, answer: String = ""): String { val before = Agent.messages.size; val t0 = System.currentTimeMillis(); Agent.testBrain = { script }; var asked = ""
+            inst.runOnMainSync { Agent.run(say, AiConfig("test", Groq.AUTO, "", "")) }
+            for (t in 0 until 400) { Agent.pending.value?.let { p -> asked = p.question; inst.runOnMainSync { Agent.run(answer, AiConfig("test", Groq.AUTO, "", "")) }; Thread.sleep(500) }; if (!Agent.running.value && Agent.messages.size > before + 1) break; Thread.sleep(50) }
+            Agent.testBrain = null; val r = Agent.messages.last { !it.fromUser }.text; log.appendText("$say → ${if (asked.isEmpty()) "" else "[$asked $answer] "}$r (${System.currentTimeMillis() - t0} ms)\n"); return (if (asked.isEmpty()) "" else "[$asked] ") + r }
+        fun want(say: String, vararg has: String, answer: String = "") { val r = run(say, answer); val no = has.filter { !r.contains(it, true) }; if (no.isNotEmpty() || "An AI did this" in r) bad.add("$say → $r (missing: ${no.joinToString()})") }
+        val lists = Lists.all(ctx)
+        try {
+            Reminders.reset(ctx); contact("Bram Verhoek", "0611112222", "Coolsingel 40, Rotterdam"); contact("Yara Santos", "0633334444"); contact("Noor Bakker", "0655556666")
+            event("Dentist", day(1, 9, 20), 50, "Kerkstraat 4"); event("Yoga", day(1, 11, 30), 75); event("Lunch with Tobias Okafor", day(1, 13, 0), 60); event("Plumber", day(1, 15, 0), 30, note = "Number 0677778888")
+            sh("content insert --uri content://call_log/calls --bind number:s:0699990000 --bind date:l:${System.currentTimeMillis() - 600_000} --bind duration:i:0 --bind type:i:3 --bind new:i:1"); Thread.sleep(1500)
+            want("what time is my dentist tomorrow?", "09:20", "Kerkstraat"); want("how long is my yoga tomorrow?", "75 minutes"); want("how much time do I have between my dentist and my yoga tomorrow?", "80 minutes"); want("when am I free again after my last appointment tomorrow?", "15:30"); want("what do I have tomorrow", "Dentist", "Yoga", "Plumber")
+            want("where does Bram Verhoek live?", "Coolsingel 40"); want("where does Yara live", "no address"); want("what's the exact build number of this phone?", android.os.Build.ID); want("who called me last", "0699990000"); want("whose call did I miss?", "0699990000")
+            want("remind me an hour before my yoga tomorrow", "Reminder set", "10:30"); want("no wait, put that back", "Deleted the reminder"); if (Reminders.all(ctx).isNotEmpty()) bad.add("undo left ${Reminders.describe(ctx)}")
+            want("remind me 20 minutes before everything in my calendar tomorrow", "4 reminders", "09:00", "14:40"); if (Reminders.all(ctx).size != 4) bad.add("not four: ${Reminders.describe(ctx)}")
+            want("I don't need to yoga anymore, cancel that reminder", "Deleted the reminder", "Yoga"); if (Reminders.all(ctx).size != 3) bad.add("not three: ${Reminders.describe(ctx)}")
+            want("put Yara Santos's phone number in a reminder for tomorrow at 15:10, so I can call then", "0633334444", "15:10")
+            want("start a deskparty list with chips, cola and nuts. Actually, swap cola for wine", "wine"); if (Lists.all(ctx)["deskparty"]?.map { it.text } != listOf("chips", "wine", "nuts")) bad.add("party: ${Lists.all(ctx)["deskparty"]}")
+            want("look in my calendar who I'm meeting tomorrow and make a deskpeople list with their names", "Tobias Okafor")
+            shell("dumpsys battery unplug"); shell("dumpsys battery set level 43"); Thread.sleep(1500); want("if my battery is over 50%, set the volume to 60%, otherwise set it to 30%", "43%", "30%")
+            want("is Noor Bakker in my contacts? If not, save them with the number 0600000000", "already"); want("the number of the plumber is in my calendar, with the appointment tomorrow. Save it in my contacts as Hugo Ito", "0677778888")
+            want("delete Noor Bakker from my contacts", "Shall I delete Noor Bakker", "stays", answer = "no"); if (PhoneData.called(ctx, "Noor Bakker")?.size != 1) bad.add("Noor went after a no")
+            want("delete Noor Bakker from my contacts", "is gone", answer = "yes"); if (PhoneData.called(ctx, "Noor Bakker")?.isNotEmpty() != false) bad.add("Noor is still there"); look(s, "y9_deleted"); if (PhoneData.called(ctx, "Yara Santos")?.size != 1) bad.add("Yara went too")
+            want("where does Bram Verhoek live? Open it in Maps", "Coolsingel 40", "map"); look(s, "y9_map")
+            // Her own brain, with words her hands don't know, about people and appointments that are really there.
+            var own = 0; val say = listOf("until when does my yoga last" to "12:45", "yara's cell number pls" to "0633334444", "in which street does bram verhoek live" to "Coolsingel", "drop the plumber reminder" to "Plumber", "get me up half an hour before the dentist tomorrow" to "08:50", "how late am i done tomorrow" to "15:30")
+            for ((x, h) in say) if (run(x).let { h in it && "An AI" !in it }) own++; log.appendText("her own brain: $own of ${say.size}\n")
+        } finally {
+            Agent.testBrain = null; shell("dumpsys battery reset"); Reminders.reset(ctx); Lists.restore(ctx, lists)
+            sh("content delete --uri content://com.android.contacts/raw_contacts --where '_id>0'\ncontent delete --uri content://call_log/calls --where '_id>0'\ncontent delete --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=desk&account_type=LOCAL' --where \"account_name='desk'\""); home(s)
+        }
+        assertTrue(bad.joinToString("\n") + "\n\n" + log.readText(), bad.isEmpty())
+    }
+
     @Test fun y8_reads() {
         val (title, text) = Hobby.read("Red panda") ?: throw AssertionError("nothing to read"); assertEquals("Red panda", title); assertTrue(text.take(300), "red panda" in text.lowercase() && text.length > 5000)
         assertNull(Hobby.read("xqzzv qqwxk"))
