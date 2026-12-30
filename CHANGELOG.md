@@ -2,6 +2,20 @@
 
 Made by Avenor Digital Studios.
 
+## 30 December 2026: her desk
+**Your people, appointments, reminders and calls, without an AI**
+- Where somebody lives (also on the map), their number, when, where and how long an appointment is, the gap between two, when you're done tomorrow, who you're meeting, who called, which phone and build this is. Looked up on the phone, so no key, no internet, and no names to an AI.
+- An alarm or a reminder before an appointment, or before every appointment of a day. "If my battery is under 50%, … otherwise …". "Is Lotte in my contacts? If not, save them."
+- Deleting a contact: she always asks first, with the name and number, does it on that person's own page, and looks whether they're really gone.
+- She only does this when she can really find what you mean. Two people called Bram, or no such appointment: then it goes to her AIs like before.
+
+**From her exams of 28, 29 and 30 December**
+- An AI looked up on the internet where a contact lives, and got a made-up answer. The whole name of somebody in your contacts isn't sent to an internet search any more, unless you ask for the internet yourself.
+- "No wait, put that back" is understood now. It took her three minutes, tapping a switch that was right already. After three times "that's right already" she stops and says how it is.
+- "Set time to take action to 1 minute" started a timer. It's a setting.
+- She never taps the build number unless it's about developer settings: seven taps open those.
+- Notes between her and her AIs don't end up in her answers any more.
+
 ## 27 December 2026, night: the apprentice
 **Jobs she takes over from her AIs**
 - When one of her AIs does something new, she keeps how: every step, how long it took, and what the phone looked like when it was done.

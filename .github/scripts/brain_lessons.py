@@ -3,8 +3,10 @@ import json, os, re, sys, threading, time, urllib.request
 KEY = os.environ["NVIDIA_KEY"]; TEACH = ["nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nemotron-3.5-lightning-30b-a3b", "poolside/laguna-xs-2.1"]; EXAM = ["qwen/qwen4-35b-a3b"]
 means = [[x.strip() for x in l[2:].split("|")] for l in open("brain/lessons.txt") if l.startswith("= ")]
 lock = threading.Lock(); last = [0.0]; glast = [0.0]; bad = {}
+START = time.time(); LONG = 60 * float(os.environ.get("MINUTES", "55"))  # after this she takes what's there: the job on GitHub has an end too
 def ask(model, q):
     for go in range(4):
+        if time.time() - START > LONG: return []
         with lock:
             time.sleep(max(0, last[0] + 2.2 - time.time())); last[0] = time.time()
         try:
@@ -35,6 +37,7 @@ OTHER = ["questions about how a phone function works or how to do it themselves 
     "lists, notes, contacts, calendar", "things somebody tells about their day, where words like loud, dark, quiet, bright, empty or stop happen to be in it", "a question whether something is on or off, or why something is the way it is", "deleting, cancelling or undoing something", "another device: laptop, TV, car, watch, somebody else's phone", "calls: calling, answering, hanging up, missed calls"]
 def gemini(q):
     for go in range(5):
+        if time.time() - START > LONG: return []
         with lock:
             time.sleep(max(0, glast[0] + 6.5 - time.time())); glast[0] = time.time()
         try:
