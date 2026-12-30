@@ -56,6 +56,8 @@ object Providers {
 
     // ---------- Choosing a model ----------
 
+    /** "Not found" can also be a bad hour. (On 30 December 2026 NVIDIA's best one was "not found" all evening, and back the same night.) */
+    private const val GONE = 3 * 3_600_000L
     private val GOOD = listOf("nemotron-3.5-super", "qwen4", "glm-5", "kimi-k3", "deepseek-v4", "nemotron-3.5", "gpt-oss-120b", "deepseek-v3", "deepseek-chat", "kimi-k2", "qwen3-235b", "qwen-3-235b", "glm-4", "qwen3", "qwen-3",
         "llama-4-maverick", "llama-3.3-70b", "mistral-medium", "mistral-small", "gpt-oss", "gemma")
     private val NOT_CHAT = Regex("(?i)embed|whisper|tts|guard|rerank|vision-only|moderation|ocr|audio|image|transcribe|reward|parse|deepseek-r1|-r1\\b|thinking|detector|calibration|clip|translate|pii|starcoder|coder|decider|cosmos|guard|safety")
@@ -290,7 +292,7 @@ object Providers {
             if (code == 429 && tries < 8) { modelOut(def, model, 15 * 60_000); continue }
             // The model was retired or renamed: skip it, and ask for the list again next time.
             if ((code == 404 || code == 410 || text.contains("model", true) && code == 400 && text.contains("not", true)) && tries < 8) {
-                modelOut(def, model, 24 * 3_600_000); chosen.remove(def.id); continue
+                modelOut(def, model, GONE); chosen.remove(def.id); continue
             }
             // That one model is broken right now on the service's side: use another for an hour.
             if (code in 400..599 && text.contains("DEGRADED", true) && tries < 8) { modelOut(def, model, 3_600_000); continue }
@@ -323,7 +325,7 @@ object Providers {
             }
             if (code == 400 && quiet && tries < 4) { noQuiet.add(model); continue } // this model doesn't know that switch
             if (code == 429 && tries < 4) { modelOut(def, model, 15 * 60_000); continue }
-            if ((code == 404 || code == 410) && tries < 4) { modelOut(def, model, 24 * 3_600_000); continue }
+            if ((code == 404 || code == 410) && tries < 4) { modelOut(def, model, GONE); continue }
             if (code in 500..504 && tries < 3) { modelOut(def, model, 10 * 60_000); continue }
             fail(def, code, text)
         }

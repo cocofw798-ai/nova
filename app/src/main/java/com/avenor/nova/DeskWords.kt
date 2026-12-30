@@ -174,7 +174,7 @@ object DeskWords {
     /** The one appointment (or reminder) this is about: the most of its words are in the sentence, and no other comes close. */
     fun thing(said: String, titles: Collection<String>): Pair<String, IntRange>? {
         val w = Regex("[\\p{L}\\p{N}]+").findAll(said.lowercase()).toList()
-        val hits = titles.distinctBy { it.lowercase() }.mapNotNull { t -> val say = words(t).filter { it !in EMPTY && it.length > 2 }; val at = w.filter { x -> say.any { same(it, x.value) } }; if (at.isEmpty()) null else Triple(t, at.map { it.value }.distinct().size, at.first().range.first..at.last().range.last) }
+        val hits = titles.distinctBy { it.lowercase() }.mapNotNull { t -> val say = words(t).filter { it !in EMPTY && it.length > 2 }; val at = w.filter { x -> say.any { same(it, x.value) } }.groupBy { it.value }.map { it.value.last() }.sortedBy { it.range.first }; if (at.isEmpty()) null else Triple(t, at.map { it.value }.distinct().size, at.first().range.first..at.last().range.last) }
         val top = hits.maxOfOrNull { it.second } ?: return null; val best = hits.filter { it.second == top }.singleOrNull() ?: return null
         return (best.first to best.third).takeIf { it.second.last - it.second.first < 40 }
     }

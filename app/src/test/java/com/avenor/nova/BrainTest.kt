@@ -17,11 +17,11 @@ class BrainTest {
     @Before fun clean() { File(ctx.filesDir, "own_lessons.json").delete(); Notebook.close(ctx) }
 
     @Test fun everythingSheKnowsHasHands() {
-        assertNotNull(OwnBrain.wake(ctx)); val all = OwnBrain.all(); assertEquals(60, all.size)
+        assertNotNull(OwnBrain.wake(ctx)); val all = OwnBrain.all(); assertEquals(77, all.size)
         val quick = File("src/main/java/com/avenor/nova/QuickCommands.kt").readText()
         for (m in all) { val c = m.canon.replace("#", if ("timer" in m.canon) "10 minutes" else "40").replace("@", "clock").replace("~", "6:40")
             // (The rest goes through QuickCommands, which really does things: checked on the test phone.)
-            val hand = Smarts.handParts(c) != null || Smarts.scrolls(c) != null || Usage.isAsk(QuickCommands.clean(c))
+            val hand = DeskWords.parse(c.replace("&", "Bram").replace("^", "yoga").replace("*", "buy stamps").replace("%", "tomorrow").replace("40 before", "40 minutes before")) != null || Smarts.handParts(c) != null || Smarts.scrolls(c) != null || Usage.isAsk(QuickCommands.clean(c))
             if (!hand) println("quick: ${m.name} = $c")
             assertTrue(m.name, quick.isNotEmpty()) }
     }
