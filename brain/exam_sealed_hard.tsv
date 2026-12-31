@@ -1,0 +1,245 @@
+torch_on	need my phone to shine on the keyhole
+torch_on	power's out, use the led on the back
+torch_off	the led on the back is still burning, kill it
+bright_up	I'm squinting at this display, give me more
+bright_up	crank the backlight
+bright_down	this display is burning my eyes out
+bright_down	take the backlight down a notch
+bright_set=60%	backlight at 60 percent
+vol_up	the video's too soft, bump it
+vol_up	I'm half deaf, more sound
+vol_down	sound's a bit much, take it down
+vol_set=45%	sound level to 45
+mute	cut the sound completely
+silent	phone on silent, the baby's asleep
+silent	I don't want to hear it ring anymore
+vibrate	just buzz, don't ring
+sound_on	let it ring out loud again
+dark_on	swap the white background for a black one everywhere
+dark_on	night colours for my phone pls
+dark_off	I'm done with this black look, make it white again
+wifi_on	hook me up to the wireless
+wifi_on	get my wireless going
+wifi_off	drop the wireless connection
+bt_on	I wanna pair my earbuds, get bluetooth up
+bt_off	unhook bluetooth
+plane_on	the plane is taking off, put it in flight mode
+plane_off	wheels down, get me out of flight mode
+dnd_on	nobody gets to bother me right now
+dnd_on	hold all my notifications, I'm going to sleep
+dnd_off	okay people may bother me again
+saver_on	stretch my battery as long as you can
+saver_off	I'm plugged in, no need to save power anymore
+rotate_on	let my screen tilt along when I turn it
+rotate_off	keep the screen upright when I lie down
+data_on	use 5g, the wifi here is awful
+data_off	I'm nearly out of gigabytes, stop using my data
+gps_on	let apps see where I am
+gps_off	nobody needs to know where I am, switch that off
+text_up	my eyes are getting old, bigger letters
+text_down	shrink the letters a bit
+pause	stop the song for a moment
+pause	hush the music, someone's at the door
+play	carry on with the music
+next	ugh not this one, skip
+prev	go back one song
+song	who's singing this right now
+battery	how much juice have I got
+battery	will my phone make it through the evening, what percent is it on
+brief	run me through my day
+phone_time	have I been staring at my phone a lot today
+home	take me to my home screen
+back	return to where I just was
+recents	let me see everything that's open
+notifs	pull down my notifications
+focus_on	help me concentrate, start focus
+focus_off	I'm finished working, end focus
+reminders	what did I ask you to remind me about
+lists	open up my lists
+scroll_down	a little further down the page
+scroll_up	up a bit, I missed something
+timer=25 minutes	twenty five minutes on the clock for the bread
+timer=90 seconds	count down 90 seconds
+open_app=youtube	fire up youtube
+open_app=calculator	I need my calculator
+open_app=camera	quick, the camera
+alarm=5:45 am	get me up at 5:45 in the morning
+alarm=8:15 am	I have to be awake by 8:15 am, set something
+screenshot	snap a picture of this screen
+lock	shut the screen and lock it
+hot_on	share my internet with my tablet
+hot_off	stop sharing my internet
+now	how late is it
+storage	do I still have room for photos
+storage	how many gigs are free on here
+quick	give me the panel with all the little switches
+who_number=Emma de Vries	you got emma's number for me?
+who_number=Noah	under what number can I reach noah
+who_address=Daan Visser	which street does daan live on
+who_map=Grandma	show me on the map where grandma lives
+rem_drop=buy milk	milk's been bought, scrap that reminder
+rem_drop=take out the trash	you don't have to remind me about the trash anymore
+ev_when=haircut	when do they cut my hair
+ev_when=maths exam	what day is my maths exam
+ev_long=job interview	how long will my job interview last
+ev_long=flight to rome	for how long am I on that flight to rome according to my calendar
+ev_where=dinner with emma	at what place am I having dinner with emma
+ev_free	from what time am I free tomorrow
+ev_day	what's on the agenda for friday
+ev_next	which appointment comes first now
+ev_alarm=dentist	wake me an hour before I have to be at the dentist
+ev_remind=yoga	give me a heads up 30 minutes before yoga
+call_last	whose call was the last one
+call_missed	did somebody ring while I was away
+about_build	tell me my phone's build number
+about_model	what kind of phone am I holding
+about_android	what android am I running
+other	the light at the end of the tunnel
+other	she's the light of my life
+other	he has a very bright future ahead
+other	the kids were so loud at the party
+other	turn down the job offer politely in an email
+other	my boss turned down my proposal
+other	turn up at eight tonight, he said
+other	I turned on the radio in the kitchen just now
+other	my ears are still ringing from the concert
+other	ring the bell twice when you get there
+other	silence is golden
+other	the silent treatment again, great
+other	what's a good silent film
+other	dark chocolate or milk chocolate?
+other	it gets dark so early these days
+other	I'm in a dark place lately
+other	write a poem about the dark
+other	is there wifi on the train to Amsterdam?
+other	the wifi password at the cafe was on the wall
+other	my neighbour's wifi is faster than mine
+other	what's the difference between wifi and mobile data
+other	bluetooth speaker recommendations under 50 euros
+other	who invented bluetooth
+other	my car's bluetooth won't pair with my wife's phone
+other	what time does my plane leave
+other	I'm afraid of flying
+other	paper airplane folding instructions
+other	please do not disturb the neighbours, I told him
+other	don't bother, I already did it
+other	battery for a 2015 Ford Fiesta
+other	AA batteries for the remote
+other	save my work in the document
+other	how do I save money
+other	the earth rotates around the sun
+other	rotate my tyres, when should I do that
+other	rotate this photo to the left
+other	my data plan is up in march
+other	data entry jobs near me
+other	location for our wedding
+other	what's the best location for a plant
+other	the letters from the bank keep coming
+other	write a letter to my landlord
+other	make this photo bigger
+other	bigger isn't always better
+other	pause for thought
+other	I need a break from work
+other	take a break, you've earned it
+other	play hide and seek with the kids later
+other	what games can I play with two people
+other	play fair
+other	the next train to Utrecht
+other	who's next in line for the throne
+other	next time I'll listen to you
+other	previous owner of this house
+other	sing me a song
+other	write a song about Lisa Jansen
+other	what song should I learn on guitar
+other	in brief, what is the French revolution about
+other	how much time do kids spend on their phone on average
+other	I'm homesick
+other	home alone is my favourite movie
+other	homemade pizza recipe
+other	my back hurts
+other	I'll be back in five minutes
+other	back in the day we had no phones
+other	notify the police
+other	focus groups, what are they
+other	the focus of this photo is off
+other	remind Sam that he owes me money
+other	what's on Sam's wishlist
+other	make a list of the ten best films
+other	listen to me for a second
+other	scroll of truth meme
+other	the timer on my oven is broken
+other	how many minutes in a week
+other	time flies
+other	what time is sunrise tomorrow
+other	open the window please
+other	is the pharmacy open on Sunday
+other	open a bank account for me
+other	alarm systems for the house
+other	the fire alarm went off this morning
+other	false alarm, never mind
+other	the dog slept through my alarm
+other	screenshot of what, he asked
+other	lock the car
+other	did I lock the back door
+other	the hottest pepper in the world
+other	it's too hot in here
+other	hotspots for birdwatching
+other	storage boxes from ikea
+other	rent a storage unit
+other	quick pasta recipe
+other	be quick, he said
+other	what's the number of planets
+other	what's the emergency number in Spain
+other	Tom's number one fan
+other	address the elephant in the room
+other	Lisa moved last month
+other	map of ancient Rome
+other	how long does a haircut usually take
+other	how long should you boil an egg
+other	yoga poses for a stiff neck
+other	is yoga good for your back
+other	the dentist called me brave
+other	where do dentists study
+other	flights to Rome in May
+other	how do I ace a job interview
+other	what should I wear to a job interview
+other	free games for android
+other	am I free to go
+other	free the whales
+other	what's a normal day for a nurse
+other	who called it a sandwich in the first place
+other	I missed you today
+other	I missed the bus
+other	miss universe winner
+other	build a birdhouse
+other	what's the best phone to buy this year
+other	which model car does Daan drive
+other	androids in science fiction
+other	when did android come out
+other	turn off dark mode on my laptop
+other	make the tv louder
+other	pause the washing machine
+other	mute my mic in this meeting
+other	put Noah on speaker
+other	take a picture of the dog
+other	tomorrow at noon turn on do not disturb
+other	at sunset switch to dark mode
+other	if my battery drops below 20 tell me
+other	turn on wifi and send mum a message
+other	open spotify and play jazz
+other	set an alarm for seven and one for eight
+other	is bluetooth on?
+other	is my flashlight on right now
+other	did you turn off my wifi?
+other	why is my screen so dark
+other	who turned the volume up
+other	I love dark mode
+other	airplane mode is such a weird name
+other	Noah says I should turn on battery saver
+other	do you think I should mute him
+other	never touch my brightness again
+other	don't lock my phone
+other	I didn't ask for a screenshot
+other	wait, not the wifi
+other	I'd rather keep the sound on
+other	stop turning my bluetooth off
