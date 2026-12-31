@@ -70,7 +70,7 @@ fun EyesCard() {
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
         Text("My own eyes", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
         Text("I learned where to tap from thousands of real people, not from my AIs. While an AI works, I guess along in silence.", color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        Text("At school: 62 of 100 steps exactly what a real person did. In apps nobody ever showed me: 55.", color = Nova.PinkLight, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
+        Text("At school: 61 of 100 steps exactly what a real person did. In apps nobody ever showed me: 56.", color = Nova.PinkLight, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
         if (t.seen == 0) Text("No guesses on this phone yet.", color = Nova.PinkLight, fontSize = 13.sp) else {
             Row(verticalAlignment = Alignment.Bottom) { Text("${Math.round(t.part * 100)}%", fontFamily = Nova.Serif, fontSize = 40.sp, color = Nova.Pink); Text("I'd have done the same, ${t.hit} of ${t.seen} times", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 9.dp)) }
             if (t.sure > 0) Text("When I was sure: right ${t.sureHit} of ${t.sure} times", color = Nova.PinkLight, fontSize = 13.sp)
