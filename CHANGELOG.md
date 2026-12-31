@@ -2,6 +2,22 @@
 
 Made by Avenor Digital Studios.
 
+## 31 December 2026: she remembers
+**Thinking of the right thing**
+- With more than 45 facts not everything can go along with every question. She picked by the same words, so "what should I cook tonight?" didn't bring up "allergic to peanuts". Now she picks by meaning, with her own reader, on the phone.
+- Measured in a memory of 140 facts, with 60 new questions: the right fact came along 47 times instead of 26. With the 100 questions it was made with: 86 instead of 33. It sends about 45 facts instead of 30.
+- Allergies, diets, illnesses and where you live always come along. What's locked never does.
+
+**Never forgetting**
+- What you teach her own brain she knows word for word for good. Of 126 lessons in a row she had lost 3 right away and 4 after a restart; now none, also not after an update. Said a little differently she knows 89 or 90 of 126 (was 83, and 80 after a restart).
+- "No, not that" counts for good too. When there's too much, what you told her stays longest.
+- A lesson took a practice phone 26 seconds; now 1.5.
+- An AI that called "the user" outdated could have wiped every fact. Now it has to name a fact word for word, about something you just talked about, three at most.
+- A phone that dies while she writes doesn't break her memory, lessons, diary or routines.
+
+**A harder exam**
+- 138 new questions, 60 of them traps ("home is where the heart is"). 8.5 the first time, with 5 wrong things done. After repairs 8.8 with 3 wrong; that's practice now, not a fair mark. The sealed exam: 9.09 (was 9.08).
+
 ## 30 December 2026: her desk
 **Your people, appointments, reminders and calls, without an AI**
 - Where somebody lives (also on the map), their number, when, where and how long an appointment is, the gap between two, when you're done tomorrow, who you're meeting, who called, which phone and build this is. Looked up on the phone, so no key, no internet, and no names to an AI.
