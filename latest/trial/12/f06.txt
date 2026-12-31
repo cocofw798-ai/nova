@@ -1,7 +1,0 @@
-Current app: Google (com.google.android.googlequicksearchbox)
-[0] Box {tap} @540,1232
-[1] Text "Sign in to personalize your Google app" @614,2018
-[2] Text "To see search results and updates on topics that interest you, sign in" @614,2107
-[3] Text "NO THANKS" {tap} @698,2242
-[4] Text "SIGN IN" {tap} @928,2242
-Screen size: 1080x2400

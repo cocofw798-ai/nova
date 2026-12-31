@@ -1,28 +1,28 @@
-## put my contacts on top and my clock below it
+## search for northern lights here, open the first video and skip to the next one
 
 {
  "n": 18,
  "subject": "Her new skills",
- "task": "put my contacts on top and my clock below it",
+ "task": "search for northern lights here, open the first video and skip to the next one",
  "points": 10,
  "done": 1,
- "saw": "on the screen from the top: contacts, deskclock",
- "secs": 13,
- "par": 20,
+ "saw": "the second result is playing",
+ "secs": 5,
+ "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "I couldn't split the screen, so Clock has a small window over Contacts. You can drag it by its top edge."
+ "answer": "⚡ Searched for \"northern lights\", opened the first video and went to the next one."
 }
 
 ### Activity
 ```
-[task] put my contacts on top and my clock below it
-[warn] Two apps (ask): didn't work
-[warn] Two apps (key): didn't work
-[act] Window for Clock (ask): [385,1245][975,1366]
-[done] I couldn't split the screen, so Clock has a small window over Contacts. You can drag it by its top edge.
+[task] search for northern lights here, open the first video and skip to the next one
+[act] By hand: search for "northern lights"
+[act] By hand: open the first video
+[act] By hand: scroll to the next video
+[done] By hand: searched for "northern lights", opened the first video, went to the next one
 [result] ⚡ no AI needed
 ```

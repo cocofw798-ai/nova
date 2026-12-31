@@ -1,23 +1,21 @@
-Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "media recommendation" hint:"Search settings" {tap,hold,input,focused} @529,212
-[2] Button (Clear text) {tap} @1006,212
-[3] List {scroll↕} @540,1349
-[4] List {scroll↕} @540,1349
-[5] Box for "Show media recommendations" {tap} @540,406
-[6] Toggle for "Show media recommendations" {tap,unchecked} @944,406
-[8] Text "Sound & vibration > Media" @280,443
-[9] Box for "Media" {tap} @540,620
-[11] Text "Sound & vibration" @210,657
-[12] Box for "Media vibration" {tap} @540,834
-[14] Text "Accessibility > Vibration & haptics" @341,871
-[15] Box for "Pin media player" {tap} @540,1048
-[17] Text "Sound & vibration > Media" @280,1085
-[18] Toggle for "Pin media player" {tap,checked} @944,1048
-[19] Box for "Media sounds" {tap} @540,1262
-[21] Text "Notifications > Do Not Disturb > Alarms & other interruptions" @550,1299
-[22] Box for "Sound & vibration" {tap} @540,1535
-[23] Box for "Sound & vibration" {tap} @592,1508
-[24] Box for "Media volume" {tap} @592,1508
-[25] Box for "Media volume" {tap} @592,1445
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1232
+[1] Image (Profile picture, double tap to open Google Account) {tap} @954,338
+[2] Text "Settings" @235,464
+[3] Box for "Search settings" {tap} @540,659
+[5] List {scroll↕} @540,1553
+[6] Box for "Network & internet" {tap} @540,885
+[8] Text "Mobile, Wi‑Fi, hotspot" @364,920
+[9] Box for "Connected devices" {tap} @540,1116
+[11] Text "Bluetooth, pairing" @332,1151
+[12] Box for "Apps" {tap} @540,1347
+[14] Text "Assistant, recent apps, default apps" @481,1382
+[15] Box for "Notifications" {tap} @540,1578
+[17] Text "Notification history, conversations" @467,1613
+[18] Box for "Battery" {tap} @540,1809
+[20] Text "100%" @234,1844
+[21] Box for "Storage" {tap} @540,2040
+[23] Text "35% used - 5.20 GB free" @384,2075
+[24] Box for "Sound & vibration" {tap} @540,2246
+[26] Text "Volume, haptics, Do Not Disturb" @448,2306
 Screen size: 1080x2400

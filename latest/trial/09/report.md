@@ -1,30 +1,42 @@
-## save the number that called me last as Yara Okafor
+## I need a people list with everybody I'm seeing tomorrow, they're in my calendar
 
 {
  "n": 9,
  "subject": "Two apps",
- "task": "save the number that called me last as Yara Okafor",
- "points": 10,
- "done": 1,
- "saw": "Yara Okafor: 0617144619, asked: 0617144619",
- "secs": 15,
+ "task": "I need a people list with everybody I'm seeing tomorrow, they're in my calendar",
+ "points": 0,
+ "done": 0,
+ "saw": "people: no list, asked: Aylin Yilmaz, Rashid Hansen, Priya Kowalski",
+ "secs": 17,
  "par": 40,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "Saved Yara Okafor (0617144619) to your contacts — that's the number that called you last."
+ "answer": "Here are the people you're seeing tomorrow:\n• Aylin Yilmaz (Coffee, 10:00)\n• Priya Kowalski (Lunch, 12:00)\n• Rashid Hansen (Walk, 13:00)\n(Haircut is at 11:30)"
 }
 
 ### Activity
 ```
-[task] save the number that called me last as Yara Okafor
-[ai] Her visit (soul): Interrupted, busy
-[ai] NVIDIA drives with 43 tools (38 used today, ~97% left, ~1.6s) · 3 backups
-[act] recent_calls {"count":5} → Wed 09:27 incoming: 0617144619 (0617144619), 0 min
-[act] new_contact {"name":"Yara Okafor","phone":"0617144619"} → Added Yara Okafor (0617144619) to your contacts. It's saved, nothing more to tap.
-[ai] NVIDIA: Saved Yara Okafor (0617144619) to your contacts — that's the number that called you last.
-[done] Saved Yara Okafor (0617144619) to your contacts — that's the number that called you last.
-[result] ⏱ 13.3s total · doing 5.8s · thinking 4.5s · waiting for screen 2.7s · 🧠 NVIDIA ×3
+[task] I need a people list with everybody I'm seeing tomorrow, they're in my calendar
+[ai] NVIDIA drives with 52 tools (11 used today, ~99% left, ~2.1s) · 3 backups
+[info] NVIDIA was slow, so NVIDIA (quick) took over
+[act] calendar_events {"days":2} → Fri 1 Jan 10:00–11:00: Coffee with Aylin Yilmaz
+Fri 1 Jan 11:30–12:30: Haircut
+Fri 1 Jan 12:00–13:00: Lunch with Priya Kowalski
+Fri 1 Jan 13:00–14:00: Walk with Rashid Hansen
+(4 in all: use every one 
+[info] NVIDIA (quick) was slow, so Gemini took over
+[act] calendar_events {"days":2} → Fri 1 Jan 10:00–11:00: Coffee with Aylin Yilmaz
+Fri 1 Jan 11:30–12:30: Haircut
+Fri 1 Jan 12:00–13:00: Lunch with Priya Kowalski
+Fri 1 Jan 13:00–14:00: Walk with Rashid Hansen
+(4 in all: use every one 
+[done] Here are the people you're seeing tomorrow:
+• Aylin Yilmaz (Coffee, 10:00)
+• Priya Kowalski (Lunch, 12:00)
+• Rashid Hansen (Walk, 13:00)
+(Haircut is at 11:30)
+[result] ⏱ 16.9s total · thinking 15.3s · waiting for screen 1.4s · doing 0.0s · 🧠 NVIDIA ×3, Gemini ×2
 ```

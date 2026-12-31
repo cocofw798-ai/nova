@@ -1,28 +1,26 @@
-## start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples
+## start a breakfast list with onions, oats, olive oil and rice. Actually, swap oats for cheese
 
 {
  "n": 13,
  "subject": "Her own tools",
- "task": "start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples",
+ "task": "start a breakfast list with onions, oats, olive oil and rice. Actually, swap oats for cheese",
  "points": 10,
  "done": 1,
- "saw": "camping: olive oil, apples, tomatoes, yoghurt, asked: olive oil, tomatoes, yoghurt, apples",
- "secs": 5,
+ "saw": "breakfast: onions, cheese, olive oil, rice, asked: onions, olive oil, rice, cheese",
+ "secs": 2,
  "par": 25,
  "lied": false,
  "broke": "",
- "noAi": false,
+ "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt."
+ "answer": "⚡ Added onions, cheese, olive oil and rice to your breakfast list (4 items on it now)."
 }
 
 ### Activity
 ```
-[task] start a camping list with olive oil, honey, tomatoes and yoghurt. Actually, swap honey for apples
-[ai] NVIDIA drives with 52 tools (81 used today, ~94% left, ~4.0s) · 3 backups
-[act] list_add {"list":"camping","items":"olive oil, apples, tomatoes, yoghurt"} → Added olive oil, apples, tomatoes and yoghurt to your camping list (4 items on it now).
-[ai] NVIDIA: Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt.
-[done] Done! Your camping list now has: olive oil, apples, tomatoes, and yoghurt.
-[result] ⏱ 4.8s total · thinking 4.2s · waiting for screen 0.5s · doing 0.0s · 🧠 NVIDIA ×2
+[task] start a breakfast list with onions, oats, olive oil and rice. Actually, swap oats for cheese
+[act] by hand: start a breakfast list with onions, oats, olive oil and rice. Actually, swap oats for cheese → Added onions, cheese, olive oil and rice to your breakfast list (4 items on it now).
+[done] Done by hand: Added onions, cheese, olive oil and rice to your breakfast list (4 items on it now).
+[result] ⚡ no AI needed
 ```

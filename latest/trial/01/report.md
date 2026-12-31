@@ -1,28 +1,27 @@
-## find media recommendations in the settings and switch it on
+## find remove animations in the settings and switch it on
 
 {
  "n": 1,
  "subject": "Settings",
- "task": "find media recommendations in the settings and switch it on",
- "points": 10,
+ "task": "find remove animations in the settings and switch it on",
+ "points": 7.7,
  "done": 1,
- "saw": "media recommendations: on (qs_media_recommend=1)",
- "secs": 19,
+ "saw": "remove animations: on (animator_duration_scale=0)",
+ "secs": 77,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Show media recommendations\" on."
+ "answer": "⚡ Turned \"Remove animations\" on."
 }
 
 ### Activity
 ```
-[task] find media recommendations in the settings and switch it on
-[info] Found by searching: "Show media recommendations" (Sound & vibration > Media)
-[act] by hand: turn on media recommendations → Turned "Show media recommendations" on.
-[done] Done by hand: Turned "Show media recommendations" on.
+[task] find remove animations in the settings and switch it on
+[info] Found by searching: "Remove animations" (Accessibility > Color and motion)
+[act] by hand: turn on remove animations → Turned "Remove animations" on.
+[done] Done by hand: Turned "Remove animations" on.
 [result] ⚡ no AI needed
-[ai] Who she is: whispering to hidden switches, secretly fond of machinery gears, easily lost in deep menus
 ```

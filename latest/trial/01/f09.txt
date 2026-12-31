@@ -1,0 +1,13 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "remove animations" hint:"Search settings" {tap,hold,input,focused} @529,212
+[2] Button (Clear text) {tap} @1006,212
+[3] List {scroll↕} @540,1349
+[4] Box for "Remove animations" {tap} @540,406
+[6] Text "Accessibility > Color and motion" @329,443
+[7] Box for "Passwords & accounts" {tap} @540,620
+[10] Box for "Delete guest activity" {tap} @540,834
+[12] Text "System > Multiple users" @259,871
+[13] Box for "Erase all data (factory reset)" {tap} @540,1037
+[15] Text "System > Reset options" @256,1043
+Screen size: 1080x2400

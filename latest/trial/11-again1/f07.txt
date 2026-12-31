@@ -1,0 +1,7 @@
+Current app: Contacts (com.google.android.contacts)
+[0] List {scroll↕} @540,1200
+[1] Button (Navigate up) {tap} @73,211
+[2] Button for "More options" {tap} @765,211
+[3] Button for "More options" {tap} @891,211
+[4] Image (More options) {tap,hold} @1017,211
+Screen size: 1080x2400

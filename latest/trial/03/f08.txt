@@ -5,9 +5,9 @@ Current app: Settings (com.android.settings)
 [3] Box for "15 seconds" {tap} @540,675
 [4] Toggle for "15 seconds" {unchecked} @95,675
 [6] Box for "30 seconds" {tap} @540,830
-[7] Toggle for "30 seconds" {checked} @95,830
+[7] Toggle for "30 seconds" {unchecked} @95,830
 [9] Box for "1 minute" {tap} @540,985
-[10] Toggle for "1 minute" {unchecked} @95,985
+[10] Toggle for "1 minute" {checked} @95,985
 [12] Box for "2 minutes" {tap} @540,1140
 [13] Toggle for "2 minutes" {unchecked} @95,1140
 [15] Box for "5 minutes" {tap} @540,1295

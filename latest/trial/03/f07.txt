@@ -1,25 +1,19 @@
 Current app: Settings (com.android.settings)
 [0] List {scroll↕} @540,1168
-[1] Box (Display) @540,137
+[1] Box (Screen timeout) @540,299
 [2] Button (Navigate up) {tap} @73,201
-[3] List {scroll↕} @540,1306
-[4] Text "Brightness" @550,363
-[5] Box for "Brightness level" {tap} @540,513
-[7] Text "83%" @97,548
-[8] Text "Lock display" @550,704
-[9] Box for "Lock screen" {tap} @540,854
-[11] Text "Show all notification content" @295,889
-[12] Box for "Screen timeout" {tap} @540,1060
-[14] Text "After 30 seconds of inactivity" @302,1095
-[15] Text "Appearance" @550,1251
-[16] Box for "Dark theme" {tap} @540,1401
-[18] Text "Will never turn on automatically" @320,1436
-[19] Toggle (Dark theme) {tap,unchecked} @943,1401
-[20] Box for "Screen saver" {tap} @540,1607
-[22] Text "On / Clock" @148,1642
-[23] Box for "Display size and text" {tap} @540,1787
-[25] Box for "Navigation mode" {tap} @540,1968
-[27] Text "Gesture navigation" @217,2003
-[28] Text "Color" @550,2159
-[29] Box for "Colors" {tap} @540,2271
+[3] Box for "15 seconds" {tap} @540,675
+[4] Toggle for "15 seconds" {unchecked} @95,675
+[6] Box for "30 seconds" {tap} @540,830
+[7] Toggle for "30 seconds" {checked} @95,830
+[9] Box for "1 minute" {tap} @540,985
+[10] Toggle for "1 minute" {unchecked} @95,985
+[12] Box for "2 minutes" {tap} @540,1140
+[13] Toggle for "2 minutes" {unchecked} @95,1140
+[15] Box for "5 minutes" {tap} @540,1295
+[16] Toggle for "5 minutes" {unchecked} @95,1295
+[18] Box for "10 minutes" {tap} @540,1450
+[19] Toggle for "10 minutes" {unchecked} @95,1450
+[21] Box for "30 minutes" {tap} @540,1605
+[22] Toggle for "30 minutes" {unchecked} @95,1605
 Screen size: 1080x2400

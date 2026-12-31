@@ -1,3 +1,0 @@
-Current app: Google (com.google.android.googlequicksearchbox)
-(no readable elements)
-Screen size: 1080x2400

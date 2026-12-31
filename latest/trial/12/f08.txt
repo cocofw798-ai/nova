@@ -1,3 +1,0 @@
-Current app: Chrome (com.android.chrome)
-[0] Text "Welcome to Chrome" @540,1043
-Screen size: 1080x2400

@@ -1,23 +1,29 @@
-Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1168
-[1] Box (Display) @540,299
-[2] Button (Navigate up) {tap} @73,201
-[3] List {scroll↕} @540,1467
-[4] Text "Brightness" @550,686
-[5] Box for "Brightness level" {tap} @540,836
-[7] Text "83%" @97,871
-[8] Text "Lock display" @550,1027
-[9] Box for "Lock screen" {tap} @540,1177
-[11] Text "Show all notification content" @295,1212
-[12] Box for "Screen timeout" {tap} @540,1383
-[14] Text "After 30 seconds of inactivity" @302,1418
-[15] Text "Appearance" @550,1574
-[16] Box for "Dark theme" {tap} @540,1724
-[18] Text "Will never turn on automatically" @320,1759
-[19] Toggle (Dark theme) {tap,unchecked} @943,1724
-[20] Box for "Screen saver" {tap} @540,1930
-[22] Text "On / Clock" @148,1965
-[23] Box for "Display size and text" {tap} @540,2110
-[25] Box for "Navigation mode" {tap} @540,2262
-[27] Text "Gesture navigation" @217,2319
+Current app: Contacts (com.google.android.contacts)
+[0] Box {tap} @540,1200
+[1] Field "Search contacts" {tap} @540,212
+[2] Button (Open navigation drawer) {tap} @116,212
+[3] Text "Search contacts" @332,212
+[4] Image (More options) {tap,hold} @841,212
+[5] Box (Signed in as Device Account and settings.) {tap} @971,212
+[6] List {scroll↔} @540,362
+[7] Button "Phone contacts" {tap,unchecked} @241,362
+[8] Button "Email contacts" {tap,unchecked} @651,362
+[9] Button "Company" {tap,unchecked} @971,362
+[10] Text "Device • 3 contacts" @246,493
+[11] Box for "B" {tap,hold} @540,638
+[12] Text "B" @73,638
+[13] Text "Bram Tanaka" @664,638
+[14] Box for "H" {tap,hold} @540,785
+[15] Text "H" @73,785
+[16] Text "Hugo Lindqvist" @664,785
+[17] Box for "S" {tap,hold} @540,932
+[18] Text "S" @73,932
+[19] Text "Sven Okafor" @664,932
+[20] Button (Create contact) {tap} @943,2011
+[21] Box (Contacts) {selected} @180,2232
+[22] Text "Contacts" {selected} @180,2282
+[23] Box (Highlights) {tap} @540,2232
+[24] Text "Highlights" @539,2282
+[25] Box (Fix & manage) {tap} @900,2232
+[26] Text "Fix & manage" @899,2282
 Screen size: 1080x2400

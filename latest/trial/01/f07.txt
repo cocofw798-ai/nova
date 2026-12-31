@@ -1,32 +1,5 @@
 Current app: com.google.android.settings.intelligence
-[0] Button (Back) {tap} @63,211
-[1] Field "media recommendation" hint:"Search settings" {tap,hold,input} @529,212
-[2] Button (Clear text) {tap} @1006,212
-[3] List {scroll↕} @540,1349
-[4] List {scroll↕} @540,1349
-[5] Box for "Show media recommendations" {tap} @540,406
-[7] Text "Sound & vibration > Media" @280,443
-[8] Toggle for "Show media recommendations" {tap,checked} @944,406
-[9] Box for "Media" {tap} @540,620
-[11] Text "Sound & vibration" @210,657
-[12] Box for "Media vibration" {tap} @540,834
-[14] Text "Accessibility > Vibration & haptics" @341,871
-[15] Box for "Pin media player" {tap} @540,1048
-[17] Text "Sound & vibration > Media" @280,1085
-[18] Toggle for "Pin media player" {tap,checked} @944,1048
-[19] Box for "Media sounds" {tap} @540,1262
-[21] Text "Notifications > Do Not Disturb > Alarms & other interruptions" @550,1299
-[22] Box for "Sound & vibration" {tap} @540,1535
-[23] Box for "Sound & vibration" {tap} @592,1508
-[24] Box for "Media volume" {tap} @592,1508
-[25] Box for "Media volume" {tap} @592,1445
-[27] Slider for "Media volume" {at 33%} @592,1541
-[29] Box for "Show media on lock screen" {tap} @540,1809
-[31] Text "Sound & vibration > Media" @280,1846
-[32] Toggle for "Show media on lock screen" {tap,checked} @944,1809
-[33] Box for "Show media on lock screen" {tap} @540,2023
-[35] Text "More security & privacy" @259,2060
-[36] Toggle for "Show media on lock screen" {tap,checked} @944,2023
-[37] Box for "Play media to" {tap} @540,2237
-[39] Text "Sound & vibration" @210,2274
+[0] Button (Back) {tap} @63,231
+[1] Field "Search settings" {tap,hold,input} @603,232
+[2] Text "Search settings" @540,545
 Screen size: 1080x2400

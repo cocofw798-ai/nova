@@ -1,26 +1,26 @@
-## Djamila Tanaka has a new number, it's 0644880293 now. Update the contact
+## Sven Okafor has a new number, it's 0614569087 now. Update the contact
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "Djamila Tanaka has a new number, it's 0644880293 now. Update the contact",
+ "task": "Sven Okafor has a new number, it's 0614569087 now. Update the contact",
  "points": 10,
  "done": 1,
- "saw": "Djamila Tanaka: 0644880293, asked: only 0644880293",
- "secs": 5,
+ "saw": "Sven Okafor: 0614569087, asked: only 0614569087",
+ "secs": 10,
  "par": 50,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Djamila Tanaka's number is 0644880293 now (it was 0640868789)."
+ "answer": "⚡ Sven Okafor's number is 0614569087 now (it was 0662883750)."
 }
 
 ### Activity
 ```
-[task] Djamila Tanaka has a new number, it's 0644880293 now. Update the contact
-[act] by hand: Djamila Tanaka has a new number, it's 0644880293 now. Update the contact → Djamila Tanaka's number is 0644880293 now (it was 0640868789).
-[done] Done by hand: Djamila Tanaka's number is 0644880293 now (it was 0640868789).
+[task] Sven Okafor has a new number, it's 0614569087 now. Update the contact
+[act] by hand: Sven Okafor has a new number, it's 0614569087 now. Update the contact → Sven Okafor's number is 0614569087 now (it was 0662883750).
+[done] Done by hand: Sven Okafor's number is 0614569087 now (it was 0662883750).
 [result] ⚡ no AI needed
 ```

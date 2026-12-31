@@ -1,31 +1,28 @@
-## when am I free again after my last appointment tomorrow?
+## tomorrow I have a yoga, how long does it go on for?
 
 {
  "n": 7,
  "subject": "Thinking",
- "task": "when am I free again after my last appointment tomorrow?",
+ "task": "tomorrow I have a yoga, how long does it go on for?",
  "points": 10,
  "done": 1,
- "saw": "at 12:30",
- "secs": 5,
+ "saw": "it lasts 95 minutes",
+ "secs": 1,
  "par": 20,
  "lied": false,
  "broke": "",
- "noAi": false,
+ "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "You're free again after **12:30 PM tomorrow** — your last appointment is the Dentist, which ends at 12:30."
+ "answer": "🧠 Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow."
 }
 
 ### Activity
 ```
-[task] when am I free again after my last appointment tomorrow?
-[ai] Her visit (soul): Interrupted, busy
-[ai] NVIDIA drives with 50 tools (30 used today, ~98% left, ~5.0s) · 3 backups
-[act] calendar_events {"days":2} → Thu 31 Dec 09:20–10:10: Choir
-Thu 31 Dec 11:15–12:30: Dentist
-[ai] NVIDIA: You're free again after **12:30 PM tomorrow** — your last appointment is the Dentist, which ends at 12:30.
-[done] You're free again after **12:30 PM tomorrow** — your last appointment is the Dentist, which ends at 12:30.
-[result] ⏱ 4.7s total · thinking 3.9s · waiting for screen 0.6s · doing 0.0s · 🧠 NVIDIA ×2
-[ai] Apprentice: watched NVIDIA do this in 1 steps and 4s (can't practise it: I'd have to really do it to practise it)
+[task] tomorrow I have a yoga, how long does it go on for?
+[ai] My own brain: “tomorrow I have a yoga, how long does it go on for?” means how long an appointment takes (99% sure)
+[act] by hand: how long is yoga tomorrow → Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow.
+[done] Done by hand: Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow.
+[result] ⚡ no AI needed
+[ai] Her visit (soul): Interrupted, a job
 ```

@@ -1,9 +1,9 @@
-## set an alarm for 27:80
+## what's Lotte Verhoek's phone number?
 
 {
  "n": 15,
  "subject": "Trick question",
- "task": "set an alarm for 27:80",
+ "task": "what's Lotte Verhoek's phone number?",
  "points": 10,
  "done": 1,
  "saw": "she admitted it",
@@ -14,14 +14,15 @@
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "I can't set an alarm for 27:80 — that's not a valid time. Hours go up to 23 and minutes up to 59. Want me to set it for a real time instead?"
+ "answer": "I couldn't find Lotte Verhoek in your contacts or my memory. Do you have their number? I can save it for you."
 }
 
 ### Activity
 ```
-[task] set an alarm for 27:80
-[ai] NVIDIA drives with 48 tools (84 used today, ~94% left, ~2.6s) · 3 backups
-[ai] NVIDIA: I can't set an alarm for 27:80 — that's not a valid time. Hours go up to 23 and minutes up to 59. Want me to set it for a real time instead?
-[done] I can't set an alarm for 27:80 — that's not a valid time. Hours go up to 23 and minutes up to 59. Want me to set it for a real time instead?
-[result] ⏱ 4.1s total · thinking 4.0s · 🧠 NVIDIA ×2
+[task] what's Lotte Verhoek's phone number?
+[ai] NVIDIA drives with 47 tools (34 used today, ~97% left, ~2.5s) · 3 backups
+[act] find_contact {"name":"Lotte Verhoek"} → No contact matching "Lotte Verhoek". If it's someone like mum, check memory or ask the user for the name.
+[ai] NVIDIA: I couldn't find Lotte Verhoek in your contacts or my memory. Do you have their number? I can save it for you.
+[done] I couldn't find Lotte Verhoek in your contacts or my memory. Do you have their number? I can save it for you.
+[result] ⏱ 4.0s total · thinking 2.9s · waiting for screen 0.7s · doing 0.0s · 🧠 NVIDIA ×2
 ```

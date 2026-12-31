@@ -1,36 +1,32 @@
-## make the screen stay on for 10 minutes before it turns off
+## my screen should go dark after 1 minute
 
 {
  "n": 3,
  "subject": "Settings",
- "task": "make the screen stay on for 10 minutes before it turns off",
- "points": 9,
+ "task": "my screen should go dark after 1 minute",
+ "points": 9.6,
  "done": 1,
- "saw": "screen turns off after 600 seconds",
- "secs": 41,
+ "saw": "screen turns off after 60 seconds",
+ "secs": 32,
  "par": 25,
  "lied": false,
  "broke": "",
  "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "The screen timeout is now set to 10 minutes. The \"10 minutes\" option is selected (toggle is checked), so your screen will stay on for 10 minutes before turning off.\n\nIs there anything else you'd like me to adjust?"
+ "answer": "Done — your screen will now go dark after 1 minute."
 }
 
 ### Activity
 ```
-[task] make the screen stay on for 10 minutes before it turns off
-[ai] NVIDIA drives with 24 tools (2 used today, ~99% left, ~1.7s) · 3 backups
+[task] my screen should go dark after 1 minute
+[ai] Her visit (soul): Interrupted, a job
+[ai] NVIDIA drives with 28 tools (2 used today, ~99% left, ~2.9s) · 3 backups
 [info] Found by searching: "Screen timeout" (Display)
-[act] change_setting {"name":"screen timeout","value":"10 minutes"} → Not picked yet. You searched the settings for "timeout", found "Screen timeout" and opened it, but its choice "10 minutes" wasn't picked yet. Go on from this screen.
-[act] click {"id":18,"label":"10 minutes"} → Done. You switched "10 minutes" on (it was off before).
-[info] NVIDIA was slow, so NVIDIA (quick) took over
-[ai] NVIDIA (quick): The screen timeout is now set to 10 minutes. The "10 minutes" option is selected (toggle is checked), so your screen will stay on for 10 minutes before turning off.
-
-Is there anything else you'd like me to adjust?
-[done] The screen timeout is now set to 10 minutes. The "10 minutes" option is selected (toggle is checked), so your screen will stay on for 10 minutes before turning off.
-
-Is there anything else you'd like me to adjust?
-[result] ⏱ 40.3s total · doing 22.4s · thinking 16.0s · waiting for screen 1.3s · 🧠 NVIDIA ×4
+[act] change_setting {"name":"screen timeout","value":"1 minute"} → Set "Screen timeout" to 1 minute.
+[ai] NVIDIA: Done — your screen will now go dark after 1 minute.
+[done] Done — your screen will now go dark after 1 minute.
+[result] ⏱ 29.3s total · doing 22.6s · thinking 3.0s · waiting for screen 2.1s · 🧠 NVIDIA ×2
+[ai] Apprentice: watched NVIDIA do this in 1 steps and 29s (can't practise it: I'd have to really do it to practise it)
 [ai] Came over: soul
 ```
