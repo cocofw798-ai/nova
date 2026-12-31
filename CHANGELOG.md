@@ -2,6 +2,13 @@
 
 Made by Avenor Digital Studios.
 
+## 31 December 2026, evening: her fourth school year
+**Trick sentences**
+- 13,223 new lessons for her own brain, written by her AIs and sorted out first: sentences that sound like a job but aren't one ("free after the match is over", "turn the volume down on your temper"), and jobs said in a roundabout way.
+- A new exam of 241 questions, 148 of them tricks, locked away before she got the lessons: 8.92 (was 8.73). She fell for 7 tricks instead of 10 and understood 213 sentences instead of 206. She's a bit more careful too: 74 of the 93 jobs without help, was 78.
+- The old locked exam stayed the same: 9.09.
+- Her reading half had the lessons as well, but got worse at people's own ways of saying things. So she kept the one she had.
+
 ## 31 December 2026: she remembers
 **Thinking of the right thing**
 - With more than 45 facts not everything can go along with every question. She picked by the same words, so "what should I cook tonight?" didn't bring up "allergic to peanuts". Now she picks by meaning, with her own reader, on the phone.

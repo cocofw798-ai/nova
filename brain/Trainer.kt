@@ -97,7 +97,7 @@ fun keep(l: Lessons, all: List<Pair<String, String>>, each: Int, other: Int): Li
 fun main(a: Array<String>) {
     val l = Lessons(File(a[1])); fun env(k: String, d: String) = System.getenv(k) ?: d
     val p = Plan(env("HIDDEN", "64").toInt(), env("BUCKETS", "16384").toInt(), env("RATE", "0.05").toFloat(), env("ROUNDS", "6").toInt(), env("TIMES", "2").toInt(), env("TYPOS", "60").toInt(), env("WRAP", "60").toInt(), env("SEED", "7").toLong(), env("BLUR", "0").toFloat(), env("AVG", "0").toInt())
-    val base = l.lines(java.util.Random(11)); val books = l.written(*env("BOOKS", "written.tsv").split(',').toTypedArray())
+    val base = l.lines(java.util.Random(11)); val books = l.written(*env("BOOKS", "written.tsv").split(',').toTypedArray()).let { all -> val hard = School.rows(File(l.root, "brain/tricky.tsv")).map { School.norm(it.second) }.toSet(); all + List(env("TRICKY", "0").toInt()) { all.filter { School.norm(it.second) in hard } }.flatten() }
     when (System.getenv("MODE") ?: a[0]) {
         "try" -> { val t0 = System.currentTimeMillis(); val b = small(l, school(l, p, base, books)); println(env("TAG", "") + " " + School.say(Judge.exam(b.first, l.canon, l.practice)) + " · ${b.second.size / 1024} kB, ${(System.currentTimeMillis() - t0) / 1000}s") }
         // The brain for the app, and the line she climbed: the sealed exam after so many sentences. Nothing is chosen by looking at it.
