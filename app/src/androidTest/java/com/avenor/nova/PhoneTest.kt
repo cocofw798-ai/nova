@@ -1254,7 +1254,10 @@ class PhoneTest {
             val sound = Script(listOf(Turn(listOf(call("change_setting", "name" to "Touch sounds", "on" to true)), ""), Turn(listOf(call("finish", "message" to "Your taps click now.")), "")), before = { Thread.sleep(1500) })
             log("switch: " + runTask("give my taps a little click noise on", sound)); until(6000) { Apprentice.all(ctx).size == 2 }; ActivityLog.entries.takeLast(14).forEach { log("  ${it.kind} ${it.text.take(300)}") }; look(s, "y9_touch"); assertEquals("1", clicks())
             home(s); shell("am force-stop com.android.settings"); // What stands there really: she looks it up first, so the script can say it. (The build number and the security update she finds by herself.)
-            shell("am start -a android.settings.DEVICE_INFO_SETTINGS"); Thread.sleep(2500); runBlocking { s.findAndClick("Android version") }; Thread.sleep(1500); s.readScreen(); val number = Apprentice.value(s.raws, "Baseband version")!!; home(s); shell("am force-stop com.android.settings")
+            var there: String? = null
+            for (go in 0..3) if (there == null) { shell("am force-stop com.android.settings"); Thread.sleep(500); shell("am start -W -a android.settings.DEVICE_INFO_SETTINGS"); Thread.sleep(2500); val how = runBlocking { s.findAndClick("Android version") }
+                until(6000) { s.readScreen(); there = Apprentice.value(s.raws, "Baseband version"); there != null }; log("looked up: $how, $there" + if (there == null) "\n" + s.readScreen().take(900) else "") }
+            val number = there!!; home(s); shell("am force-stop com.android.settings")
             val ask = Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "About emulated device")), ""), Turn(listOf(call("find_and_click", "text" to "Android version")), ""), Turn(listOf(call("finish", "message" to "The baseband version is $number.")), "")), before = { Thread.sleep(1500) })
             log("answer: " + runTask("what's the baseband version of this phone in settings", ask)); until(6000) { Apprentice.all(ctx).size == 3 }
             Apprentice.all(ctx).forEach { log("job: ${it.kind} ${it.why} ${it.state} ${it.row}=${it.seen} ${it.task}") }; OwnEyes.scores(ctx).forEach { log("eyes: $it") }
