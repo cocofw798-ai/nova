@@ -2549,11 +2549,18 @@ object Agent {
 
     /** Fills in the form for a new contact and saves it; null when she can't see that it worked. */
     private suspend fun saveContact(svc: AgentService, a: JSONObject): String? {
-        Skills.run(svc, "new_contact", a)
         val who = a.optString("name").trim(); if (who.isEmpty()) return null
+        val from = svc.currentPackage()
+        Skills.run(svc, "new_contact", a)
         // Only when the form really shows the name, and only done when the form is gone.
         val save = Regex("\"Save\"|\\(Save\\)")
-        if (svc.waitFor(9000) { it.contains(who.substringBefore(' '), true) && save.containsMatchIn(it) } == null) return null
+        fun form(s: String) = s.contains(who.substringBefore(' '), true) && save.containsMatchIn(s)
+        if (svc.waitFor(9000, ::form) == null) {
+            // On a very slow phone the form never came. Once more, but only when it really isn't there: nobody is added twice.
+            val front = svc.currentPackage(); ActivityLog.log("info", "The new contact page didn't come (I see ${front ?: "nothing"})")
+            if (front == null || front != from && front != Moments.home(svc)) { if (svc.waitFor(6000, ::form) == null) return null }
+            else { Skills.run(svc, "new_contact", a); if (svc.waitFor(12_000, ::form) == null) return null }
+        }
         svc.findAndClick("Save", searchList = false)
         // Contacts can take a while to draw its next page; giving up early could add the same person twice.
         if (svc.waitFor(10_000) { !it.startsWith("(") && !save.containsMatchIn(it) } == null) return null
