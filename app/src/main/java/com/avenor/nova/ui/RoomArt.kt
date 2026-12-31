@@ -66,6 +66,21 @@ object RoomArt {
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
+    /** Her room with more wall [above] it and more floor [below] it, so it fills a whole screen. */
+    fun tall(things: Collection<String>, hour: Int, above: Int, below: Int): IntArray {
+        val g = Px(W, above + H + below); room(things, hour).copyInto(g.a, above * W)
+        val stars = "wallpaper" in things
+        for (y in 0 until above) for (x in 0 until W) {
+            val up = (above - y) / 90.0 // the wall gets a little darker towards the ceiling
+            g.p(x, y, mul(if (stars) 0xFF2E2A66 else 0xFF4A2C5E, (1 - up * 0.42).coerceAtLeast(0.5)).let { if (!stars && x / 6 % 2 == 0) mul(it, 1.07) else it })
+        }
+        if (stars) for (i in 0 until above) { val q = (i * 6151L + 977) * 104729L % 1000003; val x = (q % 94).toInt() + 1; val y = (q / 97 % above.coerceAtLeast(1)).toInt(); g.p(x, y, if (i % 3 == 0) 0xFFFFE9A8 else 0xFFB9B0F2) }
+        for (y in H until H + below) for (x in 0 until W) {
+            val row = (y - FLOOR) / 5; val seam = (y - FLOOR) % 5 == 0; val end = (x + row * 41) % 67 == 0; val grain = (x / 7 + row * 3) % 5 == 0 && (y - FLOOR) % 5 == 2
+            g.p(x, above + y, mul(if (row % 2 == 0) 0xFF8D5567 else 0xFF875062, (if (seam) 0.88 else if (end) 0.84 else if (grain) 0.95 else 1.0) * (0.86 + (minOf(y, H) - FLOOR) / 260.0)))
+        }
+        return g.a
+    }
     private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "oven", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
 
     fun draw(g: Px, id: String, lit: Boolean) {

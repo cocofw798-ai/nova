@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.hs
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,7 +46,6 @@ fun BrainPage(say: String = "") {
         told = if (ok) "Got it! I'll remember that 💜" else if (Regex("\\d").containsMatchIn(s) || !OwnBrain.fits(s)) "That one is too much for my own brain. My AIs can do it." else "I couldn't fit that in without forgetting something else." } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("My own brain", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text("The AIs I borrow forget everything and have limits. This one is mine: it lives on your phone, works offline and learns from every lesson.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
 
@@ -87,7 +87,7 @@ fun BrainPage(say: String = "") {
         }
 
         GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
-            Text("What I learned", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
+            Text("What I learned", fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text)
             if (lessons.isEmpty()) Text("Nothing new yet. When one of my AIs works out what you mean, I watch and remember it. Or teach me something up here.", color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp))
             lessons.take(40).forEach { l ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,7 +105,7 @@ fun BrainPage(say: String = "") {
 }
 
 @Composable private fun Fact(n: String, what: String, m: Modifier) = GlassCard(m, padding = 14.dp) {
-    Text(n, fontFamily = Nova.Serif, fontSize = 28.sp, color = Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp)
+    Text(n, fontFamily = Nova.Serif, fontSize = 28.hs, color = Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp)
 }
 @Composable internal fun Pill(text: String, pink: Boolean, onClick: () -> Unit) = Box(Modifier.clip(RoundedCornerShape(50))
     .then(if (pink) Modifier.background(Nova.PinkGradient) else Modifier.background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(50))).clickable { onClick() }.padding(horizontal = 14.dp, vertical = 8.dp)) {

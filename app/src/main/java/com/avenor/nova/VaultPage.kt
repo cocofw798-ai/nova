@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.hs
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -51,7 +52,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.avenor.nova.ui.Nova
+import com.avenor.nova.ui.Night
 import com.avenor.nova.ui.NovaBlob
 import com.avenor.nova.ui.Pal
 import com.avenor.nova.ui.currentFace
@@ -214,7 +215,7 @@ private fun rememberLabels(pages: List<Vault.Page>): Map<String, Label> {
             val sub = when { p.rel.isNotEmpty() && !p.name.equals(p.rel, true) -> p.rel; else -> "" }
             p.id to Label(
                 measurer.measure(p.name.let { if (it.length > 15) it.take(14) + "…" else it }, TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)),
-                if (sub.isEmpty()) null else measurer.measure(sub, TextStyle(color = colorOf(p), fontSize = 9.sp, fontFamily = FontFamily.Monospace)),
+                if (sub.isEmpty()) null else measurer.measure(sub, TextStyle(color = colorOf(p), fontSize = 9.sp, fontFamily = Night.Sans)),
                 if (p.type == Vault.Type.App) measurer.measure(p.name.take(1).uppercase(), TextStyle(color = Color(0xFF14102A), fontSize = 20.sp, fontWeight = FontWeight.Bold)) else null,
             )
         }
@@ -340,7 +341,7 @@ private fun Constellation(pages: List<Vault.Page>, edges: List<Vault.Edge>, spot
 
 // ---------- The page ----------
 
-private val MonoF = FontFamily.Monospace
+private val MonoF get() = Night.Sans
 
 @Composable
 fun VaultPage(onMemories: () -> Unit) {
@@ -358,7 +359,7 @@ fun VaultPage(onMemories: () -> Unit) {
 
     val hits = remember(query, pages) { if (query.isBlank()) null else Vault.search(ctx, query) }
     val spots = remember(pages, edges) { VaultMap.place(pages.filter { it.type != Vault.Type.Spot }, edges) }
-    Box(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFB4DC), RoundedCornerShape(28.dp))) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 10.dp).clip(RoundedCornerShape(28.dp)).border(1.dp, Color(0x40FFB4DC), RoundedCornerShape(28.dp)).background(Night.Sky)) {
         Constellation(pages, edges, spots, trail, null, hits?.map { it.id }?.toSet(), Modifier.fillMaxSize(), true, top = 54f, bottom = if (trail.size > 1 || pages.none { it.type == Vault.Type.Person }) 134f else 54f) { open = it }
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,9 +369,9 @@ fun VaultPage(onMemories: () -> Unit) {
             if (list || hits != null) {
                 Column(Modifier.padding(top = 8.dp).fillMaxWidth().weight(1f, fill = false).clip(RoundedCornerShape(20.dp)).background(Color(0xF02B1638)).verticalScroll(rememberScrollState()).padding(10.dp)) {
                     val shown = (hits ?: pages.filter { it.type != Vault.Type.Spot }).filter { it.type != Vault.Type.Nova }
-                    if (shown.isEmpty()) Text("Nothing about that in here yet.", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, modifier = Modifier.padding(8.dp))
+                    if (shown.isEmpty()) Text("Nothing about that in here yet.", color = Night.PinkLight, fontFamily = Night.Serif, fontStyle = FontStyle.Italic, fontSize = 18.hs, modifier = Modifier.padding(8.dp))
                     shown.groupBy { it.type }.toSortedMap().forEach { (type, l) ->
-                        Text(when (type) { Vault.Type.You -> "YOU"; Vault.Type.Person -> "YOUR PEOPLE"; Vault.Type.Place -> "PLACES"; Vault.Type.Note -> "NOTES"; Vault.Type.Spot -> "INSIDE APPS"; else -> "HER APPS" }, color = Color(0xFFD9A9CB), fontSize = 10.sp, fontFamily = MonoF, modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp))
+                        Text(when (type) { Vault.Type.You -> "YOU"; Vault.Type.Person -> "YOUR PEOPLE"; Vault.Type.Place -> "PLACES"; Vault.Type.Note -> "NOTES"; Vault.Type.Spot -> "INSIDE APPS"; else -> "HER APPS" }, color = Color(0xFFD9A9CB), fontSize = 12.sp, fontFamily = MonoF, modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp))
                         l.sortedBy { it.name.lowercase() }.forEach { p -> PageRow(p) { open = p.id } }
                     }
                 }
@@ -378,10 +379,10 @@ fun VaultPage(onMemories: () -> Unit) {
         }
         if (!list && hits == null) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp)) {
             val path = trail.mapNotNull { id -> pages.firstOrNull { it.id == id } }
-            if (pages.count { it.type == Vault.Type.Person } == 0) Bubble { Text("Tell her who's who: “my girlfriend is called Aliza and her Instagram is aliza.x”. Then just say “text my girlfriend that I'll be late”.", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp) }
+            if (pages.count { it.type == Vault.Type.Person } == 0) Bubble { Text("Tell her who's who: “my girlfriend is called Aliza and her Instagram is aliza.x”. Then just say “text my girlfriend that I'll be late”.", color = Night.Text, fontSize = 13.sp, lineHeight = 18.sp) }
             else if (path.size > 1) Bubble {
-                Text("LAST WALK", color = Color(0xFFD9A9CB), fontSize = 9.sp, fontFamily = MonoF)
-                Text(path.joinToString("  →  ") { it.name }, color = Nova.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Last walk", color = Color(0xFFD9A9CB), fontSize = 11.sp, fontFamily = MonoF)
+                Text(path.joinToString("  →  ") { it.name }, color = Night.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(buildAnnotatedString {
@@ -404,7 +405,7 @@ private fun Pill(text: String, col: Color, onClick: () -> Unit) =
 
 @Composable
 private fun InputBox(value: String, onValue: (String) -> Unit, hint: String, modifier: Modifier) =
-    BasicTextField(value, onValue, modifier, textStyle = TextStyle(color = Nova.Text, fontSize = 14.sp), cursorBrush = SolidColor(Pal.Pink), decorationBox = { inner ->
+    BasicTextField(value, onValue, modifier, textStyle = TextStyle(color = Night.Text, fontSize = 14.sp), cursorBrush = SolidColor(Pal.Pink), decorationBox = { inner ->
         Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xCC2B1638)).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 11.dp)) {
             if (value.isEmpty()) Text(hint, color = Color(0xFFC9A6C4), fontSize = 14.sp, maxLines = 1)
             inner()
@@ -424,7 +425,7 @@ private fun PageRow(p: Vault.Page, inside: String = "", onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Figure(p, 38); Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(p.name, color = Nova.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.name, color = Night.Text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = listOf(p.rel, Vault.reach(p), inside, if (p.type == Vault.Type.Spot && !p.chat && !p.way) "seen, not walked yet" else "").filter { it.isNotEmpty() }.joinToString(" · ")
             if (sub.isNotEmpty()) Text(sub, color = colorOf(p), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -470,29 +471,29 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
             Constellation(near, edges, remember(near) { VaultMap.around(p.id, linked.map { it.id }) }, emptyList(), p.id, null, Modifier.fillMaxWidth().height(224.dp), false) { if (it != p.id) go(it) }
         }
 
-        Text(if (warm) "// YOUR WORLD · ${p.type.title.uppercase()}" else "// HER WORLD · " + (if (p.type != Vault.Type.Spot) p.type.title else if (p.chat) "Chat" else if (Ways.acts(p.name)) "Button" else "Screen").uppercase(), color = col, fontSize = 10.sp, fontFamily = MonoF)
+        Text(if (warm) "Your world, ${p.type.title.lowercase()}" else "Her world, " + (if (p.type != Vault.Type.Spot) p.type.title else if (p.chat) "Chat" else if (Ways.acts(p.name)) "Button" else "Screen").uppercase(), color = col, fontSize = 12.sp, fontFamily = MonoF)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(p.name, fontFamily = Nova.Serif, fontSize = 38.sp, lineHeight = 42.sp, color = Color.White, modifier = Modifier.weight(1f, fill = false))
+            Text(p.name, fontFamily = Night.Serif, fontSize = 38.hs, lineHeight = 42.hs, color = Color.White, modifier = Modifier.weight(1f, fill = false))
             if (p.rel.isNotEmpty() && !p.rel.equals(p.name, true)) { Spacer(Modifier.width(10.dp)); Text("your ${p.rel}", color = Color(0xFF2B0F22), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(col).padding(horizontal = 10.dp, vertical = 5.dp)) }
         }
         if (p.locked) Text("Locked: nothing on this page goes to her AIs.", color = Color(0xFFFFE08A), fontSize = 12.sp)
         if (p.type == Vault.Type.Spot) {
             val path = remember(p, pages) { generateSequence(p) { x -> pages.firstOrNull { it.id == x.parent } }.take(8).toList().reversed() }
-            Text(path.joinToString("  →  ") { it.name }, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(path.joinToString("  →  ") { it.name }, color = Night.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Text(when { p.way && path.drop(1).all { it.way } -> "She knows the way: say “open ${if (p.chat) p.name + "'s chat" else p.name} on ${path.first().name}”."; Ways.acts(p.name) -> "A button that does something, so she never presses it just to look."; else -> "She has been here. Once she has walked it herself, she goes straight there." },
                 color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 4.dp))
         }
-        if (p.type == Vault.Type.Nova) Text("This is me. Around me is every app I've used for you, and what I learned in each one.", color = Nova.Text, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp, modifier = Modifier.padding(top = 6.dp))
+        if (p.type == Vault.Type.Nova) Text("This is me. Around me is every app I've used for you, and what I learned in each one.", color = Night.Text, fontFamily = Night.Serif, fontStyle = FontStyle.Italic, fontSize = 19.hs, lineHeight = 24.hs, modifier = Modifier.padding(top = 6.dp))
         if (p.type == Vault.Type.Nova) GrowCard()
 
         if (p.ways.isNotEmpty()) {
-            Head("HOW TO REACH " + if (p.type == Vault.Type.You) "YOU" else "THEM")
+            Head("How to reach " + if (p.type == Vault.Type.You) "YOU" else "THEM")
             p.ways.forEach { (k, value) ->
                 val ok = "$k:$value" in p.trusted
                 Line(if (k == "phone") value else "@$value", Vault.appName(k) + when { p.type == Vault.Type.You -> ""; p.via == k || (k == "phone" && p.via in setOf("whatsapp", "sms")) -> " · she uses this one"; ok -> " · checked"; else -> " · she asks before the first message" }, col) { Vault.removeWay(ctx, p.id, k) }
             }
         }
-        if (inside.isNotEmpty()) { Head("INSIDE"); inside.forEach { k -> PageRow(k, pages.filter { it.parent == k.id }.joinToString { it.name }) { go(k.id) } } }
+        if (inside.isNotEmpty()) { Head("Inside"); inside.forEach { k -> PageRow(k, pages.filter { it.parent == k.id }.joinToString { it.name }) { go(k.id) } } }
         if (lines.isNotEmpty()) {
             Head(when (p.type) { Vault.Type.App -> "WHAT SHE LEARNED HERE"; Vault.Type.Note -> "NOTE"; else -> "WHAT SHE KNOWS" })
             lines.take(40).forEach { (text, kind) ->
@@ -510,14 +511,14 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
         }
         val others = linked.filter { it.parent != p.id }
         if (others.isNotEmpty()) {
-            Head("LINKED TO")
+            Head("Linked to")
             Column { others.forEach { l -> PageRow(l) { go(l.id) } } }
         }
         if (p.type == Vault.Type.You || p.type == Vault.Type.Nova) Box(Modifier.padding(top = 14.dp)) { Pill("All her memories, skills and tips", Color(0xFF9BE9F6), onMemories) }
         else Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!sure) Text("Delete this page", color = Nova.Danger, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { sure = true }.padding(vertical = 10.dp))
+            if (!sure) Text("Delete this page", color = Night.Danger, fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { sure = true }.padding(vertical = 10.dp))
             else {
-                Text(if (p.type == Vault.Type.Person || p.type == Vault.Type.Place) "Sure? The page goes, and her memories about ${p.name} too." else "Sure?", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text(if (p.type == Vault.Type.Person || p.type == Vault.Type.Place) "Sure? The page goes, and her memories about ${p.name} too." else "Sure?", color = Night.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
                 Pill("Keep", Color(0xFFE3C6E8)) { sure = false }; Spacer(Modifier.width(8.dp)); PinkPill("Delete") { go(null); Vault.delete(ctx, p.id) }
             }
         }
@@ -526,7 +527,7 @@ private fun PageView(p: Vault.Page, pages: List<Vault.Page>, edges: List<Vault.E
 }
 
 @Composable
-private fun Head(t: String) = Text(t, color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = MonoF, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+private fun Head(t: String) = Text(t, color = Color(0xFFE3B6D6), fontSize = 12.sp, fontFamily = MonoF, modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
 
 @Composable
 private fun Line(text: String, sub: String, col: Color, onRemove: (() -> Unit)?) {

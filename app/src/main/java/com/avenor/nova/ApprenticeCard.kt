@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.hs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +29,7 @@ fun ApprenticeCard() {
     var on by remember { mutableStateOf(Evening.on(ctx)) }; var all by remember { mutableStateOf(false) }; val at by Evening.at
     val report = remember(l, v) { l ?: Evening.reports(ctx).lastOrNull() }
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
-        Text("Jobs I do by myself", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
+        Text("Jobs I do by myself", fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text)
         Text("When one of my AIs does something new, I watch how. In the evening I do it alone, and I try to be quicker. Right on two evenings? Then it's mine and I don't need an AI for it.", color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Count("${hers.size}", "mine", true, Modifier.weight(1f)); Count("${learning.size}", "learning", false, Modifier.weight(1f)); Count("${hers.count { it.beats }}", "quicker than my AI", false, Modifier.weight(1.4f))
@@ -47,7 +48,7 @@ fun ApprenticeCard() {
     }
 }
 @Composable private fun Count(n: String, what: String, pink: Boolean, m: Modifier) = Column(m.clip(RoundedCornerShape(18.dp)).background(Nova.Glass).border(1.dp, Nova.Border, RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-    Text(n, fontFamily = Nova.Serif, fontSize = 26.sp, color = if (pink) Nova.Pink else Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp, maxLines = 1) }
+    Text(n, fontFamily = Nova.Serif, fontSize = 26.hs, color = if (pink) Nova.Pink else Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp, maxLines = 1) }
 
 @Composable private fun JobRow(j: Apprentice.Job, onForget: () -> Unit) = Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -68,11 +69,11 @@ fun EyesCard() {
     val ctx = LocalContext.current; val v by OwnEyes.version; val s = remember(v) { OwnEyes.scores(ctx).entries.sortedByDescending { it.value.seen } }; val t = remember(v) { OwnEyes.total(ctx) }
     val names = remember(v) { runCatching { AgentService.instance?.launchableApps() }.getOrNull().orEmpty() }
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
-        Text("My own eyes", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
+        Text("My own eyes", fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text)
         Text("I learned where to tap from thousands of real people, not from my AIs. While an AI works, I guess along in silence.", color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         Text("At school: 61 of 100 steps exactly what a real person did. In apps nobody ever showed me: 56.", color = Nova.PinkLight, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
         if (t.seen == 0) Text("No guesses on this phone yet.", color = Nova.PinkLight, fontSize = 13.sp) else {
-            Row(verticalAlignment = Alignment.Bottom) { Text("${Math.round(t.part * 100)}%", fontFamily = Nova.Serif, fontSize = 40.sp, color = Nova.Pink); Text("I'd have done the same, ${t.hit} of ${t.seen} times", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 9.dp)) }
+            Row(verticalAlignment = Alignment.Bottom) { Text("${Math.round(t.part * 100)}%", fontFamily = Nova.Serif, fontSize = 40.hs, color = Nova.Pink); Text("I'd have done the same, ${t.hit} of ${t.seen} times", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp, bottom = 9.dp)) }
             if (t.sure > 0) Text("When I was sure: right ${t.sureHit} of ${t.sure} times", color = Nova.PinkLight, fontSize = 13.sp)
             s.take(5).forEach { (app, x) -> Row(Modifier.fillMaxWidth().padding(top = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(names[app] ?: app.split('.').last { it != "android" }.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))

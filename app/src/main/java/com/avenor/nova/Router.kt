@@ -69,7 +69,10 @@ object Router {
     fun health(id: String): Health { val k = card(id); return Health(left(id), k.ms, k.fail, k.used, k.outToday) }
 
     /** After every call to an AI: did it work, and how long did it take. */
+    /** When an AI last answered: a job without one since it began was all hers. */
+    @Volatile internal var lastCall = 0L
     fun record(id: String, ok: Boolean, ms: Long, why: String? = null) {
+        lastCall = System.currentTimeMillis()
         if (ok) active.value = id
         val k = card(id)
         k.used++

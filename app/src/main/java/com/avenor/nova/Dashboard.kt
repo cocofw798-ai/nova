@@ -1,5 +1,9 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.hs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
@@ -40,7 +44,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Tab(val title: String) { Overview("Mission control"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Diary"), Vault("Vault"), Room("My room"), Exams("Report card"), Brain("Her own brain") }
+enum class Tab(val title: String) { Overview("Home"), Hood("Behind the scenes"), Chat("Chat"), Inbox("Inbox"), Activity("Activity"), Routines("Routines"), Lists("Lists"), Diary("Her diary"), Vault("Vault"), Room("My room"), Exams("Report card"), Brain("Her own brain") }
 
 // ---------- Building blocks ----------
 
@@ -49,13 +53,9 @@ private val CardShape = RoundedCornerShape(26.dp)
 /** Frosted glass card with a faint light from the top, like the reference. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
-    val sweep = androidx.compose.animation.core.rememberInfiniteTransition(label = "shine")
-    val t by sweep.animateFloat(0f, 7f, androidx.compose.animation.core.infiniteRepeatable(tween(7000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
     Column(
-        modifier.clip(CardShape)
-            .background(Brush.verticalGradient(listOf(Color(0x1FFFFFFF), Color(0x0AFFFFFF))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x10FFFFFF))), CardShape)
-            .shimmer(t)
+        modifier.clip(CardShape).background(Nova.Glass)
+            .border(1.dp, Brush.verticalGradient(listOf(veil(0x4DFFFFFF), veil(0x1AFFFFFF))), CardShape)
             .padding(padding),
         content = content,
     )
@@ -63,7 +63,7 @@ fun GlassCard(modifier: Modifier = Modifier, padding: Dp = 18.dp, content: @Comp
 
 @Composable
 private fun Label(text: String) {
-    Text(text.uppercase(), color = Nova.Muted, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Medium)
+    Text(text, color = Nova.Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable
@@ -105,8 +105,9 @@ fun userName(ctx: android.content.Context): String? {
 
 // ---------- Overview ----------
 
+/** Everything technical and everything counted: it used to be the first thing you saw, now it's here when you want it. */
 @Composable
-fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit, onTab: (Tab) -> Unit = {}, onSuggest: (String) -> Unit = {}, onRun: (String) -> Unit = onSuggest) {
+fun HoodPage(onInbox: () -> Unit, onReply: (String) -> Unit, onMemory: () -> Unit, onTab: (Tab) -> Unit, onSuggest: (String) -> Unit, onRun: (String) -> Unit) {
     val ctx = LocalContext.current
     val statsV by Stats.version
     val memV by Memory.version
@@ -115,17 +116,12 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
 
     val battery = remember(statsV) { Stats.battery(ctx) }
     val history = remember(statsV) { Stats.batteryHistory(ctx) }
-    val name = remember(memV) { userName(ctx) }
     val inbox = remember(notesV) { Notifications.items() }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        UpdateCard()
-        // Mission control: Nova herself, her brains, what she's doing, and one-tap missions
         val runs = remember(ActivityLog.entries.size) { Runs.from(ActivityLog.entries.toList()) }
-        Rise(0) { MissionHero(name, onTap = onAsk) }
-        LivePanel()
         Rise(1) { MissionsGrid(runs, onRun, onTeach = { onSuggest("Watch me ") }) }
         Rise(2) { HudGrid(runs, onMemory, onRun) }
 
@@ -142,15 +138,15 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${battery.percent}", fontFamily = Nova.Serif, fontSize = 52.sp, lineHeight = 52.sp, color = Nova.Text)
-                    Text("%", fontFamily = Nova.Serif, fontSize = 26.sp, color = Nova.Muted, modifier = Modifier.padding(bottom = 6.dp, start = 2.dp))
+                    Text("${battery.percent}", fontFamily = Nova.Serif, fontSize = 52.hs, lineHeight = 52.hs, color = Nova.Text)
+                    Text("%", fontFamily = Nova.Serif, fontSize = 26.hs, color = Nova.Muted, modifier = Modifier.padding(bottom = 6.dp, start = 2.dp))
                     Spacer(Modifier.width(10.dp))
                     val first = history.firstOrNull()?.second
                     if (first != null) {
                         val d = battery.percent - first
                         Text(
                             (if (d >= 0) "▲ $d%" else "▼ ${-d}%") + " since ${timeText(history.first().first)}",
-                            color = if (d >= 0) Color(0xFF9FE0B5) else Nova.Pink, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp),
+                            color = if (d >= 0) ink(0xFF9FE0B5) else Nova.Pink, fontSize = 12.sp, modifier = Modifier.padding(bottom = 10.dp),
                         )
                     }
                 }
@@ -175,7 +171,7 @@ fun Overview(onAsk: () -> Unit, onInbox: () -> Unit, onReply: (String) -> Unit, 
                 if (inbox.isEmpty()) {
                     Text(
                         "New messages will show up here once they arrive.",
-                        fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 17.sp, color = Nova.PinkLight,
+                        fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 17.hs, color = Nova.PinkLight,
                     )
                 }
                 inbox.take(4).forEach { MessageRow(it, onReply) }
@@ -241,9 +237,9 @@ private fun MessageRow(m: Notifications.Item, onReply: (String) -> Unit) {
     draft?.let { d ->
         Column(
             Modifier.fillMaxWidth().padding(start = 52.dp, end = 4.dp, bottom = 8.dp).clip(RoundedCornerShape(14.dp))
-                .background(Color(0x14FFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(14.dp)).padding(12.dp),
+                .background(film(0x14FFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(14.dp)).padding(12.dp),
         ) {
-            Text("NOVA SUGGESTS", color = Nova.Pink, fontSize = 9.sp, letterSpacing = 1.sp)
+            Text("Nova suggests", color = Nova.Pink, fontSize = 11.sp, letterSpacing = 1.sp)
             Text(d, color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
@@ -267,7 +263,6 @@ fun InboxPage(onReply: (String) -> Unit) {
     val v by Notifications.version
     val items = remember(v) { Notifications.items() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("Inbox", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
             "${items.size} recent notifications · tap one and Nova helps you answer",
             color = Nova.Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
@@ -276,7 +271,7 @@ fun InboxPage(onReply: (String) -> Unit) {
             if (items.isEmpty()) {
                 Text(
                     "Nothing yet. Messages that arrive while Nova is on will appear here.",
-                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Nova.PinkLight,
+                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.hs, color = Nova.PinkLight,
                     modifier = Modifier.padding(10.dp),
                 )
             }
@@ -289,14 +284,14 @@ fun InboxPage(onReply: (String) -> Unit) {
 // ---------- Update banner ----------
 
 @Composable
-private fun UpdateCard() {
+internal fun UpdateCard() {
     val ctx = LocalContext.current
     val latest by Updater.latest
     val status by Updater.status
     val scope = rememberCoroutineScope()
     AnimatedVisibility((latest ?: 0) > Updater.current) {
-        GlassCard(Modifier.fillMaxWidth(), padding = 14.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Pane(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), r = 26.dp) {
+            Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("A new Nova is ready", color = Nova.Text, fontWeight = FontWeight.Medium, fontSize = 14.sp)
                     Text(status.ifEmpty { "Version 1.$latest · you have 1.${Updater.current}" }, color = Nova.Muted, fontSize = 12.sp)
@@ -318,7 +313,6 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
     val v by Routines.version
     val list = remember(v) { Routines.all(ctx) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("Routines", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
             "Things Nova does by herself at a time, when you say a phrase, or when something happens, and what she'll remind you of. Just ask her.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
@@ -371,7 +365,7 @@ fun RoutinesPage(onSuggest: (String) -> Unit) {
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(r.name, fontFamily = Nova.Serif, fontSize = 24.sp, color = if (r.enabled) Nova.Text else Nova.Faint)
+                        Text(r.name, fontFamily = Nova.Serif, fontSize = 24.hs, color = if (r.enabled) Nova.Text else Nova.Faint)
                         Text(r.triggerText(), color = Nova.Pink, fontSize = 12.sp)
                     }
                     Box(
@@ -415,7 +409,6 @@ fun ActivityPage() {
     val fmt = remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
     var copied by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("Activity", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
             "Every step Nova took. If something goes wrong, tap Report a problem: names and messages are left out of it.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
@@ -438,7 +431,7 @@ fun ActivityPage() {
             if (entries.isEmpty()) {
                 Text(
                     "Nothing yet. Ask Nova to do something and her steps show up here.",
-                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Nova.PinkLight,
+                    fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 18.hs, color = Nova.PinkLight,
                 )
             }
             entries.toList().asReversed().take(150).forEach { e ->
@@ -456,7 +449,7 @@ fun ActivityPage() {
                     Column(Modifier.weight(1f)) {
                         Text(e.text, color = if (e.kind == "task") Nova.Text else color, fontSize = 13.sp, lineHeight = 17.sp,
                             fontWeight = if (e.kind == "task") FontWeight.Medium else FontWeight.Normal, maxLines = 6, overflow = TextOverflow.Ellipsis)
-                        Text(fmt.format(Date(e.time)), color = Nova.Faint, fontSize = 10.sp)
+                        Text(fmt.format(Date(e.time)), color = Nova.Faint, fontSize = 12.sp)
                     }
                 }
             }
@@ -464,106 +457,6 @@ fun ActivityPage() {
         Spacer(Modifier.height(16.dp))
     }
 }
-
-// ---------- Side menu ----------
-
-@Composable
-fun NovaDrawer(
-    current: Tab,
-    onTab: (Tab) -> Unit,
-    onMemory: () -> Unit,
-    onSettings: () -> Unit,
-) {
-    val ctx = LocalContext.current
-    val memV by Memory.version
-    val notesV by Notifications.version
-    val facts = remember(memV) { Memory.facts(ctx).size }
-    val inbox = remember(notesV) { Notifications.items().size }
-    val name = remember(memV) { userName(ctx) ?: "You" }
-
-    Row(Modifier.fillMaxHeight().safeDrawingPadding().padding(10.dp)) {
-        Column(
-            Modifier.width(260.dp).fillMaxHeight().clip(RoundedCornerShape(30.dp))
-                .background(Brush.verticalGradient(listOf(Color(0xFF2A1428), Color(0xFF180C19))))
-                .border(1.dp, Nova.Border, RoundedCornerShape(30.dp))
-                .padding(vertical = 18.dp),
-        ) {
-            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFF8E2F6E), Color(0xFF3A1435)))),
-                    contentAlignment = Alignment.Center,
-                ) { Text("✦", color = Nova.PinkLight, fontSize = 18.sp) }
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text("Nova", fontFamily = Nova.Serif, fontSize = 22.sp, color = Nova.Text)
-                    Text("Your personal AI", color = Nova.Muted, fontSize = 11.sp)
-                }
-            }
-            Spacer(Modifier.height(22.dp))
-            MenuItem("Mission control", null, current == Tab.Overview) { onTab(Tab.Overview) }
-            MenuItem("Chat", Agent.messages.size.takeIf { it > 0 }, current == Tab.Chat) { onTab(Tab.Chat) }
-            MenuItem("Vault", facts.takeIf { it > 0 }, current == Tab.Vault) { onTab(Tab.Vault) }
-            MenuItem("My room", com.avenor.nova.Room.wishes.count { it.state == "asked" }.takeIf { it > 0 }, current == Tab.Room) { onTab(Tab.Room) }
-            MenuItem("Inbox", inbox.takeIf { it > 0 }, current == Tab.Inbox) { onTab(Tab.Inbox) }
-            MenuItem("Routines", null, current == Tab.Routines) { onTab(Tab.Routines) }
-            MenuItem("Lists", null, current == Tab.Lists) { onTab(Tab.Lists) }
-            MenuItem("Activity", null, current == Tab.Activity) { onTab(Tab.Activity) }
-            MenuItem("Her diary", com.avenor.nova.Diary.entries.size.takeIf { it > 0 }, current == Tab.Diary) { onTab(Tab.Diary) }
-            MenuItem("Her own brain", null, current == Tab.Brain) { onTab(Tab.Brain) }
-            MenuItem("Report card", null, current == Tab.Exams) { onTab(Tab.Exams) }
-            MenuItem("Settings", null, false, onSettings)
-            Spacer(Modifier.weight(1f))
-            Row(
-                Modifier.padding(horizontal = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Nova.Glass)
-                    .border(1.dp, Nova.Border, RoundedCornerShape(20.dp)).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Initials(name, 36.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = Nova.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    Text("Avenor Digital Studios", color = Nova.Muted, fontSize = 11.sp)
-                }
-                Chip("Free", highlighted = true)
-            }
-        }
-        // White rail, like the reference
-        Column(
-            Modifier.padding(start = 8.dp).width(52.dp).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(Color(0xFFF7EEF3))
-                .padding(vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            listOf("◎" to Tab.Overview, "✦" to Tab.Chat, "❖" to Tab.Vault, "⌂" to Tab.Room, "✉" to Tab.Inbox, "↻" to Tab.Routines, "☑" to Tab.Lists, "≡" to Tab.Activity, "✎" to Tab.Diary, "✓" to Tab.Exams).forEach { (icon, tab) ->
-                Box(
-                    Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (tab == current) Nova.PinkGradient else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-                        .clickable { onTab(tab) },
-                    contentAlignment = Alignment.Center,
-                ) { Text(icon, color = if (tab == current) Nova.OnPink else Color(0xFF7A5A70), fontSize = 16.sp) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuItem(label: String, badge: Int?, active: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        Modifier.padding(horizontal = 12.dp, vertical = 3.dp).fillMaxWidth().clip(shape)
-            .then(if (active) Modifier.background(Color(0xFFF7EEF3)) else Modifier.background(Nova.Glass).border(1.dp, Nova.Border, shape))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, color = if (active) Nova.OnPink else Nova.Text, fontSize = 14.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        if (badge != null) {
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (active) Nova.OnPink else Color(0xFFE2B45A)).padding(horizontal = 8.dp, vertical = 2.dp),
-            ) { Text("$badge", color = if (active) Color.White else Color(0xFF2B1A05), fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-        }
-    }
-}
-
 
 /** Her level, XP to the next level, mood and streak, plus one-tap focus / teach / lists. */
 @Composable
@@ -581,12 +474,12 @@ private fun NovaCard(onTab: (Tab) -> Unit, onSuggest: (String) -> Unit) {
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("$xp", fontFamily = Nova.Serif, fontSize = 40.sp, lineHeight = 40.sp, color = Nova.Text)
-            Text(" XP", fontFamily = Nova.Serif, fontSize = 20.sp, color = Nova.Muted, modifier = Modifier.padding(bottom = 4.dp))
+            Text("$xp", fontFamily = Nova.Serif, fontSize = 40.hs, lineHeight = 40.hs, color = Nova.Text)
+            Text(" XP", fontFamily = Nova.Serif, fontSize = 20.hs, color = Nova.Muted, modifier = Modifier.padding(bottom = 4.dp))
             Spacer(Modifier.weight(1f))
             Text("${100 - xp % 100} to level ${2 + xp / 100}", color = Nova.Faint, fontSize = 11.sp, modifier = Modifier.padding(bottom = 6.dp))
         }
-        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+        Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(film(0x1FFFFFFF))) {
             Box(Modifier.fillMaxWidth((xp % 100) / 100f).fillMaxHeight().background(com.avenor.nova.ui.Pal.Accent))
         }
         Spacer(Modifier.height(14.dp))

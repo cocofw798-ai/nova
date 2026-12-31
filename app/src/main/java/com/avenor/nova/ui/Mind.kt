@@ -86,7 +86,7 @@ object Pal {
 }
 
 /** True when the phone is set to remove animations. */
-private fun motionOff(c: Context) =
+internal fun motionOff(c: Context) =
     runCatching { Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
 
 /** A clock read only while drawing, so the screen redraws without recomposing. */
@@ -99,8 +99,9 @@ fun rememberTime(speed: Float = 1f): State<Float> {
         if (motionOff(ctx)) return@LaunchedEffect
         var last = 0L
         while (true) withFrameNanos { now ->
-            if (last != 0L) t.floatValue += (now - last) / 1_000_000_000f * s
-            last = now
+            // About 45 pictures a second is all her pixels need, also on a screen that can do 120.
+            if (last == 0L) last = now
+            else if (now - last >= 21_000_000L) { t.floatValue += (now - last) / 1_000_000_000f * s; last = now }
         }
     }
     return t
@@ -340,19 +341,11 @@ fun MiniMind(@Suppress("UNUSED_PARAMETER") mood: Mood, modifier: Modifier = Modi
 
 /** The screen behind everything: night with slow colour clouds. */
 @Composable
-fun AuroraBackground(mood: Mood, modifier: Modifier = Modifier) {
-    val time = rememberTime(if (mood == Mood.Idle) 0.3f else 0.8f)
+fun AuroraBackground(@Suppress("UNUSED_PARAMETER") mood: Mood, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().drawBehind {
-        val s = time.value
-        drawRect(Brush.verticalGradient(listOf(Color(0xFF14091A), Color(0xFF0B0710), Color(0xFF050307))))
-        fun cloud(x: Float, y: Float, r: Float, col: Color, a: Float) {
-            val c = Offset(size.width * x, size.height * y)
-            drawCircle(Brush.radialGradient(listOf(col.copy(alpha = a), Color.Transparent), c, size.width * r), size.width * r, c)
-        }
-        cloud(0.95f + 0.04f * sin(s * 0.2f), 0.06f, 0.75f, Color(0xFF645AFF), 0.24f)
-        cloud(0.05f, 0.9f + 0.03f * sin(s * 0.17f), 0.8f, Color(0xFF3CC8DC), 0.16f)
-        cloud(1.0f, 0.68f + 0.04f * cos(s * 0.13f), 0.55f, Color(0xFFFF8C64), 0.08f)
-        cloud(0.5f + 0.06f * sin(s * 0.11f), 0.34f, 0.7f, Color(0xFFC2418F), 0.16f)
+        drawRect(Nova.Sheet)
+        fun cloud(x: Float, y: Float, r: Float, col: Color) { val c = Offset(size.width * x, size.height * y); drawCircle(Brush.radialGradient(listOf(col.copy(alpha = 0.22f), Color.Transparent), c, size.width * r), size.width * r, c) }
+        cloud(0.95f, 0.05f, 0.7f, Worlds.look.button.last()); cloud(0.05f, 1f, 0.7f, Pal.Blue)
     })
 }
 

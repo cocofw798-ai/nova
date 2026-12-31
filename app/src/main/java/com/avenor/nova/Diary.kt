@@ -1,5 +1,9 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.hs
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -355,7 +359,6 @@ fun DiaryPage() {
     val rated = Diary.entries.filter { it.rating != 0 }
     val recent = Diary.entries.filter { it.kind == "task" }.takeLast(10)
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text("Her diary", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
             "Private. Only Nova writes here (and tears pages out). You can read along, and rate her after each task.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
@@ -363,27 +366,27 @@ fun DiaryPage() {
         // Level, XP to the next level, streak and how she feels
         Column(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("Level ${Diary.level}", fontFamily = Nova.Serif, fontSize = 26.sp, color = Nova.Text)
+                Text("Level ${Diary.level}", fontFamily = Nova.Serif, fontSize = 26.hs, color = Nova.Text)
                 Spacer(Modifier.width(10.dp))
                 Text("${Diary.xp.intValue} XP" + (if (Diary.streak.intValue > 1) "  ·  🔥 ${Diary.streak.intValue} streak" else "") +
-                    "  ·  feeling ${Diary.feeling().word}", color = Nova.Muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                    "  ·  feeling ${Diary.feeling().word}", color = Nova.Muted, fontSize = 11.sp, fontFamily = Nova.Sans,
                     modifier = Modifier.padding(bottom = 4.dp))
             }
-            Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x1FFFFFFF))) {
+            Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(film(0x1FFFFFFF))) {
                 Box(Modifier.fillMaxWidth((Diary.xp.intValue % 100) / 100f).fillMaxHeight().background(Pal.Accent))
             }
         }
         Row(Modifier.padding(start = 6.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             fun stat(n: String, l: String) = n to l
             listOf(
-                stat("${Diary.entries.size}", "PAGES"),
-                stat(if (recent.isEmpty()) "–" else String.format(Locale.US, "%.1fs", recent.map { it.seconds }.average()), "AVG TIME"),
+                stat("${Diary.entries.size}", "pages"),
+                stat(if (recent.isEmpty()) "–" else String.format(Locale.US, "%.1fs", recent.map { it.seconds }.average()), "on average"),
                 stat("${rated.count { it.rating > 0 }}", "👍"),
                 stat("${rated.count { it.rating < 0 }}", "👎"),
             ).forEach { (n, l) ->
                 Column {
                     Text(n, color = Nova.Text, fontSize = 16.sp)
-                    Text(l, color = Nova.Muted, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                    Text(l, color = Nova.Muted, fontSize = 11.sp, fontFamily = Nova.Sans)
                 }
             }
         }
@@ -397,7 +400,7 @@ fun DiaryPage() {
             ) {
                 Text("🎯", fontSize = 18.sp)
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("HER OWN GOAL", color = Color(0xFFFFC27A), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text("Her own goal", color = ink(0xFFFFC27A), fontSize = 11.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp)
                     Text(g.words(), color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp)
                 }
             }
@@ -405,7 +408,7 @@ fun DiaryPage() {
         if (list.isEmpty()) {
             Text(
                 "Blank pages. She starts writing after her first task.",
-                fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = Nova.PinkLight, modifier = Modifier.padding(6.dp),
+                fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.hs, color = Nova.PinkLight, modifier = Modifier.padding(6.dp),
             )
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -413,16 +416,16 @@ fun DiaryPage() {
                 val shape = RoundedCornerShape(20.dp)
                 val accent = when { e.kind == "look_back" -> Pal.Cyan; e.kind == "dream" -> Color(0xFF8FA0FF); e.kind == "goal" || e.kind == "exam" -> Color(0xFFFFC27A); e.rating > 0 -> Color(0xFF7FE0D0); e.rating < 0 -> Pal.Pink; else -> Pal.Purple }
                 Column(
-                    Modifier.fillMaxWidth().clip(shape).background(Color(0x0FFFFFFF)).border(0.6.dp, accent.copy(alpha = 0.35f), shape)
+                    Modifier.fillMaxWidth().clip(shape).background(film(0x0FFFFFFF)).border(0.6.dp, accent.copy(alpha = 0.35f), shape)
                         .padding(16.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(fmt.format(Date(e.time)), color = Nova.Muted, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+                        Text(fmt.format(Date(e.time)), color = Nova.Muted, fontSize = 12.sp, fontFamily = Nova.Sans, modifier = Modifier.weight(1f))
                         if (e.kind == "task") Text(
                             String.format(Locale.US, "%.1fs", e.seconds) + (if (e.steps > 0) " · ${e.steps} steps" else "") +
                                 (if (e.points != 0) " · ${if (e.points > 0) "+" else ""}${e.points} XP" else "") +
                                 when { e.rating > 0 -> "  👍"; e.rating < 0 -> "  👎"; else -> "" },
-                            color = accent, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
+                            color = accent, fontSize = 12.sp, fontFamily = Nova.Sans,
                         )
                     }
                     Text(
@@ -434,9 +437,9 @@ fun DiaryPage() {
                         color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp),
                     )
                     if (e.feedback.isNotBlank()) Text("they said: ${e.feedback}", color = accent, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                    Text(e.thought, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp,
-                        color = Color(0xFFF1E4F4), modifier = Modifier.padding(top = 8.dp))
-                    if (e.rule.isNotBlank()) Text((if (e.kind == "dream") "→ I woke up with: " else "→ Next time: ") + e.rule, color = Pal.Pink, fontSize = 12.sp, lineHeight = 17.sp,
+                    Text(e.thought, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.hs, lineHeight = 24.hs,
+                        color = ink(0xFFF1E4F4), modifier = Modifier.padding(top = 8.dp))
+                    if (e.rule.isNotBlank()) Text((if (e.kind == "dream") "→ I woke up with: " else "→ Next time: ") + e.rule, color = ink(Pal.Pink), fontSize = 12.sp, lineHeight = 17.sp,
                         modifier = Modifier.padding(top = 8.dp))
                 }
             }

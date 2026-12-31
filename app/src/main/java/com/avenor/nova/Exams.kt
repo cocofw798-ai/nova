@@ -1,5 +1,9 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.hs
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -240,15 +244,14 @@ fun ExamsPage() {
     var at by remember { mutableStateOf<String?>(null) }
     val e = exams.firstOrNull { it.id == at } ?: exams.firstOrNull()
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text("Report card", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text("Every night she does new jobs on a practice phone, never on yours. The phone decides if they're done, not her. The teacher is strict and jokes a lot.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp))
-        if (e == null) { Text("No grades yet. The first one comes in by itself.", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = Nova.PinkLight, modifier = Modifier.padding(6.dp)); return@Column }
+        if (e == null) { Text("No grades yet. The first one comes in by itself.", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.hs, color = Nova.PinkLight, modifier = Modifier.padding(6.dp)); return@Column }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             Exams.letters.lastOrNull()?.let { l -> item(key = "letter") {
                 var whole by remember(l.id) { mutableStateOf(false) }
                 GlassCard(Modifier.fillMaxWidth()) {
-                    Text("💌 A LETTER FROM CLAUDE", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text("💌 A letter from Claude", color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp)
                     Text(l.text, color = Nova.Text, fontSize = 14.sp, lineHeight = 20.sp, maxLines = if (whole) Int.MAX_VALUE else 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).clickable { whole = !whole })
                     if (!whole && l.text.length > 180) Text("Read all of it", color = Nova.PinkLight, fontSize = 12.sp, modifier = Modifier.clickable { whole = true }.padding(vertical = 6.dp))
                     HerAnswer(l.id)
@@ -257,18 +260,18 @@ fun ExamsPage() {
             item(key = "top") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(Exams.show(e.grade), fontFamily = Nova.Serif, fontSize = 64.sp, lineHeight = 64.sp, color = Exams.colour(e.grade))
+                        Text(Exams.show(e.grade), fontFamily = Nova.Serif, fontSize = 64.hs, lineHeight = 64.hs, color = Exams.colour(e.grade))
                         Column(Modifier.padding(start = 16.dp)) {
                             Text(e.verdict, color = Nova.Text, fontSize = 17.sp)
                             Text("${e.right} of ${e.counted.size} really done", color = Nova.Muted, fontSize = 13.sp)
                             Text(Exams.date(e.day) + " · Nova ${e.version}" + if (e.byClaude) " · examined by Claude" else if (e.hard) " · the harder exam" else "", color = Nova.Muted, fontSize = 11.sp)
                         }
                     }
-                    Text("THE TEACHER", color = Color(0xFFFF7A9A), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
+                    Text("The teacher", color = ink(0xFFFF7A9A), fontSize = 11.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
                     Text(e.teacher, color = Nova.Text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 4.dp))
                     Exams.feelings[e.id]?.let {
-                        Text("NOVA", color = Pal.Pink, fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
-                        Text(it, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp, color = Color(0xFFF1E4F4), modifier = Modifier.padding(top = 4.dp))
+                        Text("Nova", color = ink(Pal.Pink), fontSize = 11.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
+                        Text(it, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.hs, lineHeight = 24.hs, color = ink(0xFFF1E4F4), modifier = Modifier.padding(top = 4.dp))
                     }
                     if (Exams.answers[e.id] != null) HerAnswer(e.id)
                     else Row(Modifier.padding(top = 12.dp)) {
@@ -283,25 +286,25 @@ fun ExamsPage() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     exams.take(6).reversed().forEach { x ->
                         val on = x.id == e.id
-                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) Color(0x2BFFFFFF) else Color(0x0FFFFFFF)).border(0.6.dp, Exams.colour(x.grade).copy(alpha = if (on) 0.9f else 0.3f), RoundedCornerShape(14.dp))
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) film(0x2BFFFFFF) else film(0x0FFFFFFF)).border(0.6.dp, Exams.colour(x.grade).copy(alpha = if (on) 0.9f else 0.3f), RoundedCornerShape(14.dp))
                             .clickable { at = x.id }.padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(Exams.show(x.grade), color = Exams.colour(x.grade), fontSize = 16.sp)
-                            Text(if (x.byClaude) "Claude" else Exams.date(x.day).split(' ').drop(1).joinToString(" "), color = Nova.Muted, fontSize = 10.sp, maxLines = 1)
+                            Text(if (x.byClaude) "Claude" else Exams.date(x.day).split(' ').drop(1).joinToString(" "), color = Nova.Muted, fontSize = 12.sp, maxLines = 1)
                         }
                     }
                 }
             }
             items(e.jobs.size, key = { "${e.id}-$it" }) { i ->
                 val j = e.jobs[i]; val c = if (!j.counts) Nova.Muted else Exams.colour(j.points)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x0FFFFFFF)).border(0.6.dp, c.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(14.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(film(0x0FFFFFFF)).border(0.6.dp, c.copy(alpha = 0.35f), RoundedCornerShape(18.dp)).padding(14.dp)) {
                     Row {
                         Text(j.task, color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
-                        Text(if (j.counts) Exams.show(j.points) else "–", fontFamily = Nova.Serif, color = c, fontSize = 22.sp, modifier = Modifier.padding(start = 12.dp))
+                        Text(if (j.counts) Exams.show(j.points) else "–", fontFamily = Nova.Serif, color = c, fontSize = 22.hs, modifier = Modifier.padding(start = 12.dp))
                     }
                     if (j.counts) Text("The phone: ${j.saw} · ${j.secs}s", color = Nova.Muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
-                    Text("✎ ${j.note}", color = Color(0xFFFFA9BC), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 5.dp))
+                    Text("✎ ${j.note}", color = ink(0xFFFFA9BC), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 5.dp))
                     j.homework?.let { h ->
-                        Text(if (h.done) "📚 Practised at night: she can do it now (${if (h.tries == 1) "first try" else "${h.tries} tries"}, ${h.secs}s)" else "📚 Still practising this at night (${h.tries} tries)", color = if (h.done) Color(0xFF7FE0D0) else Color(0xFFFFC27A), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 5.dp))
+                        Text(if (h.done) "📚 Practised at night: she can do it now (${if (h.tries == 1) "first try" else "${h.tries} tries"}, ${h.secs}s)" else "📚 Still practising this at night (${h.tries} tries)", color = if (h.done) ink(0xFF7FE0D0) else ink(0xFFFFC27A), fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 5.dp))
                     }
                 }
             }
@@ -315,8 +318,8 @@ private fun HerAnswer(id: String) {
     val ctx = LocalContext.current
     val said = Exams.answers[id] ?: return
     var copied by remember(id) { mutableStateOf(false) }
-    Text("SHE WROTE BACK", color = Pal.Pink, fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
-    Text("“$said”", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.sp, lineHeight = 24.sp, color = Color(0xFFF1E4F4), modifier = Modifier.padding(top = 4.dp))
+    Text("She wrote back", color = ink(Pal.Pink), fontSize = 11.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp, modifier = Modifier.padding(top = 14.dp))
+    Text("“$said”", fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 19.hs, lineHeight = 24.hs, color = ink(0xFFF1E4F4), modifier = Modifier.padding(top = 4.dp))
     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PinkPill(if (copied) "Copied ✓ Paste it to Claude" else "Copy for Claude") { copy(ctx, Exams.post(id)); copied = true }
         QuietPill("Share") { send(ctx, "From Nova, to Claude", Exams.post(id)) }

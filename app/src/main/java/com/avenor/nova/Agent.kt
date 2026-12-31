@@ -60,6 +60,7 @@ object Agent {
     fun init(ctx: android.content.Context) {
         if (appCtx != null) return
         appCtx = ctx.applicationContext
+        com.avenor.nova.ui.Worlds.init(ctx); com.avenor.nova.ui.Glass.init(ctx)
         if (messages.isEmpty()) messages.addAll(ChatStore.load(ctx))
         ActivityLog.init(ctx)
         Diary.init(ctx)

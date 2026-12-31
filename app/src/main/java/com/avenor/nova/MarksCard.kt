@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.hs
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -44,10 +45,10 @@ fun MarksCard() {
         done = "${m.right} of ${m.asked} understood. ${if (ms < 1500) "(I had read them before, so it really went a lot faster than this.)" else "Reading them all took me ${one(ms / 1000f)} seconds."}" } }
 
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
-        Text("My marks", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text)
+        Text("My marks", fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text)
         Row(verticalAlignment = Alignment.Bottom) {
             val run = at >= 0; val right = if (run) (0..at).count { good.getOrElse(it) { false } } else 0
-            Text(if (run) "$right" else now?.let { two(it.mark) } ?: "–", fontFamily = Nova.Serif, fontSize = 54.sp, color = Nova.PinkLight)
+            Text(if (run) "$right" else now?.let { two(it.mark) } ?: "–", fontFamily = Nova.Serif, fontSize = 54.hs, color = Nova.PinkLight)
             Text(if (run) " of ${at + 1}" else " / 10", color = Nova.Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 12.dp))
             Spacer(Modifier.weight(1f))
             if (OwnBrain.awake && !run) Box(Modifier.padding(bottom = 8.dp)) { Pill(if (reading) "Reading the questions…" else "Sit the exam", true) { sit() } }
@@ -67,7 +68,7 @@ fun MarksCard() {
     }
 }
 
-@Composable private fun Small(n: String, what: String, m: Modifier) = Column(m) { Text(n, fontFamily = Nova.Serif, fontSize = 22.sp, color = Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp, lineHeight = 14.sp) }
+@Composable private fun Small(n: String, what: String, m: Modifier) = Column(m) { Text(n, fontFamily = Nova.Serif, fontSize = 22.hs, color = Nova.Text); Text(what, color = Nova.Muted, fontSize = 11.sp, lineHeight = 14.sp) }
 @Composable private fun Dot(c: Color, what: String) = Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(c)); Text(" $what", color = Nova.Muted, fontSize = 11.sp) }
 
 /** From 0 at the bottom to 10 at the top. School is one half, what she learned from you the other. */
@@ -104,7 +105,7 @@ fun LessonTime() {
         reply = when { a == "yes" -> "I knew that one already! ✦"; !ok -> "That one is too hard for my own brain, so my AIs keep doing it."; a == "nearly" -> "I thought so, but I wasn't sure. Now I am."; else -> "Oh! I'd have thought: $a. Learned it 💜" }; busy = false } }
 
     GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
-        Text("Lesson time", fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text); val w = list.getOrNull(i)
+        Text("Lesson time", fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text); val w = list.getOrNull(i)
         if (w == null) {
             Text(end.ifEmpty { "I ask you five things, you tell me how YOU would say them. That's how I learn to understand you, and not just people." }, color = if (end.isEmpty()) Nova.Muted else Nova.PinkLight, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(vertical = 8.dp))
             if (OwnBrain.awake) Pill(if (busy) "One moment…" else if (end.isEmpty()) "Teach me" else "Another five", true) { if (!busy) start() }

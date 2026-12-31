@@ -1,5 +1,6 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.hs
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -276,7 +277,6 @@ fun ListsPage(onSuggest: (String) -> Unit) {
     val v by Lists.version
     val lists = remember(v) { Lists.all(ctx) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Text("Lists", fontFamily = Nova.Serif, fontSize = 42.sp, color = Nova.Text, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
         Text(
             "Shopping, to-dos, ideas: just tell Nova \"add milk to shopping\". Tap an item to tick it off.",
             color = Nova.Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(start = 6.dp, bottom = 12.dp),
@@ -284,7 +284,7 @@ fun ListsPage(onSuggest: (String) -> Unit) {
         lists.forEach { (name, items) ->
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(name.replaceFirstChar { it.uppercase() }, fontFamily = Nova.Serif, fontSize = 24.sp, color = Nova.Text, modifier = Modifier.weight(1f))
+                    Text(name.replaceFirstChar { it.uppercase() }, fontFamily = Nova.Serif, fontSize = 24.hs, color = Nova.Text, modifier = Modifier.weight(1f))
                     Text("${items.count { !it.done }} left", color = Nova.Pink, fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(6.dp))

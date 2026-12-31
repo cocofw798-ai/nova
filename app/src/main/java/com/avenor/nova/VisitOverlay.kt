@@ -1,5 +1,8 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.WindowManager
@@ -70,7 +73,7 @@ object VisitOverlay {
         val d = CompletableDeferred<Visits.End>(); done = d
         step.value = Step.Peek; says.value = ""; glad.value = true
         val o = OverlayOwner().also { it.start() }
-        val w = ComposeView(svc).apply { setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o); setContent { Visitor(v, { answer(svc, v, true) }, { answer(svc, v, false) }, { end(Visits.End.Swiped) }) { won, about -> finish(Visits.End.Yes, won > 0 || v.game != Play.Game.Quiz, Play.played(svc, v.game ?: return@Visitor, won, about)) } } }
+        val w = ComposeView(svc).apply { setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o); setContent { com.avenor.nova.ui.NovaLook { Visitor(v, { answer(svc, v, true) }, { answer(svc, v, false) }, { end(Visits.End.Swiped) }) { won, about -> finish(Visits.End.Yes, won > 0 || v.game != Play.Game.Quiz, Play.played(svc, v.game ?: return@Visitor, won, about)) } } } }
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -152,17 +155,17 @@ object VisitOverlay {
                 NovaBlob(Moods.face(), Modifier.offset((-34).dp, (12 + 2.5f * sin(time * 2.2f)).dp).size(88.dp))
                 if (v.kind == Visits.Kind.Called) Text(v.line, color = Color(0xFF5A1F45), fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.offset(58.dp, (26 + 2.5f * sin(time * 2.2f)).dp).widthIn(max = 176.dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 18.dp)).background(Color(0xFFFFF1F8)).padding(horizontal = 13.dp, vertical = 10.dp))
-                if (v.kind == Visits.Kind.Called && v.no.isNotEmpty()) Box(Modifier.offset(58.dp, 88.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Color(0xE62E1734)).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(50)).clickable(onClick = onNo).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Text(v.no, color = Color(0xFFFFE3F0), fontSize = 13.sp) }
+                if (v.kind == Visits.Kind.Called && v.no.isNotEmpty()) Box(Modifier.offset(58.dp, 88.dp).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Nova.Sheet).border(1.dp, Nova.Border, RoundedCornerShape(50)).clickable(onClick = onNo).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Text(v.no, color = Nova.Text, fontSize = 13.sp) }
                 if (v.kind != Visits.Kind.Called) Sheet(v.art, 54.dp, 7f + 5f * sin(time * 3.2f), Modifier.offset(52.dp, (10 + 2.5f * sin(time * 2.2f)).dp))
-            } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            } else Row(Modifier.padding(start = 10.dp, top = 8.dp, bottom = 8.dp, end = 10.dp).widthIn(max = 356.dp).clip(RoundedCornerShape(26.dp)).background(Nova.Sheet).border(1.dp, Nova.Border, RoundedCornerShape(26.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 NovaBlob(if (s == Step.Answered || say.isNotEmpty()) (if (happy) Face.Happy else Face.Stuck) else Moods.face(), Modifier.size(76.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f, fill = false)) {
-                    if (say.isNotEmpty()) Text(say, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                    if (say.isNotEmpty()) Text(say, color = Nova.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
                     else if (s == Step.Play) PlayCard.Table(v, onPlayed)
                     else {
                         Sheet(v.art, 92.dp, -3f, Modifier.padding(4.dp))
-                        Text(v.line, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
+                        Text(v.line, color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Answer("heart", v.yes, true, onYes); Answer(if (v.kind == Visits.Kind.Hobby) "star" else "cross", v.no, false, onNo)
                         }
@@ -176,9 +179,9 @@ object VisitOverlay {
     private fun Answer(sign: String, label: String, main: Boolean, onClick: () -> Unit) {
         val shape = RoundedCornerShape(50)
         val p = remember(sign) { Signs.of(sign) }
-        Row((if (main) Modifier.clip(shape).background(Color(0xFFFFE3F0)) else Modifier.clip(shape).background(Color(0x1FFFFFFF))).clickable(onClick = onClick).heightIn(min = 42.dp).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row((if (main) Modifier.clip(shape).background(Nova.PinkGradient) else Modifier.clip(shape).background(film(0x1FFFFFFF))).clickable(onClick = onClick).heightIn(min = 42.dp).padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Pic(p, if (main || sign == "star") 16.dp else 11.dp)
-            Text(label, color = if (main) Color(0xFF5A1F45) else Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 7.dp))
+            Text(label, color = if (main) Nova.OnPink else Nova.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(start = 7.dp))
         }
     }
 }

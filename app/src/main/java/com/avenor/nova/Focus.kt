@@ -1,5 +1,7 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.veil
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -180,16 +182,15 @@ fun FocusBanner() {
     val shape = RoundedCornerShape(50)
     Row(
         Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(shape)
-            .background(Brush.horizontalGradient(listOf(Pal.at(0.15f).copy(alpha = 0.22f), Pal.at(0.55f).copy(alpha = 0.18f))))
-            .border(1.dp, Color(0x22FFFFFF), shape).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            .background(Nova.Sheet, alpha = 0.92f).border(1.dp, Nova.Border, shape).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("🔒 FOCUS", color = Nova.Text, fontSize = 11.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+        Text("🔒 Focus", color = Nova.Text, fontSize = 11.sp, fontFamily = Nova.Sans)
         Spacer(Modifier.width(10.dp))
         Text(String.format(java.util.Locale.US, "%d:%02d left", left / 60_000, (left / 1000) % 60), color = Nova.Muted, fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
+            fontFamily = Nova.Sans, modifier = Modifier.weight(1f))
         Box(
-            Modifier.clip(shape).background(Color(0x1AFFFFFF)).clickable { Agent.say(Focus.stop(ctx, early = true)) }
+            Modifier.clip(shape).background(film(0x1AFFFFFF)).clickable { Agent.say(Focus.stop(ctx, early = true)) }
                 .padding(horizontal = 14.dp, vertical = 6.dp),
         ) { Text("End", color = Nova.Text, fontSize = 12.sp) }
     }

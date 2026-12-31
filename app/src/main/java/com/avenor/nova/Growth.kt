@@ -166,28 +166,28 @@ fun GrowCard() {
     val l by Growth.look
     val v by Vault.version; val p by Procedures.version; val xp by Diary.xp
     val n = remember(v, p, xp) { Growth.now(ctx) }
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x26FFFFFF)).padding(14.dp)) {
-        Text("GROWING UP", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(film(0x26FFFFFF)).padding(14.dp)) {
+        Text("Growing up", color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans)
         // The road: what she has been, what she is, and shadows of what may come.
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Growth.STAGES.forEachIndexed { i, s ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val shown = if (i == l.stage) l else if (i == 0) Growth.Look() else if (i < l.stage) (if (i == 1) Growth.Look(1, glow = l.glow, charm = l.charm) else l.copy(stage = i)) else Growth.Look(i, body = listOf("kitty", "fairy", "ghosty")[(l.picks0() + i) % 3], hair = "ocean", outfit = "hoodie")
                     NovaBlob(if (i == l.stage) currentFace() else Face.Rest, Modifier.size(54.dp), cells = 20, glow = i == l.stage, look = shown, shadow = i > l.stage)
-                    Text(if (i > l.stage + 1) "???" else s.name, color = if (i == l.stage) Color.White else Color(0xFFBFA5C6), fontSize = 11.sp)
+                    Text(if (i > l.stage + 1) "???" else s.name, color = if (i == l.stage) Nova.Text else ink(0xFFBFA5C6), fontSize = 11.sp)
                 }
             }
         }
         val s = Growth.next()
         if (s == null) Text("All grown up. Every five levels she may still change something.", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
         else {
-            Text("To reach “${s.name}”", color = Color.White, fontFamily = Nova.Serif, fontSize = 20.sp, modifier = Modifier.padding(top = 10.dp))
+            Text("To reach “${s.name}”", color = Nova.Text, fontFamily = Nova.Serif, fontSize = 20.hs, modifier = Modifier.padding(top = 10.dp))
             Bar("Level", n.level, s.level); Bar("Places she knows", n.places, s.places); Bar("Skills", n.skills, s.skills)
-            Text("When she gets there, she chooses her own look.", color = Color(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text("When she gets there, she chooses her own look.", color = ink(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         }
         Growth.picks.reversed().take(4).forEach { k ->
-            Text("Level ${k.level}: ${k.what}", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
-            if (k.why.isNotEmpty()) Text("“${k.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp)
+            Text("Level ${k.level}: ${k.what}", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            if (k.why.isNotEmpty()) Text("“${k.why}”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.hs)
         }
     }
 }
@@ -196,9 +196,9 @@ private fun Growth.Look.picks0() = colour.length + glow.length
 @Composable
 private fun Bar(what: String, has: Int, needs: Int) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        Text(what, color = Nova.Text, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("$has / $needs", color = Color(0xFFD9BFD8), fontSize = 12.sp)
+        Text(what, color = Nova.Text, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text("$has / $needs", color = ink(0xFFD9BFD8), fontSize = 12.sp)
     }
-    Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x26FFFFFF))) {
+    Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(film(0x26FFFFFF))) {
         Box(Modifier.fillMaxWidth((has.toFloat() / needs).coerceIn(0f, 1f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Pal.Pink, Pal.Cyan))))
     }
 }

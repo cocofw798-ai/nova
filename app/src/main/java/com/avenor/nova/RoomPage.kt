@@ -57,7 +57,7 @@ fun RoomPage() {
     LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage < 2) Room.begin(ctx) else { Room.check(ctx); Soul.grow(ctx) } } } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         var hello by remember { mutableStateOf("") }
-        if (stage == 0) Door() else Living(hello) { hello = "" }
+        if (stage == 0) Door() else Living(hello, onSaid = { hello = "" })
         if (stage == 2) {
             Wishes { hello = it }
             ScrapbookCard()
@@ -78,9 +78,56 @@ private fun Pixels(img: ImageBitmap, modifier: Modifier, tint: ColorFilter? = nu
 
 /** The stage: a frame with the picture in it, and everything placed by pixel ([cell]). */
 @Composable
-private fun Stage(content: @Composable BoxScope.(cell: Dp) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
+private fun Stage(tall: Boolean = false, content: @Composable BoxScope.(cell: Dp) -> Unit) = if (tall) BoxWithConstraints(Modifier.fillMaxSize()) {
+    // The whole screen is her room: more wall above it, more floor below it (drawn by [RoomBehind]).
     val cell = maxWidth / RoomArt.W
-    Box(Modifier.fillMaxWidth().height(cell * RoomArt.H).clip(RoundedCornerShape(22.dp)).border(1.dp, Color(0x40FFFFFF), RoundedCornerShape(22.dp))) { content(cell) }
+    Box(Modifier.offset(y = cell * wallAbove(maxWidth.value, maxHeight.value)).requiredSize(maxWidth, cell * RoomArt.H).align(Alignment.TopStart)) { content(cell) }
+} else BoxWithConstraints(Modifier.fillMaxWidth().widthIn(max = 520.dp)) {
+    val cell = maxWidth / RoomArt.W
+    Box(Modifier.fillMaxWidth().height(cell * RoomArt.H).clip(RoundedCornerShape(22.dp)).border(1.dp, veil(0x40FFFFFF), RoundedCornerShape(22.dp))) { content(cell) }
+}
+
+/** How many rows of wall go above her room, so that the front of it ends where the glass begins. */
+private fun wallAbove(w: Float, h: Float): Int = ((h * 0.655f - w / RoomArt.W * RoomArt.H) / (w / RoomArt.W)).toInt().coerceAtLeast(4)
+
+/** What's in her room now, the way she has it today. */
+@Composable
+private fun ownThings(): List<String> = Room.things.map { it.id }.let { l -> Season.things().let { s -> if ("tree" in s) l - "beanbag" + s else l + s } }
+
+/** Her room over the whole screen, and the little soft picture of it for the glass. */
+@Composable
+fun RoomBehind(back: Backdrop, size: IntSize, show: Boolean) {
+    val ctx = LocalContext.current
+    remember { Room.init(ctx); 0 }
+    if (size == IntSize.Zero) return
+    val own = ownThings(); val hour = Worlds.hour; val bake = remember(hour) { Bakery.today().kind }
+    val img = remember(own, hour, bake, size) {
+        RoomArt.bake = bake
+        val cell = size.width / RoomArt.W.toFloat(); val above = wallAbove(size.width.toFloat(), size.height.toFloat())
+        val rows = (size.height / cell).toInt() + 2; val below = (rows - above - RoomArt.H).coerceAtLeast(0)
+        val px = RoomArt.tall(own, hour, above, below)
+        val out = picture(px, h = above + RoomArt.H + below)
+        back.set(Glass.soften(px, RoomArt.W, above + RoomArt.H + below, 2), size.width)
+        out
+    }
+    if (show) Canvas(Modifier.fillMaxSize()) {
+        val c = this.size.width / RoomArt.W
+        drawImage(img, dstSize = IntSize(this.size.width.toInt(), (c * img.height).toInt()), filterQuality = FilterQuality.None)
+    }
+}
+
+/** A little window on her room. */
+@Composable
+fun RoomThumb() { val own = ownThings(); val img = remember(own, Worlds.hour) { picture(RoomArt.room(own, Worlds.hour)) }; Canvas(Modifier.fillMaxSize()) { val c = maxOf(size.width / RoomArt.W, size.height / RoomArt.H); drawImage(img, dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - c * RoomArt.W) / 2).toInt(), ((size.height - c * RoomArt.H) / 2).toInt()), dstSize = IntSize((c * RoomArt.W).toInt(), (c * RoomArt.H).toInt()), filterQuality = FilterQuality.None) } }
+
+/** Living in the app's own home: her room over the whole screen, with her in it. */
+@Composable
+fun RoomHome() {
+    val ctx = LocalContext.current
+    remember { Room.init(ctx); Growth.init(ctx); Hobby.init(ctx); Play.init(ctx); runCatching { RoomArt.places = Growth.now(ctx).places }; 0 }
+    val stage by Room.stage
+    LaunchedEffect(stage) { withContext(Dispatchers.IO) { runCatching { if (stage == 2) { Room.check(ctx); Soul.grow(ctx) } } } }
+    if (stage == 2) Living("", {}, tall = true) else Stage(tall = true) { cell -> Her(currentFace(), 46f, 86f, cell, false) }
 }
 
 /** What she says, right above her. [x] and [y]: her feet, in pixels of the room. */
@@ -139,7 +186,7 @@ private fun Door() {
     }
     val step = (open.value * 14).toInt()
     val img = remember(step, locked) { picture(RoomArt.hall(step / 14f, locked)) }
-    Text("There's a door you haven't seen before…", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
+    Text("There's a door you haven't seen before…", color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.hs, modifier = Modifier.padding(vertical = 10.dp))
     Stage { cell ->
         Pixels(img, Modifier.fillMaxSize())
         Her(face, x.value, y.value, cell, walking, alpha = fade.value)
@@ -167,11 +214,11 @@ private fun at(px: Int, py: Int, own: List<String>): String? {
 }
 
 @Composable
-private fun Living(hello: String, onSaid: () -> Unit) {
+private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
     val ctx = LocalContext.current
     val stage by Room.stage
     // While the tree stands there, the beanbag is somewhere behind it.
-    val own = Room.things.map { it.id }.let { l -> Season.things().let { s -> if ("tree" in s) l - "beanbag" + s else l + s } }
+    val own = ownThings()
     val running by Agent.running
     val asleep by Dreams.asleep
     val x = remember { Animatable(if (stage == 1) 20f else 46f) }; val y = remember { Animatable(86f) }
@@ -261,8 +308,8 @@ private fun Living(hello: String, onSaid: () -> Unit) {
     val feels by Moods.now
     val face = when { inBed -> Face.Sleep; glee -> Face.Happy; hmm -> Face.Think; pose == Pose.Walk -> Moods.face(); else -> currentFace() }
     val dark = RoomArt.sky(hour) != RoomArt.Sky.Day
-    Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else when (feels) { Moods.State.Sleepy -> "She's getting sleepy"; Moods.State.Grumpy -> "She's hungry: charge the phone"; Moods.State.Excited -> "She's over the moon"; null -> "Nova's room" }, color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, modifier = Modifier.padding(vertical = 10.dp))
-    Stage { cell ->
+    if (!tall) Text(if (inBed) "Shh, she's sleeping" else if (running) "She's at work" else when (feels) { Moods.State.Sleepy -> "She's getting sleepy"; Moods.State.Grumpy -> "She's hungry: charge the phone"; Moods.State.Excited -> "She's over the moon"; null -> "Nova's room" }, color = Nova.PinkLight, fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 20.hs, modifier = Modifier.padding(vertical = 10.dp))
+    Stage(tall) { cell ->
         val time by rememberTime()
         Pixels(img, Modifier.fillMaxSize().pointerInput(own, inBed) {
             detectTapGestures { o ->
@@ -329,27 +376,27 @@ private fun Living(hello: String, onSaid: () -> Unit) {
         Her(if (boing) Face.Happy else face, x.value, y.value, cell, pose == Pose.Walk, bounce = boing)
         if (inBed) {
             Pixels(cover, Modifier.fillMaxSize(), alpha = 0.96f)
-            for (i in 0 until 3) { val q = (time * 0.22f + i / 3f) % 1f; Text("z", color = Color.White.copy(alpha = (1 - q) * 0.9f), fontSize = (12 + q * 12).sp, fontFamily = FontFamily.Monospace, modifier = Modifier.offset(cell * (82 + q * 5 + sin(q * 9) * 1.5f), cell * (40 - q * 16))) }
+            for (i in 0 until 3) { val q = (time * 0.22f + i / 3f) % 1f; Text("z", color = Color.White.copy(alpha = (1 - q) * 0.9f), fontSize = (12 + q * 12).sp, fontFamily = Nova.Sans, modifier = Modifier.offset(cell * (82 + q * 5 + sin(q * 9) * 1.5f), cell * (40 - q * 16))) }
         }
         Bubble(says, x.value, y.value - 27f, cell)
     }
-    if (stage == 2) Text("Tap her, or something in her room.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+    if (stage == 2 && !tall) Text("Tap her, or something in her room.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
 }
 private fun hour() = Room.testHour ?: Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-private val TICKLE = listOf("Hihi, that tickles!", "Hey! Hi! It's you!", "Boop yourself.", "You came to visit me 💜", "Careful, I'm made of light.")
-private val GRUMP = listOf("Hey! Not on an empty battery.", "Poke the charger, not me.", "Hmpf. …okay, that was a bit funny.")
+internal val TICKLE = listOf("Hihi, that tickles!", "Hey! Hi! It's you!", "Boop yourself.", "You came to visit me 💜", "Careful, I'm made of light.")
+internal val GRUMP = listOf("Hey! Not on an empty battery.", "Poke the charger, not me.", "Hmpf. …okay, that was a bit funny.")
 private val MUSE = listOf("I love it here.", "Hmm, should this go a bit to the left?", "Mine, mine, mine.", "La la la…", "This is my favourite spot. Today.")
 
 // ---------- Her wishes, and what's in here ----------
 
 @Composable
 private fun Card(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x26FFFFFF)).padding(14.dp), content = content)
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(film(0x26FFFFFF)).padding(14.dp), content = content)
 @Composable
-private fun Head(t: String) = Text(t, color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+private fun Head(t: String) = Text(t, color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans)
 @Composable
 internal fun QuietPill(label: String, onClick: () -> Unit) = Text(label, color = Nova.Text, fontSize = 13.sp,
-    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).border(0.6.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp))
+    modifier = Modifier.clip(RoundedCornerShape(50)).background(film(0x14FFFFFF)).border(0.6.dp, veil(0x33FFFFFF), RoundedCornerShape(50)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp))
 
 internal fun send(c: Context, title: String, text: String) = runCatching {
     c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -362,10 +409,10 @@ private fun Wishes(onAnswer: (String) -> Unit) {
     val asked = Room.wishes.firstOrNull { it.state == "asked" }
     val yes = Room.wishes.filter { it.state == "yes" }
     if (asked != null) Card {
-        Head("SHE'S ASKING FOR SOMETHING")
+        Head("She's asking for something")
         remember(asked.art) { Signs.unpack(asked.art) }?.let { Box(Modifier.padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF8EC)).padding(12.dp)) { VisitOverlay.Pic(it, 84.dp) } }
-        Text(asked.what.replaceFirstChar { it.uppercase() }, color = Color.White, fontFamily = Nova.Serif, fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
-        if (asked.why.isNotEmpty()) Text("“${asked.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp)
+        Text(asked.what.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontFamily = Nova.Serif, fontSize = 24.hs, modifier = Modifier.padding(top = 6.dp))
+        if (asked.why.isNotEmpty()) Text("“${asked.why}”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.hs)
         if (asked.looks.isNotEmpty()) Text(asked.looks, color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PinkPill("Yes, you can have it") { onAnswer(Room.answer(ctx, asked.id, true)) }
@@ -373,15 +420,15 @@ private fun Wishes(onAnswer: (String) -> Unit) {
         }
     }
     if (yes.isNotEmpty()) Card {
-        Head("WAITING TO BE BUILT")
+        Head("Waiting to be built")
         yes.forEach { w ->
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("✦ ${w.what}", color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text("✦ ${w.what}", color = Nova.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text("Take off", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.clickable { Room.forget(ctx, w.id) }.padding(8.dp))
             }
         }
         var copied by remember(yes.size) { mutableStateOf(false) }
-        Text("Send this list to Claude. Her things get drawn and come with the next version.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Send this list to Claude. Her things get drawn and come with the next version.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PinkPill(if (copied) "Copied ✓" else "Copy her list") { copy(ctx, Room.listText()); copied = true }
             QuietPill("Share") { send(ctx, "Nova's wishes", Room.listText()) }
@@ -397,23 +444,23 @@ private fun HerHobby() {
     if (t == null && finds.isEmpty()) return
     var all by remember { mutableStateOf(false) }
     Card {
-        Head("HER HOBBY")
+        Head("Her hobby")
         t?.let {
-            Text(it.name, color = Color.White, fontFamily = Nova.Serif, fontSize = 24.sp, modifier = Modifier.padding(top = 6.dp))
-            Text("“${it.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp, lineHeight = 20.sp)
+            Text(it.name, color = Nova.Text, fontFamily = Nova.Serif, fontSize = 24.hs, modifier = Modifier.padding(top = 6.dp))
+            Text("“${it.why}”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 16.hs, lineHeight = 20.hs)
         } ?: Text("She's looking for something new to be curious about.", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         finds.reversed().take(if (all) 40 else 3).forEach { f ->
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Paper(f.art, "book", 52.dp); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(f.fact, color = Color.White, fontSize = 14.sp, lineHeight = 19.sp)
+                    Text(f.fact, color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp)
                     if (f.about != t?.name) Text(f.about, color = Nova.Muted, fontSize = 12.sp)
                 }
             }
         }
         if (finds.size > 3) Text(if (all) "Show less" else "All ${finds.size} finds", color = Nova.PinkLight, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp).clickable { all = !all }.padding(vertical = 6.dp))
         if (Hobby.past.isNotEmpty()) Text("Before this: ${Hobby.past.takeLast(4).joinToString(", ")}.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-        Text("She picked it herself. She reads on Wikipedia while the phone charges.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+        Text("She picked it herself. She reads on Wikipedia while the phone charges.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -424,11 +471,11 @@ private fun Drawings() {
     val l = Play.drawings.toList().reversed(); val (you, her) = remember(l.size) { Play.score(ctx) }
     if (l.isEmpty() && you + her == 0) return
     Card {
-        Head("THE TWO OF YOU")
+        Head("The two of you")
         if (you + her > 0) Text("Little games: you won $you, she won $her.", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         if (l.isNotEmpty()) Text("She drew these for you:", color = Nova.Text, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         l.take(12).chunked(4).forEach { row -> Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) { row.forEach { Paper(it.art, "heart", 66.dp) } } }
-        l.firstOrNull()?.line?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp)) }
+        l.firstOrNull()?.line?.takeIf { it.isNotEmpty() }?.let { Text("“$it”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.hs, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 @Composable
@@ -440,22 +487,22 @@ private fun WhoSheIs() {
     val ctx = LocalContext.current
     remember { Soul.init(ctx); 0 }
     Card {
-        Head("WHO SHE'S BECOMING")
+        Head("Who she's becoming")
         if (Soul.traits.isEmpty()) Text("Nobody wrote a character for her. She'll find out who she is by herself, from what she lives through.", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
         Soul.traits.sortedByDescending { it.strength }.forEach { t ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(t.word.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                Text(t.word.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
                 // How strong it is: five little pixels.
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(5) { i -> Box(Modifier.size(6.dp).background(if (i < t.strength) Color(0xFFFF9EC4) else Color(0x26FFFFFF))) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(5) { i -> Box(Modifier.size(6.dp).background(if (i < t.strength) Color(0xFFFF9EC4) else film(0x26FFFFFF))) } }
             }
-            Text("“${t.because}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, lineHeight = 19.sp)
+            Text("“${t.because}”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.hs, lineHeight = 19.hs)
         }
         if (Soul.views.isNotEmpty()) {
-            Text("WHAT SHE THINKS", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 16.dp))
+            Text("What she thinks", color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans, modifier = Modifier.padding(top = 16.dp))
             Soul.views.reversed().take(5).forEach { v -> Text("${v.about.replaceFirstChar { it.uppercase() }}: ${v.think}", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp)) }
         }
         if (Soul.gone.isNotEmpty()) Text("She used to be: ${Soul.gone.takeLast(3).joinToString(", ")}.", color = Nova.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
-        if (Soul.traits.isNotEmpty()) Text("She works this out herself, about once a day. Nobody can set it, not even you.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
+        if (Soul.traits.isNotEmpty()) Text("She works this out herself, about once a day. Nobody can set it, not even you.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -464,26 +511,26 @@ private fun InHere() {
     val xp by Diary.xp
     val level = 1 + xp / 100
     Card {
-        Head("IN HER ROOM")
+        Head("In her room")
         Room.things.reversed().forEach { o -> Room.thing(o.id)?.let { t ->
             Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Mini(t.id, false); Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(t.name.replaceFirstChar { it.uppercase() }, color = Color.White, fontSize = 14.sp)
-                    if (o.why.isNotEmpty()) Text("“${o.why}”", color = Color(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp)
+                    Text(t.name.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontSize = 14.sp)
+                    if (o.why.isNotEmpty()) Text("“${o.why}”", color = ink(0xFFD9BFD8), fontFamily = Nova.Serif, fontStyle = FontStyle.Italic, fontSize = 15.hs)
                 }
             }
         } }
         val later = Room.THINGS.filter { t -> Room.things.none { it.id == t.id } }
         if (later.isNotEmpty()) {
-            Text("STILL TO EARN", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(top = 16.dp))
+            Text("Still to earn", color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans, modifier = Modifier.padding(top = 16.dp))
             later.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    row.forEach { t -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Mini(t.id, true); Text(if (t.level <= level) "can pick" else "level ${t.level}", color = Color(0xFFBFA5C6), fontSize = 11.sp) } }
+                    row.forEach { t -> Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Mini(t.id, true); Text(if (t.level <= level) "can pick" else "level ${t.level}", color = ink(0xFFBFA5C6), fontSize = 11.sp) } }
                     repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Text("Every two levels she may pick one more. She chooses, not you.", color = Color(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+            Text("Every two levels she may pick one more. She chooses, not you.", color = ink(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         }
     }
 }
@@ -500,8 +547,8 @@ private fun Mini(id: String, shadow: Boolean) {
 @Composable
 internal fun Over(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     androidx.activity.compose.BackHandler(onBack = onClose)
-    Box(Modifier.fillMaxSize().background(Color(0xCC0B0610)).pointerInput(Unit) { detectTapGestures { onClose() } }.safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(26.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Nova.Border, RoundedCornerShape(26.dp))
+    Box(Modifier.fillMaxSize().background(Color(0x99080510)).pointerInput(Unit) { detectTapGestures { onClose() } }.safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().widthIn(max = 520.dp).clip(RoundedCornerShape(26.dp)).background(Nova.Sheet).border(1.dp, Nova.Border, RoundedCornerShape(26.dp))
             .pointerInput(Unit) { detectTapGestures { } }.padding(18.dp), content = content)
     }
 }
@@ -516,16 +563,16 @@ fun ReportSheet(onClose: () -> Unit) {
     val body = remember(job) { Report.text(ctx, job) }
     val all = body + if (note.isBlank()) "" else "\n\nIn my words: ${note.trim()}"
     Over(onClose) {
-        Text("Report a problem", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
-        Text("This is everything that's in it. Names, messages and keys are left out and show as […]. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+        Text("Report a problem", color = Nova.Text, fontFamily = Nova.Serif, fontSize = 28.hs)
+        Text("This is everything that's in it. Names, messages and keys are left out and show as […]. Nothing is sent until you do it yourself.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
         if (jobs.size > 1) Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            jobs.forEach { j -> Text((if (j == job) "● " else "○ ") + j.text, color = if (j == job) Color.White else Nova.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.fillMaxWidth().clickable { job = j; copied = false }.padding(vertical = 3.dp)) }
+            jobs.forEach { j -> Text((if (j == job) "● " else "○ ") + j.text, color = if (j == job) Nova.Text else Nova.Muted, fontSize = 13.sp, maxLines = 1, modifier = Modifier.fillMaxWidth().clickable { job = j; copied = false }.padding(vertical = 3.dp)) }
         }
-        Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x40000000)).verticalScroll(rememberScrollState()).padding(10.dp)) {
-            Text(body, color = Color(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+        Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(Nova.Glass).verticalScroll(rememberScrollState()).padding(10.dp)) {
+            Text(body, color = ink(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = Nova.Sans)
         }
         androidx.compose.foundation.text.BasicTextField(note, { note = it.take(500); copied = false }, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 14.sp), cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
-            modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x1FFFFFFF)).padding(12.dp),
+            modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(film(0x1FFFFFFF)).padding(12.dp),
             decorationBox = { inner -> Box { if (note.isEmpty()) Text("What went wrong? (optional, sent as you type it)", color = Nova.Muted, fontSize = 13.sp); inner() } })
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PinkPill(if (copied) "Copied ✓" else "Copy") { copy(ctx, all); copied = true }
@@ -541,15 +588,15 @@ fun MissedSheet(onClose: () -> Unit) {
     val apps = remember { Missed.apps(ctx) }
     var on by remember { mutableStateOf(Missed.allowed(ctx)) }
     Over(onClose) {
-        Text("What may she read?", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
-        Text("One of her AIs reads the notifications of the apps you turn on: for “What did I miss?”, and for her own opinion on a message. Bank apps, codes and people you locked in the vault always stay out.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
+        Text("What may she read?", color = Nova.Text, fontFamily = Nova.Serif, fontSize = 28.hs)
+        Text("One of her AIs reads the notifications of the apps you turn on: for “What did I miss?”, and for her own opinion on a message. Bank apps, codes and people you locked in the vault always stay out.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp)
         if (apps.isEmpty()) Text("No app has sent you anything since I started. Come back when there are some notifications.", color = Nova.Text, fontSize = 14.sp, modifier = Modifier.padding(top = 14.dp))
         Column(Modifier.padding(top = 8.dp).weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             apps.forEach { a ->
                 Row(Modifier.fillMaxWidth().clickable { Missed.allow(ctx, a, a !in on); on = Missed.allowed(ctx) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(a, color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(a, color = Nova.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text(if (a in on) "ON" else "off", color = if (a in on) Nova.OnPink else Nova.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).then(if (a in on) Modifier.background(Nova.PinkGradient) else Modifier.background(Color(0x14FFFFFF))).padding(horizontal = 14.dp, vertical = 6.dp))
+                        modifier = Modifier.clip(RoundedCornerShape(50)).then(if (a in on) Modifier.background(Nova.PinkGradient) else Modifier.background(film(0x14FFFFFF))).padding(horizontal = 14.dp, vertical = 6.dp))
                 }
             }
         }

@@ -2,6 +2,20 @@
 
 Made by Avenor Digital Studios.
 
+## 31 December 2026, late: a new home, in glass
+**Three worlds**
+- The app isn't a chat with panels any more. You come home to her: her, your day, what she's doing, and one big button to talk to her. Three worlds to pick from: Sky (the sky at this hour), At home (her own room over the whole screen) and Liquid (thick glass and moving colour). Or another one every day.
+- Real glass: every panel bends what's behind it like a lens, with light on the rim. It's one drawing step per panel, from a tiny picture of the world, so the phone never blurs the whole screen. In power saving, on older phones, or when drawing gets slow, she uses simple glass and a world that stands still, by herself. You can choose that too, in Settings.
+- The moving world is painted at half size on a layer of its own. On the practice phone a picture of Sky takes 0.3 to 0.4 seconds, Liquid 0.55 to 0.85 (3 seconds before that), the old home took 0.45 to 0.5. That phone has no graphics chip, a real one is many times faster.
+- Every world has its own letters and colours, on every page and in her little windows over other apps. A test checks that you can read the words in every world at every hour.
+
+**Her home**
+- What's next in your day and how long it still takes, what she's watching for, and the jobs you often ask around this time. All looked up on the phone, nothing goes to an AI. Without your calendar she doesn't say you're free.
+- While she works you see her steps, how long it takes and whether an AI helps. In Liquid a tall glass fills up. The window over other apps fills up too.
+- You stay on her home when you ask something. Her answer comes there, with the same buttons as in the chat.
+- Hold the big button to talk for as long as you like, let go to send. A tap works like before.
+- The menu is a page of glass with all her pages. Everything that used to be on the first page is under Behind the scenes.
+
 ## 31 December 2026, evening: her fourth school year
 **Trick sentences**
 - 13,223 new lessons for her own brain, written by her AIs and sorted out first: sentences that sound like a job but aren't one ("free after the match is over", "turn the volume down on your temper"), and jobs said in a roundabout way.

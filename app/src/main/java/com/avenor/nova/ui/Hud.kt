@@ -142,7 +142,7 @@ fun StatusTag(mood: Mood, extra: String = "") {
         Mood.Idle -> "ONLINE"; Mood.Listening -> "LISTENING"; Mood.Thinking -> "THINKING"; Mood.Acting -> "WORKING"; Mood.Speaking -> "SPEAKING"
     }
     Row(
-        Modifier.clip(CircleShape).background(Color(0x22FFFFFF)).padding(horizontal = 12.dp, vertical = 5.dp),
+        Modifier.clip(CircleShape).background(veil(0x22FFFFFF)).padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -150,7 +150,7 @@ fun StatusTag(mood: Mood, extra: String = "") {
         Spacer(Modifier.width(8.dp))
         Text(
             "NOVA · $word" + if (extra.isNotEmpty()) " · $extra" else "",
-            color = Nova.PinkLight, fontSize = 10.sp, letterSpacing = 2.sp, fontFamily = FontFamily.Monospace,
+            color = Nova.PinkLight, fontSize = 12.sp, letterSpacing = 2.sp, fontFamily = Nova.Sans,
         )
     }
 }

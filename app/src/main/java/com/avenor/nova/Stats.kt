@@ -61,8 +61,12 @@ object Stats {
     fun taskDone(ctx: Context) {
         val key = "tasks_" + dayKey(0)
         p(ctx).edit().putInt(key, p(ctx).getInt(key, 0) + 1).apply()
+        // No AI answered since this job began: she did it herself.
+        if (Agent.taskStarted.longValue > 0 && Router.lastCall < Agent.taskStarted.longValue) "alone_".plus(dayKey(0)).let { p(ctx).edit().putInt(it, p(ctx).getInt(it, 0) + 1).apply() }
         version.intValue++
     }
+
+    fun today(ctx: Context): Pair<Int, Int> = p(ctx).getInt("tasks_" + dayKey(0), 0) to p(ctx).getInt("alone_" + dayKey(0), 0)
 
     /** Tasks per day for the last 7 days, oldest first. */
     fun tasksWeek(ctx: Context): List<Int> = (6 downTo 0).map { p(ctx).getInt("tasks_" + dayKey(it), 0) }

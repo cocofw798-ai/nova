@@ -1,5 +1,12 @@
 package com.avenor.nova
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.draw.drawBehind
+import com.avenor.nova.ui.World
+import com.avenor.nova.ui.Worlds
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.Nova
 import android.graphics.PixelFormat
 import android.os.SystemClock
 import android.view.Gravity
@@ -71,7 +78,7 @@ object WorkOverlay {
         fun view(content: @Composable () -> Unit) = ComposeView(svc).apply {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
-            setContent(content)
+            setContent { com.avenor.nova.ui.NovaLook(content) }
         }
         val wm = svc.getSystemService(WindowManager::class.java)
         val edgeLp = WindowManager.LayoutParams(
@@ -209,110 +216,66 @@ object WorkOverlay {
     internal fun TeachPill() {
         val shape = RoundedCornerShape(24.dp)
         Column(
-            Modifier.clip(shape).background(Color(0xEB0E0812)).border(0.6.dp, Color(0x33FFFFFF), shape).padding(8.dp),
+            Modifier.clip(shape).background(Nova.Sheet, alpha = 0.95f).border(0.6.dp, veil(0x33FFFFFF), shape).padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             MiniMind(Agent.mood.value, Modifier.size(40.dp))
-            Text("WATCHING", color = Color(0xFFA898B6), fontSize = 8.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
-            Text("${Teach.steps.size} step${if (Teach.steps.size == 1) "" else "s"}", color = Color(0xFFEFE8F7), fontSize = 12.sp)
+            Text("Watching", color = ink(0xFFA898B6), fontSize = 11.sp, fontFamily = Nova.Sans, letterSpacing = 1.sp)
+            Text("${Teach.steps.size} step${if (Teach.steps.size == 1) "" else "s"}", color = ink(0xFFEFE8F7), fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             Box(
-                Modifier.clip(RoundedCornerShape(50)).background(Brush.horizontalGradient(listOf(Pal.Purple, Pal.Pink)))
+                Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient)
                     .clickable { Teach.finish() }.padding(horizontal = 12.dp, vertical = 8.dp),
             ) { Text("Done", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) }
         }
     }
 
+    /** Her window while she works in another app: what she's doing, and it fills up as she gets further. */
     @Composable
     internal fun Island() {
-        val start by Agent.taskLogStart
-        val steps = ActivityLog.entries.drop(start).filter { it.kind == "act" }.map { stepName(it.text) }.takeLast(3)
-        val latest = ActivityLog.entries.lastOrNull()?.let { if (it.kind == "result" || it.kind == "ai" || it.kind == "warn") it.text else null }
-        val shape = RoundedCornerShape(26.dp)
+        val live = rememberLive()
+        val shape = RoundedCornerShape(30.dp)
+        val teaching = Teach.active.value
+        val part by animateFloatAsState(live?.part ?: 0.08f, tween(900), label = "fill")
+        val t = rememberTime()
+        val fill = if (Worlds.now == World.Sky && Worlds.look.light) Color(0xFFFFC2AD) else if (Worlds.now == World.Liquid) Color(0xFFD8404F) else if (Worlds.now == World.Sky) Color(0xFF4A63C0) else Color(0xFF9A3E7C)
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(Color(0xEB0E0812))
+            Modifier.fillMaxWidth().clip(shape).background(Nova.Sheet, alpha = 0.95f)
                 .pointerInput(Unit) { detectVerticalDragGestures { e, dy -> e.consume(); drag(dy) } }
-                .border(0.6.dp, Color(0x22FFFFFF), shape).padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 12.dp),
+                .drawBehind {
+                    // The glass fills up from the left, with a wave at its edge.
+                    val x = size.width * part; val a = 7.dp.toPx()
+                    drawPath(Path().apply { moveTo(0f, 0f); lineTo(x, 0f); for (i in 0..12) lineTo(x + a * sin(i * 0.7f + t.value * 2.2f), size.height * i / 12); lineTo(0f, size.height); close() }, fill.copy(alpha = 0.62f))
+                }
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x26FFFFFF))), shape).padding(start = 10.dp, end = 12.dp, top = 9.dp, bottom = 12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MiniMind(Agent.mood.value, Modifier.size(50.dp))
+                MiniMind(Agent.mood.value, Modifier.size(52.dp))
                 Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("NOVA IS", color = Color(0xFFA898B6), fontSize = 9.sp, fontFamily = FontFamily.Monospace, letterSpacing = 1.sp)
+                    Text(live?.let { "${it.who()}, ${it.time()}" } ?: "Nova", color = Nova.Text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     AnimatedContent(
                         status.value.ifEmpty { "thinking…" },
                         transitionSpec = { (fadeIn(tween(250)) + slideInVertically { it / 2 }) togetherWith fadeOut(tween(120)) },
                         label = "st",
                     ) { s ->
-                        Text(s.replaceFirstChar { it.uppercase() }, color = Color(0xFFEFE8F7), fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Box(
-                    Modifier.clip(RoundedCornerShape(50))
-                        .background(if (Teach.active.value) Brush.horizontalGradient(listOf(Pal.Purple, Pal.Pink)) else SolidColor(Color(0x1AFFFFFF)))
-                        .clickable { if (Teach.active.value) Teach.finish() else Agent.stop() }
-                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                ) { Text(if (Teach.active.value) "Done ✓" else "Stop", color = Color(0xFFEFE8F7), fontSize = 13.sp) }
-            }
-            // One segment per step, the newest one still filling
-            val total = maxOf(4, steps.size + 1)
-            val t = rememberTime()
-            Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 4.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (i in 0 until total) {
-                    val done = i < ActivityLog.entries.drop(start).count { it.kind == "act" }.coerceAtMost(total - 1)
-                    val current = !done && i == ActivityLog.entries.drop(start).count { it.kind == "act" }.coerceAtMost(total - 1)
-                    Box(
-                        Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x26FFFFFF))
-                            .then(
-                                if (done) Modifier.background(Brush.horizontalGradient(listOf(Pal.at(i * 0.08f), Pal.at(i * 0.08f + 0.1f))))
-                                else if (current) Modifier.background(
-                                    Brush.horizontalGradient(listOf(Pal.Purple, Pal.Cyan, Color.Transparent), startX = 0f,
-                                        endX = 60f + 140f * ((sin(t.value * 3f) + 1f) / 2f)),
-                                )
-                                else Modifier,
-                            ),
-                    )
-                }
+                    Modifier.clip(RoundedCornerShape(50)).background(Nova.PinkGradient)
+                        .clickable { if (teaching) Teach.finish() else Agent.stop() }
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
+                ) { Text(if (teaching) "Done ✓" else "Stop", color = Nova.OnPink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
             }
             // Stuck: a helping hand is welcome, and she says so.
-            if (plea.value.isNotEmpty()) Text(plea.value, color = Color(0xFFFFD9EC), fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
-            if (steps.isNotEmpty()) {
-                Column(Modifier.padding(start = 6.dp, top = 8.dp)) {
-                    steps.forEachIndexed { i, s ->
-                        val last = i == steps.lastIndex
-                        Row {
-                            Text(if (last) "●" else "✓", color = if (last) Pal.Pink else Pal.Cyan, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.width(16.dp))
-                            Text(s, color = if (last) Color(0xFFEFE8F7) else Color(0xFFA898B6), fontSize = 10.sp, fontFamily = FontFamily.Monospace,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-            if (latest != null) {
-                Row(Modifier.padding(start = 6.dp, top = 6.dp)) {
-                    Text("›", color = Pal.Pink, fontSize = 10.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(16.dp))
-                    Text(latest.take(80), color = Color(0xFFC8BAD3), fontSize = 10.sp, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            if (plea.value.isNotEmpty()) Text(plea.value, color = Nova.Text, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
+            val done = live?.steps?.filter { it.second == 0 }?.takeLast(2).orEmpty()
+            if (done.isNotEmpty()) Column(Modifier.padding(start = 6.dp, top = 6.dp)) {
+                done.forEach { (s, _) -> Text("✓  $s", color = Nova.Text, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
         }
-    }
-
-    /** "find_and_click {"text":"Send"} → Done." becomes "tap Send". */
-    private fun stepName(raw: String): String {
-        val name = raw.substringBefore(' ')
-        val a = runCatching { org.json.JSONObject(raw.substringAfter(' ').substringBefore(" → ")) }.getOrNull()
-        return when (name) {
-            "open_app" -> "open ${a?.optString("name")}"
-            "find_and_click" -> "tap ${a?.optString("text")}"
-            "click", "long_click" -> "tap ${a?.optString("label").orEmpty()}".trim()
-            "type_text" -> "type"
-            "scroll" -> "scroll ${a?.optString("direction")}"
-            "press" -> "press ${a?.optString("key")}"
-            "look_at_screen" -> "look at the screen"
-            else -> name.replace('_', ' ')
-        }.take(40)
     }
 
     @Composable

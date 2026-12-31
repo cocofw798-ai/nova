@@ -92,6 +92,21 @@ class OverlayShotsTest {
         rule.setContent { Column(Modifier.fillMaxSize().background(Color(0xFF1A0E22))) { for (l in listOf(Growth.Look(), Growth.Look(3, colour = "ocean", body = "kitty"))) for (f in listOf(com.avenor.nova.ui.Face.Rest, com.avenor.nova.ui.Face.Sleepy, com.avenor.nova.ui.Face.Grumpy).chunked(3)) androidx.compose.foundation.layout.Row { f.forEach { com.avenor.nova.ui.NovaBlob(it, Modifier.size(130.dp), look = l) } } } }
         rule.mainClock.advanceTimeBy(2000); shot("56_faces")
     }
+    private fun live(start: Long) { Agent.planSteps.value = if (start > 0) listOf("Open YouTube", "Search for lo-fi", "Pick a video", "Play it") else emptyList(); Agent.planAt.intValue = 2; Agent.taskStarted.longValue = start; Agent.taskNow.value = "Play lo-fi on YouTube"; Agent.running.value = start > 0; Agent.mood.value = if (start > 0) Mood.Acting else Mood.Idle }
+    /** Her little windows over other apps, in each world. */
+    private fun windows(w: com.avenor.nova.ui.World, hour: Int) {
+        Room.testHour = hour; com.avenor.nova.ui.Worlds.choice.value = w.name; com.avenor.nova.ui.Worlds.tick(); val start = System.currentTimeMillis() - 9_000; live(start)
+        WorkOverlay.status.value = "picking a video for you"; rule.mainClock.autoAdvance = false
+        rule.setContent { com.avenor.nova.ui.NovaLook { Column(Modifier.fillMaxSize().background(Color(0xFF8A9AA6)).padding(12.dp)) {
+            WorkOverlay.Island()
+            MiniPanel.ChatCard(listOf(ChatMsg(true, "How much storage is left?"), ChatMsg(false, "You've got 41 GB left.")), Mood.Idle, 0f, "", "", false, {}, {}, {}, {}, {}, {})
+        } } }
+        shot("61_windows_${w.name.lowercase()}"); live(0L); Room.testHour = null; com.avenor.nova.ui.Worlds.choice.value = "Home"; com.avenor.nova.ui.Worlds.tick()
+    }
+    @Test fun windowsSky() = windows(com.avenor.nova.ui.World.Sky, 14)
+    @Test fun windowsHome() = windows(com.avenor.nova.ui.World.Home, 14)
+    @Test fun windowsLiquid() = windows(com.avenor.nova.ui.World.Liquid, 14)
+
     @Test fun chatEmpty() = chat("49_little_chat", emptyList())
     @Test fun chatTalking() = chat("50_little_chat_talking", listOf(ChatMsg(true, "Open a window for YouTube"), ChatMsg(false, "⚡ YouTube has its own window now. You can drag it by its top edge.")), "And search for lofi")
     @Test fun visitExplore() = visit("45_visit_explore", Visits.explore("I keep walking past the clock. Can I peek inside for ten minutes?"), VisitOverlay.Step.In)

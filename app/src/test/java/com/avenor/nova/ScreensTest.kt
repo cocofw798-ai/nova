@@ -39,6 +39,9 @@ class ScreensTest {
         c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putString("key", "demo").putString("groq_key", "demo").apply()
         MainActivity.startSheet = "none"
         MainActivity.startTab = Tab.Overview
+        com.avenor.nova.ui.Worlds.pick(c, "Home"); HomeNote.gone.longValue = 0L
+        c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean(WhatsNew.KEY, true).apply(); Agent.messages.clear(); c.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("moods", false).apply()
+        Today.test = null
         Memory.add(c, "My name is Coco", "me")
         Memory.add(c, "Mum is called Sarah", "people")
         Memory.add(c, "Likes lo-fi music on Spotify", "likes")
@@ -96,6 +99,34 @@ class ScreensTest {
         shot("1c_overview_working")
         Agent.running.value = false; Agent.mood.value = Mood.Idle; Agent.status.value = ""
     }
+
+    private fun day() { val n = System.currentTimeMillis(); val at = java.util.Calendar.getInstance().apply { timeInMillis = n + 70 * 60_000; set(java.util.Calendar.SECOND, 0) }.timeInMillis
+        Today.test = Today(Today.Plan("Dentist", at, at + 1_800_000, "Main Street 12"), null, true, "Mum texts", 2, listOf(Today.Job("Turn on dark mode", "4 times lately"), Today.Job("Text Mum I'm on my way", "Your usual time")), 5, 3) }
+
+    /** Her three worlds: quiet, busy, with an answer, the keyboard, the menu, and a few pages. */
+    private fun world(w: com.avenor.nova.ui.World, hour: Int, only: Boolean = false, pre: String = "w") {
+        val c: Context = ApplicationProvider.getApplicationContext()
+        Room.testHour = hour; Room.stage.intValue = 2; Room.things.clear(); listOf("rug", "lamp", "lights", "plant").forEach { id -> Room.THINGS.firstOrNull { it.id == id }?.let { Room.things.add(Room.Own(it.id, 1, "Mine.")) } }; com.avenor.nova.ui.Worlds.pick(c, w.name); day()
+        fun go(name: String, tab: Tab = Tab.Overview, sheet: String = "none") { MainActivity.startTab = tab; MainActivity.startSheet = sheet; rule.mainClock.autoAdvance = false; rule.activityRule.scenario.recreate(); if (name == "home") { rule.mainClock.advanceTimeBy(1500); Agent.messages.clear(); com.avenor.nova.Room.guide.value = "" }; shot("${pre}_${w.name.lowercase()}_${hour}_$name") }
+        go("home"); if (only) { Room.testHour = null; return }
+        Agent.planSteps.value = listOf("Open Display settings", "Find the Light / Dark choice", "Tap “Dark”", "Check it really changed"); Agent.planAt.intValue = 2
+        Agent.taskNow.value = "Turn on dark mode"; Agent.taskStarted.longValue = System.currentTimeMillis() - 14_000; Agent.status.value = "tapping “Dark”"; Agent.mood.value = Mood.Acting; Agent.running.value = true
+        go("working")
+        Agent.running.value = false; Agent.mood.value = Mood.Idle; Agent.status.value = ""; Agent.planSteps.value = emptyList()
+        Agent.messages.add(ChatMsg(true, "How much storage is left?")); Agent.messages.add(ChatMsg(false, "You've got **41 GB** left of 128 GB. Photos take the most, 38 GB."))
+        go("answer"); go("chat", Tab.Chat); Agent.messages.clear()
+        go("menu", sheet = "menu"); go("hood", Tab.Hood); go("brain", Tab.Brain); go("routines", Tab.Routines); go("settings", sheet = "settings")
+        Room.testHour = null; MainActivity.startSheet = "none"
+    }
+    @Test fun w1_sky() = world(com.avenor.nova.ui.World.Sky, 14)
+    @Test fun w2_home() = world(com.avenor.nova.ui.World.Home, 20)
+    @Test fun w3_liquid() = world(com.avenor.nova.ui.World.Liquid, 20)
+    @Test fun w4_skyNight() = world(com.avenor.nova.ui.World.Sky, 23, true)
+    @Test fun w5_skyEvening() = world(com.avenor.nova.ui.World.Sky, 19, true)
+    @Test fun w6_homeDay() = world(com.avenor.nova.ui.World.Home, 13, true)
+    /** A small phone with big letters: everything still has to fit. */
+    @Config(qualifiers = "w360dp-h640dp-night-xxhdpi")
+    @Test fun w7_small() { org.robolectric.RuntimeEnvironment.setFontScale(1.15f); com.avenor.nova.ui.World.entries.forEach { world(it, 14 + it.ordinal, true, "small") } }
 
     @Test fun b_chat() {
         Agent.messages.add(ChatMsg(true, "How much storage is left?"))

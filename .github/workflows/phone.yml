@@ -20,11 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 4 -e shardIndex 0" }
-          - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 4 -e shardIndex 1" }
-          - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 4 -e shardIndex 2" }
-          - { part: main4, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight -e numShards 4 -e shardIndex 3" }
-          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
+          - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 0" }
+          - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 1" }
+          - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 2" }
+          - { part: main4, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 3" }
+          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:

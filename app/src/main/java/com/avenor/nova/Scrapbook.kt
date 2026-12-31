@@ -1,5 +1,9 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.hs
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -159,18 +163,18 @@ fun ScrapbookCard() {
     val ctx = LocalContext.current
     remember { Scrapbook.init(ctx); 0 }
     val l = Scrapbook.pages.toList()
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(Color(0x26FFFFFF)).clickable(enabled = l.isNotEmpty()) { Scrapbook.open.value = true }.padding(14.dp)) {
-        Text("OUR SCRAPBOOK", color = Color(0xFFE3B6D6), fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(22.dp)).background(film(0x26FFFFFF)).clickable(enabled = l.isNotEmpty()) { Scrapbook.open.value = true }.padding(14.dp)) {
+        Text("Our scrapbook", color = ink(0xFFE3B6D6), fontSize = 12.sp, fontFamily = Nova.Sans)
         val p = l.lastOrNull()
-        if (p == null) Text("Still empty. On Sunday evening she glues in the first page: her drawings, what she found out, her grade.", color = Color(0xFFD9BFD8), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        if (p == null) Text("Still empty. On Sunday evening she glues in the first page: her drawings, what she found out, her grade.", color = ink(0xFFD9BFD8), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
         else Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(92.dp, 76.dp)) {
                 Box(Modifier.offset(6.dp, 4.dp).size(80.dp, 66.dp).rotate(5f).clip(RoundedCornerShape(5.dp)).background(Color(0xFFE9D3B8)))
                 Box(Modifier.size(80.dp, 66.dp).rotate(-3f).clip(RoundedCornerShape(5.dp)).background(PAPER), contentAlignment = Alignment.Center) { val art = p.pieces.firstOrNull { it.art.isNotEmpty() }; VisitOverlay.Pic(remember(p) { art?.let { Signs.unpack(it.art) } ?: Signs.of("book") }, 44.dp) }
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(p.title, color = Color.White, fontFamily = Nova.Serif, fontSize = 20.sp, lineHeight = 23.sp)
-                Text("${Scrapbook.dates(p.week)} · ${l.size} ${if (l.size == 1) "page" else "pages"}", color = Color(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                Text(p.title, color = Nova.Text, fontFamily = Nova.Serif, fontSize = 20.hs, lineHeight = 23.hs)
+                Text("${Scrapbook.dates(p.week)} · ${l.size} ${if (l.size == 1) "page" else "pages"}", color = ink(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
             }
             Text("Open", color = Nova.Pink, fontSize = 13.sp)
         }
@@ -201,7 +205,7 @@ internal fun BookPage(p: Scrapbook.Page, modifier: Modifier = Modifier) {
         // Dotted paper, like a bullet journal.
         val s = 17.dp.toPx(); var y = s; while (y < size.height) { var x = s; while (x < size.width) { drawCircle(Color(0x1F8A5A4A), 1.1.dp.toPx(), Offset(x, y)); x += s }; y += s }
     }.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(Scrapbook.dates(p.week), color = Color(0xFFB0788E), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        Text(Scrapbook.dates(p.week), color = Color(0xFFB0788E), fontSize = 11.sp, fontFamily = Nova.Sans)
         Text(p.title, color = INK, fontFamily = FontFamily.Cursive, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 35.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
         // Little pieces two by two, wide ones on their own, all a bit crooked.
         val small = p.pieces.filter { it.kind in setOf(Scrapbook.Kind.Drawing, Scrapbook.Kind.Grade, Scrapbook.Kind.Thing) }; val wide = p.pieces - small.toSet()
@@ -223,7 +227,7 @@ private fun Glued(p: Scrapbook.Piece, n: Int, modifier: Modifier) {
     if (p.kind == Scrapbook.Kind.Grade) {
         val g = p.small.toDoubleOrNull() ?: 0.0; val c = if (g >= 7.5) Color(0xFF2E9C82) else if (g >= 5.5) Color(0xFFCC7A1E) else Color(0xFFC94A62)
         Box(modifier, contentAlignment = Alignment.Center) { Column(Modifier.size(112.dp).rotate(-9f).border(3.dp, c, CircleShape).padding(5.dp).border(1.dp, c, CircleShape), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            Text("EXAM", color = c, fontSize = 9.sp, fontFamily = FontFamily.Monospace); Text(p.small, color = c, fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, fontFamily = Nova.Serif); Text(p.text, color = c, fontSize = 9.sp, textAlign = TextAlign.Center) } }
+            Text("Exam", color = c, fontSize = 11.sp, fontFamily = Nova.Sans); Text(p.small, color = c, fontSize = 32.hs, lineHeight = 34.hs, fontWeight = FontWeight.Bold, fontFamily = Nova.Serif); Text(p.text, color = c, fontSize = 11.sp, textAlign = TextAlign.Center) } }
         return
     }
     val wide = p.kind == Scrapbook.Kind.Find

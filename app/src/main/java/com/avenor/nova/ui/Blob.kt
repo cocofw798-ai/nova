@@ -25,6 +25,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** How Nova looks right now. */
+private val BACK = Color(0xFF2A1238)
 enum class Face { Rest, Think, Work, Happy, Stuck, Sleep, Sleepy, Grumpy }
 
 /** Her face from what she's doing; after a task she looks happy (done) or worried (stuck) for a few seconds. */
@@ -65,7 +66,7 @@ fun currentFace(): Face {
  * Everything is a pure function of [face] and time, the same maths as the design mock-up.
  */
 @Composable
-fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true, look: Growth.Look = Growth.look.value, shadow: Boolean = false) {
+fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: Boolean = true, look: Growth.Look = Growth.look.value, shadow: Boolean = false, solid: Boolean = false) {
     val time = rememberTime(when (face) { Face.Think -> 1.3f; Face.Sleep -> 0.5f; Face.Sleepy -> 0.65f; else -> 1f })
     Canvas(modifier) {
         val t = time.value
@@ -84,6 +85,8 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
             val g = Forms.figure(look, face, t)
             val cell = s / Forms.N; val w = cell * 0.9f
             val dy = cell * if (face == Face.Happy) -abs(sin(t * 4)) * 2f else if (look.body == "ghosty" && look.stage == 3) sin(t * 1.8f) * 0.8f else sin(t * 2f) * 0.35f
+            // On a busy background she needs something behind her pixels, or it shines through the gaps.
+            if (solid) for (y in 0 until Forms.N) for (x in 0 until Forms.N) if (g[y * Forms.N + x] != null) drawRect(BACK, Offset(ox + x * cell - 0.5f, oy + y * cell + dy - 0.5f), Size(cell + 1f, cell + 1f))
             for (y in 0 until Forms.N) for (x in 0 until Forms.N) g[y * Forms.N + x]?.let { drawRoundRect(if (shadow) Color(0xFF2C1B3A) else it, Offset(ox + x * cell, oy + y * cell + dy), Size(w, w), CornerRadius(w * 0.25f)) }
             return@Canvas
         }
@@ -133,6 +136,7 @@ fun NovaBlob(face: Face, modifier: Modifier = Modifier, cells: Int = 26, glow: B
             }
             val c = Color(min(1f, col.red * k), min(1f, col.green * k), min(1f, col.blue * k), a)
             val w = cell * sz; val o = (cell - w) / 2
+            if (solid && f >= th) drawRect(BACK, Offset(ox + i * cell - 0.5f, oy + j * cell - 0.5f), Size(cell + 1f, cell + 1f))
             drawRoundRect(if (shadow) Color(0xFF2C1B3A).copy(alpha = a) else c, Offset(ox + i * cell + o, oy + j * cell + o), Size(w, w), CornerRadius(w * 0.28f))
         }
     }

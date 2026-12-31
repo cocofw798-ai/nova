@@ -1,5 +1,8 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.Nova
+import com.avenor.nova.ui.veil
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -37,7 +40,7 @@ object PlayCard {
     }
 
     @Composable
-    private fun Say(t: String) = Text(t, color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    private fun Say(t: String) = Text(t, color = Nova.Text, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
 
     /** She shows where the star is, puts the cups down and shuffles. Fair: it stays under the cup you saw. */
     @Composable
@@ -102,7 +105,7 @@ object PlayCard {
         }
     }
     @Composable
-    private fun Small(t: String) = Text(t, color = Color(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    private fun Small(t: String) = Text(t, color = ink(0xFFD9BFD8), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
     @Composable
     private fun Hand(i: Int, modifier: Modifier) = Box(Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFFFF8EC)).then(modifier), contentAlignment = Alignment.Center) { VisitOverlay.Pic(remember(i) { Signs.of(Play.HANDS[i.coerceIn(0, 2)]) }, 40.dp) }
 
@@ -114,7 +117,7 @@ object PlayCard {
         Column {
             Say(q.q)
             all.forEach { a ->
-                val c = if (said.isEmpty()) Color(0x1FFFFFFF) else if (a == q.right) Color(0xFF3F9E6B) else if (a == said) Color(0xFF9E3F5C) else Color(0x14FFFFFF)
+                val c = if (said.isEmpty()) veil(0x1FFFFFFF) else if (a == q.right) Color(0xFF3F9E6B) else if (a == said) Color(0xFF9E3F5C) else veil(0x14FFFFFF)
                 Text(a, color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c).clickable(enabled = said.isEmpty()) {
                     said = a; scope.launch { delay(1000); done(if (a == q.right) 1 else -1, q.right) }
                 }.padding(horizontal = 14.dp, vertical = 11.dp))

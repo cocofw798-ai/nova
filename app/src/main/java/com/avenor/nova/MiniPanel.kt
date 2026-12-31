@@ -1,5 +1,9 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.film
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.veil
+import com.avenor.nova.ui.hs
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.view.Gravity
@@ -131,7 +135,7 @@ object MiniPanel {
         val v = ComposeView(svc).apply {
             setViewTreeLifecycleOwner(o)
             setViewTreeSavedStateRegistryOwner(o)
-            setContent { if (chat) Chat(svc) else Panel(svc) }
+            setContent { com.avenor.nova.ui.NovaLook { if (chat) Chat(svc) else Panel(svc) } }
             // Tapping outside the window closes it (unless Nova is busy).
             setOnTouchListener { _, e ->
                 if (e.action == MotionEvent.ACTION_OUTSIDE && !Agent.running.value) { if (chat && (typing.value || typed.value.isNotBlank())) Unit else close() } // while you type, the keyboard itself is "outside": ✕ and back close it then
@@ -259,7 +263,7 @@ object MiniPanel {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("✦", color = Nova.Pink, fontSize = 16.sp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Nova", fontFamily = Nova.Serif, fontSize = 22.sp, color = Nova.Text)
+                        Text("Nova", fontFamily = Nova.Serif, fontSize = 22.hs, color = Nova.Text)
                         Spacer(Modifier.weight(1f))
                         SmallButton("Open") {
                             close()
@@ -283,7 +287,7 @@ object MiniPanel {
                         Text(
                             t, fontFamily = Nova.Serif,
                             fontStyle = if (reply.value.isEmpty()) FontStyle.Italic else FontStyle.Normal,
-                            fontSize = if (t.length > 140) 18.sp else 24.sp, lineHeight = if (t.length > 140) 23.sp else 29.sp,
+                            fontSize = if (t.length > 140) 18.hs else 24.hs, lineHeight = if (t.length > 140) 23.hs else 29.hs,
                             color = if (reply.value.isEmpty() && transcript.value.isEmpty()) Nova.PinkLight else Nova.Text,
                             maxLines = 8, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
@@ -333,13 +337,13 @@ object MiniPanel {
         val board = LocalSoftwareKeyboardController.current
         LaunchedEffect(keys) { if (keys) { delay(120); runCatching { focus.requestFocus() }; delay(80); board?.show() } }
         Box(
-            Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(Color(0xFF2E1734), Color(0xFF1A0E22)))).border(1.dp, Color(0x55FFB4DC), RoundedCornerShape(28.dp))
+            Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(28.dp)).background(Nova.Sheet).border(1.dp, Nova.Border, RoundedCornerShape(28.dp))
                 .onPreviewKeyEvent { if (it.key == Key.Back) { onClose(); true } else false },
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("✦", color = Nova.Pink, fontSize = 14.sp); Spacer(Modifier.width(6.dp))
-                    Text("Nova", fontFamily = Nova.Serif, fontSize = 20.sp, color = Nova.Text); Spacer(Modifier.weight(1f))
+                    Text("Nova", fontFamily = Nova.Serif, fontSize = 20.hs, color = Nova.Text); Spacer(Modifier.weight(1f))
                     SmallButton("Open", onOpen); Spacer(Modifier.width(8.dp)); SmallButton("✕", onClose)
                 }
                 val scroll = rememberScrollState()
@@ -351,7 +355,7 @@ object MiniPanel {
                 if (note.isNotEmpty()) Text(note, color = Nova.PinkLight, fontSize = 14.sp, fontStyle = FontStyle.Italic, modifier = Modifier.padding(top = 8.dp, start = 4.dp))
                 if (l.isEmpty() && text.isEmpty()) Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { TRY.forEach { t -> SmallButton(t) { onSend(t) } } }
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(Color(0x1FFFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(film(0x1FFFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) Text("Tell me…", color = Nova.Faint, fontSize = 15.sp)
                         BasicTextField(text, onType, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Message to Nova" }, enabled = keys, textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp), cursorBrush = SolidColor(Nova.Pink), maxLines = 3,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences), keyboardActions = KeyboardActions(onSend = { onSend(text) }))
@@ -360,7 +364,7 @@ object MiniPanel {
                     }
                     Spacer(Modifier.width(10.dp))
                     if (text.isNotBlank()) Box(Modifier.size(46.dp).clip(CircleShape).background(Nova.PinkGradient).clickable { onSend(text) }.semantics { contentDescription = "Send" }, contentAlignment = Alignment.Center) { Text("➤", color = Nova.OnPink, fontSize = 17.sp) }
-                    else Box(Modifier.size(46.dp).scale(if (mood == Mood.Listening) 1f + level * 0.2f else 1f).clip(CircleShape).background(if (mood == Mood.Listening) Brush.radialGradient(listOf(Color(0xFFFBD9EA), Color(0xFFEE9CC8), Color(0xFFC2418F))) else Nova.PinkGradient).clickable(onClick = onMic).semantics { contentDescription = "Talk to Nova" }, contentAlignment = Alignment.Center) { Mic() }
+                    else Box(Modifier.size(46.dp).scale(if (mood == Mood.Listening) 1f + level * 0.2f else 1f).clip(CircleShape).background(if (mood == Mood.Listening) Nova.PinkGradient else Nova.PinkGradient).clickable(onClick = onMic).semantics { contentDescription = "Talk to Nova" }, contentAlignment = Alignment.Center) { Mic() }
                 }
             }
         }
@@ -374,8 +378,8 @@ object MiniPanel {
     }
     @Composable
     private fun Bubble(t: String, yours: Boolean) = Row(Modifier.fillMaxWidth(), horizontalArrangement = if (yours) Arrangement.End else Arrangement.Start) {
-        Text(t, color = if (yours) Color(0xFF5A1F45) else Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 12, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).background(if (yours) Color(0xFFFFE3F0) else Color(0x1FFFFFFF)).padding(horizontal = 13.dp, vertical = 9.dp))
+        Text(t, color = if (yours) Nova.OnPink else Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 12, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(18.dp)).then(if (yours) Modifier.background(Nova.PinkGradient) else Modifier.background(film(0x1FFFFFFF))).padding(horizontal = 13.dp, vertical = 9.dp))
     }
 
     @Composable
@@ -404,7 +408,7 @@ object MiniPanel {
             }
             Box(
                 Modifier.size(48.dp).scale(if (active) scale else breathe).clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(Color(0xFFFBD9EA), Color(0xFFEE9CC8), Color(0xFFC2418F))))
+                    .background(Nova.PinkGradient)
                     .clickable(onClick = onClick),
             )
         }

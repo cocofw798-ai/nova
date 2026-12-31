@@ -1,5 +1,7 @@
 package com.avenor.nova
 
+import com.avenor.nova.ui.ink
+import com.avenor.nova.ui.hs
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -245,7 +247,7 @@ fun OwnTestSheet(onClose: () -> Unit) {
     val report = remember(running, OwnTest.report.value) { OwnTest.last(ctx) }
     var copied by remember(report) { mutableStateOf(false) }
     Over(onClose) {
-        Text(if (OwnTest.inApps.value) "A test in your apps" else "A test on this phone", color = Color.White, fontFamily = Nova.Serif, fontSize = 28.sp)
+        Text(if (OwnTest.inApps.value) "A test in your apps" else "A test on this phone", color = Nova.Text, fontFamily = Nova.Serif, fontSize = 28.hs)
         if (!running) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((k, name) in listOf(0 to "The basics", 1 to "The hard exam", 2 to "Your apps")) if ((if (OwnTest.inApps.value) 2 else if (OwnTest.hard.value) 1 else 0) == k) PinkPill(name) {} else QuietPill(name) { OwnTest.choose(k == 2, k == 1) }
         }
@@ -259,14 +261,14 @@ fun OwnTestSheet(onClose: () -> Unit) {
             report.isEmpty() -> Text("Twelve small jobs, about three minutes: dark mode, auto-rotate, sounds, screen timeout, brightness, volume, a list, a reminder, three questions and opening the calculator.\n\nThe phone itself says if each one worked, and she puts everything back. She sends, buys and deletes nothing. Don't touch the phone while she's busy.",
                 color = Nova.Text, fontSize = 14.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 8.dp))
             else -> {
-                Text("This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself.", color = Color(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
-                if (left.isNotEmpty()) Text("⚠ She couldn't put this back, please check it: ${left.joinToString(", ") { it.say }}.", color = Color(0xFFFFC27A), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
-                Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x40000000)).verticalScroll(rememberScrollState()).padding(10.dp)) {
-                    Text(report, color = Color(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = FontFamily.Monospace)
+                Text("This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself.", color = ink(0xFFD9BFD8), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 8.dp))
+                if (left.isNotEmpty()) Text("⚠ She couldn't put this back, please check it: ${left.joinToString(", ") { it.say }}.", color = ink(0xFFFFC27A), fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+                Column(Modifier.padding(top = 10.dp).fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp).clip(RoundedCornerShape(14.dp)).background(Nova.Glass).verticalScroll(rememberScrollState()).padding(10.dp)) {
+                    Text(report, color = ink(0xFFE4D8EE), fontSize = 11.sp, lineHeight = 15.sp, fontFamily = Nova.Sans)
                 }
             }
         }
-        if (!running && at.isNotEmpty()) Text(at, color = Color(0xFFFFC27A), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+        if (!running && at.isNotEmpty()) Text(at, color = ink(0xFFFFC27A), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!running && report.isEmpty()) PinkPill("Start the test") { OwnTest.start(ctx.applicationContext) }
             if (!running && report.isNotEmpty()) {

@@ -1657,6 +1657,46 @@ class PhoneTest {
         } finally { shell("settings put global animator_duration_scale 0.0"); Room.reset(ctx); home(s) }
     }
 
+    /** Her three worlds on a real screen: what they cost, how they look with real glass, and a job started from her home. */
+    @Test fun z_worlds() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "z_worlds.txt"); log.writeText("")
+        /** How busy she keeps the phone, and how long a frame takes, for 6 seconds. */
+        fun load(what: String): Int {
+            shell("dumpsys gfxinfo com.avenor.nova reset"); val a = android.os.Process.getElapsedCpuTime(); Thread.sleep(6000); val c = ((android.os.Process.getElapsedCpuTime() - a) / 60).toInt()
+            val g = shell("dumpsys gfxinfo com.avenor.nova").lines().map { it.trim() }.filter { it.startsWith("Total frames") || it.startsWith("50th") || it.startsWith("90th") || it.startsWith("50th gpu") }.joinToString(", ")
+            Runtime.getRuntime().gc(); val m = android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(m)
+            log.appendText("$what: busy $c% of one core, memory ${m.totalPss / 1024} MB, $g\n"); return c
+        }
+        val main = InstrumentationRegistry.getInstrumentation(); val W = com.avenor.nova.ui.Worlds; val G = com.avenor.nova.ui.Glass
+        try {
+            shell("settings put global animator_duration_scale 1.0"); MainActivity.startSheet = "none"; home(s)
+            Room.reset(ctx); main.runOnMainSync { Room.stage.intValue = 2; Room.THINGS.take(9).forEach { Room.things.add(Room.Own(it.id, 1, "Mine.")) } }
+            Thread.sleep(2500); val day = System.currentTimeMillis(); main.runOnMainSync { Agent.messages.clear(); Today.test = Today(Today.Plan("Dentist", day + 70 * 60_000, day + 100 * 60_000, "Main Street 12"), null, true, "Mum texts", 2, listOf(Today.Job("Turn on dark mode", "4 times lately"), Today.Job("Play my music", "Your usual time")), 5, 3) }
+            for (w in com.avenor.nova.ui.World.entries) for (simple in listOf(false, true)) {
+                main.runOnMainSync { W.pick(ctx, w.name); G.simple.value = simple; MainActivity.openTab.value = Tab.Overview }
+                shell("am start -n com.avenor.nova/.MainActivity"); Thread.sleep(3500)
+                load("$w ${if (simple) "simple" else "bending"}"); main.runOnMainSync { Agent.messages.clear() }; Thread.sleep(1500); look(s, "z_world_${w.name.lowercase()}${if (simple) "_simple" else ""}")
+                assertFalse("the lens works on this phone", G.broken)
+                if (!simple) {
+                    main.runOnMainSync { Agent.planSteps.value = listOf("Open YouTube", "Search for lo-fi", "Pick a video", "Play it"); Agent.planAt.intValue = 2; Agent.taskNow.value = "Play lo-fi on YouTube"; Agent.taskStarted.longValue = System.currentTimeMillis() - 6000; Agent.mood.value = Mood.Acting; Agent.running.value = true }
+                    Thread.sleep(3500); look(s, "z_world_${w.name.lowercase()}_busy")
+                    main.runOnMainSync { Agent.running.value = false; Agent.mood.value = Mood.Idle; Agent.planSteps.value = emptyList(); Agent.taskNow.value = "" }
+                }
+            }
+            main.runOnMainSync { G.simple.value = false; W.pick(ctx, "Sky"); MainActivity.openTab.value = Tab.Chat }; Thread.sleep(2500); load("Chat page"); look(s, "z_world_page")
+            // Type a job on her home and send it: you stay there and see the answer.
+            main.runOnMainSync { MainActivity.openTab.value = Tab.Overview }; Thread.sleep(1200)
+            val bar = s.readScreen(); assertTrue(bar, bar.contains("Type to her") && bar.contains("Talk to"))
+            runBlocking { s.findAndClick("Type to her") }; Thread.sleep(1500); look(s, "z_world_typing")
+            shell("input text how%smuch%sbattery%sis%sleft"); val whole = "how much battery is left"; until(75_000) { s.readScreen().contains(whole) }; assertTrue("every letter arrived: " + s.readScreen(), s.readScreen().contains(whole)); runBlocking { s.findAndClick("Send") }
+            until(15_000) { Agent.messages.lastOrNull()?.text?.contains("%") == true }; Thread.sleep(2500); look(s, "z_world_answer")
+            assertTrue(Agent.messages.lastOrNull()?.text ?: "nothing", Agent.messages.last().text.contains("%")); assertTrue(s.readScreen(), s.readScreen().contains("Got it"))
+            runBlocking { s.findAndClick("Everything") }; Thread.sleep(1500); look(s, "z_world_menu"); assertTrue(s.readScreen().contains("Behind the scenes"))
+            shell("input keyevent 4"); Thread.sleep(800)
+            home(s); Thread.sleep(3000); val idle = load("After leaving"); main.sendStatus(0, android.os.Bundle().apply { putString("worlds", "\n" + log.readText()) }); assertTrue(log.readText(), idle < 25)
+        } finally { shell("settings put global animator_duration_scale 0.0"); main.runOnMainSync { Today.test = null; Agent.running.value = false; W.pick(ctx, "Home"); G.init(ctx) }; Room.reset(ctx); home(s) }
+    }
+
     /** The vault itself, on the phone: opened by voice, with real app icons. */
     @Test fun x_vaultPage() {
         val s = svc()

@@ -169,7 +169,7 @@ fun GlowFrame(
     val t = rememberClock(1f)
     Box(
         modifier.clip(shape).drawBehind {
-            drawRect(Color(0x14FFFFFF))
+            drawRect(veil(0x14FFFFFF))
             if (a > 0.01f) rotate(t * 90f) {
                 val d = size.maxDimension
                 drawCircle(
@@ -179,6 +179,6 @@ fun GlowFrame(
             }
         }.padding(width),
     ) {
-        Box(Modifier.clip(shape).background(Color(0xF00E0812)).then(inner), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
+        Box(Modifier.clip(shape).background(Nova.SheetColor).then(inner), contentAlignment = androidx.compose.ui.Alignment.CenterStart, content = content)
     }
 }
