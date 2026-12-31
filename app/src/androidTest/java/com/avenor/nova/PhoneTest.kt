@@ -1253,9 +1253,9 @@ class PhoneTest {
             home(s); shell("am force-stop com.android.settings")
             val sound = Script(listOf(Turn(listOf(call("change_setting", "name" to "Touch sounds", "on" to true)), ""), Turn(listOf(call("finish", "message" to "Your taps click now.")), "")), before = { Thread.sleep(1500) })
             log("switch: " + runTask("give my taps a little click noise on", sound)); until(6000) { Apprentice.all(ctx).size == 2 }; ActivityLog.entries.takeLast(14).forEach { log("  ${it.kind} ${it.text.take(300)}") }; look(s, "y9_touch"); assertEquals("1", clicks())
-            home(s); shell("am force-stop com.android.settings"); val number = android.os.Build.DISPLAY
-            val ask = Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "About emulated device")), ""), Turn(listOf(call("find_and_click", "text" to "Android version")), ""), Turn(listOf(call("finish", "message" to "The build number is $number.")), "")), before = { Thread.sleep(1500) })
-            log("answer: " + runTask("what's the build number of this phone in settings", ask)); until(6000) { Apprentice.all(ctx).size == 3 }
+            home(s); shell("am force-stop com.android.settings"); val number = System.getProperty("os.version")!! // (the build number she finds by herself since her third year)
+            val ask = Script(listOf(Turn(listOf(call("open_app", "name" to "Settings")), ""), Turn(listOf(call("find_and_click", "text" to "About emulated device")), ""), Turn(listOf(call("find_and_click", "text" to "Android version")), ""), Turn(listOf(call("finish", "message" to "The kernel version is $number.")), "")), before = { Thread.sleep(1500) })
+            log("answer: " + runTask("what's the kernel version of this phone in settings", ask)); until(6000) { Apprentice.all(ctx).size == 3 }
             Apprentice.all(ctx).forEach { log("job: ${it.kind} ${it.why} ${it.state} ${it.row}=${it.seen} ${it.task}") }; OwnEyes.scores(ctx).forEach { log("eyes: $it") }
             assertEquals(listOf(Apprentice.Kind.Page, Apprentice.Kind.Switch, Apprentice.Kind.Answer), Apprentice.all(ctx).map { it.kind })
             // Not in the afternoon, once in the evening.
@@ -1276,7 +1276,7 @@ class PhoneTest {
             Apprentice.all(ctx).forEach { Apprentice.put(ctx, it.copy(on = "2020-01-01", tested = "2020-01-01")) }; log(alone("take your evening test")); assertEquals(3, Apprentice.hers(ctx).size)
             // And from then on, whenever you ask. No AI on this phone.
             shell("settings put system sound_effects_enabled 0"); home(s)
-            for ((t, w) in listOf("bring me to the robot page with the version thing" to "Here you go", "give my taps a little click noise on" to "Done", "give my taps a little click noise off" to "Done", "what's the build number of this phone in settings" to number)) {
+            for ((t, w) in listOf("bring me to the robot page with the version thing" to "Here you go", "give my taps a little click noise on" to "Done", "give my taps a little click noise off" to "Done", "what's the kernel version of this phone in settings" to number)) {
                 val t0 = System.currentTimeMillis(); val a = alone(t); log("$t: $a (${System.currentTimeMillis() - t0} ms)"); assertTrue("$t: $a", a.startsWith("🧠") && w in a); if (t.endsWith(" on")) assertEquals("1", clicks()); if (t.endsWith(" off")) assertEquals("0", clicks()); home(s) }
         } finally { shell("settings put system sound_effects_enabled $was"); Apprentice.reset(ctx); Evening.reset(ctx); Agent.testBrain = null; ui.runOnMainSync { Visits.reset(ctx) }; home(s) }
     }

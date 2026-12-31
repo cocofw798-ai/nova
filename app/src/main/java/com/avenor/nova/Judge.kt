@@ -17,9 +17,12 @@ object Judge {
     private val LATER = Regex("(?i)\\b(tomorrow|tonight at)\\b")
     /** Jobs with your people, appointments and calls: "remind me an hour before the dentist" is one of hers, "remind me to call Sam" isn't. */
     fun desk(name: String) = name.startsWith("ev_") || name.startsWith("who_") || name.startsWith("call_") || name == "rem_drop"
-    private val DESK_NOT = Regex("(?i)\\b(and then|message|text|send|tell (?!me)|if|until|except|every(?! ?(?:thing|body|one)))\\b")
+    private val DESK_NOT = Regex("(?i)\\b(and then|message|text|send|tell (?!me)|if|until(?! when)|except|every(?! ?(?:thing|body|one)))\\b")
+    /** "I need to call Yara, put their number on my list": only looking it up would be half the job. */
+    private val MORE = Regex("(?i)\\b(?:put|add|save|store|write|copy|note|create|remind|change|update|delete|remove|cancel|move|make (?:a|an|it|me|sure|them|that|my)|set (?:a|an|it|the|my|up|them))\\b")
+    private fun looks(name: String) = name.startsWith("about_") || desk(name) && name !in setOf("ev_alarm", "ev_remind", "rem_drop")
     /** Short, one thing, nobody's words in quotes. [name]: an alarm may be for tomorrow. */
-    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..(if (desk(name)) 20 else 16) &&
+    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..(if (desk(name)) 20 else 16) && !(looks(name) && MORE.containsMatchIn(said)) &&
         if (desk(name)) !DESK_NOT.containsMatchIn(said) && (name == "ev_remind" || name == "rem_drop" || !Regex("(?i)\\bremind me\\b").containsMatchIn(said)) else !NOT_NOW.containsMatchIn(said) && !TEXTING.containsMatchIn(said) && (name == "alarm" || !LATER.containsMatchIn(said))
 
     private val ONES = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")

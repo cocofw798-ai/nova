@@ -2253,6 +2253,7 @@ Screen size: 1080x2400
         assertEquals("when is yoga", Judge.fill("when is ^ %", "when's yoga again", around = a)); assertEquals("cancel the reminder about water the plants", Judge.fill("cancel the reminder about *", "forget the plants reminder", around = a))
         // Free after yoga isn't free for the day. And after something she doesn't know, it's not hers.
         val free = "when am i free after my last appointment %"; assertEquals("when am i free after yoga tomorrow", Judge.fill(free, "yoga over tomorrow, when am i free after yoga", around = a)); assertEquals("when am i free after my last appointment tomorrow", Judge.fill(free, "how late am i done after everything tomorrow", around = a)); assertNull(Judge.fill(free, "am i free after the dance class tomorrow", around = a))
+        assertFalse("half the job", Judge.fits("I need to call Zoë, put their number on my list", "who_number")); assertFalse(Judge.fits("the last one who rang me was Hugo, put them in my contacts", "call_last")); assertTrue(Judge.fits("until when does my yoga last", "ev_long")); assertTrue(Judge.fits("what make and model is this", "about_model")); assertTrue(Judge.fits("make an alarm an hour before yoga", "ev_alarm"))
         assertTrue(Judge.fits("remind me an hour before the dentist tomorrow", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist and then text Sam", "ev_remind")); assertFalse(Judge.fits("remind me an hour before the dentist"))
     }
 
