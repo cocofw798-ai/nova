@@ -1114,7 +1114,7 @@ object Agent {
             val r: String? = when (j) {
                 is Smarts.Hand.Switch -> {
                     setStatus(svc, "flipping the switch")
-                    flip(svc, j.names, j.on).takeIf { it.startsWith("Turned") || it.contains(" already ") || it.startsWith("Power saving") }
+                    flip(svc, j.names, j.on).let { a -> a.takeIf { it.startsWith("Turned") || it.contains(" already ") || it.startsWith("Power saving") } ?: null.also { ActivityLog.log("info", "The switch: ${a.take(120)}") } }
                 }
                 is Smarts.Hand.Setting -> { setStatus(svc, "looking for ${j.name}"); svc.settingsSwitch(j.name, j.on) }
                 is Smarts.Hand.Brightness -> {

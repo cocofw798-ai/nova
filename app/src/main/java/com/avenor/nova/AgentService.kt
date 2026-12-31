@@ -463,7 +463,12 @@ class AgentService : AccessibilityService() {
         if (names.contains("dark theme") && Samsung.isSamsung) lightOrDark(want, Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), ::isDark)?.let { return it }
         // Android says itself whether Wi-Fi is on: nothing to open when it's already how you want it.
         if (names.contains("wifi")) runCatching { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.WIFI_ON) }.getOrNull()?.let { if ((it == 1 || it == 2) == want) return "Wi-Fi was already $word." }
+        // The same for auto-rotate; and afterwards it's the phone itself that says whether it worked.
+        fun turns(): Boolean? = if (!names.contains("rotate")) null else runCatching { android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION) == 1 }.getOrNull()
+        if (turns() == want) return "Auto-rotate was already $word."
         val page = when {
+            // Its own page where the phone has one (Android 12+). In the quick panel it's on the second page, and a slow phone missed it there 1 time in 5.
+            names.contains("rotate") -> Intent("android.settings.AUTO_ROTATE_SETTINGS").resolveActivity(packageManager)?.let { "android.settings.AUTO_ROTATE_SETTINGS" }
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
             // Samsung: "Connections" has the Wi-Fi switch right on it.
@@ -514,7 +519,8 @@ class AgentService : AccessibilityService() {
         }
         if (names.contains("wifi")) return "I couldn't find that switch."
         // Otherwise: quick settings. It reopens on the last page used, so go back to page 1, then forward.
-        press("quick_settings"); kotlinx.coroutines.delay(1500)
+        val before = read()
+        press("quick_settings"); kotlinx.coroutines.delay(700); settledScreen(null, 4000, before)
         val dm = resources.displayMetrics
         suspend fun page(forward: Boolean) {
             val (a, b) = if (forward) 0.85f to 0.15f else 0.15f to 0.85f
@@ -525,6 +531,9 @@ class AgentService : AccessibilityService() {
         if (r == null) { repeat(3) { page(forward = false) }; r = flipOnScreen(names, want) }
         for (p in 0 until 3) { if (r != null) break; page(forward = true); r = flipOnScreen(names, want) }
         press("back"); kotlinx.coroutines.delay(300); press("back")
+        if (turns() == want) return "Turned Auto-rotate $word."
+        // The panel came too late or a swipe went missing: once more. (Never after a tap: that could turn it straight back.)
+        if (r == null && again) { ActivityLog.log("info", "The ${names.first()} switch wasn't in the quick panel, once more"); kotlinx.coroutines.delay(800); return quickSwitch(names, want, false) }
         return r ?: "I couldn't find that switch."
     }
 
