@@ -7,7 +7,14 @@ Made by Avenor Digital Studios.
 - Where somebody lives (also on the map), their number, when, where and how long an appointment is, the gap between two, when you're done tomorrow, who you're meeting, who called, which phone and build this is. Looked up on the phone, so no key, no internet, and no names to an AI.
 - An alarm or a reminder before an appointment, or before every appointment of a day. "If my battery is under 50%, … otherwise …". "Is Lotte in my contacts? If not, save them."
 - Deleting a contact: she always asks first, with the name and number, does it on that person's own page, and looks whether they're really gone.
+- "When am I free after yoga" is about yoga: when it's over, and what comes after it.
 - She only does this when she can really find what you mean. Two people called Bram, or no such appointment: then it goes to her AIs like before.
+
+**Her own brain, third school year**
+- 17 new meanings (77 now), so she also understands these jobs when you say them your own way: "drop the plumber reminder", "how late am I done tomorrow". Whoever or whatever it's about reads as "Sam" or "dentist" to her, so what she learns counts for everybody and no names end up in her lessons.
+- The lessons came from two free AIs and were sieved: of 11,657 sentences 6,119 were good enough, and 332 more became practice questions. The exam was written by another AI (Google's), which never teaches her: 196 questions, of which 156 are in it. Out went the ones without one right answer ("gym") and 21 that turned out to be in her lessons word for word. The answer key was set right before she sat it, not after.
+- Sealed exam, all 607 questions: 9.08. The new part alone: 9.20 (96% understood, 87% done by herself, 2 of 105 wrong).
+- The 451 questions from before: 9.01 to 9.04, so no real difference. She understands slightly fewer of them (92.7% to 90.9%) and gets 9 wrong instead of 10. Two of those questions have another answer now ("who called me" used to be one for her AIs).
 
 **From her exams of 28, 29 and 30 December**
 - An AI looked up on the internet where a contact lives, and got a made-up answer. The whole name of somebody in your contacts isn't sent to an internet search any more, unless you ask for the internet yourself.
