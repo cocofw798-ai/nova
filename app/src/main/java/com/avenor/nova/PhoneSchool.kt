@@ -28,7 +28,7 @@ object PhoneSchool {
 
     private fun save(c: Context, l: List<Page>) {
         cache = l
-        runCatching { file(c).writeText(JSONArray().apply { l.forEach { put(JSONObject().put("p", it.page).put("r", JSONArray(it.rows)).put("ms", it.ms)) } }.toString()) }
+        runCatching { file(c).keep(JSONArray().apply { l.forEach { put(JSONObject().put("p", it.page).put("r", JSONArray(it.rows)).put("ms", it.ms)) } }.toString()) }
     }
 
     /** Names of rows, switches and sliders on a screen. Nothing that looks personal (addresses, numbers), no long texts. */

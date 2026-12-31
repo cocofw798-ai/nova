@@ -24,6 +24,7 @@ object Memory {
     val version = mutableIntStateOf(0)
     val kinds = listOf("me", "people", "likes", "habits", "places", "other")
 
+    private const val MOST = 600
     private var facts: MutableList<Fact>? = null
     private var style = ""
 
@@ -54,7 +55,7 @@ object Memory {
     private fun save(ctx: Context) {
         val arr = JSONArray()
         load(ctx).forEach { arr.put(JSONObject().put("t", it.text).put("k", it.kind).put("d", it.time)) }
-        file(ctx).writeText(JSONObject().put("style", style).put("facts", arr).toString())
+        file(ctx).keep(JSONObject().put("style", style).put("facts", arr).toString())
         version.intValue++
     }
 
@@ -69,10 +70,11 @@ object Memory {
             val list = load(ctx)
             if (list.any { it.text.equals(t, ignoreCase = true) }) return
             list.add(Fact(t, if (kind in kinds) kind else "other", System.currentTimeMillis()))
-            while (list.size > 600) list.removeAt(0)
+            while (list.size > MOST) list.removeAt(list.indexOfFirst { it.kind != "me" && !Recall.MUST.containsMatchIn(it.text) }.coerceAtLeast(0)) // who you are goes last
         }
         save(ctx)
         Vault.learnFact(ctx, t, kind)
+        Agent.background { Recall.warm(ctx) }
     }
 
     fun remove(ctx: Context, about: String): Int {
@@ -84,13 +86,24 @@ object Memory {
             list.removeAll { it.text.contains(about, ignoreCase = true) }
             n = before - list.size
         }
-        if (n > 0) save(ctx)
+        if (n > 0) { save(ctx); Agent.background { Recall.warm(ctx) } }
         return n
+    }
+    /**
+     * An AI says these aren't true any more. Only when it names a fact word for word, and it was about something you just said: "The user" would
+     * have been in every fact she has. Three at most.
+     */
+    fun outdated(ctx: Context, texts: List<String>, talk: String): Int {
+        fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 && it !in setOf("the", "user", "and", "has", "for", "with", "that", "their", "called") }.map { it.take(5) }.toSet()
+        val said = words(talk); val gone = texts.map { it.trim() }.distinct().take(3).mapNotNull { t -> facts(ctx).firstOrNull { it.text.equals(t, true) } }.filter { f -> words(f.text).any { it in said } }
+        gone.forEach { delete(ctx, it); Agent.onMain { ActivityLog.log("ai", "Memory: not true any more, so it's gone: \"${it.text}\"") } }
+        return gone.size
     }
 
     fun delete(ctx: Context, fact: Fact) {
         synchronized(this) { load(ctx).removeAll { it.text == fact.text } }
         save(ctx)
+        Agent.background { Recall.warm(ctx) }
     }
 
     fun setStyle(ctx: Context, s: String) {
@@ -101,12 +114,12 @@ object Memory {
     fun clear(ctx: Context) {
         synchronized(this) { load(ctx).clear(); style = "" }
         save(ctx)
-        Vault.reset(ctx)
+        Vault.reset(ctx); Recall.forget(ctx)
     }
 
     /** What matters for this [task]: with a big memory, who you are, what fits the job and the newest; not everything every time. */
     internal fun relevant(list: List<Fact>, task: String): List<Fact> {
-        if (list.size <= 45 || task.isBlank()) return list
+        if (list.size <= Recall.FEW || task.isBlank()) return list
         fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 3 }.map { it.trimEnd('s') }.toSet()
         val w = words(task)
         val fits = list.filter { words(it.text).intersect(w).isNotEmpty() }.takeLast(25)
@@ -115,7 +128,7 @@ object Memory {
 
     /** Memory as text for the AI (nothing about pages you locked). */
     fun asPrompt(ctx: Context, task: String = ""): String {
-        val list = relevant(Vault.open(ctx, facts(ctx)), task)
+        val list = Vault.open(ctx, facts(ctx)).let { Recall.pick(it, task) ?: relevant(it, task) }
         val sb = StringBuilder(Vault.peopleLine(ctx))
         if (list.isEmpty()) sb.append("(You don't know anything about the user yet. Learn as you go.)\n")
         kinds.forEach { k ->
@@ -144,7 +157,7 @@ object ChatStore {
     fun save(ctx: Context, msgs: List<ChatMsg>) {
         val arr = JSONArray()
         msgs.takeLast(200).forEach { arr.put(JSONObject().put("u", it.fromUser).put("t", it.text).put("i", it.id)) }
-        runCatching { file(ctx).writeText(arr.toString()) }
+        runCatching { file(ctx).keep(arr.toString()) }
     }
 }
 
@@ -228,7 +241,7 @@ object Learner {
 
         runCatching {
             val j = JSONObject(raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
-            j.optJSONArray("remove")?.let { r -> for (i in 0 until r.length()) Memory.remove(ctx, r.getString(i)) }
+            j.optJSONArray("remove")?.let { r -> Memory.outdated(ctx, (0 until r.length()).map { r.optString(it) }, exchange) }
             j.optJSONArray("add")?.let { a ->
                 for (i in 0 until a.length()) {
                     val f = a.getJSONObject(i)

@@ -34,7 +34,7 @@ class Seen(val dense: FloatArray, val sparse: IntArray, val first: FloatArray? =
  * One layer that looks (word sense, plus the words and bits of words themselves), one that thinks, one that decides. Beside it sits her
  * [Reader], which sees the sentence as a whole. They each have half a say: where the one is wrong the other often isn't. Her lessons on the phone go in here.
  */
-class Cortex private constructor(val names: List<String>, private val sense: WordSense, val hidden: Int, private val buckets: Int) {
+class Cortex private constructor(val names: List<String>, internal val sense: WordSense, val hidden: Int, private val buckets: Int) {
     private val dense = sense.dim * 2 + 2
     private val e = Array(buckets) { FloatArray(hidden) } // bits of words
     private val a = Array(hidden) { FloatArray(dense) }   // word sense
@@ -51,9 +51,12 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
 
     var reader: Reader? = null; private set
     /** From now on they think together. */
-    fun with(r: Reader): Cortex { require(r.names == names) { "the reader knows other things" }; reader = r; return this }
+    fun with(r: Reader): Cortex { require(r.names == names) { "the reader knows other things" }; reader = r; views = java.util.concurrent.ConcurrentHashMap(); return this }
+    /** Sentences she has looked at before. Looking doesn't change when she learns, so her copies share it: a lesson took a phone half a minute without. */
+    private var views = java.util.concurrent.ConcurrentHashMap<String, Seen>()
 
-    fun see(said: String): Seen {
+    fun see(said: String): Seen = views[said] ?: look(said).also { if (views.size < 4000) views[said] = it }
+    private fun look(said: String): Seen {
         val w = words(said); val sum = FloatArray(sense.dim); val top = FloatArray(sense.dim) { -1f }; var n = 0f
         for (x in w) { val k = if (x in FILLER) 0.35f else 1f; if (sense.into(x, k, sum, top)) n += k }
         val d = FloatArray(dense); if (n > 0) for (k in 0 until sense.dim) { d[k] = sum[k] / n * 2; d[sense.dim + k] = top[k] }
@@ -127,7 +130,7 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
         for (m in listOf(e, a, arrayOf(b), o, arrayOf(c))) for (r in m) { val top = r.maxOf { kotlin.math.abs(it) }; writeFloat(top); if (top > 0) for (x in r) writeByte(Math.round(x / top * 127)) }
         flush()
     }
-    fun copy(): Cortex = Cortex(names, sense, hidden, buckets).also { n -> n.reader = reader; listOf(e to n.e, a to n.a, o to n.o).forEach { (x, y) -> for (i in x.indices) x[i].copyInto(y[i]) }; b.copyInto(n.b); c.copyInto(n.c) }
+    fun copy(): Cortex = Cortex(names, sense, hidden, buckets).also { n -> n.reader = reader; n.views = views; listOf(e to n.e, a to n.a, o to n.o).forEach { (x, y) -> for (i in x.indices) x[i].copyInto(y[i]) }; b.copyInto(n.b); c.copyInto(n.c) }
 
     companion object {
         private const val VERSION = 2; private const val SMALL = 1e-6f
@@ -135,8 +138,9 @@ class Cortex private constructor(val names: List<String>, private val sense: Wor
         var SAY = 0.6f; var FLOOR = -6f; var SURE = 0.97f
         private val FILLER = "the a an my is it to of and please can you could would i me in on off at for this that be do nova hey".split(' ').toSet() - setOf("on", "off")
 
-        fun words(said: String): List<String> = said.lowercase().replace('\u2019', '\'').replace(Regex("wi[- ]fi"), "wifi").replace(Regex("\\d+(?:[.,:]\\d+)?"), " # ").replace("%", " percent ").replace("'s ", " is ").replace("n't", " not")
-            .split(Regex("[^\\p{L}#']+")).map { it.trim('\'') }.filter { it.isNotEmpty() && it != "nova" }.take(30)
+        private val WIFI = Regex("wi[- ]fi"); private val NUMBER = Regex("\\d+(?:[.,:]\\d+)?"); private val BETWEEN = Regex("[^\\p{L}#']+")
+        fun words(said: String): List<String> = said.lowercase().replace('\u2019', '\'').replace(WIFI, "wifi").replace(NUMBER, " # ").replace("%", " percent ").replace("'s ", " is ").replace("n't", " not")
+            .split(BETWEEN).map { it.trim('\'') }.filter { it.isNotEmpty() && it != "nova" }.take(30)
 
         fun new(names: List<String>, sense: WordSense, hidden: Int = 64, seed: Long = 7, buckets: Int = 16384): Cortex = Cortex(names, sense, hidden, buckets).also { n ->
             val r = java.util.Random(seed); fun f(m: Array<FloatArray>, s: Double) { for (x in m) for (j in x.indices) x[j] = (r.nextGaussian() * s).toFloat() }

@@ -1,0 +1,80 @@
+me	The user is allergic to peanuts	what should I cook tonight?	is this snack okay for me?
+me	The user is vegetarian	find a nice restaurant for me	what can I order at the burger place?
+me	The user is 1.92 m tall	will this bike fit me?	which size of ski do I need?
+me	The user wears shoe size 44	order the sneakers in my size	do these boots come in my size?
+me	The user's birthday is on 14 May	when do I get older?	how many days until I turn a year older?
+me	The user works as a nurse in a hospital	what's my job?	why am I always so tired after my shift?
+me	The user is learning Spanish	help me practise a new language	which course was I doing?
+me	The user drives a blue Volkswagen Polo	what car do I have?	which tyres do I need?
+me	The user has a cat called Miso	what's my pet's name?	who should the sitter feed?
+me	The user can't stand coriander	what do I hate on my food?	anything I don't want in my tacos?
+people	The user's sister Emma lives in Utrecht	where does my sister live?	I'm visiting Emma, which train do I need?
+people	The user's best friend is called Daan	who's my best mate?	who should I invite first?
+people	The user's boss is called Marieke	what's my manager's name?	who do I have to call when I'm ill?
+people	The user's mother is turning 60 in March	when is mum's party?	who has a big birthday coming up?
+people	The user's brother is a plumber	who in my family can fix a leaking tap?	my sink is leaking, who can help?
+people	Daan is afraid of flying	is a plane trip a good gift for my best friend?	should Daan and I take the train or the plane?
+people	The user's neighbour Joost has a spare key	I locked myself out, what now?	who can get into my house?
+people	The user's dentist is Dr. Vermeer	who looks after my teeth?	I have a toothache, who do I call?
+people	The user's grandmother doesn't have a smartphone	can I send gran a photo?	how do I reach my grandma?
+people	The user's nephew Finn loves dinosaurs	what present for my sister's little boy?	gift idea for Finn?
+likes	The user loves Radiohead and Portishead	put on a band I like	which concert would I enjoy?
+likes	The user prefers window seats	where do I want to sit on the plane?	pick a seat for my flight
+likes	The user drinks coffee black without sugar	how do I take my coffee?	order my usual at Starbucks
+likes	The user's favourite film is Interstellar	what movie do I love most?	suggest something to watch tonight
+likes	The user hates horror movies	can I watch The Conjuring?	suggest something scary?
+likes	The user supports Ajax	which football club is mine?	did my team win?
+likes	The user likes hiking in the mountains	where should I go on holiday?	what do I enjoy outdoors?
+likes	The user's favourite colour is dark green	which colour jacket should I pick?	what paint for my room?
+likes	The user prefers short answers	how do I like you to talk?	am I someone for long explanations?
+likes	The user loves sushi	what's my favourite food?	where shall we eat?
+habits	The user goes to the gym on Tuesday and Thursday	when do I work out?	am I free on Tuesday evening?
+habits	The user goes to bed at 11 pm	is it late for me?	when do I normally sleep?
+habits	The user takes the 7:42 train to work	when do I have to leave in the morning?	how do I get to work?
+habits	The user does the groceries on Saturday	when do I go to the supermarket?	which day do I shop for food?
+habits	The user takes iron tablets every morning	did I forget my pills?	what do I take after breakfast?
+habits	The user puts the bins out on Wednesday night	when is trash day?	what do I have to do on Wednesday?
+habits	The user calls their father every Sunday	when do I talk to dad?	what's my Sunday ritual?
+habits	The user reads before sleeping	what do I do in bed at night?	gift for me that I'd use every evening?
+places	The user lives in Groningen	what's the weather at home?	find a hairdresser near my house
+places	The user parks in garage Westerhaven	where's my car?	where do I leave the car in town?
+places	The user studied in Leiden	where did I go to university?	which city do I know from my student days?
+places	The user's favourite cafe is De Drie Uiltjes	where do I like to get coffee?	where should we meet for a drink?
+places	The user's gym is Basic-Fit at the station	where do I train?	which way to my gym?
+places	The user goes on holiday to Portugal in July	where am I going this summer?	do I need to pack sunscreen soon?
+places	The user keeps the passport in the desk drawer	where's my travel document?	what do I grab before I go abroad, and from where?
+other	The wifi router is in the hallway closet	internet is down, where's the box?	where do I restart the modem?
+other	The user's bike lock has a blue key	which key is for the bike?	how do I open my bicycle?
+other	The user's washing machine is broken	where can I do my laundry?	what do I have to get repaired?
+other	The user is saving money for a new laptop	can I afford a weekend away?	what was I putting cash aside for?
+other	The user's rent goes up in January	why will I have less money next year?	what changes for my flat?
+me	The user has asthma	can I go running in this cold air?	is a dusty attic a problem for me?
+me	The user is left-handed	which scissors should I buy?	what kind of guitar do I need?
+me	The user is 27 years old	do I still get the youth discount?	what's my age?
+me	The user is afraid of heights	should I do the glass bridge?	is a climbing park fun for me?
+me	The user studies architecture	what am I studying?	which books help with my degree?
+me	The user has a scooter licence but no car licence	can I rent a car on holiday?	what am I allowed to drive?
+me	The user wears contact lenses	what do I need for swimming in the sea?	what should I pack for my eyes?
+me	The user doesn't drink alcohol	what shall I order at the bar?	is a wine tasting a good gift for me?
+people	The user's partner is called Robin	who am I in love with?	who do I take on a romantic dinner?
+people	The user's daughter Lotte is six years old	what's a good film for my kid?	who has to be picked up from school?
+people	Robin works night shifts	can I call my partner this morning?	is Robin asleep now?
+people	The user's uncle has a holiday house in France	where could we stay in France for free?	who has a place abroad?
+people	The user's colleague Priya knows a lot about Excel	who can help me with a spreadsheet?	who at work is good with formulas?
+people	The user's landlord is Mr. de Boer	who do I call about the broken heating?	who owns my flat?
+people	The user's friend Noor is getting married in June	which wedding do I have?	what do I need a suit for?
+likes	The user loves board games	what can we do on a rainy evening?	gift ideas for me under 40 euro?
+likes	The user hates getting phone calls	should they call or text me?	what do I dislike about my phone?
+likes	The user's favourite author is Terry Pratchett	what book would I like?	whose novels do I love?
+likes	The user likes spicy food	mild or hot sauce for me?	which curry should I get?
+likes	The user is a fan of Max Verstappen	is there a race this weekend for me?	which driver do I cheer for?
+habits	The user works from home on Friday	do I have to go to the office tomorrow, on Friday?	when am I home for a package?
+habits	The user swims on Monday morning	when do I go to the pool?	what sport do I do at the start of the week?
+habits	The user waters the plants on Sunday	when do the plants get water?	what chore did I plan for Sunday?
+habits	The user has physiotherapy every two weeks	when is my back treated?	what appointment comes back every other week?
+places	The user works at an office in Zwolle	where do I work?	how long is my commute?
+places	The user grew up in Maastricht	where am I from originally?	where did I spend my childhood?
+places	The user's storage unit is number 14 in the basement	where did I put the winter tyres?	where are my old boxes?
+other	The user's laptop is a ThinkPad from 2019	is my computer too old for this game?	which charger does my laptop need?
+other	The user is on the waiting list for a kitten	am I getting an animal?	what do I have to buy cat stuff for?
+other	The user's internet provider is Ziggo	who do I call when the internet is down?	which company do I pay for wifi?

@@ -21,8 +21,11 @@ object Judge {
     /** "I need to call Yara, put their number on my list": only looking it up would be half the job. */
     private val MORE = Regex("(?i)\\b(?:put|add|save|store|write|copy|note|create|remind|change|update|delete|remove|cancel|move|make (?:a|an|it|me|sure|them|that|my)|set (?:a|an|it|the|my|up|them))\\b")
     private fun looks(name: String) = name.startsWith("about_") || desk(name) && name !in setOf("ev_alarm", "ev_remind", "rem_drop")
+    /** "The font on my cv" isn't the phone's; "how long does a flight to Rome take" isn't about yours. */
+    private val ELSEWHERE = Regex("(?i)\\b(?:on|in|of) (?:my|the|this|that|our) (?!(?:\\p{L}+ )?(?:phone|mobile|cell|eyes|text|texts|letters|words|font|device|screen|display|samsung|galaxy|android|tablet|system|settings|menu|keyboard|whole|entire|apps?|background|dark|middle|left|right|top|bottom|side|moment|night|evening|morning|sun|bed|home|lock)\\b)\\p{L}+")
+    private val ANY_ONE = Regex("(?i)\\b(?:does|do|is|are) an? ")
     /** Short, one thing, nobody's words in quotes. [name]: an alarm may be for tomorrow. */
-    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..(if (desk(name)) 20 else 16) && !(looks(name) && MORE.containsMatchIn(said)) &&
+    fun fits(said: String, name: String = ""): Boolean = said.length in 2..110 && '\n' !in said && '"' !in said && '“' !in said && Cortex.words(said).size in 1..(if (desk(name)) 20 else 16) && !(looks(name) && MORE.containsMatchIn(said)) && !(name.startsWith("text_") && ELSEWHERE.containsMatchIn(said)) && !(name.startsWith("ev_") && ANY_ONE.containsMatchIn(said)) &&
         if (desk(name)) !DESK_NOT.containsMatchIn(said) && (name == "ev_remind" || name == "rem_drop" || !Regex("(?i)\\bremind me\\b").containsMatchIn(said)) else !NOT_NOW.containsMatchIn(said) && !TEXTING.containsMatchIn(said) && (name == "alarm" || !LATER.containsMatchIn(said))
 
     private val ONES = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen")

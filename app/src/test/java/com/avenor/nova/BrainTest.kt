@@ -169,6 +169,51 @@ class BrainTest {
         Marks.noteYours(ctx, true); assertEquals('1', Marks.yours(ctx).last())
     }
 
+    /** Every test starts with the brain she was born with. */
+    @org.junit.After fun bornAgain() { java.io.File(ctx.filesDir, "own_lessons.json").delete(); OwnBrain.asleep(ctx, updated = true); Recall.forget(ctx) }
+
+    /** Everything you taught her is still there: after more lessons, after a restart, and after an update. */
+    @Test fun neverForgetsALesson() {
+        assertNotNull(OwnBrain.wake(ctx)); val mine = File("../brain/practice_own_words.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t') }.filter { it[0] != "other" && Judge.fits(it[1], it[0]) }.filterIndexed { i, _ -> i % 3 == 0 }
+        assertTrue("${mine.size}", mine.size > 30); for ((n, s) in mine) assertTrue(s, OwnBrain.teach(ctx, s, n, "you"))
+        assertTrue(OwnBrain.teach(ctx, "party time in the living room", OwnBrain.OTHER, "no"))
+        fun lost() = mine.filter { (n, s) -> OwnBrain.reads(ctx, s)?.name != n }.map { it[1] }
+        assertEquals(emptyList<String>(), lost()); assertEquals("dnd_on", OwnBrain.teach(ctx, "goodnight little one", "dnd_on", "you").let { OwnBrain.reads(ctx, "Goodnight little one, please!")?.name })
+        OwnBrain.asleep(ctx); assertEquals(emptyList<String>(), lost()); assertNull(OwnBrain.reads(ctx, "party time in the living room"))
+        OwnBrain.asleep(ctx, updated = true); assertEquals(emptyList<String>(), lost()); assertEquals("torch_on", OwnBrain.think("turn on the flashlight")!!.name)
+        // Full? What you told her stays longest.
+        fun l(s: String, f: String) = OwnBrain.Lesson(s, "mute", f, 0)
+        assertEquals(listOf("a", "c"), OwnBrain.trim(listOf(l("a", "you"), l("b", "ai"), l("c", "ai")), 2).map { it.said })
+    }
+
+    /** With a big memory she thinks of the right thing: by what it means, not by the same words. */
+    @Test fun thinksOfTheRightThing() {
+        assertNotNull(OwnBrain.wake(ctx)); Memory.clear(ctx); val rows = File("../brain/memory_facts.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t') }
+        rows.forEach { Memory.add(ctx, it[1], it[0]) }; File("../brain/memory_small_talk.txt").readLines().filter { it.isNotBlank() }.forEach { Memory.add(ctx, it, "other") }
+        Recall.warm(ctx); val all = Memory.facts(ctx); assertTrue("${all.size}", all.size > 130)
+        var n = 0; var got = 0; var sent = 0; for (r in rows) for (q in r.drop(2)) { n++; val p = Recall.pick(all, q)!!; sent += p.size; if (p.any { it.text == r[1] }) got++ }
+        println("the right thing came along $got of $n times, ${sent / n} of ${all.size} facts sent"); assertTrue("$got of $n", got >= n * 78 / 100); assertTrue(sent / n < 55)
+        assertTrue("peanuts" in Memory.asPrompt(ctx, "what should I cook tonight?")); assertTrue("Groningen" in Memory.asPrompt(ctx, "find a hairdresser near my house"))
+        // Closed and opened again: nothing to read twice.
+        Recall.asleep(); Recall.warm(ctx); assertTrue(Recall.pick(all, "what car do I have?")!!.any { "Volkswagen" in it.text })
+        // What's locked stays out, however well it fits.
+        Vault.teach(ctx, "my best friend is called Daan"); Vault.lock(ctx, Vault.person(ctx, "Daan")!!.id, true); assertFalse("Daan" in Memory.asPrompt(ctx, "who's my best mate?")); Memory.clear(ctx)
+    }
+
+    /** An AI that says "the user" isn't true any more doesn't wipe everything. */
+    @Test fun aCarelessAiWipesNothing() {
+        Memory.clear(ctx); listOf("The user lives in Utrecht", "The user likes tea", "The user has a dog").forEach { Memory.add(ctx, it) }
+        assertEquals(0, Memory.outdated(ctx, listOf("The user", "user", "a", ""), "I moved to Utrecht")); assertEquals(3, Memory.facts(ctx).size)
+        assertEquals("not what it was about", 0, Memory.outdated(ctx, listOf("The user likes tea"), "I moved to Groningen, not Utrecht any more"))
+        assertEquals(1, Memory.outdated(ctx, listOf("the user lives in Utrecht"), "I moved to Groningen, not Utrecht any more")); assertEquals(2, Memory.facts(ctx).size); Memory.clear(ctx)
+    }
+
+    /** The hard questions: jobs that only look like hers, and hers said badly. */
+    @Test fun hardExam() {
+        assertNotNull(OwnBrain.wake(ctx)); val m = Judge.exam(OwnBrain.net!!, OwnBrain.all().associate { it.name to it.canon }, File("../brain/practice_hard.tsv").readLines().filter { it.isNotBlank() }.map { it.split('\t').let { x -> x[0] to x[1] } })
+        println("hard exam ${m.mark}: understood ${m.right} of ${m.asked}, alone ${m.alone} of ${m.jobs}, wrong ${m.oops}"); assertTrue("${m.mark}", m.mark >= 8.7f); assertTrue("${m.oops}", m.oops <= 3)
+    }
+
     @Test fun ownBrainLearnsAndUnlearns() {
         assertNotNull(OwnBrain.wake(ctx)); val s = "goodnight little one"
         assertNull(OwnBrain.reads(ctx, s))

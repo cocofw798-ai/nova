@@ -54,7 +54,7 @@ class AgentService : AccessibilityService() {
         runCatching { BackTap.watch(this) }
         Agent.serviceOn.value = true
         // Android stopped her in the middle of a job: she says so, once. She never just takes over the phone again by herself.
-        Agent.background { runCatching { OwnBrain.wake(applicationContext) } }
+        Agent.background { runCatching { OwnBrain.wake(applicationContext); Recall.warm(applicationContext) } }
         Agent.background { Notebook.interrupted(applicationContext)?.let { t -> Agent.say(t); runCatching { Nudges.notify(applicationContext, "I was halfway", t) } } }
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
         Routines.schedule(this)

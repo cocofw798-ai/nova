@@ -63,7 +63,7 @@ object Diary {
     private fun selfFile(c: Context) = File(c.filesDir, "nova_self.json")
     private fun saveSelf() {
         val c = ctx ?: return
-        runCatching { selfFile(c).writeText(JSONObject().put("xp", xp.intValue).put("streak", streak.intValue).put("mood", moodScore.floatValue.toDouble()).toString()) }
+        runCatching { selfFile(c).keep(JSONObject().put("xp", xp.intValue).put("streak", streak.intValue).put("mood", moodScore.floatValue.toDouble()).toString()) }
         tint()
         Agent.background { runCatching { NovaWidget.update(c) } }
     }
@@ -134,7 +134,7 @@ object Diary {
                 .put("r", it.rating).put("f", it.feedback).put("th", it.thought).put("ru", it.rule).put("k", it.kind)
                 .put("pr", it.promise).put("pd", it.predicted).put("kp", it.kept).put("pt", it.points))
         }
-        runCatching { file(c).writeText(a.toString()) }
+        runCatching { file(c).keep(a.toString()) }
     }
 
     private fun words(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.length > 2 }.toSet()

@@ -3,6 +3,8 @@ package com.avenor.nova
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONObject
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 
 /**
@@ -16,14 +18,17 @@ object OwnBrain {
     data class Meaning(val name: String, val canon: String, val what: String)
     data class Reading(val name: String, val canon: String, val what: String, val sure: Float)
     /** [from]: "ai" she saw what an AI made of it, "you" you told her, "no" it was not that. */
-    data class Lesson(val said: String, val name: String, val from: String, val at: Long)
+    /** [heart]: she couldn't learn it without forgetting something else, so she only knows this very sentence, by heart. */
+    data class Lesson(val said: String, val name: String, val from: String, val at: Long, val heart: Boolean = false)
 
     const val OTHER = Judge.OTHER
     private const val MOST = 400
 
     val version = mutableIntStateOf(0)
     /** [born]: how she came out of school, before anything she learned here. */
-    private class Mind(val net: Cortex, val born: Cortex, val means: Map<String, Meaning>, val keep: List<Pair<String, String>>, had: Float? = null) {
+    private class Mind(val net: Cortex, val born: Cortex, val means: Map<String, Meaning>, val keep: List<Pair<String, String>>, lessons: List<Lesson>, had: Float? = null) {
+        /** What you taught her, word for word: that she never forgets, however much comes after it. */
+        val told = lessons.associateBy { key(it.said) }
         /** How much of what she keeps she has right. Counted once: it takes a second or two. */
         val known by lazy { had ?: known(net, keep) }
         val canon = means.mapValues { it.value.canon }
@@ -34,11 +39,25 @@ object OwnBrain {
 
     private fun lessonsFile(c: Context) = File(c.filesDir, "own_lessons.json")
     private fun prefs(c: Context) = c.getSharedPreferences("own_brain", Context.MODE_PRIVATE)
-    fun lessons(c: Context): List<Lesson> = runCatching { lessonsFile(c).readLines().mapNotNull { l -> runCatching { JSONObject(l).let { Lesson(it.getString("s"), it.getString("n"), it.getString("f"), it.getLong("t")) } }.getOrNull() } }.getOrDefault(emptyList())
+    fun lessons(c: Context): List<Lesson> = runCatching { lessonsFile(c).readLines().mapNotNull { l -> runCatching { JSONObject(l).let { Lesson(it.getString("s"), it.getString("n"), it.getString("f"), it.getLong("t"), it.optBoolean("h")) } }.getOrNull() } }.getOrDefault(emptyList())
+    private fun write(c: Context, l: List<Lesson>) = lessonsFile(c).keep(l.joinToString("\n") { JSONObject().put("s", it.said).put("n", it.name).put("f", it.from).put("t", it.at).apply { if (it.heart) put("h", true) }.toString() })
+    private fun mindFile(c: Context) = File(c.filesDir, "own_mind.bin")
+    /** Which brain she was born with and what she learned since: together that's who she is now. */
+    private fun sign(c: Context, l: List<Lesson>): Long { val crc = java.util.zip.CRC32(); c.assets.open("brain/own.bin").use { crc.update(it.readBytes()) }; return (crc.value shl 32) xor (l.joinToString("\n") { it.name + "|" + it.said }.hashCode().toLong() and 0xffffffffL) }
+    private fun store(c: Context, net: Cortex, sign: Long) { runCatching { val t = File(c.filesDir, "own_mind.new"); t.outputStream().buffered().use { o -> DataOutputStream(o).run { writeLong(sign); flush() }; net.write(o); o.flush() }; t.renameTo(mindFile(c)) } }
+    /** The same sentence, with or without "please". Numbers may differ: she looks for those herself. */
+    internal fun key(said: String) = Cortex.words(said).filter { it !in setOf("please", "pls", "plz", "hey", "thanks", "thx") }.joinToString(" ")
+    /** Too many? Then what she saw an AI do goes first; what you told her stays longest. */
+    internal fun trim(l: List<Lesson>, most: Int = MOST): List<Lesson> { val out = l.toMutableList(); while (out.size > most) out.removeAt(out.indexOfFirst { it.from == "ai" }.coerceAtLeast(0)); return out }
+    /** "That's for my AIs", learned from an AI before she went to school for exactly this: not true any more. */
+    private fun old(born: Cortex, l: Lesson) = l.from == "ai" && l.name == OTHER && born.guess(l.said)[0].let { (n, p) -> Judge.desk(n) && p >= Judge.need(n) }
     /** Jobs she did with her own brain, and how often you said it was wrong. */
     fun did(c: Context) = prefs(c).getInt("did", 0)
     fun wrongs(c: Context) = prefs(c).getInt("wrong", 0)
     val awake get() = mind != null
+    internal val net get() = mind?.net
+    /** As if the app was closed: what isn't written down is gone. [updated]: and a new version was installed. */
+    internal fun asleep(c: Context, updated: Boolean = false) { synchronized(lock) { mind = null; if (updated) mindFile(c).delete() } }
     val knows get() = mind?.means?.size ?: 0
     fun what(name: String) = mind?.means?.get(name)?.what
 
@@ -51,22 +70,29 @@ object OwnBrain {
         val means = open("meanings.txt").bufferedReader().readLines().map { it.split('|') }.filter { it.size == 3 }.associate { it[0] to Meaning(it[0], it[1], it[2]) }
         val keep = open("keep.tsv").bufferedReader().readLines().map { it.split('\t') }.filter { it.size == 2 }.map { it[0] to it[1] }
         reader.prime(keep.map { it.second }, open("keep.bin").use { it.readBytes() })
-        val born = net.copy(); net.practise(lessons(c).map { it.name to it.said }, keep, born)
-        Mind(net, born, means, keep)
+        val born = net.copy(); val l = lessons(c).filterNot { old(born, it) }; val learn = l.filterNot { it.heart }; if (learn.isEmpty()) return@runCatching Mind(net, born, means, keep, l)
+        // Yesterday's brain is still there: then nothing has to be learned again. After an update there's a new one, and she goes through your lessons in small steps.
+        val sign = sign(c, learn); val now = runCatching { DataInputStream(mindFile(c).inputStream().buffered()).use { d -> if (d.readLong() == sign) Cortex.read(d, net.sense).with(reader) else null } }.getOrNull()
+        Mind(now ?: net.also { var k = 0; val step = maxOf(12, learn.size / 12); while (k < learn.size) { k = minOf(learn.size, k + step); it.practise(learn.take(k).map { x -> x.name to x.said }, keep, born) }; store(c, it, sign) }, born, means, keep, l)
     }.onFailure { ActivityLog.log("warn", "Her own brain didn't wake up: ${it.message}") }.getOrNull()?.also { mind = it; Agent.onMain { version.intValue++ } } }
 
     /** What it means, when she's sure of it. Null: that's for her AIs. */
     fun reads(c: Context, said: String): Reading? {
-        val m = load(c) ?: return null; val (n, p, cmd) = Judge.read(m.net, m.canon, said, apps(), Desk.around(c))
+        val m = load(c) ?: return null
+        told(m, said, Desk.around(c))?.let { l -> if (l.name == OTHER) return null
+            if (Judge.fits(said, l.name)) m.means[l.name]?.let { w -> fill(w.canon, said, Desk.around(c))?.let { return Reading(l.name, it, w.what, 1f) } } }
+        val (n, p, cmd) = Judge.read(m.net, m.canon, said, apps(), Desk.around(c))
         // "Set time to take action to 1 minute": there is a setting called that. (In her exam she started a timer.)
         if (n == "timer" && !TIMED.containsMatchIn(said) && SETS.containsMatchIn(said.trim())) return null
         return Reading(n, cmd ?: return null, m.means[n]?.what ?: return null, p)
     }
 
+    private fun told(m: Mind, said: String, around: DeskWords.Around): Lesson? = (m.told[key(said)] ?: m.told[key(DeskWords.mask(said, around))])?.takeIf { it.name == OTHER || it.name in m.means }
+
     class Thinking(val name: String, val best: List<Pair<String, Float>>, val lights: FloatArray, val acts: Boolean, val other: Boolean)
     /** For her page: what goes on in there with this sentence. */
     fun think(said: String): Thinking? { val m = mind ?: return null; if (said.isBlank()) return null
-        val around = Desk.known ?: Judge.AROUND; val g = DeskWords.mask(said, around).let { x -> m.net.guess(x).takeIf { x == said || Judge.desk(it[0].first) } } ?: m.net.guess(said); val w = m.means[g[0].first]
+        val around = Desk.known ?: Judge.AROUND; val g = run { DeskWords.mask(said, around).let { x -> m.net.guess(x).takeIf { x == said || Judge.desk(it[0].first) } } ?: m.net.guess(said) }.let { g -> told(m, said, around)?.let { t -> listOf(t.name to 1f) + g.filter { it.first != t.name }.map { it.first to 0f }.take(2) } ?: g }; val w = m.means[g[0].first]
         return Thinking(g[0].first, g.map { (n, p) -> (m.means[n]?.what ?: "something for my AIs") to p }, m.net.lights(said), w != null && Judge.fits(said, g[0].first) && g[0].second >= Judge.need(g[0].first) && fill(w.canon, said, around) != null, w == null) }
     fun all(): List<Meaning> = mind?.means?.values?.toList().orEmpty()
 
@@ -145,12 +171,12 @@ object OwnBrain {
         // About somebody or an appointment: she learns it as "Sam" and "dentist", so it counts for everybody. (And no names end up in her lessons.)
         val s = DeskWords.mask(s0, around).let { x -> if (x != s0 && (Judge.desk(name) || Judge.desk(m.net.guess(x)[0].first))) x else s0 }
         synchronized(lock) {
-            val old = lessons(c).filterNot { it.said.equals(s, true) }; val l = Lesson(s, name, from, System.currentTimeMillis())
+            val old = lessons(c).filterNot { key(it.said) == key(s) }; var l = Lesson(s, name, from, System.currentTimeMillis())
             // She tries it on a copy first: what she knew has to stay as good as it was.
-            val net = m.net.copy(); net.practise((old.takeLast(30) + l).map { it.name to it.said }, m.keep, m.born); val was = m.known; val now = known(net, m.keep)
-            if (now < was - 0.03f) { ActivityLog.log("info", "Own brain: that lesson would make her forget other things (${pc(was)} → ${pc(now)}), so it didn't go in"); return false }
-            lessonsFile(c).writeText((old + l).takeLast(MOST).joinToString("\n") { JSONObject().put("s", it.said).put("n", it.name).put("f", it.from).put("t", it.at).toString() })
-            mind = Mind(net, m.born, m.means, m.keep, now)
+            val net = m.net.copy(); net.practise((old.filterNot { it.heart || old(m.born, it) } + l).map { it.name to it.said }, m.keep, m.born); val was = m.known; val now = known(net, m.keep)
+            if (now < was - 0.03f) { ActivityLog.log("info", "Own brain: that lesson would make her forget other things (${pc(was)} → ${pc(now)}), so " + if (from == "ai") "it didn't go in" else "she only knows it by heart"); if (from == "ai") return false; l = l.copy(heart = true) }
+            val all = trim(old + l); write(c, all)
+            mind = if (l.heart) Mind(m.net, m.born, m.means, m.keep, all.filterNot { old(m.born, it) }, was) else Mind(net, m.born, m.means, m.keep, all.filterNot { old(m.born, it) }, now).also { store(c, net, sign(c, all.filterNot { x -> x.heart || old(m.born, x) })) }
         }
         exam(c) // every lesson gets its mark
         ActivityLog.log("ai", "Own brain: learned that this means ${if (name == OTHER) "something for my AIs" else m.means[name]!!.what}")
@@ -164,7 +190,7 @@ object OwnBrain {
         val l = last?.takeIf { it.first == said } ?: return; last = null; prefs(c).edit().putInt("wrong", wrongs(c) + 1).apply(); ActivityLog.log("ai", "Own brain: “${l.first}” wasn't ${what(l.second)}"); teach(c, said, OTHER, "no")
     }
 
-    fun forget(c: Context, l: Lesson) { synchronized(lock) { lessonsFile(c).writeText(lessons(c).filter { it != l }.joinToString("\n") { JSONObject().put("s", it.said).put("n", it.name).put("f", it.from).put("t", it.at).toString() }); mind = null }; load(c); exam(c) }
+    fun forget(c: Context, l: Lesson) { synchronized(lock) { write(c, lessons(c).filter { it != l }); mind = null }; load(c); exam(c) }
 
     private fun pc(x: Float) = "${Math.round(x * 100)}%"
     private fun known(net: Cortex, keep: List<Pair<String, String>>) = keep.count { (n, s) -> net.guess(s)[0].first == n } / keep.size.coerceAtLeast(1).toFloat()

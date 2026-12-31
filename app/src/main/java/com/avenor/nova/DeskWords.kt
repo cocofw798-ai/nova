@@ -163,10 +163,12 @@ object DeskWords {
     class Around(val people: Collection<String> = emptyList(), val events: Collection<String> = emptyList(), val notes: Collection<String> = emptyList())
     /** First names that are words as well: only somebody when you write them like a name. */
     private val WORDY = "will may mark rose grace hope art bill rich pat joy sunny summer autumn april june august drew chase frank ray sky star max faith angel dawn iris ivy lily daisy olive pearl ruby amber jade crystal victor".split(' ').toSet()
-    private fun at(said: String, part: String): IntRange? = Regex("(?i)(?<![\\p{L}\\p{N}])${Regex.escape(part)}(?![\\p{L}\\p{N}])").find(said)?.range
+    private fun at(said: String, part: String): IntRange? = if (!said.contains(part, true)) null else Regex("(?i)(?<![\\p{L}\\p{N}])${Regex.escape(part)}(?![\\p{L}\\p{N}])").find(said)?.range
     /** The one person this is about, and where they stand in the sentence. A first name will do when only one is called that. */
+    /** "toms address": nobody types the apostrophe. */
+    private fun owns(s: String, p: String): IntRange? = if (p.length < 3 || !s.contains(p + "s", true)) null else Regex("(?i)(?<![\\p{L}\\p{N}])${Regex.escape(p)}(?=s (?:(?:phone|mobile|cell|home) ?)?(?:number|address|house|place)\\b)").find(s)?.range
     fun person(said: String, people: Collection<String>): Pair<String, IntRange>? {
-        val s = said.replace('\u2019', '\''); val full = people.filter { it.length > 1 }.mapNotNull { p -> at(s, p)?.let { p to it } }.let { l -> l.filter { (a, _) -> l.none { (b, _) -> b != a && b.contains(a, true) } } }.distinctBy { it.first.lowercase() }
+        val s = said.replace('\u2019', '\''); val full = people.filter { it.length > 1 }.mapNotNull { p -> (at(s, p) ?: owns(s, p))?.let { p to it } }.let { l -> l.filter { (a, _) -> l.none { (b, _) -> b != a && b.contains(a, true) } } }.distinctBy { it.first.lowercase() }
         if (full.size == 1) return full[0]; if (full.size > 1) return null
         val first = people.mapNotNull { p -> val f = p.substringBefore(' '); at(s, f)?.takeIf { f.length > 2 && f != p && (f.lowercase() !in WORDY || s[it.first].isUpperCase() && it.first > 0) }?.let { p to it } }.distinctBy { it.first.lowercase() }
         return first.singleOrNull()

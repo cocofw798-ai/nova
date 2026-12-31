@@ -1113,6 +1113,27 @@ class PhoneTest {
         } finally { Agent.testBrain = null; home(s) }
     }
 
+    /** On a phone: how long does remembering take, and is it all still there after a restart? */
+    @Test fun y9_remembers() {
+        val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_remembers.txt").apply { writeText("") }; fun log(x: String) = out.appendText(x + "\n")
+        home(s)
+        val had = Memory.facts(ctx); val lessons = OwnBrain.lessons(ctx)
+        try {
+            Memory.clear(ctx); assertTrue(OwnBrain.wake(ctx) != null)
+            val things = listOf("sofa", "lamp", "drill", "museum", "penguin", "postcard", "padel", "keyboard", "fox", "tomato", "stamp", "horse"); val did = listOf("asked about a", "looked for a", "saw a", "once borrowed a", "wrote about a", "was reading about a", "dreamed of a", "lost a", "drew a", "sold a")
+            Memory.add(ctx, "The user is allergic to peanuts", "me"); Memory.add(ctx, "The user drives a blue Volkswagen Polo", "me"); Memory.add(ctx, "The user's sister Emma lives in Utrecht", "people"); for (d in did) for (t in things) Memory.add(ctx, "The user $d $t", "other")
+            var t0 = System.currentTimeMillis(); Recall.warm(ctx); log("reading ${Memory.facts(ctx).size} facts the first time: ${System.currentTimeMillis() - t0} ms")
+            Recall.asleep(); t0 = System.currentTimeMillis(); Recall.warm(ctx); log("after a restart: ${System.currentTimeMillis() - t0} ms")
+            for ((q, a) in listOf("what should I cook tonight?" to "peanuts", "which tyres do I need?" to "Volkswagen", "where does my sister live?" to "Emma")) { t0 = System.currentTimeMillis(); val p = Memory.asPrompt(ctx, q); val ms = System.currentTimeMillis() - t0; log("$q: ${a in p}, ${p.lines().size} lines, $ms ms"); if (a != "Volkswagen") assertTrue(q, a in p); assertTrue("$ms ms", ms < 2500) }
+            val mine = listOf("lumos" to "torch_on", "nox" to "torch_off", "vampire hours" to "bright_down", "batman look" to "dark_on", "daylight look please" to "dark_off", "screen may spin" to "rotate_on")
+            for ((w, n) in mine) { t0 = System.currentTimeMillis(); assertTrue(w, OwnBrain.teach(ctx, w, n, "you")); log("learned \"$w\" in ${System.currentTimeMillis() - t0} ms") }
+            for (updated in listOf(false, true)) { OwnBrain.asleep(ctx, updated); t0 = System.currentTimeMillis(); OwnBrain.wake(ctx); log("awake after ${if (updated) "an update" else "a restart"}: ${System.currentTimeMillis() - t0} ms"); for ((w, n) in mine) assertEquals(w, n, OwnBrain.reads(ctx, w)?.name) }
+            val from = ActivityLog.entries.size
+            // (No flashlight on a practice phone, so not "lumos".)
+            for (w in listOf("batman look", "daylight look please")) { t0 = System.currentTimeMillis(); val said = runTask(w, Script(emptyList())); log("$w: $said, ${System.currentTimeMillis() - t0} ms"); if (!said.startsWith("🧠") && !said.startsWith("⚡")) { ActivityLog.entries.drop(from).forEach { log("  ${it.kind} ${it.text.take(200)}") }; fail(said) } }
+        } finally { Memory.clear(ctx); had.forEach { Memory.add(ctx, it.text, it.kind) }; OwnBrain.lessons(ctx).filter { it !in lessons }.forEach { OwnBrain.forget(ctx, it) }; home(s) }
+    }
+
     @Test fun y7_ownBrain() {
         val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y7_brain.txt"); log.writeText("")
         val s = svc(); assertNotNull(OwnBrain.wake(ctx)); val none = Script(listOf(Turn(listOf(call("finish", "message" to "an AI did it")), "")))

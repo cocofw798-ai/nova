@@ -89,7 +89,7 @@ object Exams {
         val raw = runCatching { testFetch?.invoke() ?: get("exams.json") }.getOrNull() ?: return false
         val l = runCatching { parse(raw) }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return false
         p.edit().putLong("looked", now).apply()
-        runCatching { file(c).writeText(raw) }
+        runCatching { file(c).keep(raw) }
         Agent.onMain { list.clear(); list.addAll(l) }
         runCatching { mail(c) }.onFailure { ActivityLog.log("warn", "Her mail: ${it.javaClass.simpleName}") }
         runCatching { homework(c, l) }.onFailure { ActivityLog.log("warn", "Homework: ${it.javaClass.simpleName}") }

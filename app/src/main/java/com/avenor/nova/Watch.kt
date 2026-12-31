@@ -41,7 +41,7 @@ object Watch {
     }.getOrDefault(emptyList()).also { list = it }
     @Synchronized private fun save(c: Context, l: List<W>) {
         list = l
-        runCatching { file(c).writeText(JSONArray().apply { l.forEach { w -> val p = w.plan
+        runCatching { file(c).keep(JSONArray().apply { l.forEach { w -> val p = w.plan
             put(JSONObject().put("id", w.id).put("on", p.on.name).put("who", p.who).put("app", p.app).put("words", p.words).put("place", p.place).put("percent", p.percent).put("task", p.task).put("text", p.text).put("every", p.every)
                 .put("made", w.made).put("la", w.lat).put("lo", w.lon).put("armed", w.armed).put("last", w.last)) } }.toString()) }
         Handler(Looper.getMainLooper()).post { version.intValue++ }

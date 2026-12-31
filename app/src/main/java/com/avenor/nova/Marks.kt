@@ -29,7 +29,7 @@ object Marks {
         val p = since(c); val now = Point(lessons, m.mark, 100f * m.right / m.asked, 100f * m.alone / maxOf(1, m.jobs), m.oops, System.currentTimeMillis())
         // Sitting it twice with the same brain is the same mark: that's no new point on the line.
         val l = (if (p.lastOrNull()?.lessons == lessons) p.dropLast(1) else p) + now
-        file(c).writeText(l.takeLast(200).joinToString("\n") { JSONObject().put("n", it.lessons).put("m", it.mark.toDouble()).put("u", it.understood.toDouble()).put("a", it.alone.toDouble()).put("o", it.oops).put("t", it.at).put("e", EXAM).toString() })
+        file(c).keep(l.takeLast(200).joinToString("\n") { JSONObject().put("n", it.lessons).put("m", it.mark.toDouble()).put("u", it.understood.toDouble()).put("a", it.alone.toDouble()).put("o", it.oops).put("t", it.at).put("e", EXAM).toString() })
     }
 
     // ---------- Your way of saying it ----------

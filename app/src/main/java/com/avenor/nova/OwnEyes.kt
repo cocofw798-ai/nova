@@ -88,7 +88,7 @@ object OwnEyes {
     internal fun note(c: Context, l: List<Along.Guess>) { if (l.isEmpty()) return
         synchronized(lock) { val m = all(c); for (g in l) { val s = m[g.look.app] ?: Score(0, 0, 0, 0); val ok = g.look.move.pick == g.right; val sure = g.look.move.sure >= SURE
             m[g.look.app] = Score(s.seen + 1, s.hit + if (ok) 1 else 0, s.sure + if (sure) 1 else 0, s.sureHit + if (sure && ok) 1 else 0, if (sure) (s.last + if (ok) "1" else "0").takeLast(20) else s.last) }
-            runCatching { file(c).writeText(JSONObject().also { j -> m.forEach { (k, s) -> j.put(k, JSONObject().put("n", s.seen).put("h", s.hit).put("s", s.sure).put("t", s.sureHit).put("l", s.last)) } }.toString()) } }
+            runCatching { file(c).keep(JSONObject().also { j -> m.forEach { (k, s) -> j.put(k, JSONObject().put("n", s.seen).put("h", s.hit).put("s", s.sure).put("t", s.sureHit).put("l", s.last)) } }.toString()) } }
         Agent.onMain { version.intValue++ } }
     /** Earned: the last twelve times (or more) she was sure in this app, at most one was wrong. */
     fun earned(c: Context, app: String): Boolean = scores(c)[app]?.last?.let { it.length >= 12 && it.count { x -> x == '0' } <= if (it.length >= 20) 1 else 0 } == true

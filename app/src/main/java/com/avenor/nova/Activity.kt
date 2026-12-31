@@ -53,7 +53,7 @@ object ActivityLog {
         val c = ctx ?: return
         val arr = JSONArray()
         entries.toList().forEach { arr.put(JSONObject().put("t", it.time).put("k", it.kind).put("x", it.text)) }
-        runCatching { file(c).writeText(arr.toString()) }
+        runCatching { file(c).keep(arr.toString()) }
     }
 
     fun clear() {
@@ -103,7 +103,7 @@ object Procedures {
     private fun save(c: Context) {
         val arr = JSONArray()
         load(c).forEach { arr.put(JSONObject().put("t", it.task).put("s", JSONArray(it.steps)).put("d", it.time).put("u", it.uses).put("y", it.taught)) }
-        runCatching { file(c).writeText(arr.toString()) }
+        runCatching { file(c).keep(arr.toString()) }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }
 
@@ -189,7 +189,7 @@ object Procedures {
             // Make room by dropping her own oldest tip; the user's rules ("The user said…") are kept longest.
             while (l.size > 8) l.removeAt(l.indexOfFirst { !it.startsWith("The user said") }.takeIf { it >= 0 } ?: 0)
             val j = JSONObject(); loadTips(c).forEach { (k, v) -> j.put(k, JSONArray(v)) }
-            runCatching { tipsFile(c).writeText(j.toString()) }
+            runCatching { tipsFile(c).keep(j.toString()) }
         }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }
@@ -201,7 +201,7 @@ object Procedures {
             loadTips(c)[app]?.remove(tip)
             if (loadTips(c)[app]?.isEmpty() == true) loadTips(c).remove(app)
             val j = JSONObject(); loadTips(c).forEach { (k, v) -> j.put(k, JSONArray(v)) }
-            runCatching { tipsFile(c).writeText(j.toString()) }
+            runCatching { tipsFile(c).keep(j.toString()) }
         }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
     }

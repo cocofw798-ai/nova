@@ -48,7 +48,7 @@ object Habits {
     fun note(c: Context, task: String, now: Long = System.currentTimeMillis()) {
         if (!on(c) || fits(task) == null) return
         val l = (events(c) + Ev(task.trim().take(120), now)).filter { now - it.time < 35 * DAY }.takeLast(300)
-        runCatching { file(c).writeText(JSONArray().apply { l.forEach { put(JSONObject().put("t", it.task).put("d", it.time)) } }.toString()) }
+        runCatching { file(c).keep(JSONArray().apply { l.forEach { put(JSONObject().put("t", it.task).put("d", it.time)) } }.toString()) }
     }
 
     fun forgetAll(c: Context): String { synchronized(this) { file(c).delete() }; offer.value = null; prefs(c).edit().clear().apply(); return "Forgotten. I'll start noticing from scratch." }

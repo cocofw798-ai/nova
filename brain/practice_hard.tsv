@@ -1,0 +1,138 @@
+other	don't turn on the flashlight
+other	whatever you do, don't mute it
+other	why does my wifi keep turning off
+other	is dark mode better for my eyes?
+other	how do I turn on airplane mode myself?
+other	I turned bluetooth on already
+other	he told me to turn the volume down, rude
+other	should I turn off mobile data at night?
+other	turn off the lights in the kitchen
+other	turn off the tv
+other	lock the front door
+other	what's the battery of an iPhone 17 like
+other	how long does a flight to Rome take
+other	pause my gym membership
+other	skip breakfast tomorrow?
+other	play a game with me
+other	play something by Adele
+other	next week is going to be crazy
+other	go back to what you said about pasta
+other	take a screenshot when he's online
+other	turn on wifi when I get home
+other	make the font on my cv bigger
+other	remove the flashlight app
+other	who sang Bohemian Rhapsody
+other	how much storage does a Galaxy S23 have
+other	close all apps except Spotify
+other	tell Sam I'm on silent
+other	is my location visible to Lisa Jansen?
+other	what's the time in Tokyo
+other	what time does the Lidl close
+other	mute the family group on whatsapp
+other	set the thermostat to 20
+other	make a new list called party
+other	add milk to my shopping list
+other	turn the brightness up and then open the camera
+other	send my location to Mum
+other	turn off all my alarms
+other	what is do not disturb?
+other	does the hotspot use a lot of battery?
+other	translate good morning to Spanish
+other	how do I change my wallpaper
+other	scroll through TikTok for me until I say stop
+other	delete my last screenshot
+other	unlock my phone
+other	call Sam back
+other	who is Sam
+other	where can I buy a flashlight
+other	I'm not at home
+other	home is where the heart is
+other	dentist was awful today
+other	cancel my dentist appointment
+other	move yoga to Friday
+other	text Tom that I'm late
+other	is it dark outside?
+other	that song was so loud
+other	turn it on
+other	make it bigger
+other	louder than yesterday, my neighbours were
+other	I need to focus more in life
+other	google wifi not working
+torch_on	its pitch black cant see my keys
+torch_on	flashlite on
+torch_off	ok found them, light can go out now
+bright_up	cant read a thing in this sun
+bright_down	screen way to bright at night
+bright_set=70%	brightness at seventy percent
+vol_up	i can barely hear this video
+vol_down	bit too loud this
+vol_set=30%	volume 30 percent thx
+mute	no sound from the video pls
+silent	im in a meeting, no ringing pls
+vibrate	only vibrate when someone calls
+sound_on	meeting is over, my phone can ring again
+dark_on	i want everything black instead of white
+dark_off	go back to the white look
+wifi_on	wfi on
+wifi_off	disconnect from the wifi network
+bt_on	i want to connect my headphones, switch blutooth on
+bt_off	bluetooth can go off, headphones are away
+plane_on	boarding now, flight mode pls
+plane_off	we landed, flight mode can go off
+dnd_on	i dont want any notifications coming in for now
+dnd_off	notifications may come in again
+saver_on	im at 9 percent, make it last
+saver_off	im on the charger, power saving can go
+rotate_on	screen wont turn sideways, fix that
+rotate_off	screen keeps turning when i lay in bed, stop that
+data_on	no wifi here, use my mobile internet
+data_off	stop using my mobile internet
+gps_on	maps cant find me, switch gps on
+gps_off	i dont want to be tracked, location off
+text_up	i need glasses to read these letters, make them larger
+text_down	letters are huge, make them smaller
+pause	hold the music a sec
+play	ok music can continue
+next	dont like this song, other one
+prev	play that last song again
+song	whats this song called
+battery	do i need to charge
+brief	what do i need to know for today
+phone_time	how many hours did i spend on my phone today
+home	get me out of here to the home screen
+back	one page back
+recents	which apps did i have open
+notifs	did i get any notifications, show them
+focus_on	i have to study, no distractions
+focus_off	done studying, you can stop the focus thing
+reminders	what reminders do i still have
+lists	which lists do i have
+scroll_down	show me whats further down
+scroll_up	back to the top a bit
+timer=12 minutes	pasta needs twelve minutes, time it
+open_app=spotify	get spotify up
+alarm=6:45 am	wake me at quarter to seven in the morning
+screenshot	save whats on my screen as a picture
+lock	im done, lock up the phone
+hot_on	my laptop needs internet from my phone
+hot_off	laptop is done, stop sharing internet
+now	got the time?
+storage	is my phone almost full
+quick	show me those quick toggles
+who_number=Lisa Jansen	i need lisa jansens number
+who_address=Tom	what was toms address again
+who_map=Lisa Jansen	where does lisa jansen live, show it on a map
+rem_drop=call the plumber	i already called the plumber, that reminder can go
+ev_when=dentist	what time do i have to be at the dentist
+ev_long=yoga	how many minutes is yoga
+ev_where=haircut	where do i have to go for my haircut
+ev_free	when is my day over tomorrow
+ev_day	do i have anything planned tomorrow
+ev_next	what do i have to do next according to my calendar
+ev_alarm=job interview	alarm one hour before my job interview tomorrow
+ev_remind=driving lesson	give me a heads up 30 minutes before my driving lesson
+call_last	who tried to reach me just now by phone
+call_missed	did someone call while i was away
+about_build	build nr of this phone
+about_model	what type of samsung is this
+about_android	am i on the newest android, which one do i have

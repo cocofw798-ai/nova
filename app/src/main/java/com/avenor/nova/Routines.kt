@@ -63,7 +63,7 @@ object Routines {
             arr.put(JSONObject().put("id", it.id).put("name", it.name).put("task", it.task).put("phrase", it.phrase)
                 .put("time", it.time).put("days", it.days).put("on", it.enabled))
         }
-        runCatching { file(c).writeText(arr.toString()) }
+        runCatching { file(c).keep(arr.toString()) }
         android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ }
         schedule(c)
     }

@@ -20,7 +20,7 @@ object Mishaps {
         runCatching { val a = JSONArray(file(c).readText()); for (i in 0 until a.length()) a.getJSONObject(i).let { o -> val s = o.getJSONArray("s"); l.add(Slip(o.getLong("t"), o.getString("w"), (0 until s.length()).map { s.getString(it) }, o.optString("e"), o.optInt("n", 1))) } }
         list = l
     }
-    private fun save(c: Context) = runCatching { file(c).writeText(JSONArray().apply { load(c).forEach { put(JSONObject().put("t", it.time).put("w", it.task).put("s", JSONArray(it.steps)).put("e", it.end).put("n", it.times)) } }.toString()) }
+    private fun save(c: Context) = runCatching { file(c).keep(JSONArray().apply { load(c).forEach { put(JSONObject().put("t", it.time).put("w", it.task).put("s", JSONArray(it.steps)).put("e", it.end).put("n", it.times)) } }.toString()) }
     internal fun reset(c: Context) { file(c).delete(); list = null; lastMsg.value = null }
 
     private fun same(a: String, b: String): Boolean { val x = Procedures.taskKey(a).toSet(); val y = Procedures.taskKey(b).toSet(); return x.isNotEmpty() && x.intersect(y).size >= 0.7 * x.union(y).size }

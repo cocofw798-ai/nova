@@ -203,7 +203,7 @@ object Lists {
     private fun save(c: Context, m: Map<String, List<Item>>) {
         val j = JSONObject()
         m.forEach { (k, v) -> j.put(k, JSONArray().apply { v.forEach { put(JSONObject().put("t", it.text).put("d", it.done)) } }) }
-        file(c).writeText(j.toString())
+        file(c).keep(j.toString())
         Agent.onMain { version.intValue++ }
     }
     /** Exactly as it was before (after a test). */
