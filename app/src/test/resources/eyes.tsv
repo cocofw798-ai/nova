@@ -1,4 +1,4 @@
-Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	memrisecompanion	6	0.9417	6
+Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	memrisecompanion	6	0.9471	6
 I	retryButton	1	1	0.456	0.289	0.544	0.329	1
 I	hallo	0	0	0.019	0.450	0.981	0.486	0
 I		4	1	0.855	0.508	0.971	0.560	1
@@ -7,7 +7,7 @@ I	hi	0	0	0.477	0.622	0.524	0.657	0
 I	I already know this	4	1	0.297	0.684	0.703	0.737	1
 I	Continue	4	1	0.058	0.895	0.942	0.948	1
 I	hallo	2	1	0.010	0.062	0.127	0.114	1
-Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	hellotalk	0	0.2321	24	opened HelloTalk
+Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	hellotalk	27	0.1364	24	opened HelloTalk
 I	share profile	4	1	0.785	0.063	0.893	0.111	1
 I	settings	4	1	0.893	0.063	1.000	0.111	1
 I	iv wish list	1	1	0.039	0.072	0.107	0.103	1
@@ -42,13 +42,13 @@ I	Moments	4	1	0.200	0.912	0.400	0.974	1
 I	Connect	4	1	0.400	0.912	0.600	0.974	1
 I	Live	4	1	0.600	0.912	0.800	0.974	1
 I	Me	4	17	0.800	0.912	1.000	0.974	1
-Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	hellotalk	7	0.3605	7	opened HelloTalk	tapped Game-like vocab learning
+Q	Open the HelloTalk app and start the food & drinks vocabulary in learning statistics	hellotalk	7	0.6535	7	opened HelloTalk	tapped Game-like vocab learning
 I		1	1	0.036	0.057	0.144	0.105	1
 I	bread	4	1	0.463	0.563	0.537	0.575	1
 I		1	1	0.036	0.926	0.094	0.952	1
 I	1/19	4	0	0.464	0.939	0.524	0.954	0
 I		1	1	0.893	0.926	0.952	0.952	1
-Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	22	0.6180	22
+Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	22	0.3098	22
 I	SPORTS SHOES FOR MEN	4	1	0.000	0.057	1.000	0.118	1
 I	Navigate up	2	1	0.000	0.057	0.136	0.118	1
 I	Search	0	1	0.715	0.057	0.805	0.118	1
@@ -71,7 +71,7 @@ I	₹197, ₹149 with 2 Special Offers, 3.8, (2,485)	4	1	0.003	0.661	0.497	0.974
 I	share shop	1	1	0.409	0.670	0.478	0.701	1
 I	₹437, ₹351 with 2 Special Offers, Free Delivery	4	1	0.503	0.661	0.997	0.974	1
 I	share shop	1	1	0.909	0.670	0.978	0.701	1
-Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.8223	0	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,
+Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.7338	0	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,
 I	Add to Cart	2	1	0.039	0.912	0.481	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
 I	Navigate up	2	1	0.000	0.057	0.136	0.118	1
@@ -98,7 +98,7 @@ I	IND-9	9	65	0.631	0.891	0.808	0.926	1
 I	IND-10	9	65	0.039	0.935	0.232	0.970	1
 I	Add to Cart	2	1	0.039	0.912	0.470	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
-Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.6835	25	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,	scrolled down
+Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.7736	25	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,	scrolled down
 I	Add to Cart	2	1	0.039	0.912	0.481	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
 I	Navigate up	2	1	0.000	0.057	0.136	0.118	1
@@ -143,7 +143,7 @@ I	Excellent	0	0	0.126	0.958	0.254	0.974	0
 I	Posted on 22 Sep, 2023	0	0	0.304	0.958	0.589	0.974	0
 I	Add to Cart	2	1	0.039	0.912	0.470	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
-Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.4872	7	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,	scrolled down	tapped Read More
+Q	Use the Meesho app to view the Modern Graceful Men Sports Shoes details.	supply	0	0.6489	7	tapped ₹297, ₹262 with 1 Special Offer, Free Delivery, 4,	scrolled down	tapped Read More
 I	Add to Cart	2	1	0.039	0.912	0.481	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
 I	Navigate up	2	1	0.000	0.057	0.136	0.118	1
@@ -184,7 +184,7 @@ I	product image	1	1	0.680	0.961	0.801	0.974	1
 I	+4	1	1	0.840	0.961	0.961	0.974	1
 I	Add to Cart, Real images and videos from customers	2	1	0.039	0.912	0.470	0.960	1
 I	Buy Now	2	1	0.500	0.912	0.961	0.960	1
-Q	Search for reminder black day	gen	12	0.2490	12
+Q	Search for reminder black day	gen	12	0.8906	12
 I	Open	2	1	0.000	0.057	0.136	0.118	1
 I	Tasks	0	0	0.175	0.072	0.305	0.102	0
 I	Add Reminder	0	1	0.589	0.061	0.726	0.113	1
@@ -201,7 +201,7 @@ I	01:06 AM, 1year, Fri, Aug 25, 2023	4	1	0.000	0.309	0.903	0.404	1
 I	Black day	4	1	0.903	0.346	0.961	0.372	1
 I	Please allow app to send you notification	2	1	0.825	0.840	0.961	0.902	1
 I	Open	1	1	0.000	0.919	1.000	0.974	1
-Q	Search for reminder black day	gen	4	0.8550	4	tapped Find Tasks
+Q	Search for reminder black day	gen	4	0.5496	4	tapped Find Tasks
 I	Collapse	2	1	0.000	0.057	0.136	0.118	1
 I	Find Tasks	3	135	0.175	0.062	0.726	0.112	1
 I	Add Reminder	0	1	0.726	0.061	0.863	0.113	1
@@ -217,7 +217,7 @@ I	01:06 AM, 1year, Fri, Aug 25, 2023	4	1	0.000	0.309	0.903	0.404	1
 I	Black day	4	1	0.903	0.346	0.961	0.372	1
 I	Please allow app to send you notification	2	1	0.825	0.840	0.961	0.902	1
 I	Collapse	1	1	0.000	0.919	1.000	0.974	1
-Q	Search for reminder black day	gen	7	0.4579	9	tapped Find Tasks	typed Black day
+Q	Search for reminder black day	gen	15	0.5168	9	tapped Find Tasks	typed Black day
 I	Collapse	2	1	0.000	0.057	0.136	0.118	1
 I	Black day, Find Tasks	3	135	0.175	0.062	0.726	0.112	1
 I	Add Reminder	0	1	0.726	0.061	0.863	0.113	1
@@ -233,7 +233,7 @@ I	01:06 AM, 1year, Fri, Aug 25, 2023	4	1	0.000	0.309	0.903	0.404	1
 I	Black day	4	1	0.903	0.346	0.961	0.372	1
 I	Please allow app to send you notification	2	1	0.825	0.840	0.961	0.902	1
 I	Collapse	1	1	0.000	0.919	1.000	0.974	1
-Q	Search for reminder black day	gen	7	0.9173	7	tapped Find Tasks	typed Black day	tapped Black day, Find Tasks	tapped something
+Q	Search for reminder black day	gen	7	0.8972	7	tapped Find Tasks	typed Black day	tapped Black day, Find Tasks	tapped something
 I	Collapse	2	1	0.000	0.057	0.136	0.118	1
 I	Black day, Find Tasks	3	135	0.175	0.062	0.726	0.112	1
 I	Add Reminder	0	1	0.726	0.061	0.863	0.113	1
@@ -246,7 +246,7 @@ I	01:06 AM, 1year, Fri, Aug 25, 2023	4	1	0.000	0.208	0.903	0.302	1
 I	Black day	4	1	0.903	0.245	0.961	0.271	1
 I	Please allow app to send you notification	2	1	0.825	0.840	0.961	0.902	1
 I	Collapse	1	1	0.000	0.919	1.000	0.974	1
-Q	I want to add toblerone milk to my cart.	app	9	0.7070	9
+Q	I want to add toblerone milk to my cart.	app	9	0.6749	9
 I	Toblerone · Chocolate bars · milk chocolate, 8.80, 360g,	4	0	0.039	0.123	0.961	0.506	0
 I	Add to shopping list	4	1	0.039	0.532	0.961	0.585	1
 I	Check availability in stores	4	1	0.039	0.602	0.961	0.655	1
@@ -262,12 +262,12 @@ I	List	4	1	0.200	0.912	0.400	0.974	1
 I	Wallet	4	1	0.400	0.912	0.600	0.974	1
 I	subitoGo	4	1	0.600	0.912	0.800	0.974	1
 I	Order	4	1	0.800	0.912	1.000	0.974	1
-Q	I want to add toblerone milk to my cart.	app	11	0.8866	11	tapped Add to shopping list
+Q	I want to add toblerone milk to my cart.	app	11	0.8001	11	tapped Add to shopping list
 I	Create new shopping list	0	0	0.078	0.242	0.922	0.269	0
 I	Shopping list	3	135	0.136	0.298	0.864	0.350	1
 I	13/18, Characters entered 13 of 18	0	0	0.778	0.355	0.855	0.375	0
 I	CREATE	2	1	0.698	0.401	0.913	0.458	1
-Q	I want to add toblerone milk to my cart.	app	7	0.9095	7	tapped Add to shopping list	tapped CREATE
+Q	I want to add toblerone milk to my cart.	app	7	0.8717	7	tapped Add to shopping list	tapped CREATE
 I	Toblerone · Chocolate bars · milk chocolate, 8.80, 360g,	4	0	0.039	0.123	0.961	0.506	0
 I	1 on shopping list. Reduce amount	4	1	0.039	0.532	0.156	0.585	1
 I	1 on shopping list. Increase amount	4	1	0.844	0.532	0.961	0.585	1
@@ -284,7 +284,7 @@ I	List, 1	4	1	0.200	0.912	0.400	0.974	1
 I	Wallet	4	1	0.400	0.912	0.600	0.974	1
 I	subitoGo	4	1	0.600	0.912	0.800	0.974	1
 I	Order	4	1	0.800	0.912	1.000	0.974	1
-Q	In the Google Contacts app, view the contact list.	truecaller	6	0.9376	6
+Q	In the Google Contacts app, view the contact list.	truecaller	6	0.7077	6
 I	Enter your phone number	0	2	0.039	0.102	0.644	0.134	1
 I	Truecaller will call you to verify the number	0	0	0.039	0.141	0.686	0.162	0
 I	India, Country or region	3	7	0.039	0.203	0.961	0.264	1

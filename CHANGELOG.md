@@ -15,6 +15,12 @@ Made by Avenor Digital Studios.
 - The lessons came from two free AIs and were sieved: of 11,657 sentences 6,119 were good enough, and 332 more became practice questions. The exam was written by another AI (Google's), which never teaches her: 196 questions, of which 156 are in it. Out went the ones without one right answer ("gym") and 21 that turned out to be in her lessons word for word. The answer key was set right before she sat it, not after.
 - Sealed exam, all 607 questions: 9.08. The new part alone: 9.20 (96% understood, 87% done by herself, 2 of 105 wrong).
 - The 451 questions from before: 9.01 to 9.04, so no real difference. She understands slightly fewer of them (92.7% to 90.9%) and gets 9 wrong instead of 10. Two of those questions have another answer now ("who called me" used to be one for her AIs).
+- Only half of a job is no job: "I need to call Yara, put their number on my list" goes to her AIs as a whole. Before, she'd have looked up the number and stopped.
+- Her eyes read the screen through the same reader, so they went to school again as well, with the same lessons. With the new reader and the old eyes she'd have dropped from 68.0% to 58.9% on practice jobs; now 68.9%. The sealed jobs, used a second time and only for the mark: 60.6% (was 61.6%), and 92.8% when she's very sure (was 93.8%). So about the same, not better.
+
+**Her exam**
+- The same jobs are asked in different words now (15 kinds of them), so she can't get by on sentences she knows.
+- 30 December again, with the same questions: 10.0 instead of 8.7, 17 of 20 without an AI instead of 8. That's flattering: some of these skills were made from the mistakes in that exam. Another exam, with 20 questions made for another day: also 10.0, 16 without an AI.
 
 **From her exams of 28, 29 and 30 December**
 - An AI looked up on the internet where a contact lives, and got a made-up answer. The whole name of somebody in your contacts isn't sent to an internet search any more, unless you ask for the internet yourself.
