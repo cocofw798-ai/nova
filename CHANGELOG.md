@@ -15,6 +15,9 @@ Made by Avenor Digital Studios.
 - An AI that called "the user" outdated could have wiped every fact. Now it has to name a fact word for word, about something you just talked about, three at most.
 - A phone that dies while she writes doesn't break her memory, lessons, diary or routines.
 
+**Switches in the quick panel**
+- Auto-rotate failed 1 time in 5 on a slow phone: she swiped through the panel without looking and missed the page. Now she looks at every page and makes sure each swipe really turned it. When the switch still isn't there, she tries once more.
+
 **A harder exam**
 - 138 new questions, 60 of them traps ("home is where the heart is"). 8.5 the first time, with 5 wrong things done. After repairs 8.8 with 3 wrong; that's practice now, not a fair mark. The sealed exam: 9.09 (was 9.08).
 

@@ -1120,6 +1120,8 @@ class PhoneTest {
         val was = turns(); val dark = s.isDark(); val dm = ctx.resources.displayMetrics
         val t00 = System.currentTimeMillis(); val stop = java.util.concurrent.atomic.AtomicBoolean(false); fun note(x: String) = synchronized(out) { out.appendText("   +${System.currentTimeMillis() - t00} $x\n") }
         val watch = Thread { var last = turns(); var seen = ActivityLog.entries.size; note("starts at $last"); while (!stop.get()) { val now = turns(); if (now != last) note("PHONE: auto-rotate $last -> $now, in front ${s.currentPackage()}"); last = now; val e = ActivityLog.entries.toList(); if (e.size > seen) { e.drop(seen).forEach { note("log ${it.kind} ${it.text.take(160)}") }; seen = e.size }; Thread.sleep(40) } }.apply { start() }
+        // The first time Settings opens, the practice phone itself puts auto-rotate back on. Without Nova's hands, so nobody takes it for her doing.
+        home(s); shell("settings put system accelerometer_rotation 0"); Thread.sleep(500); note("without Nova: ${turns()} before"); shell("am start -a android.settings.DARK_THEME_SETTINGS"); Thread.sleep(3000); note("without Nova: ${turns()} after Settings opened")
         try {
             for (k in 0 until 8) runBlocking {
                 note("round $k: ${turns()}")
