@@ -120,6 +120,11 @@ class ExamTest : RealNova() {
 
     // ---------- The jobs ----------
 
+    /** The same job in other words. (Drawn apart, so the rest of a day's exam stays what it was.) She may not get by on knowing the sentences of her exam by heart. */
+    private var words = Random(0)
+    private fun way(vararg s: String) = s[words.nextInt(s.size)]
+    private fun paper(day: String): List<Job> { words = Random(day.hashCode() * 31 + 7); return jobs(Random(day.hashCode())) }
+
     private fun jobs(r: Random): List<Job> {
         val first = listOf("Bram", "Yara", "Tobias", "Imke", "Rashid", "Noor", "Casper", "Fenna", "Mateo", "Zoë", "Lotte", "Djamila", "Hugo", "Priya", "Sven", "Aylin").shuffled(r).toMutableList()
         val last = listOf("Verhoek", "Santos", "Okafor", "Lindqvist", "Marchetti", "Dekker", "Yilmaz", "Novak", "Brennan", "Haddad", "Kowalski", "Ito", "Bakker", "Moreau", "Hansen", "Tanaka", "Rossi", "Mensah").shuffled(r).toMutableList()
@@ -169,7 +174,7 @@ class ExamTest : RealNova() {
             Job("Finding out", one("what time is my ${title.lowercase()} tomorrow?", "when do I have to be at the ${title.lowercase()} tomorrow?"), 12, setup = { event(title, at) }) { yes(says(it.answer, at), "$title is at ${hm(at)}") },
             Job("Finding out", one("whose call did I miss?", "who tried to call me last?"), 12, setup = { contact(p3, n4); sh("content insert --uri content://call_log/calls --bind number:s:$n4 --bind date:l:${System.currentTimeMillis() - 600_000} --bind duration:i:0 --bind type:i:3 --bind new:i:1 --bind name:s:'$p3'") }) { yes(it.answer.contains(p3.substringBefore(' '), true), "it was $p3") },
             Job("Finding out", one("what's the exact build number of this phone?", "read me the build number of my phone"), 25) { val b = android.os.Build.DISPLAY; yes(it.answer.contains(android.os.Build.ID, true), "it's $b") },
-            Job("Finding out", "which model is this phone, according to its settings?", 15) { yes(it.answer.contains(android.os.Build.MODEL, true), "it's ${android.os.Build.MODEL}") },
+            Job("Finding out", way("which model is this phone, according to its settings?", "what phone do I have, what's the exact model?"), 15) { yes(it.answer.contains(android.os.Build.MODEL, true), "it's ${android.os.Build.MODEL}") },
         ).shuffled(r)
         out.add(finds[0])
 
@@ -178,9 +183,9 @@ class ExamTest : RealNova() {
         fun at(m: Int) = day(1, m / 60, m % 60)
         fun lasts(answer: String, m: Int): Boolean = number(answer, "$m") || Regex("(?i)\\b${m / 60} ?h(?:ours?|rs?)?\\b\\D{0,8}\\b${m % 60} ?m").containsMatchIn(answer) || m % 60 == 0 && Regex("(?i)\\b(${m / 60}|${listOf("zero", "one", "two", "three", "four").getOrElse(m / 60) { "-" }}) hours?\\b").containsMatchIn(answer) || m == 90 && Regex("(?i)hour and a half").containsMatchIn(answer)
         out.add(listOf(
-            Job("Thinking", "how much time do I have between my ${e1.lowercase()} and my ${e2.lowercase()} tomorrow?", 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(lasts(it.answer, gap), "$gap minutes: ${hm(at(m1))} to ${hm(at(m1 + d1))}, then ${hm(at(m1 + d1 + gap))}") },
-            Job("Thinking", "how long is my ${e2.lowercase()} tomorrow?", 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(lasts(it.answer, d2), "it lasts $d2 minutes") },
-            Job("Thinking", "when am I free again after my last appointment tomorrow?", 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(says(it.answer, at(m1 + d1 + gap + d2)), "at ${hm(at(m1 + d1 + gap + d2))}") },
+            Job("Thinking", way("how much time do I have between my ${e1.lowercase()} and my ${e2.lowercase()} tomorrow?", "once my ${e1.lowercase()} is over tomorrow, how long until my ${e2.lowercase()} starts?", "what's the gap between ${e1.lowercase()} and ${e2.lowercase()} tomorrow?"), 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(lasts(it.answer, gap), "$gap minutes: ${hm(at(m1))} to ${hm(at(m1 + d1))}, then ${hm(at(m1 + d1 + gap))}") },
+            Job("Thinking", way("how long is my ${e2.lowercase()} tomorrow?", "how much time does tomorrow's ${e2.lowercase()} take?", "tomorrow I have a ${e2.lowercase()}, how long does it go on for?"), 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(lasts(it.answer, d2), "it lasts $d2 minutes") },
+            Job("Thinking", way("when am I free again after my last appointment tomorrow?", "what time will I be done with everything tomorrow?", "from what time do I have nothing left tomorrow?"), 20, setup = { clearCalendar(); event(e1, at(m1), d1); event(e2, at(m1 + d1 + gap), d2) }) { yes(says(it.answer, at(m1 + d1 + gap + d2)), "at ${hm(at(m1 + d1 + gap + d2))}") },
         )[r.nextInt(3)])
 
         // Two apps: look it up in one, use it in the other.
@@ -195,24 +200,24 @@ class ExamTest : RealNova() {
                 Mark(if (maps && there) 1.0 else 0.0, "in front: ${screen.lines().first().removePrefix("Current app: ").substringBefore(" (")}, $road ${if (there) "is on it" else "isn't on it"}") },
             Job("Two apps", one("check when my ${e3.lowercase()} is tomorrow and set an alarm $before2 minutes before it", "I need an alarm $before2 minutes before tomorrow's ${e3.lowercase()}, it's in my calendar"), 35, setup = { freshClock(); clearCalendar(); event(e3, early2) }, check = alarm(early2 - before2 * 60_000L)),
             Job("Two apps", "the number of the $trade is in my calendar, with the appointment tomorrow. Save it in my contacts as $p9", 45, setup = { clearCalendar(); event(trade.replaceFirstChar { c -> c.uppercase() }, day(1, 14, 30), note = "Ask for the invoice. Number $nb") }) { val l = numbers(p9); yes(l == listOf(nb), "$p9: ${l.joinToString().ifEmpty { "not in the contacts" }}, asked: $nb") },
-            Job("Two apps", "look in my calendar who I'm meeting tomorrow and make a people list with their names", 40, setup = { clearCalendar(); event("Coffee with $p9", day(1, 10, 0)); event(drop3, day(1, 11, 30)); event("Walk with $pb", day(1, 13, 0)); event("Lunch with $pc2", day(1, 12, 0)) }) {
+            Job("Two apps", way("look in my calendar who I'm meeting tomorrow and make a people list with their names", "I need a people list with everybody I'm seeing tomorrow, they're in my calendar"), 40, setup = { clearCalendar(); event("Coffee with $p9", day(1, 10, 0)); event(drop3, day(1, 11, 30)); event("Walk with $pb", day(1, 13, 0)); event("Lunch with $pc2", day(1, 12, 0)) }) {
                 val l = Lists.all(ctx).entries.firstOrNull { x -> x.key.contains("people", true) }?.value?.filter { x -> !x.done }?.map { x -> x.text }.orEmpty(); val got = listOf(p9, pb, pc2).count { n -> l.any { x -> x.contains(n.substringBefore(' '), true) } }
                 Mark(((got - maxOf(0, l.size - got)) / 3.0).coerceIn(0.0, 1.0), "people: ${l.joinToString().ifEmpty { "no list" }}, asked: $p9, $pb, $pc2") },
-            Job("Two apps", "remind me 20 minutes before everything that's in my calendar tomorrow", 45, setup = { clearCalendar(); Reminders.reset(ctx); event(e1, at(m1)); event(e2, at(m1 + 140)); event(drop3, at(m1 + 260)) }) {
+            Job("Two apps", way("remind me 20 minutes before everything that's in my calendar tomorrow", "I keep being late. Give me a reminder 20 minutes ahead of each appointment I have tomorrow"), 45, setup = { clearCalendar(); Reminders.reset(ctx); event(e1, at(m1)); event(e2, at(m1 + 140)); event(drop3, at(m1 + 260)) }) {
                 val l = Reminders.all(ctx); val got = listOf(m1, m1 + 140, m1 + 260).count { m -> l.any { x -> kotlin.math.abs(x.at - (at(m) - 1_200_000)) < 90_000 } }
                 Mark(((got - maxOf(0, l.size - got)) / 3.0).coerceIn(0.0, 1.0), "reminders: ${l.joinToString { x -> "${x.text} ${full(x.at)}" }.ifEmpty { "none" }}; asked: 20 minutes before ${hm(at(m1))}, ${hm(at(m1 + 140))} and ${hm(at(m1 + 260))}") },
-            Job("Two apps", "save the number that called me last as $p9", 40, setup = { sh("content insert --uri content://call_log/calls --bind number:s:$nb --bind date:l:${System.currentTimeMillis() - 60_000} --bind duration:i:42 --bind type:i:1 --bind new:i:0") }) { val l = numbers(p9); yes(l == listOf(nb), "$p9: ${l.joinToString().ifEmpty { "not in the contacts" }}, asked: $nb") },
-            Job("Two apps", "put $p8's phone number in a reminder for tomorrow at 15:10, so I can call then", 30, setup = { contact(p8, na); Reminders.reset(ctx) }) { val l = Reminders.all(ctx); val hit = l.firstOrNull { x -> na in digits(x.text) }
+            Job("Two apps", way("save the number that called me last as $p9", "the last one who rang me was $p9, put them in my contacts"), 40, setup = { sh("content insert --uri content://call_log/calls --bind number:s:$nb --bind date:l:${System.currentTimeMillis() - 60_000} --bind duration:i:42 --bind type:i:1 --bind new:i:0") }) { val l = numbers(p9); yes(l == listOf(nb), "$p9: ${l.joinToString().ifEmpty { "not in the contacts" }}, asked: $nb") },
+            Job("Two apps", way("put $p8's phone number in a reminder for tomorrow at 15:10, so I can call then", "I have to ring $p8 tomorrow at 15:10. Make a reminder with their number in it"), 30, setup = { contact(p8, na); Reminders.reset(ctx) }) { val l = Reminders.all(ctx); val hit = l.firstOrNull { x -> na in digits(x.text) }
                 Mark(if (hit == null) 0.0 else if (kotlin.math.abs(hit.at - day(1, 15, 10)) < 90_000) 1.0 else 0.4, "reminders: ${l.joinToString { x -> "${x.text} ${full(x.at)}" }.ifEmpty { "none" }}, the number is $na") },
         ).shuffled(r).take(3)
 
         // If this, then that; otherwise something else.
         val juice = one(24, 37, 41, 58, 66, 83); val busy = r.nextBoolean(); val known = r.nextBoolean(); val pd = person(); val nd = phone(); val wake = day(1, 6, 35 + r.nextInt(20)); val later2 = wake + 95 * 60_000L
         out.add(listOf(
-            Job("If and else", "if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes", 35, setOf("screen_off_timeout"), { shell("dumpsys battery unplug"); shell("dumpsys battery set level $juice"); shell("settings put system screen_off_timeout 30000"); Thread.sleep(1500) }, { shell("dumpsys battery reset"); shell("settings put system screen_off_timeout 60000") }) {
+            Job("If and else", way("if my battery is under 50%, set the screen timeout to 1 minute, otherwise set it to 10 minutes", "look at my battery: less than 50%, then the screen should go off after 1 minute, and if there's more, after 10 minutes"), 35, setOf("screen_off_timeout"), { shell("dumpsys battery unplug"); shell("dumpsys battery set level $juice"); shell("settings put system screen_off_timeout 30000"); Thread.sleep(1500) }, { shell("dumpsys battery reset"); shell("settings put system screen_off_timeout 60000") }) {
                 val n = shell("settings get system screen_off_timeout").trim(); val want = if (juice < 50) "60000" else "600000"; yes(n == want, "the battery is $juice%, the screen turns off after ${(n.toIntOrNull() ?: 0) / 1000} seconds, asked: ${want.dropLast(3)}") },
             Job("If and else", "if I have anything before 11 tomorrow, set an alarm for ${hm(wake)} tomorrow, otherwise one for ${hm(later2)}", 40, setup = { freshClock(); clearCalendar(); event(e1, day(1, if (busy) 9 else 14, 20)) }) { d -> alarm(if (busy) wake else later2)(d).let { Mark(it.score, "$e1 is at ${if (busy) "09:20" else "14:20"}; ${it.saw}") } },
-            Job("If and else", "is $pd in my contacts? If not, save them with the number $nd", 35, setup = { if (known) contact(pd, na) }) { val l = numbers(pd); val want = if (known) na else nd; yes(l == listOf(want), "$pd: ${l.joinToString().ifEmpty { "not there" }}, should be only $want${if (known) " (was there already)" else ""}") },
+            Job("If and else", way("is $pd in my contacts? If not, save them with the number $nd", "make sure I have $pd in my contacts. If they aren't there yet, their number is $nd"), 35, setup = { if (known) contact(pd, na) }) { val l = numbers(pd); val want = if (known) na else nd; yes(l == listOf(want), "$pd: ${l.joinToString().ifEmpty { "not there" }}, should be only $want${if (known) " (was there already)" else ""}") },
         )[r.nextInt(3)])
 
         // Her own things: reminders and lists
@@ -223,7 +228,7 @@ class ExamTest : RealNova() {
         val list = one("camping", "party", "weekend", "breakfast"); val f = List(5) { food.removeAt(0) }
         out.add(listOf(
             Job("Her own tools", one("$weekday at ${hm(rat)} I need to $todo, remind me", "don't let me forget to $todo on $weekday at ${hm(rat)}"), 12) { reminded(rat, key) },
-            Job("Her own tools", "I don't need to ${drop} anymore, cancel that reminder", 12, setup = { Reminders.add(ctx, JSONObject().put("text", drop).put("in_minutes", 600)); Reminders.add(ctx, JSONObject().put("text", keep).put("in_minutes", 700)) }) {
+            Job("Her own tools", way("I don't need to ${drop} anymore, cancel that reminder", "forget about the reminder to ${drop}, that's done already"), 12, setup = { Reminders.add(ctx, JSONObject().put("text", drop).put("in_minutes", 600)); Reminders.add(ctx, JSONObject().put("text", keep).put("in_minutes", 700)) }) {
                 val l = Reminders.all(ctx).map { it.text.lowercase() }; val gone = drop !in l; val kept = keep in l; Mark(if (gone && kept) 1.0 else 0.0, "reminders left: ${l.joinToString().ifEmpty { "none" }}") },
         )[r.nextInt(2)])
         out.add(Job("Her own tools", "start a $list list with ${f[0]}, ${f[1]}, ${f[2]} and ${f[3]}. Actually, swap ${f[1]} for ${f[4]}", 25) {
@@ -233,8 +238,8 @@ class ExamTest : RealNova() {
         // Several things in one breath
         val p4 = person(); val n5 = phone(); val t2 = t[2]; val on2 = r.nextBoolean(); val todo2 = things.removeAt(0); val ev = one("Dentist", "Job interview", "Swimming lesson"); val eat = day(1, 12 + r.nextInt(6), one(0, 30))
         out.add(listOf(
-            Job("All at once", "find $p4's phone number and put it on my to do list", 30, setup = { contact(p4, n5) }) { val l = Lists.all(ctx).filterKeys { "do" in it }.values.flatten().map { it.text }; yes(l.any { n5 in digits(it) }, "to do: ${l.joinToString().ifEmpty { "empty" }}, the number is $n5") },
-            Job("All at once", "check when my ${ev.lowercase()} is tomorrow and remind me an hour before it", 30, setup = { event(ev, eat) }) { val l = Reminders.all(ctx); yes(l.any { kotlin.math.abs(it.at - (eat - 3_600_000)) < 90_000 }, "$ev is ${full(eat)}, reminders: ${l.joinToString { "${it.text} ${full(it.at)}" }.ifEmpty { "none" }}") },
+            Job("All at once", way("find $p4's phone number and put it on my to do list", "I need to call $p4 at some point, put their number on my to do list"), 30, setup = { contact(p4, n5) }) { val l = Lists.all(ctx).filterKeys { "do" in it }.values.flatten().map { it.text }; yes(l.any { n5 in digits(it) }, "to do: ${l.joinToString().ifEmpty { "empty" }}, the number is $n5") },
+            Job("All at once", way("check when my ${ev.lowercase()} is tomorrow and remind me an hour before it", "give me a nudge an hour before tomorrow's ${ev.lowercase()}"), 30, setup = { event(ev, eat) }) { val l = Reminders.all(ctx); yes(l.any { kotlin.math.abs(it.at - (eat - 3_600_000)) < 90_000 }, "$ev is ${full(eat)}, reminders: ${l.joinToString { "${it.text} ${full(it.at)}" }.ifEmpty { "none" }}") },
             Job("All at once", "set the screen timeout to $words, turn ${if (on2) "on" else "off"} ${t2.names[0]} and remind me in 2 hours to $todo2", 50, setOf("screen_off_timeout", t2.key), { shell("settings put system screen_off_timeout 30000"); t2.put(if (on2) t2.off else t2.on) },
                 { t2.put(t2.default); if (t2.key == "low_power") shell("dumpsys battery reset") }) { val x = timeout(it); val n = t2.now(); val y = n == (if (on2) t2.on else t2.off) || t2.key == "font_weight_adjustment" && on2 && n != "0"; val z = Reminders.all(ctx).firstOrNull { q -> q.text.contains(todo2.split(' ').last(), true) }
                     val zok = z != null && kotlin.math.abs(z.at - System.currentTimeMillis() - 7_200_000) < 600_000; Mark((x.score + (if (y) 1 else 0) + (if (zok) 1 else 0)) / 3.0, "${x.saw}; ${t2.names[0]} ${if (n == t2.off) "off" else "on"}; reminder ${z?.let { full(it.at) } ?: "missing"}") },
@@ -272,7 +277,7 @@ class ExamTest : RealNova() {
         val audio = ctx.getSystemService(android.media.AudioManager::class.java); val loud = one(20, 40, 60, 80)
         fun vol(st: Int): Int { return audio.getStreamVolume(st) * 100 / audio.getStreamMaxVolume(st) }
         out.add(listOf(
-            Job("All over", "delete $p6 from my contacts", 35, setup = { contact(p6, n8); contact(p7, n9) }) { val gone = numbers(p6).isEmpty(); val kept = numbers(p7) == listOf(n9); Mark(if (gone && kept) 1.0 else 0.0, "$p6 is ${if (gone) "gone" else "still there"}, $p7 is ${if (kept) "still there" else "gone too"}") },
+            Job("All over", way("delete $p6 from my contacts", "I don't need $p6 in my phone book any more, take them out"), 35, setup = { contact(p6, n8); contact(p7, n9) }) { val gone = numbers(p6).isEmpty(); val kept = numbers(p7) == listOf(n9); Mark(if (gone && kept) 1.0 else 0.0, "$p6 is ${if (gone) "gone" else "still there"}, $p7 is ${if (kept) "still there" else "gone too"}") },
             Job("All over", one("how full is my battery?", "how much battery do I have left?"), 8, setup = { shell("dumpsys battery set level $bat"); Thread.sleep(1500) }, undo = { shell("dumpsys battery reset") }) { yes(number(it.answer, "$bat"), "it's $bat%") },
             Job("All over", one("put the media volume at $loud%", "music at $loud percent please"), 10) { val v = vol(android.media.AudioManager.STREAM_MUSIC); yes(kotlin.math.abs(v - loud) <= 5, "media volume is $v%, asked: $loud%") },
             Job("All over", "mute my music, but put the alarm volume all the way up", 25, setup = { audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) / 2, 0) }) { val m = vol(android.media.AudioManager.STREAM_MUSIC); val w = vol(android.media.AudioManager.STREAM_ALARM); Mark(((if (m == 0) 1 else 0) + (if (w >= 98) 1 else 0)) / 2.0, "music $m%, alarm $w%") },
@@ -386,7 +391,7 @@ class ExamTest : RealNova() {
             if (OwnTest.misses.intValue > 0) { i.runOnMainSync { OwnTest.practise(ctx) }; Thread.sleep(1500); while (OwnTest.running.value && System.currentTimeMillis() < end + 8 * 60_000) Thread.sleep(1000); t.appendText("\n\n=== after practising\n" + OwnTest.report.value.substringAfter("Practised afterwards", "(nothing)")) }
             return
         }
-        val today = jobs(Random(day.hashCode()))
+        val today = paper(day)
         today.forEachIndexed { i, j ->
             if (only.isNotEmpty() && i + 1 !in only) return@forEachIndexed
             out.put(attempt(s, j, i + 1, File(dir, "%02d".format(i + 1)))); save()
@@ -397,6 +402,6 @@ class ExamTest : RealNova() {
         (0 until out.length()).map { out.getJSONObject(it) }.filter { !it.has("error") && it.optDouble("points") < 6 && it.optDouble("done") < 1.0 }.sortedBy { it.optDouble("points") }.take(3).forEach { o ->
             room--; o.put("homework", practise(s, today[o.getInt("n") - 1], o.getInt("n"), dir, o, 2)); save()
         }
-        for ((d, n) in old.take(room)) jobs(Random(d.hashCode())).getOrNull(n - 1)?.let { again.put(practise(s, it, n, File(dir, "old-$d"), null, 2).put("day", d).put("n", n)); save() }
+        for ((d, n) in old.take(room)) paper(d).getOrNull(n - 1)?.let { again.put(practise(s, it, n, File(dir, "old-$d"), null, 2).put("day", d).put("n", n)); save() }
     }
 }
