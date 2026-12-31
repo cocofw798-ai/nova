@@ -1260,7 +1260,7 @@ class PhoneTest {
             Apprentice.all(ctx).forEach { log("job: ${it.kind} ${it.why} ${it.state} ${it.row}=${it.seen} ${it.task}") }; OwnEyes.scores(ctx).forEach { log("eyes: $it") }
             assertEquals(listOf(Apprentice.Kind.Page, Apprentice.Kind.Switch, Apprentice.Kind.Answer), Apprentice.all(ctx).map { it.kind })
             // Not in the afternoon, once in the evening.
-            fun at(h: Int) = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, 5) }.timeInMillis
+            fun at(h: Int) = java.util.Calendar.getInstance().apply { add(java.util.Calendar.HOUR_OF_DAY, -4) /* her day ends at four: at night "this evening" is yesterday's */; set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, 5) }.timeInMillis
             Evening.reset(ctx) // (when this runs after nine, she has asked already)
             assertFalse(Evening.due(ctx, at(15))); assertTrue(Evening.due(ctx, at(21)))
             ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("visits", true).commit(); home(s)
