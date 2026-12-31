@@ -1657,6 +1657,21 @@ class PhoneTest {
         } finally { shell("settings put global animator_duration_scale 0.0"); Room.reset(ctx); home(s) }
     }
 
+    @Test fun z_worlds() {
+        val s = svc(); val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "z_worlds.txt"); log.writeText("")
+        /** How busy she keeps the phone, and how long a frame takes, for 6 seconds. */
+        fun load(what: String): Int {
+            shell("dumpsys gfxinfo com.avenor.nova reset"); val a = android.os.Process.getElapsedCpuTime(); Thread.sleep(6000); val c = ((android.os.Process.getElapsedCpuTime() - a) / 60).toInt()
+            val g = shell("dumpsys gfxinfo com.avenor.nova").lines().map { it.trim() }.filter { it.startsWith("Total frames") || it.startsWith("50th") || it.startsWith("90th") || it.startsWith("50th gpu") }.joinToString(", ")
+            Runtime.getRuntime().gc(); val m = android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(m)
+            log.appendText("$what: busy $c% of one core, memory ${m.totalPss / 1024} MB, $g\n"); return c
+        }
+        try { shell("settings put global animator_duration_scale 1.0"); MainActivity.startSheet = "none"; home(s)
+            shell("am start -n com.avenor.nova/.MainActivity"); Thread.sleep(3500); load("Old home"); look(s, "z_world_old")
+            home(s); Thread.sleep(3000); load("After leaving"); InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("worlds", "\n" + log.readText()) })
+        } finally { shell("settings put global animator_duration_scale 0.0"); home(s) }
+    }
+
     /** The vault itself, on the phone: opened by voice, with real app icons. */
     @Test fun x_vaultPage() {
         val s = svc()
