@@ -1,0 +1,12 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Audio adjustment) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Mono audio" {tap} @540,378
+[5] Text "Combine channels when playing audio" @376,413
+[6] Toggle for "Mono audio" {checked} @965,378
+[7] Text "Audio balance" @550,558
+[8] Slider (Audio balance) {at 50%} @550,657
+[9] Text "Left" @301,745
+[10] Text "Right" @789,745
+Screen size: 1080x2400

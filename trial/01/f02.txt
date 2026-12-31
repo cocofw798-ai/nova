@@ -1,0 +1,5 @@
+Current app: com.google.android.settings.intelligence
+[0] Button (Back) {tap} @63,211
+[1] Field "Search settings" {tap,hold,input,focused} @603,212
+[2] Text "Search settings" @540,525
+Screen size: 1080x2400

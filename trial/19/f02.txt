@@ -1,0 +1,7 @@
+Current app: com.avenor.nova.test (com.avenor.nova.test)
+[0] Field "Search" {tap,hold,input,focused} @441,275
+[1] Text "Search" @981,274
+[2] Text "You may like" @540,390
+[3] Text "cute cats" @540,495
+[4] Text "easy dinner" @540,600
+Screen size: 1080x2400
