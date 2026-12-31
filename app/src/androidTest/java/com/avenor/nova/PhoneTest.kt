@@ -1113,21 +1113,25 @@ class PhoneTest {
         } finally { Agent.testBrain = null; home(s) }
     }
 
-    /** PROBE: what she sees when she looks for auto-rotate. */
-    @Test fun q_probe() {
-        val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "q_probe.txt").apply { writeText("") }; val t0 = System.currentTimeMillis()
-        fun log(x: String) = out.appendText("+${System.currentTimeMillis() - t0} $x\n")
-        fun seen(w: String) = log("$w: " + s.readScreen().replace("\n", " | ").take(1500))
-        for (a in listOf("android.settings.AUTO_ROTATE_SETTINGS", "android.settings.DISPLAY_SETTINGS", "android.settings.ACCESSIBILITY_SETTINGS")) {
-            home(s); val i = android.content.Intent(a); log("$a -> ${i.resolveActivity(ctx.packageManager)}")
-            log("start: " + runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.exceptionOrNull()); for (k in 0 until 4) { Thread.sleep(1500); seen("  page $k") }
-        }
-        home(s); s.press("quick_settings"); for (k in 0 until 6) { Thread.sleep(500); seen("  panel $k") }
-        val dm = ctx.resources.displayMetrics
-        runBlocking { for (k in 0 until 3) { s.gesture(dm.widthPixels * .85f, dm.heightPixels * .35f, dm.widthPixels * .15f, dm.heightPixels * .35f, 250); Thread.sleep(900); seen("  next $k"); Thread.sleep(1500); seen("  next $k later") } }
-        look(s, "q_probe"); home(s)
-        for (w in listOf(false, true, false, true)) { val t = System.currentTimeMillis(); log("quickSwitch $w: " + runBlocking { s.quickSwitch(listOf("rotate", "rotation"), w) } + " in ${System.currentTimeMillis() - t} ms; phone says " + android.provider.Settings.System.getInt(ctx.contentResolver, "accelerometer_rotation", -1)) }
-        home(s)
+    /** Auto-rotate lives in the quick panel, on whatever page was open last: eight times in a row, also right after dark mode redrew everything. */
+    @Test fun q_quickPanel() {
+        val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "q_quickPanel.txt").apply { writeText("") }
+        fun turns() = android.provider.Settings.System.getInt(ctx.contentResolver, "accelerometer_rotation", -1)
+        val was = turns(); val dark = s.isDark(); val dm = ctx.resources.displayMetrics
+        val t00 = System.currentTimeMillis(); val stop = java.util.concurrent.atomic.AtomicBoolean(false); fun note(x: String) = synchronized(out) { out.appendText("   +${System.currentTimeMillis() - t00} $x\n") }
+        val watch = Thread { var last = turns(); var seen = ActivityLog.entries.size; note("starts at $last"); while (!stop.get()) { val now = turns(); if (now != last) note("PHONE: auto-rotate $last -> $now, in front ${s.currentPackage()}"); last = now; val e = ActivityLog.entries.toList(); if (e.size > seen) { e.drop(seen).forEach { note("log ${it.kind} ${it.text.take(160)}") }; seen = e.size }; Thread.sleep(40) } }.apply { start() }
+        try {
+            for (k in 0 until 8) runBlocking {
+                note("round $k: ${turns()}")
+                home(s); if (k % 4 == 1) { note("dark"); note(s.quickSwitch(listOf("dark theme", "dark mode"), !s.isDark())) }
+                // Leave the panel on another page each time.
+                if (k % 2 == 0) { s.press("quick_settings"); Thread.sleep(1500); repeat(k / 2) { s.gesture(dm.widthPixels * .85f, dm.heightPixels * .35f, dm.widthPixels * .15f, dm.heightPixels * .35f, 250); Thread.sleep(900) }; home(s) }
+                val want = turns() != 1; val t = System.currentTimeMillis(); val r = s.quickSwitch(listOf("rotate", "rotation"), want)
+                out.appendText("$k $want: $r in ${System.currentTimeMillis() - t} ms; phone says ${turns()}\n")
+                assertEquals("$k $r", if (want) 1 else 0, turns()); assertTrue(r, r.startsWith("Turned"))
+                assertTrue(s.quickSwitch(listOf("rotate", "rotation"), want).contains(" already "))
+            }
+        } finally { stop.set(true); watch.join(); runBlocking { if (was >= 0 && turns() != was) s.quickSwitch(listOf("rotate", "rotation"), was == 1); if (s.isDark() != dark) s.quickSwitch(listOf("dark theme", "dark mode"), dark) }; home(s) }
     }
 
     /** On a phone: how long does remembering take, and is it all still there after a restart? */

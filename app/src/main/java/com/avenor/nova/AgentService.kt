@@ -467,8 +467,6 @@ class AgentService : AccessibilityService() {
         fun turns(): Boolean? = if (!names.contains("rotate")) null else runCatching { android.provider.Settings.System.getInt(contentResolver, android.provider.Settings.System.ACCELEROMETER_ROTATION) == 1 }.getOrNull()
         if (turns() == want) return "Auto-rotate was already $word."
         val page = when {
-            // Its own page where the phone has one (Android 12+). In the quick panel it's on the second page, and a slow phone missed it there 1 time in 5.
-            names.contains("rotate") -> Intent("android.settings.AUTO_ROTATE_SETTINGS").resolveActivity(packageManager)?.let { "android.settings.AUTO_ROTATE_SETTINGS" }
             names.contains("airplane") -> android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS
             names.contains("bluetooth") -> android.provider.Settings.ACTION_BLUETOOTH_SETTINGS
             // Samsung: "Connections" has the Wi-Fi switch right on it.
@@ -518,18 +516,26 @@ class AgentService : AccessibilityService() {
             }
         }
         if (names.contains("wifi")) return "I couldn't find that switch."
-        // Otherwise: quick settings. It reopens on the last page used, so go back to page 1, then forward.
+        // Otherwise: quick settings. It reopens on the last page used: look there first, then back to page 1, then forward, and look at every page.
+        // (Found on the test phones: she swiped three times back without looking, a slow phone lost a swipe, and she missed the switch.)
         val before = read()
-        press("quick_settings"); kotlinx.coroutines.delay(700); settledScreen(null, 4000, before)
+        press("quick_settings"); kotlinx.coroutines.delay(500); settledScreen(null, 4000, before)
         val dm = resources.displayMetrics
-        suspend fun page(forward: Boolean) {
+        fun nr(s: String) = Regex("(?i)page (\\d+) of (\\d+)").find(s)?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
+        /** Turns a page and waits until it has really turned. False when there's no page that way. */
+        suspend fun turn(forward: Boolean): Boolean {
+            val was = read(); val at = nr(was)
+            if (at != null && at.first == (if (forward) at.second else 1)) return false
             val (a, b) = if (forward) 0.85f to 0.15f else 0.15f to 0.85f
-            gesture(dm.widthPixels * a, dm.heightPixels * 0.35f, dm.widthPixels * b, dm.heightPixels * 0.35f, 250)
-            kotlinx.coroutines.delay(900)
+            repeat(2) {
+                gesture(dm.widthPixels * a, dm.heightPixels * 0.35f, dm.widthPixels * b, dm.heightPixels * 0.35f, 250)
+                for (t in 0 until 7) { kotlinx.coroutines.delay(200); val now = read(); if (if (at != null) nr(now)?.let { it != at } == true else !Ways.same(now, was)) { kotlinx.coroutines.delay(250); return true } }
+            }
+            return false
         }
         var r = flipOnScreen(names, want)
-        if (r == null) { repeat(3) { page(forward = false) }; r = flipOnScreen(names, want) }
-        for (p in 0 until 3) { if (r != null) break; page(forward = true); r = flipOnScreen(names, want) }
+        for (back in 0 until 5) { if (r != null || !turn(forward = false)) break; r = flipOnScreen(names, want) }
+        for (on in 0 until 6) { if (r != null || !turn(forward = true)) break; r = flipOnScreen(names, want) }
         press("back"); kotlinx.coroutines.delay(300); press("back")
         if (turns() == want) return "Turned Auto-rotate $word."
         // The panel came too late or a swipe went missing: once more. (Never after a tap: that could turn it straight back.)
@@ -815,6 +821,7 @@ class AgentService : AccessibilityService() {
         // Tapping the row did nothing (Android 14's "Use Dark theme" bar): tap the switch itself.
         if (now != want) locate()?.second?.let { checkable(it) }?.let { sw ->
             val b = Rect().also { sw.getBoundsInScreen(it) }
+            ActivityLog.log("info", "$name didn't change (${now ?: "gone"}), so I tap the switch itself")
             if (!(sw.isClickable && sw.performAction(AccessibilityNodeInfo.ACTION_CLICK))) gesture(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 60)
             for (t in 0 until 6) { kotlinx.coroutines.delay(500); now = locate()?.second?.let { tileState(it) }; if (now == want) break }
         }
