@@ -1251,7 +1251,7 @@ class AgentService : AccessibilityService() {
     suspend fun drag(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long = 650) = gesture(x1, y1, x2, y2, ms)
 
     /** Performs a touch gesture and waits until it has really finished. */
-    private suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
+    internal suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
         WorkOverlay.passThrough(this, true)
         // Android needs a moment to really let touches through. Without it a button right under her own bar never felt

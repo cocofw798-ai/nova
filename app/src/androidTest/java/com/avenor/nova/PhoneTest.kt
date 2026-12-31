@@ -1113,6 +1113,23 @@ class PhoneTest {
         } finally { Agent.testBrain = null; home(s) }
     }
 
+    /** PROBE: what she sees when she looks for auto-rotate. */
+    @Test fun q_probe() {
+        val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "q_probe.txt").apply { writeText("") }; val t0 = System.currentTimeMillis()
+        fun log(x: String) = out.appendText("+${System.currentTimeMillis() - t0} $x\n")
+        fun seen(w: String) = log("$w: " + s.readScreen().replace("\n", " | ").take(1500))
+        for (a in listOf("android.settings.AUTO_ROTATE_SETTINGS", "android.settings.DISPLAY_SETTINGS", "android.settings.ACCESSIBILITY_SETTINGS")) {
+            home(s); val i = android.content.Intent(a); log("$a -> ${i.resolveActivity(ctx.packageManager)}")
+            log("start: " + runCatching { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.exceptionOrNull()); for (k in 0 until 4) { Thread.sleep(1500); seen("  page $k") }
+        }
+        home(s); s.press("quick_settings"); for (k in 0 until 6) { Thread.sleep(500); seen("  panel $k") }
+        val dm = ctx.resources.displayMetrics
+        runBlocking { for (k in 0 until 3) { s.gesture(dm.widthPixels * .85f, dm.heightPixels * .35f, dm.widthPixels * .15f, dm.heightPixels * .35f, 250); Thread.sleep(900); seen("  next $k"); Thread.sleep(1500); seen("  next $k later") } }
+        look(s, "q_probe"); home(s)
+        for (w in listOf(false, true, false, true)) { val t = System.currentTimeMillis(); log("quickSwitch $w: " + runBlocking { s.quickSwitch(listOf("rotate", "rotation"), w) } + " in ${System.currentTimeMillis() - t} ms; phone says " + android.provider.Settings.System.getInt(ctx.contentResolver, "accelerometer_rotation", -1)) }
+        home(s)
+    }
+
     /** On a phone: how long does remembering take, and is it all still there after a restart? */
     @Test fun y9_remembers() {
         val s = svc(); val out = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "y9_remembers.txt").apply { writeText("") }; fun log(x: String) = out.appendText(x + "\n")
