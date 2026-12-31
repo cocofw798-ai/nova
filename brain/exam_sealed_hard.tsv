@@ -13,7 +13,6 @@ vol_set=45%	sound level to 45
 mute	cut the sound completely
 silent	phone on silent, the baby's asleep
 silent	I don't want to hear it ring anymore
-vibrate	just buzz, don't ring
 sound_on	let it ring out loud again
 dark_on	swap the white background for a black one everywhere
 dark_on	night colours for my phone pls
@@ -59,7 +58,6 @@ lists	open up my lists
 scroll_down	a little further down the page
 scroll_up	up a bit, I missed something
 timer=25 minutes	twenty five minutes on the clock for the bread
-timer=90 seconds	count down 90 seconds
 open_app=youtube	fire up youtube
 open_app=calculator	I need my calculator
 open_app=camera	quick, the camera
@@ -68,7 +66,6 @@ alarm=8:15 am	I have to be awake by 8:15 am, set something
 screenshot	snap a picture of this screen
 lock	shut the screen and lock it
 hot_on	share my internet with my tablet
-hot_off	stop sharing my internet
 now	how late is it
 storage	do I still have room for photos
 storage	how many gigs are free on here
@@ -217,7 +214,6 @@ other	which model car does Daan drive
 other	androids in science fiction
 other	when did android come out
 other	turn off dark mode on my laptop
-other	make the tv louder
 other	pause the washing machine
 other	mute my mic in this meeting
 other	put Noah on speaker

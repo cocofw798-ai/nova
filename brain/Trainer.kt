@@ -15,7 +15,7 @@ class Lessons(val root: File) {
     val practice3 = maybe("practice_exam3.tsv"); val sealed3 = maybe("exam_sealed3.tsv"); val paper = sealed + sealed2 + sealed3
     /** FINAL=1: every choice is made, so the practice exam is just more lessons now. The sealed ones never are. */
     private val done = System.getenv("FINAL") == "1"
-    private val exams = ((if (done) emptyList() else practice + practice2 + practice3) + paper).map { School.norm(it.second) }.toSet()
+    private val exams = ((if (done) emptyList() else practice + practice2 + practice3) + paper + maybe("exam_sealed_hard.tsv")).map { School.norm(it.second) }.toSet()
     private fun mine(l: List<Pair<String, String>>) = l.filter { it.first.substringBefore('=') in names && School.norm(it.second).let { s -> s.isNotEmpty() && s !in exams } }.distinctBy { School.norm(it.second) }
     /** "@" becomes an app (one in five a name nobody knows: the phone has those too), "~" a time. */
     private fun put(l0: String, r: java.util.Random): String {

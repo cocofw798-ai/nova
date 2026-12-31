@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       extra:
-        description: "A second helping. 1: for the newest jobs, 2: for all the others. models: only look which AIs there are"
+        description: "A second helping. 1: for the newest jobs, 2: for all the others. 3: the same words meaning something else. models: only look which AIs there are"
         default: ""
 
 permissions:

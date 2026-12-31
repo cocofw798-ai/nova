@@ -61,6 +61,14 @@ def sealed_other(out):
 def near(name, what, model, out):
     l = ask(model, f"An assistant on an Android phone can do this: {what}. Write 30 things somebody could say to it that have the same words or the same subject in them, but where they do NOT want this done now: a question about how it works or whether it's on, something that happened, a message to somebody else about it, the same thing on another device or in another app, or at a later moment. Every line has to be clearly something else. One per line, English, no numbering, no quotes, nothing else.")
     with lock: out.extend(("other", x) for x in l)
+# The same words in a sentence that has nothing to do with the job. (She heard "light", "back" or "next" and got up for it.)
+TRAPS = ["where the most important words of that request mean something completely different: sayings, figures of speech, songs, films, food, sports, history, the body, nature, houses, cars",
+    "that people say out loud about their day, their family, their work or how they feel, and that happen to have one or two of the same words in them, without asking the phone for anything", "that ask the assistant for something else (a recipe, a fact, a text to write, advice, a search, something at home) with one or two of the same words in them",
+    "that say it is already done, was done by somebody else, must NOT be done, is only being talked about, or ask whether it is on or why it is so"]
+ROUND = ["without naming the function: they say what is going on around them and what they need the phone to do about it right now", "as a short everyday saying or a figure of speech that still clearly asks the phone for exactly this", "the way older people, children or people whose first language isn't English say it, still correct enough to understand"]
+def trap(cmd, what, model, kind, out):
+    l = ask(model, f"An assistant on an Android phone does this when somebody says \"{cmd}\": {what}. It must learn when NOT to do that. Write 30 short things people really say {kind}. In none of them may the speaker want the phone to do \"{cmd}\" or any other phone setting now. Every line different, natural, 3 to 14 words. One per line, English, no numbering, no quotes, nothing else.")
+    with lock: out.extend(("other", x) for x in l)
 def main():
     teach, th, exam = [], [], []
     extra = os.environ.get("EXTRA", ""); some = [m for m in means if (m[0] in NEW) == (extra == "1")]
@@ -72,7 +80,9 @@ def main():
         l = ask(model, f"Write 45 different things somebody could say to the assistant on their phone, all of this kind: {o}. Short, natural, varied. One per line, English, no numbering, no quotes, nothing else.")
         with lock: out.extend(("other", x) for x in l)
     ts = [threading.Thread(target=job, args=x) for x in th] + [threading.Thread(target=oth, args=(o, TEACH[(i + k) % 3], teach)) for i, o in enumerate(OTHER) for k in range(2)] + [threading.Thread(target=near, args=(m[0], m[2], TEACH[i % 3], teach)) for i, m in enumerate(means)] + [threading.Thread(target=job, args=(m[0], m[2], EXAM[0], st, exam)) for m in means if m[0] in NEW for st in STYLES[1:3]] + [threading.Thread(target=near, args=(m[0], m[2], EXAM[0], exam)) for m in means if m[0] in NEW]
-    if extra: ts = ts[:len(th)] + [threading.Thread(target=near, args=(m[0], m[2], t, teach)) for i, m in enumerate(some) for t in (TEACH if extra == "1" else TEACH[i % 3:][:1])]
+    if extra == "3":  # her fourth year: the same words, meaning something else
+        ts = [threading.Thread(target=trap, args=(m[1], m[2], TEACH[(i + k) % 3], t, teach)) for i, m in enumerate(means) for k, t in enumerate(TRAPS)] + [threading.Thread(target=job, args=(m[0], m[2], TEACH[(i + k) % 3], st, teach)) for i, m in enumerate(means) for k, st in enumerate(ROUND)]
+    elif extra: ts = ts[:len(th)] + [threading.Thread(target=near, args=(m[0], m[2], t, teach)) for i, m in enumerate(some) for t in (TEACH if extra == "1" else TEACH[i % 3:][:1])]
     paper = []
     if extra == "1":
         ts += [threading.Thread(target=job, args=(m[0], m[2], EXAM[0], st, exam)) for m in some for st in STYLES[1:3]]
