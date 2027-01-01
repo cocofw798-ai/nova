@@ -1,0 +1,40 @@
+  Standby: yes
+  Sample rate: 48000 Hz
+  HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Standby delay ns=3000000000
+    Type     Id Active Client Session Port Id S  Flags   Format Chn mask  SRate ST Usg CT  G db  L dB  R dB  VS dB   Server FrmCnt  FrmRdy F Underruns  Flushed BitPerfect InternalMute   Latency
+  Standby: yes
+  Sample rate: 48000 Hz
+  HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Standby delay ns=3000000000
+- Input thread 0x7733f466fb88, name AudioIn_E, tid 533, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+- Input thread 0x7733f466fb88, name AudioIn_16, tid 536, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+- Input thread 0x7733f466fb88, name AudioIn_1E, tid 538, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+- Input thread 0x7733f466fb88, name AudioIn_26, tid 540, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+- Input thread 0x7733f466fb88, name AudioIn_2E, tid 3755, type 3 (RECORD):
+-   Standby: yes
+-   Sample rate: 16000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+- Input thread 0x7733f466fb88, name AudioIn_36, tid 4082, type 3 (RECORD):
+-   Standby: yes
+-   Sample rate: 16000 Hz
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)

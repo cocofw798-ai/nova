@@ -1,0 +1,9 @@
+ok   her home is in front
+NOT  on her home. front: com.avenor.nova/.HomeActivity. loudest: loud 0. log: I/NovaEars( 4728): muted|I/NovaEars( 5867): mark293603348|I/NovaEars( 5893): mark1398625991| mic: 01-01 15:50:58:105 rec stop riid:151 uid:10209 session:193 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+01-01 15:50:59:596 rec update riid:159 uid:10209 session:201 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+NOT  again, right after. front: com.avenor.nova/.HomeActivity. loudest: loud 0. log: I/NovaEars( 4728): muted|I/NovaEars( 6563): mark3093822806|I/NovaEars( 6589): mark1292421348| mic: 01-01 15:51:36:441 rec stop riid:159 uid:10209 session:201 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+01-01 15:51:37:607 rec update riid:167 uid:10209 session:209 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+NOT  over another app. front: com.android.settings/.homepage.SettingsHomepageActivity. loudest: loud 0. log: I/NovaEars( 7174): mark198006720|I/NovaEars( 7201): mark771225111|I/NovaEars( 7227): mark3241528352| mic: 01-01 15:52:18:072 rec stop riid:167 uid:10209 session:209 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+01-01 15:52:18:985 rec update riid:175 uid:10209 session:217 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+NOT  after the screen was off. front: com.avenor.nova/.HomeActivity. loudest: loud 0. log: I/NovaEars( 8359): mark2709113816|I/NovaEars( 8387): mark1596410215|I/NovaEars( 8420): mark3065123025| mic: 01-01 15:53:09:257 rec stop riid:183 uid:10209 session:225 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
+01-01 15:53:16:059 rec update riid:191 uid:10209 session:233 src:VOICE_RECOGNITION not silenced pack:com.avenor.nova
