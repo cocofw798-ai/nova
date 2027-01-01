@@ -1,0 +1,41 @@
+microphone: live-fresh
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+stream ended
+saying 1.129625 s
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "Cancelling all calls" 	debug_error_string = "UNAVAILABLE:Cancelling all calls" >
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last
+again: <_InactiveRpcError of RPC that terminated with: 	status = StatusCode.UNAVAILABLE 	details = "failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:8554: Failed to connect to remote host: Connection refused" 	debug_error_string = "UNAVAILABLE:failed to connect to all addresses; last

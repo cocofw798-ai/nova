@@ -1,0 +1,25 @@
+ok   her home is in front
+ok   on her home (try 1): heard her name; mood Idle, running false, home true, lock false, app false|paused|ready for your words|listening stopped, code 12|
+ok   again, right after (try 2): heard her name; mood Idle, running false, home true, lock false, app false|paused|listening stopped, code 12|
+ok   over another app (try 1): heard her name; mood Idle, running false, home false, lock false, app false|paused|
+ok   after the screen was off (try 1): heard her name; mood Idle, running false, home true, lock false, app false|paused|listening stopped, code 13|
+     right after the update, before you look: not silenced, I/NovaEars( 6828): listening
+ok   after an update (try 1): heard her name; mood Idle, running false, home true, lock false, app false|paused|ready for your words|listening stopped, code 13|
+     started again by Android: not silenced
+ok   after Android stopped her while you were in another app (try 1): heard her name; mood Idle, running false, home true, lock false, app false|paused|listening stopped, code 13|ready for your words|
+ok   after a restart (try 1): heard her name; mood Idle, running false, home true, lock false, app false|paused|ready for your words|
+OK (1 test)
+Pin set to '1234'
+ok   she stands in front of the lock
+ok   and it is locked
+ok   every time (1)
+ok   every time (2)
+ok   every time (3)
+ok   after the swipe it is still locked
+ok   the PIN opens it
+ok   and you're back where you were
+ok   Home doesn't get past the lock
+ok   she lets the screen go dark by herself
+  mWakefulness=Asleep
+ok   she hears her name there
+Lock credential cleared

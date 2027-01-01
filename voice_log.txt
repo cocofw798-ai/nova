@@ -1,0 +1,153 @@
+01-01 16:00:58.232 I/NovaEars( 3662): loading
+01-01 16:01:04.723 I/NovaEars( 3662): listening
+01-01 16:01:06.744 D/NovaEars( 3662): loud 8
+01-01 16:01:08.747 D/NovaEars( 3662): loud 50
+01-01 16:01:10.762 D/NovaEars( 3662): loud 50
+01-01 16:01:13.370 D/NovaEars( 3662): loud 50
+01-01 16:01:14.832 D/NovaEars( 3662): loud 50
+01-01 16:01:16.748 D/NovaEars( 3662): loud 50
+01-01 16:01:18.311 I/NovaEars( 5111): mark2992018078
+01-01 16:01:18.744 D/NovaEars( 3662): loud 50
+01-01 16:01:20.744 D/NovaEars( 3662): loud 32768
+01-01 16:01:20.767 I/NovaEars( 3662): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:01:20.781 I/NovaEars( 3662): paused
+01-01 16:01:21.580 I/NovaEars( 3662): ready for your words
+01-01 16:01:22.024 I/NovaEars( 3662): listening stopped, code 12
+01-01 16:01:24.688 I/NovaEars( 3662): listening
+01-01 16:01:26.872 D/NovaEars( 3662): loud 13310
+01-01 16:01:30.857 D/NovaEars( 3662): loud 13310
+01-01 16:01:31.824 D/NovaEars( 3662): loud 13310
+01-01 16:01:33.045 D/NovaEars( 3662): loud 13310
+01-01 16:01:34.399 D/NovaEars( 3662): loud 13310
+01-01 16:01:36.396 D/NovaEars( 3662): loud 13310
+01-01 16:01:37.254 I/NovaEars( 5399): mark532734
+01-01 16:01:38.399 D/NovaEars( 3662): loud 32768
+01-01 16:01:40.395 D/NovaEars( 3662): loud 25956
+01-01 16:01:42.396 D/NovaEars( 3662): loud 50
+01-01 16:01:44.412 D/NovaEars( 3662): loud 50
+01-01 16:01:46.395 D/NovaEars( 3662): loud 50
+01-01 16:01:47.805 I/NovaEars( 5619): mark1599618667
+01-01 16:01:48.395 D/NovaEars( 3662): loud 50
+01-01 16:01:49.815 I/NovaEars( 3662): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:01:49.825 I/NovaEars( 3662): paused
+01-01 16:01:50.901 I/NovaEars( 3662): listening stopped, code 12
+01-01 16:01:53.139 I/NovaEars( 3662): listening
+01-01 16:01:55.184 D/NovaEars( 3662): loud 13310
+01-01 16:01:57.043 D/NovaEars( 3662): loud 13310
+01-01 16:01:59.048 D/NovaEars( 3662): loud 13310
+01-01 16:02:01.045 D/NovaEars( 3662): loud 13310
+01-01 16:02:03.052 D/NovaEars( 3662): loud 13310
+01-01 16:02:05.049 D/NovaEars( 3662): loud 13310
+01-01 16:02:07.168 D/NovaEars( 3662): loud 13310
+01-01 16:02:09.374 D/NovaEars( 3662): loud 13310
+01-01 16:02:11.306 D/NovaEars( 3662): loud 13310
+01-01 16:02:13.037 D/NovaEars( 3662): loud 13310
+01-01 16:02:13.215 I/NovaEars( 5948): mark51013145
+01-01 16:02:15.222 D/NovaEars( 3662): loud 32768
+01-01 16:02:15.529 I/NovaEars( 3662): heard her name; mood Idle, running false, home false, lock false, app false
+01-01 16:02:15.799 I/NovaEars( 3662): paused
+01-01 16:02:17.065 I/NovaEars( 3662): ready for your words
+01-01 16:02:17.066 I/NovaEars( 3662): listening stopped, code 13
+01-01 16:02:22.033 I/NovaEars( 3662): listening
+01-01 16:02:24.030 D/NovaEars( 3662): loud 13310
+01-01 16:02:26.033 D/NovaEars( 3662): loud 13310
+01-01 16:02:28.030 D/NovaEars( 3662): loud 13310
+01-01 16:02:30.030 D/NovaEars( 3662): loud 13310
+01-01 16:02:31.441 I/NovaEars( 3662): paused
+01-01 16:02:38.498 I/NovaEars( 3662): listening
+01-01 16:02:40.544 D/NovaEars( 3662): loud 13310
+01-01 16:02:42.547 D/NovaEars( 3662): loud 13310
+01-01 16:02:42.599 I/NovaEars( 6705): mark61977
+01-01 16:02:44.544 D/NovaEars( 3662): loud 32768
+01-01 16:02:44.951 I/NovaEars( 3662): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:02:44.965 I/NovaEars( 3662): paused
+01-01 16:02:45.398 I/NovaEars( 3662): listening stopped, code 13
+01-01 16:02:47.908 I/NovaEars( 3662): listening
+01-01 16:02:49.835 D/NovaEars( 3662): loud 13310
+01-01 16:02:51.833 D/NovaEars( 3662): loud 13310
+01-01 16:02:53.835 D/NovaEars( 3662): loud 13310
+01-01 16:02:55.832 D/NovaEars( 3662): loud 13310
+01-01 16:02:57.836 D/NovaEars( 3662): loud 13310
+01-01 16:02:59.834 D/NovaEars( 3662): loud 13310
+01-01 16:03:01.932 D/NovaEars( 3662): loud 13310
+01-01 16:03:03.832 D/NovaEars( 3662): loud 13310
+01-01 16:03:06.625 I/NovaEars( 6828): loading
+01-01 16:03:08.005 I/NovaEars( 6828): listening
+01-01 16:03:10.020 D/NovaEars( 6828): loud 13310
+01-01 16:03:12.020 D/NovaEars( 6828): loud 13310
+01-01 16:03:14.021 D/NovaEars( 6828): loud 13310
+01-01 16:03:16.020 D/NovaEars( 6828): loud 13310
+01-01 16:03:18.020 D/NovaEars( 6828): loud 13310
+01-01 16:03:20.022 D/NovaEars( 6828): loud 13310
+01-01 16:03:22.052 D/NovaEars( 6828): loud 13310
+01-01 16:03:24.021 D/NovaEars( 6828): loud 13310
+01-01 16:03:25.402 I/NovaEars( 7457): mark2765914323
+01-01 16:03:26.020 D/NovaEars( 6828): loud 13310
+01-01 16:03:27.630 I/NovaEars( 6828): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:03:27.641 I/NovaEars( 6828): paused
+01-01 16:03:28.301 I/NovaEars( 6828): ready for your words
+01-01 16:03:28.301 I/NovaEars( 6828): listening stopped, code 13
+01-01 16:03:30.689 I/NovaEars( 6828): listening
+01-01 16:03:32.294 D/NovaEars( 6828): loud 13310
+01-01 16:03:34.434 D/NovaEars( 6828): loud 13310
+01-01 16:03:36.305 D/NovaEars( 6828): loud 13310
+01-01 16:03:38.476 D/NovaEars( 6828): loud 13310
+01-01 16:03:40.318 D/NovaEars( 6828): loud 13310
+01-01 16:03:42.296 D/NovaEars( 6828): loud 13310
+01-01 16:03:44.293 D/NovaEars( 6828): loud 13310
+01-01 16:03:46.293 D/NovaEars( 6828): loud 13310
+01-01 16:03:48.293 D/NovaEars( 6828): loud 13310
+01-01 16:03:48.301 I/NovaEars( 6828): voice typing never answered
+01-01 16:03:50.877 I/NovaEars( 7553): loading
+01-01 16:03:51.691 I/NovaEars( 7553): listening
+01-01 16:03:53.688 D/NovaEars( 7553): loud 13310
+01-01 16:03:55.688 D/NovaEars( 7553): loud 13310
+01-01 16:03:57.688 D/NovaEars( 7553): loud 13310
+01-01 16:03:59.688 D/NovaEars( 7553): loud 13310
+01-01 16:04:01.688 D/NovaEars( 7553): loud 13310
+01-01 16:04:03.691 D/NovaEars( 7553): loud 13310
+01-01 16:04:05.693 D/NovaEars( 7553): loud 13310
+01-01 16:04:07.691 D/NovaEars( 7553): loud 13310
+01-01 16:04:08.837 I/NovaEars( 8132): mark1706224633
+01-01 16:04:09.688 D/NovaEars( 7553): loud 18010
+01-01 16:04:11.103 I/NovaEars( 7553): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:04:11.115 I/NovaEars( 7553): paused
+01-01 16:04:11.759 I/NovaEars( 7553): listening stopped, code 13
+01-01 16:04:11.759 I/NovaEars( 7553): ready for your words
+01-01 16:04:14.060 I/NovaEars( 7553): listening
+01-01 16:04:15.824 D/NovaEars( 7553): loud 13310
+01-01 16:04:17.824 D/NovaEars( 7553): loud 13310
+01-01 16:04:19.825 D/NovaEars( 7553): loud 13310
+01-01 16:04:21.888 D/NovaEars( 7553): loud 13310
+01-01 16:04:23.824 D/NovaEars( 7553): loud 13310
+01-01 16:04:25.821 D/NovaEars( 7553): loud 13310
+01-01 16:04:54.340 I/NovaEars( 1574): loading
+01-01 16:05:00.681 I/NovaEars( 1574): listening
+01-01 16:05:20.933 I/NovaEars( 4496): mark393815761
+01-01 16:05:23.335 I/NovaEars( 1574): heard her name; mood Idle, running false, home true, lock false, app false
+01-01 16:05:23.346 I/NovaEars( 1574): paused
+01-01 16:05:24.687 I/NovaEars( 1574): ready for your words
+01-01 16:05:27.683 I/NovaEars( 1574): listening stopped, code 13
+01-01 16:05:29.378 I/NovaEars( 1574): listening
+01-01 16:05:45.023 I/NovaEars( 4736): loading
+01-01 16:05:52.971 I/NovaEars( 4736): listening
+01-01 16:05:54.889 I/NovaEars( 5366): loading
+01-01 16:06:02.616 I/NovaEars( 5366): listening
+01-01 16:06:11.762 I/NovaEars( 5366): paused
+01-01 16:06:17.384 I/NovaEars( 5366): listening
+01-01 16:06:22.197 I/NovaEars( 5366): paused
+01-01 16:06:27.796 I/NovaEars( 5366): listening
+01-01 16:06:29.895 I/NovaEars( 5366): paused
+01-01 16:06:35.784 I/NovaEars( 5366): listening
+01-01 16:06:37.869 I/NovaEars( 5366): paused
+01-01 16:06:43.763 I/NovaEars( 5366): listening
+01-01 16:06:55.140 I/NovaEars( 5366): paused
+01-01 16:07:01.654 I/NovaEars( 5366): listening
+01-01 16:07:07.904 I/NovaEars( 5366): paused
+01-01 16:07:13.497 I/NovaEars( 5366): listening
+01-01 16:07:28.001 I/NovaEars( 5366): paused
+01-01 16:07:33.936 I/NovaEars( 5366): listening
+01-01 16:07:35.039 I/NovaEars( 6410): m93
+01-01 16:07:37.145 I/NovaEars( 5366): heard her name; mood Idle, running false, home false, lock true, app false
+01-01 16:07:37.155 I/NovaEars( 5366): paused
+01-01 16:07:37.354 I/NovaEars( 5366): ready for your words
