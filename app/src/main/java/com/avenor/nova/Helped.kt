@@ -31,7 +31,7 @@ object Helped {
         if (on) return
         runCatching { val i = svc.serviceInfo; types = i.eventTypes; i.eventTypes = types or AccessibilityEvent.TYPE_VIEW_CLICKED; svc.serviceInfo = i }
         on = true
-        WorkOverlay.felt = { at -> if (on && !mine(at)) add(Tap("", "", at)) }
+        WorkOverlay.felt = { at -> if (on && !OwnWindow.want && !mine(at) /* side by side you just use your phone */) add(Tap("", "", at)) }
     }
     /** The job is over. */
     fun stop(c: Context) {

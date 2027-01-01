@@ -611,22 +611,24 @@ private fun Ask(q: String) {
 private fun Menu(c: Context, act: ComponentActivity, onEars: () -> Unit, onDone: () -> Unit) {
     @Composable fun row(title: String, sub: String, key: String, start: Boolean = NovaHome.prefs(c).getBoolean(key, true), set: (Boolean) -> Unit = { NovaHome.set(c, key, it) }) {
         var on by remember(start) { mutableStateOf(start) }
-        Row(Modifier.fillMaxWidth().press(title) { on = !on; set(on) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().press(title) { on = !on; set(on) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) { T(title, 17, w = FontWeight.SemiBold); T(sub, 14, Soft, lines = 2) }
             Box(Modifier.size(54.dp, 30.dp).clip(RoundedCornerShape(11.dp)).then(if (on) Modifier.background(Lilac) else Modifier.background(Color(0x2EB88CFF))).padding(4.dp), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (on) Dark else Soft)) }
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) { T("My home screen", 20, w = FontWeight.SemiBold, m = Modifier.weight(1f)); Box(Modifier.size(44.dp).press("Close", onTap = onDone), contentAlignment = Alignment.Center) { Icon24(Ic.close, Ink, 22.dp) } }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         row("Show what messages say", "Off: only the app and who it's from.", "words")
         row("Apps in my purple", "Off: their own colours.", "purple")
         row("I move while you look", "Off: I stand still. Saves a little battery.", "moves")
         row("Me on your lock screen", "Swipe up, then your own fingerprint or PIN.", "lock", LockScreen.on(c)) { LockScreen.set(c, it) }
+        row("Work in my own window", if (OwnWindow.on(c)) "Small jobs happen beside you, your app stays." else "I do my jobs beside you. I try it out first.", "own", OwnWindow.on(c)) { if (it) { onDone(); Agent.run("try your own window", Agent.configFrom(c)) } else OwnWindow.set(c, false) }
         val ears by WakeService.state; val on = remember(ears, NovaHome.version.intValue) { WakeService.enabled(c) }
         row("Listen for \"Hey Nova\"", if (on) WakeService.line(c) else "I only listen for my name, on the phone.", "wake", on) { if (it) onEars() else { WakeService.turn(c, false); NovaHome.version.intValue++ } }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().press("Open Nova's app") { onDone(); Visits.open(c, Tab.Overview) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.home, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Open my app: room, chat, settings", 16, w = FontWeight.SemiBold) }
-        Row(Modifier.fillMaxWidth().press("Back to the old home") { NovaHome.leave(c); act.finish() }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.back, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Back to ${remember { NovaHome.other(c)?.second ?: "the old home" }}", 16, w = FontWeight.SemiBold) }
+        }
+        Row(Modifier.fillMaxWidth().press("Open Nova's app") { onDone(); Visits.open(c, Tab.Overview) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.home, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Open my app: room, chat, settings", 16, w = FontWeight.SemiBold) }
+        Row(Modifier.fillMaxWidth().press("Back to the old home") { NovaHome.leave(c); act.finish() }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.back, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Back to ${remember { NovaHome.other(c)?.second ?: "the old home" }}", 16, w = FontWeight.SemiBold) }
         T("Made by Avenor Digital Studios", 13, Soft, m = Modifier.padding(top = 6.dp))
     }
 }

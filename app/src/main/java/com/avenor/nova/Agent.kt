@@ -525,11 +525,13 @@ object Agent {
             running.value = false
             status.value = ""
             mood.value = Mood.Idle
-            AgentService.instance?.hideOverlay()
+            AgentService.instance?.let { OwnWindow.end(it, false, ""); it.hideOverlay() }
             WakeService.resumeWhenQuiet()
         }
     }
 
+    /** You said where: in her own window (true) or on the whole screen (false). */
+    private var ownAsked: Boolean? = null
     /** Which task owns the "running" state (a stopped one that finishes late mustn't touch it). */
     @Volatile private var runGen = 0
 
@@ -547,6 +549,22 @@ object Agent {
             return
         }
         if (running.value || said.isBlank()) return
+        // "… in your own window", "… on the whole screen": that's about where, the rest is the job.
+        OwnWindow.split(said).let { (job0, inOwn) -> if (inOwn != null && job0.isNotBlank() && OwnWindow.wish(said) == null) { ownAsked = inOwn; try { run(job0, cfg, byVoice) } finally { ownAsked = null }; return } }
+        val where = ownAsked; OwnWindow.drop()
+        if (OwnWindow.TRY.matches(said.trim()) || OwnWindow.wish(said) != null) {
+            messages.add(ChatMsg(true, said)); persist()
+            val svc = AgentService.instance ?: run { reply("I can't control the phone yet. Open ⚙ and tap \"Turn on\" to give Nova accessibility access."); return }
+            if (OwnWindow.wish(said) == false) { OwnWindow.set(svc, false); reply("Okay, I'll use the whole screen for my jobs again."); return }
+            running.value = true; taskStarted.longValue = System.currentTimeMillis(); taskNow.value = said; Visits.leave(); val gen = ++runGen
+            job = scope.launch {
+                try { reply(OwnWindow.tryOut(svc) { setStatus(svc, it) }) }
+                catch (e: CancellationException) { if (gen == runGen) reply("Stopped.") }
+                catch (e: Exception) { ActivityLog.log("error", e.toString()); reply("⚠ ${e.message ?: "Something went wrong."}") }
+                finally { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; svc.hideOverlay() } }
+            }
+            return
+        }
         lastCfg = cfg
         // A routine running by itself: not something you just asked for.
         val quiet = quietRun; quietRun = false
@@ -892,6 +910,10 @@ object Agent {
         val gen = ++runGen
         job = scope.launch {
             try {
+                OwnWindow.tidy()
+                // Side by side with you, in a window of her own? Not for what's about your own screen, and not when you asked for a window yourself.
+                // Messages to people stay on the whole screen, where you see everything she writes. Her exams too: those are about her hands.
+                if (pop == null && two == null && twoMove == null && msg == null && !testing && (where != null || way == null && lane == null)) OwnWindow.begin(svc, prompt, where)
                 if (otherTime) {
                     setStatus(svc, "changing the alarm")
                     Alarms.move(svc, said)?.let { r ->
@@ -949,6 +971,7 @@ object Agent {
                         val nr = withContext(Dispatchers.IO) { PhoneData.numberOf(svc, name) }?.second?.firstOrNull()
                         val yes = confirm(svc, "Shall I delete $name${if (nr == null) "" else " ($nr)"} from your contacts?", "delete")
                         if (yes.startsWith("The user said NO") || yes.startsWith("No answer")) { ActivityLog.log("done", "$name stays"); reply("Okay, $name stays in your contacts."); return@launch }
+                        OwnWindow.widen(svc, "deleting happens with the whole page in sight")
                         setStatus(svc, "deleting $name")
                         if (PhoneData.drop(svc, name)) {
                             ActivityLog.log("act", "by hand: delete $name → gone from the contacts"); ActivityLog.log("done", "Deleted $name from the contacts"); ActivityLog.log("result", "⚡ no AI needed"); Undo.remember(emptyList(), listOf("the contact I deleted"))
@@ -1035,14 +1058,15 @@ object Agent {
                 }
                 if (plainSwitch) {
                     setStatus(svc, "flipping the switch")
-                    val r = flip(svc, switchNames!!, switchWant!!)
+                    var r = flip(svc, switchNames!!, switchWant!!)
+                    if (r.startsWith("I ") && OwnWindow.widen(svc, "it didn't work in there")) r = flip(svc, switchNames, switchWant)
                     Undo.remember(listOfNotNull(Undo.switch(switchNames, switchWant, r)), emptyList())
                     ActivityLog.log(if (r.startsWith("I ")) "warn" else "done", "Switch by hand: $r")
                     // Done by hand in a few seconds, no AI needed. If that failed, her AIs take over.
                     if (!r.startsWith("I ")) { ActivityLog.log("result", "⚡ no AI needed"); reply("⚡ $r"); return@launch }
                 }
                 if (hers != null) {
-                    Apprentice.doIt(svc, hers)?.let { r -> ActivityLog.log("done", "By herself: ${r.take(120)}"); reply("🧠 $r"); return@launch }
+                    (Apprentice.doIt(svc, hers) ?: if (OwnWindow.widen(svc, "it didn't work in there")) Apprentice.doIt(svc, hers) else null)?.let { r -> ActivityLog.log("done", "By herself: ${r.take(120)}"); reply("🧠 $r"); return@launch }
                     if (cfg.drivers.isEmpty() || !online(svc)) { reply("I know this one, but it didn't work just now, and I can't ask my AIs ${if (cfg.drivers.isEmpty()) "without a key" else "without internet"}."); return@launch }
                 }
                 loop(svc, rest, history, cfg, resume + explain + earlier + laneNote + handNote)
@@ -1061,7 +1085,7 @@ object Agent {
                 // Into her diary: what she did, how long it took, and her verdict on herself.
                 val failed = answer.startsWith("⚠") || answer.startsWith("Stopped") || answer.startsWith("I used my") || !answer.startsWith("I think so, but") &&
                     Regex("(?i)\\b(couldn'?t|can'?t|unable|sorry|failed)\\b").containsMatchIn(answer.take(120))
-                if (gen == runGen) runCatching { Helped.stop(ctx); Notebook.rest(ctx) }
+                if (gen == runGen) runCatching { Helped.stop(ctx); Notebook.rest(ctx); OwnWindow.end(svc, !failed && !answer.startsWith("Stopped") && !answer.trimEnd().endsWith("?"), prompt) }
                 // In a test nothing is kept: no diary, no habits, nothing learned about you.
                 if (testing) { if (gen == runGen) { running.value = false; status.value = ""; mood.value = Mood.Idle; AgentService.instance?.hideOverlay() }; return@launch }
                 if (!answer.startsWith("Stopped")) outcome.value = !failed to System.currentTimeMillis()
@@ -1108,8 +1132,13 @@ object Agent {
         val left = ArrayList<Pair<String, Smarts.Hand>>()
         val back = ArrayList<Pair<String, Smarts.Hand>>(); val stays = ArrayList<String>() // for "undo"
         var numberWas: String? = null
-        for (job in jobs) {
-            val j = job.second
+        val todo = ArrayDeque(jobs); val again = HashSet<String>()
+        while (todo.isNotEmpty()) {
+            val job = todo.removeFirst(); val j = job.second; val inThere = OwnWindow.want && OwnWindow.whole.isEmpty()
+            // Filling in people and appointments: with the whole form in sight.
+            if (j is Smarts.Hand.Contact || j is Smarts.Hand.NewNumber || j is Smarts.Hand.Errand) OwnWindow.widen(svc, "a form")
+            // "A bit bigger", "a bit darker": done twice is too much, so not first in there and then again.
+            if (j is Smarts.Hand.TextSize || j is Smarts.Hand.Dim) OwnWindow.widen(svc, "one step at a time")
             val wayBack = if (j is Smarts.Hand.Skill) Undo.before(svc, j.name, j.args) else null
             val timeoutWas = if (j is Smarts.Hand.ScreenTimeout) Undo.timeout(svc) else null
             val r: String? = when (j) {
@@ -1121,7 +1150,7 @@ object Agent {
                 is Smarts.Hand.Brightness -> {
                     setStatus(svc, "setting the brightness")
                     var at: Int? = null
-                    for (go in 0..2) { // a slow phone shows the slider, or where it is now, a moment too late: look again
+                    for (go in 0..(if (OwnWindow.want && OwnWindow.whole.isEmpty()) 0 else 2)) { // a slow phone shows the slider, or where it is now, a moment too late: look again
                         svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "display")) }
                         val out = svc.setSlider(null, j.percent, "brightness")
                         at = Regex("is now at (\\d+)%").find(out)?.groupValues?.get(1)?.toIntOrNull()
@@ -1155,13 +1184,21 @@ object Agent {
                 }
                 is Smarts.Hand.ScreenTimeout -> {
                     setStatus(svc, "setting the screen timeout")
-                    svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
-                    val list = svc.read()
-                    (if (svc.findAndClick("Screen timeout").startsWith("Done")) {
+                    suspend fun onPage(): String? {
+                        svc.arrive { Skills.run(svc, "open_settings", JSONObject().put("page", "screen_timeout")) }
+                        val list = svc.read()
+                        if (!svc.findAndClick("Screen timeout").startsWith("Done")) return null
                         svc.settledScreen(before = list)
-                        svc.setSwitchNamed(listOf(j.option), true)?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
+                        return svc.setSwitchNamed(listOf(j.option), true)?.takeIf { it.startsWith("Turned") || it.contains(" already ") }
                             ?.let { if (it.startsWith("Turned")) "Screen timeout is ${j.option} now." else "Screen timeout was already ${j.option}." }
-                    } else null) ?: svc.findChoice("screen timeout", j.option)?.let { if ("already" in it) "Screen timeout was already ${j.option}." else "Screen timeout is ${j.option} now." }
+                    }
+                    // (You can touch your own app just when she's choosing, and then her window is out of sight for a moment; or a busy phone shows the page too late: once more.)
+                    (onPage() ?: onPage() ?: svc.findChoice("screen timeout", j.option)?.let { if ("already" in it) "Screen timeout was already ${j.option}." else "Screen timeout is ${j.option} now." })?.takeIf {
+                        // The dot stood there, and the phone itself still had the old time (seen once on a test phone). The phone has the last word.
+                        fun took() = Undo.timeout(svc).let { now -> now == null || now == j.option }
+                        for (t in 0 until 10) { if (took()) break; delay(300) }
+                        took().also { ok -> if (!ok) ActivityLog.log("warn", "The screen timeout says ${j.option}, but the phone still has ${Undo.timeout(svc)}") }
+                    }
                 }
                 is Smarts.Hand.TextSize -> {
                     setStatus(svc, "changing the text size")
@@ -1197,7 +1234,8 @@ object Agent {
             }
             ActivityLog.log("act", "by hand: ${job.first} → ${r ?: "didn't work"}")
             // One job that fails doesn't hold up the others (an alarm still gets set when the brightness won't budge).
-            if (r == null) { left.add(job); continue }
+            // In her own window: then first once more on the whole screen, where she can do more.
+            if (r == null) { if (OwnWindow.widen(svc, "it didn't work in there") || inThere && again.add(job.first)) todo.addFirst(job) else left.add(job); continue }
             said.add(r)
             when (j) {
                 is Smarts.Hand.Switch -> { if (r.contains("Power saving off")) stays.add("Power saving"); Undo.switch(j.names, j.on, r) }
@@ -1821,11 +1859,12 @@ object Agent {
                     "look_at_screen" -> lookTool(svc, cfg, prompt, call).also { lastLook = it }
                     "ask_gemini", "look_at_photo", "use_camera", "look_up", "confirm" -> lookTool(svc, cfg, prompt, call)
                     "go_to" -> goTo(svc, call.args, walk)
-                    "send_message" -> sendMessage(svc, prompt, call.args).let { r ->
+                    // Messages to people: always with the whole chat in sight.
+                    "send_message" -> { OwnWindow.widen(svc, "a message to somebody"); sendMessage(svc, prompt, call.args).let { r ->
                         // A question for you, or "not sent because…": said at once. (Her AI once thought about it for 20 more seconds.)
                         if (turn.calls.size == 1 && r.startsWith(TELL_USER)) sayNow = r.removePrefix(TELL_USER)
                         r
-                    }
+                    } }
                     else -> {
                         setStatus(svc, describe(call.name, call.args))
                         // Remember what was tapped by name, not by id (ids change between screens).
@@ -2073,6 +2112,8 @@ object Agent {
             if (seenScreens.add(Ways.clockless(screen).hashCode())) newAt = System.currentTimeMillis()
             if ((sameScreen >= 1 || repeating) && emptySearches < 3) {
                 stuck++
+                // Maybe it's just too small in there: the same app on the whole screen, before anything else.
+                if (OwnWindow.widen(svc, "I got stuck in there", reopen = true)) { stuck = 0; sameScreen = 0; screen = svc.read() + "\n\nYour small window was too small for this: you have the whole screen now. The element numbers are new. Go on from here." }
                 // Stuck for a minute and a new plan didn't help either: ask the one who knows, instead of trying on and on.
                 if (Smarts.askForHelp(helpOn(svc), stuck, System.currentTimeMillis() - newAt, System.currentTimeMillis() - loopStart, uiActions)) {
                     ActivityLog.log("warn", "Stuck for ${(System.currentTimeMillis() - newAt) / 1000}s: asking for help")
@@ -2555,7 +2596,7 @@ object Agent {
         Skills.run(svc, "new_contact", a)
         // Only when the form really shows the name, and only done when the form is gone.
         val save = Regex("\"Save\"|\\(Save\\)")
-        fun form(s: String) = s.contains(who.substringBefore(' '), true) && save.containsMatchIn(s)
+        fun form(s: String) = save.containsMatchIn(s) && (s.contains(who.substringBefore(' '), true) || OwnWindow.want && svc.holds(who.substringBefore(' ')))
         if (svc.waitFor(9000, ::form) == null) {
             // On a very slow phone the form never came. Once more, but only when it really isn't there: nobody is added twice.
             val front = svc.currentPackage(); ActivityLog.log("info", "The new contact page didn't come (I see ${front ?: "nothing"})")

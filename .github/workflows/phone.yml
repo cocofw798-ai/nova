@@ -12,6 +12,10 @@ on:
         description: "1 = run everything with Nova as the phone's home screen"
         default: ""
 
+      own:
+        description: "1 = run everything in her own window (side by side)"
+        default: ""
+
 permissions:
   contents: write
 
@@ -27,7 +31,7 @@ jobs:
           - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 1" }
           - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 2" }
           - { part: main4, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 3" }
-          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
+          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home,com.avenor.nova.PhoneTest#y7_calledFromTheBack,com.avenor.nova.PhoneTest#y9_ownWindow" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -58,7 +62,7 @@ jobs:
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             # One of the phones can do floating windows (like a Samsung); the setting needs a restart.
-            [ "${{ matrix.part }}" != room ] || (adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; adb reboot; sleep 8; adb wait-for-device; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 12; adb shell input keyevent 82)
+            [ "${{ matrix.part }}" != room ] && [ "${{ inputs.only }}" != y9_ownWindow ] && [ -z "${{ inputs.own }}" ] || (adb shell settings put global enable_freeform_support 1; adb shell settings put global force_resizable_activities 1; sleep 5; adb reboot; sleep 8; adb wait-for-device; for i in $(seq 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 12; adb shell input keyevent 82)
             adb install -r -g app/build/outputs/apk/debug/app-debug.apk
             adb shell settings put secure enabled_accessibility_services com.avenor.nova/com.avenor.nova.AgentService
             adb shell settings put secure accessibility_enabled 1
@@ -70,7 +74,7 @@ jobs:
             adb shell am start -W -a android.settings.SETTINGS; sleep 6; adb shell am start -W -a android.settings.DEVICE_INFO_SETTINGS; sleep 4; adb shell am start -W -a android.settings.DISPLAY_SETTINGS; sleep 3; adb shell input keyevent HOME; sleep 3
             (adb logcat -v time > live.txt 2>&1 &)
             (while sleep 3; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ') $(free -m | sed -n 2p)"; done > host.txt 2>&1 &)
-            adb shell am instrument -w -r ${{ inputs.home && '-e asHome 1' || '' }} $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
+            adb shell am instrument -w -r ${{ inputs.home && '-e asHome 1' || '' }} ${{ inputs.own && '-e own 1' || '' }} $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             tail -4 host.txt; ls -la live.txt; pgrep -a qemu | cut -c1-80 || echo "EMULATOR IS GONE"
             timeout 5 adb get-state || (echo "== last phone log"; grep -iE "nova|EGL_emu|FATAL|watchdog" live.txt | tail -30 | cut -c1-200; tail -8 live.txt | cut -c1-200; echo "== kernel"; sudo dmesg | tail -15)
@@ -80,6 +84,11 @@ jobs:
             rm -f phone/logcat_full.txt
             cp instrument.txt phone/
             [ -z "${{ inputs.home }}" ] || bash .github/scripts/home_stays.sh 2>&1 | tee phone/home_stays.txt
+      # (Several short rounds at once overwrite each other's results branch: for one test the notes also go in the log.)
+      - name: Notes of this one test
+        if: always() && inputs.only != ''
+        run: |
+          for f in $(find phone -name '*.txt' -path '*emu*' | head -12); do echo "@@@ $f"; tail -n 90 "$f" | cut -c1-600; done
       - name: Publish results to the phone-results branch
         if: always()
         run: |

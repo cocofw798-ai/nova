@@ -114,6 +114,7 @@ object WorkOverlay {
             wm.addView(i, lp)
             island = i; islandLp = lp; owner = o
             if (!teaching) listen(i)
+            OwnWindow.frame.value?.let { dock(it) }
             if (HomeActivity.inFront) setHidden(false)
         }.onFailure { hide(svc) }
     }
@@ -160,11 +161,25 @@ object WorkOverlay {
     val plea = mutableStateOf("")
     /** Asks for a hand, and gets out of its way: the button you'd press for her may be right under this window (TikTok's search button was). */
     fun plead(text: String) { plea.value = text; Agent.onMain { place(if (text.isEmpty()) false else (marks.lastOrNull()?.let { maxOf(it.y, it.y2) } ?: 0f) < (island?.resources?.displayMetrics?.heightPixels ?: 0) / 2) } }
+    /** When you last touched the screen yourself. */
+    @Volatile var yours = 0L
+    /** She works in a window of her own: then her bar is a small pill on top of it, and the light goes around that window. */
+    @Volatile private var docked: android.graphics.Rect? = null
+    fun dock(r: android.graphics.Rect?) {
+        docked = r
+        val v = island ?: return; val lp = islandLp ?: return
+        if (dragged || Teach.active.value) return
+        val d = v.resources.displayMetrics.density
+        lp.width = if (r == null) WindowManager.LayoutParams.MATCH_PARENT else WindowManager.LayoutParams.WRAP_CONTENT
+        lp.gravity = Gravity.TOP; lp.y = if (r == null) (30 * d).toInt() else maxOf((26 * d).toInt(), r.top - (54 * d).toInt())
+        runCatching { v.context.getSystemService(WindowManager::class.java).updateViewLayout(v, lp) }
+        setHidden(v.visibility != android.view.View.VISIBLE && !HomeActivity.inFront)
+    }
     /** You put her window somewhere yourself: there it stays, for this job. */
     private var dragged = false
     private fun place(low: Boolean) {
         val v = island ?: return; val lp = islandLp ?: return
-        if (dragged || Teach.active.value) return
+        if (dragged || Teach.active.value || docked != null) return
         val g = if (low) Gravity.BOTTOM else Gravity.TOP
         if (lp.gravity == g) return
         lp.gravity = g; lp.y = ((if (low) 110 else 30) * v.resources.displayMetrics.density).toInt()
@@ -179,7 +194,7 @@ object WorkOverlay {
     }
     private fun listen(v: ComposeView) {
         @Suppress("ClickableViewAccessibility")
-        v.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_OUTSIDE) felt?.invoke(e.eventTime); false }
+        v.setOnTouchListener { _, e -> if (e.action == android.view.MotionEvent.ACTION_OUTSIDE) { if (!isOwn(e.eventTime)) yours = SystemClock.uptimeMillis(); felt?.invoke(e.eventTime) }; false }
     }
 
     /** Is this spot under her own window? */
@@ -193,7 +208,7 @@ object WorkOverlay {
     /** Hides her window and edge for a moment, so a screenshot shows only the app. */
     fun setHidden(hidden: Boolean) {
         // On her own home screen the wall itself shows what she's doing.
-        val v = if (hidden || HomeActivity.inFront && !Teach.active.value) android.view.View.INVISIBLE else android.view.View.VISIBLE
+        val v = if (hidden || HomeActivity.inFront && !Teach.active.value && docked == null) android.view.View.INVISIBLE else android.view.View.VISIBLE
         island?.visibility = v
         edge?.visibility = v
     }
@@ -209,7 +224,7 @@ object WorkOverlay {
         island?.let { runCatching { wm.removeView(it) } }
         edge?.let { runCatching { wm.removeView(it) } }
         owner?.stop()
-        island = null; edge = null; owner = null; islandLp = null; dragged = false
+        island = null; edge = null; owner = null; islandLp = null; dragged = false; docked = null
         marks.clear()
     }
 
@@ -232,9 +247,26 @@ object WorkOverlay {
         }
     }
 
+    /** Side by side: what she's doing, as small as it can be, on top of her own window. */
+    @Composable
+    internal fun Pill() {
+        val shape = RoundedCornerShape(50)
+        Row(
+            Modifier.widthIn(max = 300.dp).clip(shape).background(Nova.Sheet, alpha = 0.95f).pointerInput(Unit) { detectVerticalDragGestures { e, dy -> e.consume(); drag(dy) } }
+                .border(1.2.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x26FFFFFF))), shape).padding(start = 6.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiniMind(Agent.mood.value, Modifier.size(32.dp)); Spacer(Modifier.width(6.dp))
+            Text(plea.value.ifEmpty { status.value.ifEmpty { "thinking…" } }.replaceFirstChar { it.uppercase() }, color = Nova.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.clip(shape).background(Nova.PinkGradient).clickable { Agent.stop() }.padding(horizontal = 14.dp, vertical = 8.dp)) { Text("Stop", color = Nova.OnPink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+        }
+    }
+
     /** Her window while she works in another app: what she's doing, and it fills up as she gets further. */
     @Composable
     internal fun Island() {
+        if (OwnWindow.frame.value != null) { Pill(); return }
         val live = rememberLive()
         val shape = RoundedCornerShape(30.dp)
         val teaching = Teach.active.value
@@ -292,6 +324,12 @@ object WorkOverlay {
             fun grad(vertical: Boolean) = if (vertical)
                 Brush.verticalGradient(List(6) { Pal.at(it / 5f + shift) }, 0f, h)
             else Brush.horizontalGradient(List(6) { Pal.at(it / 5f + shift) }, 0f, w)
+            val own = OwnWindow.frame.value
+            if (own != null) {
+                val at = Offset(own.left - origin.x, own.top - origin.y); val size = androidx.compose.ui.geometry.Size(own.width().toFloat(), own.height().toFloat())
+                val around = Brush.linearGradient(List(6) { Pal.at(it / 5f + shift) }, at, at + Offset(size.width, size.height)); val round = androidx.compose.ui.geometry.CornerRadius(14.dp.toPx())
+                drawRoundRect(around, at, size, round, alpha = 0.28f, style = Stroke(9.dp.toPx())); drawRoundRect(around, at, size, round, style = Stroke(2.5.dp.toPx()))
+            } else {
             drawRect(grad(false), Offset.Zero, androidx.compose.ui.geometry.Size(w, sw))
             drawRect(grad(false), Offset(0f, h - sw), androidx.compose.ui.geometry.Size(w, sw))
             drawRect(grad(true), Offset.Zero, androidx.compose.ui.geometry.Size(sw, h))
@@ -299,6 +337,7 @@ object WorkOverlay {
             // soft glow inward
             drawRect(Brush.verticalGradient(listOf(Pal.Pink.copy(alpha = 0.18f), Color.Transparent), 0f, 26.dp.toPx()))
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Pal.Purple.copy(alpha = 0.18f)), h - 26.dp.toPx(), h))
+            }
 
             val now = SystemClock.uptimeMillis()
             for (m in marks.toList()) {

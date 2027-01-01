@@ -2,6 +2,23 @@
 
 Made by Avenor Digital Studios.
 
+## 2 January 2027: side by side
+**Nova works in her own small window.** Hold the wall of her home and switch on "Work in my own window", or say "try your own window".
+- Small jobs (a setting, a switch, looking something up) happen in a window at the top, with a purple edge. You go on in your own app.
+- First she tries it out on your phone: open, read, scroll, tap, back, close. Only if that works it stays on, and she says what didn't.
+- She never reads or presses the app behind her window, and in every picture she takes for her AI, everything outside her window is black.
+- When you touch the screen, her finger waits.
+- Done? Her window goes. Not done, or something to read? Then it stays.
+- If an app won't go in a small window, or you're using it yourself, she takes the whole screen and gives you your app back afterwards.
+- It doesn't work in there (too small, or you moved something just then)? Then she tries it again on the whole screen, before she bothers an AI.
+- Messages to people stay on the whole screen, so you see everything she writes. So does anything you want to see yourself ("open Instagram").
+- Per job: "... in your own window" or "... on the whole screen". Off again: "use the whole screen".
+
+**And for every job:**
+- The screen timeout: she asks the phone itself whether it took before she says it's done.
+- The quick panel sometimes came down seconds late and covered the page she needed. She puts it up again first.
+- "Learn my phone" waits for a slow first page instead of skipping it.
+
 ## 1 January 2027, evening: in front of your lock, and better ears
 **Nova on the lock screen.** Hold the wall of her home and switch on "Me on your lock screen".
 - Her clock, her, who wrote to you, and "Talk to Nova". Swipe up and the phone's own fingerprint or PIN comes; she never sees that.

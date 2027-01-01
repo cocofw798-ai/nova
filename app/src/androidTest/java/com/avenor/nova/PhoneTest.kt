@@ -76,6 +76,7 @@ class PhoneTest {
     @Before fun setup() {
         Agent.offline = true
         // The whole lot once more with Nova as the home screen (phone.yml, "home").
+        if (InstrumentationRegistry.getArguments().getString("own") == "1") OwnWindow.set(ctx, true) // everything once more, in her own window
         if (asHome && !NovaHome.isHome(ctx)) { NovaHome.offer(ctx, true); Thread.sleep(1000); shell("cmd package set-home-activity com.avenor.nova/.HomeActivity"); shell("input keyevent HOME"); Thread.sleep(2500) }
         // "Remove animations", switched off again by a check, left them all on: every check after it took two to three times as long.
         for (k in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $k 0")
@@ -542,7 +543,8 @@ class PhoneTest {
         Procedures.addTaught(ctx, task, listOf("open settings page \"display\"", "tap \"Dark theme\""))
         runTask(task, Script(listOf(Turn(listOf(call("finish", "message" to "AI took over.")), ""))))
             .let { assertEquals("AI took over.", it) }
-        assertEquals(true, s.switchCalled("Dark theme"))
+        // (After a job in her own window that page is gone again: then ask the phone.)
+        assertEquals(true, if (OwnWindow.on(ctx)) s.isDark() else s.switchCalled("Dark theme"))
         Procedures.forget(ctx, task)
         runBlocking { s.quickSwitch(listOf("dark theme"), false) }
         home(s)
@@ -925,13 +927,13 @@ class PhoneTest {
             assertTrue("this phone can save power", s.powerSaving()); assertTrue(s.isDark())
             val no = run("turn off dark mode", "no"); assertTrue("$no", no.first.contains("Power saving")); assertTrue("$no", no.second.contains("Power saving")); assertTrue(s.powerSaving() && s.isDark())
             // One of her AIs tries the same: also not without a yes.
-            val saver = Taps({ ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }, Regex("(?i)use battery saver"))
+            val saver = Taps({ s.startActivity(android.content.Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)) }, Regex("(?i)use battery saver"))
             Agent.testBrain = { saver }; val ai = run("make the settings look like a zebra", "no"); log.appendText("${saver.told}\n${s.readScreen()}\n"); assertTrue("$ai ${saver.told}\n${saver.seen}", ai.first.contains("Power saving") && saver.told.contains("Not tapped")); assertTrue(s.powerSaving()); Agent.testBrain = null
             val yes = run("turn off dark mode", "yes"); assertTrue("$yes", yes.first.contains("Power saving")); Thread.sleep(1000); assertFalse("$yes", s.powerSaving()); assertFalse("$yes", s.isDark())
             // Samsung's two pictures: "Light" isn't "already off".
             val page = android.content.Intent().setClassName("com.avenor.nova.test", "com.avenor.nova.FakeChat").putExtra("display", true).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
             runBlocking { s.lightOrDark(true, android.content.Intent(page)) { s.readScreen().contains("NOW DARK") } }
-            val light = Taps({ ctx.startActivity(page) }, Regex("\"Light\"")); Agent.testBrain = { light }
+            val light = Taps({ s.startActivity(page) }, Regex("\"Light\"")); Agent.testBrain = { light }
             run("on this page with two pictures, turn off dark mode and tell me what it says", "no"); log.appendText("${light.told}\n${s.readScreen()}\n"); assertFalse(light.told, light.told.contains("Not tapped")); assertTrue(light.told, s.readScreen().contains("NOW LIGHT"))
         } finally { Agent.testBrain = null; inst.runOnMainSync { if (Agent.running.value) Agent.stop() }; shell("cmd power set-mode 0"); shell("dumpsys battery reset"); shell("cmd uimode night no"); Mishaps.reset(ctx); home(s) }
     }
@@ -1042,6 +1044,54 @@ class PhoneTest {
             BackTap.reading(from + t, 0.2f, 6f, z.toFloat())
         }
         BackTap.fake = false
+    }
+
+    /** Side by side: she does a job in a small window of her own, and the app you're using isn't read, touched or taken away. */
+    @Test fun y9_ownWindow() {
+        val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = StringBuilder(); val clock = "com.google.android.deskclock"
+        fun all() = s.windows.filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.map { w -> (w.root?.packageName?.toString().orEmpty()) to android.graphics.Rect().also { w.getBoundsInScreen(it) } }
+        val (sw, sh) = s.realSize(); fun big(p: String) = all().any { it.first == p && it.second.width() > sw * 0.95 && it.second.height() > sh * 0.8 }
+        fun mine() = all().firstOrNull { it.first == "com.android.settings" && it.second.height() < sh * 0.7 }
+        fun put(l: String) { log.append(l).append("\n"); File(dir, "y9.txt").writeText(log.toString()) }
+        fun pic(n: String) { shell("screencap -p ${File(dir, "$n.png").path}") } // the whole screen, also what she doesn't get to see
+        fun timeout() = shell("settings get system screen_off_timeout").trim()
+        fun yours() { shell("am start -W -n $clock/com.android.deskclock.DeskClock"); assertTrue("the clock is big", until(8000) { big(clock) }); Thread.sleep(1200) }
+        fun tab(name: String): android.view.accessibility.AccessibilityNodeInfo? { fun f(n: android.view.accessibility.AccessibilityNodeInfo?, d: Int): android.view.accessibility.AccessibilityNodeInfo? = if (n == null || d > 25) null else if (n.contentDescription?.toString() == name || n.text?.toString() == name && n.isClickable) n else (0 until n.childCount).firstNotNullOfOrNull { f(n.getChild(it), d + 1) }
+            return s.windows.filter { it.root?.packageName == clock }.firstNotNullOfOrNull { f(it.root, 0) } }
+        fun go(what: String, during: () -> Unit = {}): String { val n = Agent.messages.size; InstrumentationRegistry.getInstrumentation().runOnMainSync { Agent.run(what, AiConfig("", "", "", "")) }; val t = System.currentTimeMillis(); during()
+            assertTrue("$what: an answer", until(90_000) { Agent.messages.size >= n + 2 && !Agent.running.value }); return Agent.messages.last().text.also { put("$what → $it (${System.currentTimeMillis() - t} ms)") } }
+        val t0 = timeout(); val log0 = ActivityLog.entries.size
+        try {
+            Popup.reset(ctx); OwnWindow.reset(ctx); shell("am force-stop com.android.settings"); yours()
+            if (!Popup.can(ctx)) { val r = go("try your own window"); assertTrue(r, "no floating windows" in r); assertFalse(OwnWindow.on(ctx)); assertTrue(big(clock)); return }
+            // Does it work here? She tries everything a job needs, and says so.
+            val r = go("try your own window") { Thread.sleep(4000); pic("y9_a_trying") }; put(all().toString()); pic("y9_b_after")
+            put(ActivityLog.entries.filter { "own window" in it.text }.joinToString("\n") { it.text })
+            assertTrue(r, "It works on your phone" in r); assertTrue(OwnWindow.on(ctx)); assertTrue("your app stays", big(clock)); assertTrue("her window is gone", mine() == null)
+            // A job by hand, while you use the clock: two touches of yours count as yours.
+            shell("settings put system screen_off_timeout 60000"); yours(); var seen = 0; var wrong = ""; var clocks = 0; var looks = 0; var dark = ""; var taps = 0
+            val a = go("set the screen timeout to 10 minutes") {
+                var tapped = 0; val end = System.currentTimeMillis() + 60_000
+                while (Agent.running.value && System.currentTimeMillis() < end) {
+                    looks++; if (big(clock)) clocks++ else if (looks - clocks < 4) { put("no clock: ${all()}\n" + shell("dumpsys activity activities").lines().filter { "* Task{" in it || "mode=" in it && "Task" in it }.take(8).joinToString("\n") { it.trim().take(220) }); pic("y9_x_${looks - clocks}") }
+                    val m = mine(); if (m != null) { seen++; if (seen == 2) pic("y9_c_job")
+                        if (dark.isEmpty()) runBlocking { s.screenshotJpeg() }?.let { b -> val o = android.util.Base64.decode(b, android.util.Base64.DEFAULT); File(dir, "y9_her_eyes.jpg").writeBytes(o); val p = android.graphics.BitmapFactory.decodeByteArray(o, 0, o.size); val k = p.width.toFloat() / sw; val c = p.getPixel(p.width / 2, (p.height * 0.9f).toInt()); val i = p.getPixel((m.second.centerX() * k).toInt(), (m.second.centerY() * k).toInt()); dark = "outside ${Integer.toHexString(c)} inside ${Integer.toHexString(i)}" } }
+                    val w0 = OwnWindow.want && OwnWindow.whole.isEmpty(); val t = s.currentPackage(); if (w0 && t == clock && OwnWindow.want && OwnWindow.whole.isEmpty()) wrong = "she saw $t"
+                    if (seen > 1 && tapped < 2) { val n = tab(listOf("Timer", "Stopwatch")[tapped]); if (n != null) { val q = android.graphics.Rect().also { n.getBoundsInScreen(it) }; val name = listOf("Timer", "Stopwatch")[tapped]; shell("input tap ${q.centerX()} ${q.centerY()}"); var ok = until(2500) { tab(name)?.isSelected == true }; put("your tap on $name: $ok"); if (!ok) { pic("y9_missed_$tapped"); shell("input tap ${q.centerX()} ${q.centerY()}"); ok = until(3000) { tab(name)?.isSelected == true }; put("and again: $ok") }; tapped++ } }
+                    Thread.sleep(250)
+                }
+                put("looked $looks times, clock there $clocks, her window $seen, your taps $tapped, $dark"); assertTrue("you tapped", tapped >= 1); taps = tapped // (on a quick phone she can be done before the second one)
+            }
+            pic("y9_d_done"); assertTrue("$a (${timeout()})", a.startsWith("⚡") && "10 minutes" in a); assertEquals(a, "600000", timeout()); assertEquals("she never saw your app", "", wrong); assertTrue("her window was there", seen >= 2); assertEquals("your app never went away", looks, clocks); assertTrue(dark, Regex("outside ff0[0-4]0[0-4]0[0-4] inside ff[^0].*").matches(dark))
+            assertTrue("her window goes when she's done", until(12_000) { mine() == null && !OwnWindow.want }); assertTrue(big(clock)); assertTrue("your last tap did what you wanted", until(3000) { tab(if (taps == 2) "Stopwatch" else "Timer")?.isSelected == true })
+            // A switch that lives in Android's own panel: that one comes over everything for a moment, and then your app is back.
+            val q = go("turn on dark theme"); assertTrue(q, until(12_000) { mine() == null && !OwnWindow.want }); assertTrue(q, q.startsWith("⚡") && "ark" in q); assertTrue("night", "yes" in shell("cmd uimode night")); pic("y9_e_dark"); if (!big(clock)) put("after dark: ${all()}"); assertTrue("your app after the panel", until(5000) { big(clock) })
+            go("turn off dark theme"); until(12_000) { mine() == null && !OwnWindow.want }
+            // You're in the settings yourself: she doesn't pull those into a window, she takes the whole screen, and says why in her log.
+            runBlocking { freshSettings(s) }; val w = go("set the screen timeout to 2 minutes"); assertTrue(w, "2 minutes" in w); assertEquals("120000", timeout()); assertTrue(ActivityLog.entries.any { "you're using that app yourself" in it.text }); assertTrue("still big", big("com.android.settings"))
+            // And off is off.
+            shell("am force-stop com.android.settings"); yours(); assertTrue(go("use the whole screen").contains("whole screen")); val x = go("set the screen timeout to 5 minutes"); assertTrue(x, "5 minutes" in x); pic("y9_f_big"); put("whole: ${all()}"); assertTrue("big again", big("com.android.settings"))
+        } finally { put(ActivityLog.entries.takeLast(60).joinToString("\n") { it.text }); shell("settings put system screen_off_timeout $t0"); shell("cmd uimode night no"); OwnWindow.reset(ctx); shell("am force-stop com.android.settings"); shell("am force-stop $clock"); home(s) }
     }
 
     /** Two taps on the back: she peeks in and asks, a tap on her opens the little chat over the app, and what you type there gets done. The app stays. */

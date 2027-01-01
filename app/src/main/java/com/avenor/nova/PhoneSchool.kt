@@ -66,7 +66,10 @@ object PhoneSchool {
             var screen = svc.read()
             val ms = System.currentTimeMillis() - t0
             // Only settings screens: if something else came up (a lock, a pop-up), don't read it.
-            val isSettings = Regex("(?i)^Current app: .*(settings|devicecare|lool|dnd|battery|accessibility)").containsMatchIn(screen)
+            val page1 = Regex("(?i)^Current app: .*(settings|devicecare|lool|dnd|battery|accessibility)")
+            // (On a busy phone the first page can be seconds late: that once cost her the whole Display page.)
+            if (!page1.containsMatchIn(screen) && said.startsWith("Opened")) svc.waitFor(5000) { page1.containsMatchIn(it) }?.let { screen = svc.read() }
+            val isSettings = page1.containsMatchIn(screen)
             // Samsung keeps the text size one page further, behind Display: that page has its own turn.
             if (page == "text_size" && said.contains("display")) { lines += "– text size: inside the display page here"; continue }
             if (!isSettings || !said.startsWith("Opened")) { lines += "✗ ${page.replace('_', ' ')}: this phone has no shortcut to it"; continue }

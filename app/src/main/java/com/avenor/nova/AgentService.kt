@@ -122,13 +122,17 @@ class AgentService : AccessibilityService() {
         return shoot() ?: run { kotlinx.coroutines.delay(1100); shoot() }
     }
     private suspend fun shoot(): String? {
+        read(); if (OwnWindow.look(this) == OwnWindow.Look.Nothing) return null
+        val mine = OwnWindow.area()
         return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
                 override fun onSuccess(result: ScreenshotResult) {
                     val out = runCatching {
                         val hw = android.graphics.Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)!!
-                        val bmp = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        val bmp = hw.copy(android.graphics.Bitmap.Config.ARGB_8888, true)
                         result.hardwareBuffer.close()
+                        // In her own window: your app is nobody's business, so it's painted black before anyone sees it.
+                        if (mine != null) android.graphics.Canvas(bmp).let { c -> c.clipOutRect(mine); c.drawColor(Color.BLACK) }
                         val scale = 1024f / maxOf(bmp.width, bmp.height)
                         val small = android.graphics.Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
                         val bos = java.io.ByteArrayOutputStream()
@@ -182,6 +186,7 @@ class AgentService : AccessibilityService() {
     fun shielded(): Boolean = blindSince > 0L && System.currentTimeMillis() - blindSince > 2500 && (front.contains("settings") || front.contains("permissioncontroller"))
 
     private fun screenRoot(): AccessibilityNodeInfo? {
+        when (val l = OwnWindow.look(this)) { is OwnWindow.Look.Mine -> return l.root; OwnWindow.Look.Nothing -> return null; OwnWindow.Look.Screen -> Unit }
         val ws = runCatching { windows }.getOrNull().orEmpty()
             .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
         val pick = ws.firstOrNull { it.isActive } ?: ws.firstOrNull { it.isFocused }
@@ -205,6 +210,9 @@ class AgentService : AccessibilityService() {
      * if the old one is still there, home first and once more.
      */
     suspend fun arrive(open: () -> String): String {
+        OwnWindow.calm(this)
+        // The quick panel still hangs over everything (on a busy phone it can come seconds late): a page opened now would stay hidden under it.
+        if (Build.VERSION.SDK_INT >= 31 && currentPackage() == "com.android.systemui") { performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE); for (t in 0 until 10) { kotlinx.coroutines.delay(150); if (currentPackage() != "com.android.systemui") break } }
         val before = read(); val home = Moments.home(this)
         fun blank(s: String) = s.startsWith("(") || s.contains("(no readable elements)")
         fun atHome(s: String) = home != null && s.lineSequence().first().contains("($home)") && (home != packageName || HomeActivity.inFront) // her own app isn't her home screen
@@ -297,13 +305,13 @@ class AgentService : AccessibilityService() {
      * Reads the screen away from the main thread. An app that is slow to answer used to hold up all of Nova with it:
      * she couldn't feel a touch until it was done. (Found on the test phone: 5 seconds deaf while exploring.)
      */
-    suspend fun read(): String = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { readScreen() }
+    suspend fun read(): String { OwnWindow.present(this); return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { readScreen() } }
 
     @Synchronized
     fun readScreen(): String {
         reading = ArrayList(); val shown = ArrayList<Pilot.Companion.Raw>()
         val root = screenRoot() ?: run { nodes = reading; raws = shown; if (blindSince == 0L) blindSince = System.currentTimeMillis()
-            return if (shielded()) "($SHIELDED)" else "(The screen can't be read right now. Try waiting or pressing back.)" }
+            return OwnWindow.gone() ?: if (shielded()) "($SHIELDED)" else "(The screen can't be read right now. Try waiting or pressing back.)" }
         blindSince = 0L
         val sb = StringBuilder()
         val pkg = root.packageName?.toString()
@@ -316,7 +324,7 @@ class AgentService : AccessibilityService() {
         if (nodes.isEmpty()) sb.append("(no readable elements)\n")
         val dm = resources.displayMetrics
         val (sw, sh) = realSize()
-        sb.append("Screen size: ${sw}x$sh")
+        sb.append("Screen size: ${sw}x$sh"); OwnWindow.size()?.let { sb.append('\n').append(it) }
         return if (sb.length > 10_000) sb.substring(0, 10_000) + "\n…(cut)" else sb.toString()
     }
 
@@ -438,6 +446,7 @@ class AgentService : AccessibilityService() {
         // Android itself tells other windows "touched outside" when a button is pressed this way: that's her, not you.
         val from = android.os.SystemClock.uptimeMillis()
         WorkOverlay.ownTouch(from, from + 5000)
+        OwnWindow.acts()
         val pressed = c != null && c.performAction(action)
         WorkOverlay.ownTouch(from, android.os.SystemClock.uptimeMillis() + 800)
         if (pressed) { WorkOverlay.touch(r.exactCenterX(), r.exactCenterY()); return "Done." }
@@ -519,7 +528,8 @@ class AgentService : AccessibilityService() {
                 // Android has the hotspot's own switch one page further; Samsung right here.
                 if (names.contains("hotspot")) { if (listOf("Wi‑Fi hotspot", "Wi-Fi hotspot", "Mobile Hotspot").any { findAndClick(it, searchList = false).startsWith("Done") }) { kotlinx.coroutines.delay(900); read(); flipOnScreen(rowNames, want)?.let { return it } } }
                 // Further down the page (airplane mode is below the other network rows).
-                if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
+                if (OwnWindow.want) further(rowNames, want)?.let { return it }
+                else if (scroll(null, "down").startsWith("S")) { kotlinx.coroutines.delay(500); flipOnScreen(rowNames, want)?.let { return it } }
             }
         }
         if (names.contains("wifi")) return "I couldn't find that switch."
@@ -549,7 +559,7 @@ class AgentService : AccessibilityService() {
         var r = flipOnScreen(names, want)
         for (back in 0 until 5) { if (r != null || !turn(forward = false)) break; r = flipOnScreen(names, want) }
         for (on in 0 until 6) { if (r != null || !turn(forward = true)) break; r = flipOnScreen(names, want) }
-        press("back"); kotlinx.coroutines.delay(300); press("back")
+        press("back"); kotlinx.coroutines.delay(300); if (!OwnWindow.want || OwnWindow.whole.isNotEmpty()) press("back")
         if (turns() == want) return "Turned Auto-rotate $word."
         // The panel came too late or a swipe went missing: once more. (Never after a tap: that could turn it straight back.)
         if (r == null && again) { ActivityLog.log("info", "The ${names.first()} switch wasn't in the quick panel, once more"); kotlinx.coroutines.delay(800); return quickSwitch(names, want, false) }
@@ -615,13 +625,18 @@ class AgentService : AccessibilityService() {
     suspend fun settingsSwitch(name: String, want: Boolean): String? {
         lastFind = "" // not the note about some earlier switch
         val row = SettingsPages.row(name) ?: return findSetting(name, want)
+        // Last time she looked through all the pages in her small window, and had to search for it after all: not twice.
+        if (OwnWindow.far(this, name)) OwnWindow.widen(this, "that switch is easier to find on the whole screen")
+        val small = OwnWindow.want && OwnWindow.whole.isEmpty()
         for (page in row.pages) {
             val opened = arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", page)) }
             if (!opened.startsWith("Opened the") || opened.startsWith("Opened the main")) continue
             settledScreen(maxMs = 1500)
             var unfolded = false
             val folds = row.unfold.split('|').filter { it.isNotEmpty() }.toMutableList()
-            for (t in 0..5) {
+            // (In her small window a page is three times as long. She stops at its end, or when it takes too long.)
+            val until = System.currentTimeMillis() + 18_000
+            for (t in 0..(if (small) 20 else 5)) {
                 flipOnScreen(row.labels, want, titles = true)?.let { first ->
                     // Some switches (inverted colors) redraw the whole phone: only look again when it has calmed down, no second tap.
                     var r = first
@@ -636,8 +651,10 @@ class AgentService : AccessibilityService() {
                 if (Samsung.isSamsung && page == "sound" && !unfolded && findAndClick("System sound", searchList = false).startsWith("Done")) { unfolded = true; settledScreen(maxMs = 1500); continue }
                 val hit = folds.indexOfFirst { findAndClick(it, searchList = false).startsWith("Done") }
                 if (hit >= 0) { folds.subList(0, hit + 1).clear(); settledScreen(maxMs = 1500); continue }
+                if (t > 4 && System.currentTimeMillis() > until) break // (never with a piece in sight that she hasn't looked at)
                 val was = read()
-                if (!further()) break
+                val m = scroll(null, "down", again = false)
+                if (!ScrollRules.moved(m)) break
                 settledScreen(null, 1200, before = was)
             }
         }
@@ -645,6 +662,7 @@ class AgentService : AccessibilityService() {
             arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", row.pages.first())) }
             return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${row.hidden}."
         }
+        if (small) OwnWindow.far(this, name, true)
         return findSetting(name, want) // this phone keeps it somewhere else
     }
 
@@ -711,8 +729,10 @@ class AgentService : AccessibilityService() {
             settledScreen(maxMs = 1200)
             val choices = Regex("\"${Regex.escape(value)}\"", RegexOption.IGNORE_CASE)
             fun option() = nodes.filter { it.isCheckable && it.isVisibleToUser }.firstOrNull { n -> Finder.isChoice((n.text ?: n.contentDescription)?.toString() ?: rowLabel(n).orEmpty(), value) }
+            /** In a small window the choice can be further down. */
+            suspend fun near(): AccessibilityNodeInfo? { option()?.let { return it }; if (OwnWindow.want) for (i in 0 until 8) { val m = scroll(null, "down"); read(); option()?.let { return it }; if (!ScrollRules.moved(m)) break }; return null }
             for (t in 0..2) {
-                read(); val o = option()
+                read(); val o = near()
                 if (o == null) { // its row on the page: that opens the choices
                     if (t > 0 && nodes.any { it.isCheckable && it.isVisibleToUser }) break
                     if (!findAndClick(h.title, searchList = false).startsWith("Done")) break
@@ -748,6 +768,7 @@ class AgentService : AccessibilityService() {
 
     /** Settings' own search: finds what no shortcut goes to. */
     suspend fun searchSettings(query: String): String {
+        OwnWindow.widen(this, "the search of the settings wants the whole screen")
         val field: (String) -> Boolean = { s -> Regex("\\{[^}\\n]*\\binput\\b").containsMatchIn(s) }
         // Already on the search page: only other words. (Opened anew, the old page was still there for a moment, she typed into that one, and the new one came up empty.)
         var ok = read().let { it.contains("settings.intelligence") && field(it) } || runCatching { startActivity(Intent("android.settings.APP_SEARCH_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }.isSuccess && waitFor(3500, field) != null
@@ -774,10 +795,16 @@ class AgentService : AccessibilityService() {
     }
 
     /** The first of [names] that's a switch on this screen, set to [want]. Null if none is. */
-    suspend fun setSwitchNamed(names: List<String>, want: Boolean): String? = flipOnScreen(names.map { it.lowercase() }, want)
+    suspend fun setSwitchNamed(names: List<String>, want: Boolean): String? = names.map { it.lowercase() }.let { l -> flipOnScreen(l, want) ?: further(l, want) }
+    /** In her own small window only a few rows fit: the one she needs can be just below (or above) them. */
+    private suspend fun further(names: List<String>, want: Boolean): String? {
+        if (!OwnWindow.want) return null
+        for ((dir, tries) in listOf("down" to 8, "up" to 12)) for (i in 0 until tries) { val m = scroll(null, dir); read(); flipOnScreen(names, want)?.let { return it }; if (!ScrollRules.moved(m)) break }
+        return null
+    }
 
     /** Sets a switch on this screen to on or off (never a blind tap), and checks it. */
-    suspend fun setSwitch(text: String, want: Boolean): String = flipOnScreen(listOf(text.trim().lowercase()), want) ?: "Nothing called \"$text\" on screen."
+    suspend fun setSwitch(text: String, want: Boolean): String = setSwitchNamed(listOf(text.trim()), want) ?: "Nothing called \"$text\" on screen."
 
     /** Finds a switch by name on the current screen and sets it. Null if it isn't on screen. */
     private suspend fun flipOnScreen(names: List<String>, want: Boolean, titles: Boolean = false, look: Boolean = false): String? {
@@ -1062,7 +1089,7 @@ class AgentService : AccessibilityService() {
         if (!searchList || mainScrollable() == null) return notFound("on screen")
         // Look below first, then above (the list may already be scrolled past it).
         // Only up and down: a plain "next" could swipe a sideways pager instead.
-        for ((dir, tries) in listOf("down" to 4, "up" to 8)) {
+        for ((dir, tries) in if (OwnWindow.want) listOf("down" to 9, "up" to 14) else listOf("down" to 4, "up" to 8)) {
             for (i in 0 until tries) {
                 val moved = scroll(null, dir)
                 val stuck = !moved.startsWith("S") || moved.contains("looks the same")
@@ -1080,8 +1107,11 @@ class AgentService : AccessibilityService() {
             ?.let { Rect().also { r -> it.getBoundsInScreen(r) }.top }?.takeIf { it > 0 }
     }.getOrNull()
 
+    /** Is this anywhere in the window, also below its edge? */
+    fun holds(text: String) = runCatching { screenRoot()?.findAccessibilityNodeInfosByText(text)?.isNotEmpty() }.getOrNull() == true
     /** App windows, the one in front first (not the keyboard or Nova's own overlays). */
     private fun appRoots(): List<AccessibilityNodeInfo> {
+        if (OwnWindow.look(this) != OwnWindow.Look.Screen) return listOfNotNull(screenRoot()) // never the box you're typing in
         val ws = runCatching { windows }.getOrNull().orEmpty()
             .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION || it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
             .sortedBy { if (it.isActive) 0 else if (it.isFocused) 1 else 2 }
@@ -1176,13 +1206,16 @@ class AgentService : AccessibilityService() {
 
     /** Videos that fill the screen one by one (TikTok, Reels, Shorts), not a list. */
     private fun oneAtATime(): Boolean {
-        val dm = resources.displayMetrics; val r = Rect()
-        fun fills(x: AccessibilityNodeInfo) = x.getBoundsInScreen(r).let { r.height() > dm.heightPixels * 0.65f && r.width() > dm.widthPixels * 0.8f }
+        val r = Rect(); val (vw, vh) = view()
+        fun fills(x: AccessibilityNodeInfo) = x.getBoundsInScreen(r).let { r.height() > vh * 0.65f && r.width() > vw * 0.8f }
         // The innermost one: a page of tabs around an ordinary list isn't a feed. A ScrollView is one long page, not a feed either.
         val n = nodes.lastOrNull { it.isScrollable && fills(it) } ?: return false
         val kind = n.className?.toString().orEmpty()
         return ("Pager" in kind || "RecyclerView" in kind) && (0 until minOf(n.childCount, 4)).mapNotNull { n.getChild(it) }.any { fills(it) }
     }
+
+    /** What she works on, in pixels: her own window, or the whole screen. */
+    private fun view(): Pair<Int, Int> = OwnWindow.area()?.let { it.width() to it.height() } ?: resources.displayMetrics.let { it.widthPixels to it.heightPixels }
 
     private fun mainScrollable(): AccessibilityNodeInfo? = nodes.filter { it.isScrollable }.maxByOrNull {
         val r = Rect().also { b -> it.getBoundsInScreen(b) }
@@ -1211,8 +1244,8 @@ class AgentService : AccessibilityService() {
                 else -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
             }
             val r = Rect().also { n.getBoundsInScreen(it) }
-            val dm0 = resources.displayMetrics
-            val fullScreen = r.height() > dm0.heightPixels * 0.6f && r.width() > dm0.widthPixels * 0.8f
+            val (vw, vh) = view()
+            val fullScreen = r.height() > vh * 0.6f && r.width() > vw * 0.8f && (OwnWindow.area() == null || oneAtATime())
             val ok = when {
                 n.actionList.any { it.id == wanted.id } -> n.performAction(wanted.id)
                 // Old-style scroll with no direction: only trust it on normal lists, never on full-screen feeds/pagers.
@@ -1225,18 +1258,28 @@ class AgentService : AccessibilityService() {
                 if (!Ways.still(read(), before)) return "Scrolled $dir.$next"
             }
         }
+        // In her own small window: the big list can be just the page's title bar folding up, with the real list inside it. Its own scroll goes a whole window at a time; a finger only half.
+        if (OwnWindow.area() != null && id == null && (dir == "down" || dir == "up") && !oneAtATime()) {
+            val way = if (dir == "up") AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            for (x in nodes.filter { it != n && it.isScrollable && it.isVisibleToUser && axisOf(it) == "vertical" && it.actionList.any { a -> a.id == way } }.take(3)) {
+                if (!x.performAction(way)) continue
+                kotlinx.coroutines.delay(450)
+                if (!Ways.still(read(), before)) return "Scrolled $dir.$next"
+            }
+        }
         // Real swipe. "down" = see what's below = finger moves up. Never on the keyboard:
         // a swipe that starts on it types letters (found on a real phone: "battery tttt").
         val dm = resources.displayMetrics
-        val w = dm.widthPixels.toFloat()
-        val area = ScrollRules.swipeArea(dm.heightPixels, keyboardTop())
+        val own = OwnWindow.area()
+        val w = dm.widthPixels.toFloat(); val left = own?.left?.toFloat() ?: 0f; val wide = own?.width()?.toFloat() ?: w; val cx = left + wide / 2
+        val area = if (own != null) (own.top + own.height() * 26 / 100) to (own.bottom - own.height() / 9) else ScrollRules.swipeArea(dm.heightPixels, keyboardTop())
         val top = area.first.toFloat(); val bottom = area.second.toFloat()
         val mid = (top + bottom) / 2
         val ok = when (dir) {
-            "up" -> gesture(w / 2, top + (bottom - top) * 0.2f, w / 2, top + (bottom - top) * 0.8f, 250)
-            "left" -> gesture(w * 0.85f, mid, w * 0.15f, mid, 250)
-            "right" -> gesture(w * 0.15f, mid, w * 0.85f, mid, 250)
-            else -> gesture(w / 2, top + (bottom - top) * 0.8f, w / 2, top + (bottom - top) * 0.2f, 250)
+            "up" -> gesture(cx, top + (bottom - top) * 0.2f, cx, top + (bottom - top) * 0.8f, 250)
+            "left" -> gesture(left + wide * 0.85f, mid, left + wide * 0.15f, mid, 250)
+            "right" -> gesture(left + wide * 0.15f, mid, left + wide * 0.85f, mid, 250)
+            else -> gesture(cx, top + (bottom - top) * 0.8f, cx, top + (bottom - top) * 0.2f, 250)
         }
         if (!ok) return "Couldn't scroll."
         kotlinx.coroutines.delay(700)
@@ -1244,7 +1287,7 @@ class AgentService : AccessibilityService() {
         // An app that has only just come up can miss the first swipe. (Not upwards: twice at the top could refresh the page.)
         if (!moved && again && dir == "down") {
             kotlinx.coroutines.delay(400); moved = !Ways.still(read(), before)
-            if (!moved && gesture(w / 2, top + (bottom - top) * 0.8f, w / 2, top + (bottom - top) * 0.2f, 250)) { kotlinx.coroutines.delay(700); moved = !Ways.still(read(), before) }
+            if (!moved && gesture(cx, top + (bottom - top) * 0.8f, cx, top + (bottom - top) * 0.2f, 250)) { kotlinx.coroutines.delay(700); moved = !Ways.still(read(), before) }
         }
         return if (moved) "Swiped $dir.$next" else "Swiped $dir, but the screen looks the same: there's no more this way."
     }
@@ -1272,6 +1315,8 @@ class AgentService : AccessibilityService() {
 
     /** Performs a touch gesture and waits until it has really finished. */
     internal suspend fun gesture(x1: Float, y1: Float, x2: Float, y2: Float, ms: Long): Boolean {
+        if (!OwnWindow.finger(this, x1, y1, x2, y2)) return false
+        OwnWindow.acts()
         if (x1 == x2 && y1 == y2) WorkOverlay.touch(x1, y1) else WorkOverlay.touch(x1, y1, x2, y2)
         WorkOverlay.passThrough(this, true)
         // Android needs a moment to really let touches through. Without it a button right under her own bar never felt
@@ -1299,11 +1344,11 @@ class AgentService : AccessibilityService() {
     }
 
     fun press(key: String): String = when (key.lowercase()) {
-        "back" -> if (performGlobalAction(GLOBAL_ACTION_BACK)) "Pressed back." else "Failed."
-        "home" -> { homeAt = System.currentTimeMillis(); if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went home." else "Failed." }
-        "recents" -> if (performGlobalAction(GLOBAL_ACTION_RECENTS)) "Opened recent apps." else "Failed."
-        "notifications" -> if (performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) "Opened notifications." else "Failed."
-        "quick_settings" -> if (performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)) "Opened quick settings." else "Failed."
+        "back" -> if (OwnWindow.goBack(this) ?: performGlobalAction(GLOBAL_ACTION_BACK)) "Pressed back." else "Failed."
+        "home" -> OwnWindow.noHome() ?: run { homeAt = System.currentTimeMillis(); if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went home." else "Failed." }
+        "recents" -> OwnWindow.noHome() ?: if (performGlobalAction(GLOBAL_ACTION_RECENTS)) "Opened recent apps." else "Failed."
+        "notifications" -> if (performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS).also { if (it) OwnWindow.panel(true) }) "Opened notifications." else "Failed."
+        "quick_settings" -> if (performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS).also { if (it) OwnWindow.panel(true) }) "Opened quick settings." else "Failed."
         "enter" -> pressEnter()
         else -> "Unknown key \"$key\"."
     }
@@ -1315,13 +1360,17 @@ class AgentService : AccessibilityService() {
      * Only for opening an app or a settings page; anything else (an alarm, a message) is never sent twice.
      */
     override fun startActivity(intent: Intent) {
-        super.startActivity(intent)
+        if (OwnWindow.launch(this, intent) { i, o -> super.startActivity(i, o) }) return
+        plainStart(intent)
         val at = homeAt; if (System.currentTimeMillis() - at > 3000 || intent.action != Intent.ACTION_MAIN && intent.action?.contains("settings", true) != true || intent.hasCategory(Intent.CATEGORY_HOME)) return
-        val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
+        val again = Intent(intent); val open = { i: Intent -> plainStart(i) }
         Agent.background { val home = Moments.home(this); Thread.sleep(1300)
             // Seen on a slow phone: Home came 1.7 seconds late.
             for (i in 0 until 6) { if (homeAt != at) return@background; if (currentPackage() == home && (home != packageName || HomeActivity.inFront)) { runCatching { open(again) }; return@background }; Thread.sleep(400) } }
     }
+
+    /** Opens it on the whole screen, whatever she's doing. */
+    internal fun plainStart(i: Intent) { val o = OwnWindow.full(this); if (o == null) super.startActivity(i) else super.startActivity(i, o) }
 
     // ---------- Apps ----------
 
@@ -1439,7 +1488,7 @@ class AgentService : AccessibilityService() {
         confirmView = null
     }
 
-    fun hideOverlay() = WorkOverlay.hide(this)
+    fun hideOverlay() { if (!OwnWindow.closing) WorkOverlay.hide(this) }
 }
 
 

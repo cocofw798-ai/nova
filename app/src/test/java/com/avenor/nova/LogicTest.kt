@@ -2265,4 +2265,29 @@ Screen size: 1080x2400
         assertEquals("Color correction is now turned off.", Smarts.forUser("Step 3 done. Color correction is now turned off.\n\nYour human just helped you: they tapped \"OFF\" themselves. Don't tap it again.\n\nCheck (your eyes on the new screen): it's off.\n\nYour plan:"))
         assertEquals("Your plan for tomorrow is empty.", Smarts.forUser("Your plan for tomorrow is empty."))
     }
+
+    @Test fun ownWindowWords() {
+        for (x in listOf("work in your own window", "do your jobs in your own window from now on", "always work in a small window", "use the phone in your own window")) assertEquals(x, true, OwnWindow.wish(x))
+        for (x in listOf("use the whole screen", "stop working in your own window", "use the whole phone again", "don't use your own window anymore")) assertEquals(x, false, OwnWindow.wish(x))
+        for (x in listOf("open a window for youtube", "open youtube", "close the window", "is my window open")) assertNull(x, OwnWindow.wish(x))
+        assertTrue(OwnWindow.TRY.matches("Try your own window")); assertFalse(OwnWindow.TRY.matches("try on a window"))
+        assertEquals("set the screen timeout to 2 minutes" to true, OwnWindow.split("set the screen timeout to 2 minutes in your own window"))
+        assertEquals("find a pancake recipe" to false, OwnWindow.split("find a pancake recipe on the whole screen please"))
+        assertEquals("open a window for youtube" to null, OwnWindow.split("open a window for youtube"))
+        for (x in listOf("set an alarm for 7", "turn on bluetooth", "what's the weather in Utrecht tomorrow", "start a timer for 5 minutes", "delete my alarm for this evening", "look up how long pasta cooks", "set the screen timeout to 2 minutes", "make the screen brighter at night", "turn off my screen saver")) assertTrue(x, OwnWindow.fits(x))
+        for (x in listOf("open instagram", "can you play lo-fi", "next video", "scroll down", "what's on my screen", "save this address", "call mum", "go home")) assertFalse(x, OwnWindow.fits(x))
+    }
+
+    @Test fun ownWindowIsNeverYourApp() {
+        val w = 1080; val h = 2340; fun win(id: Int, p: String, l: Int, t: Int, r: Int, b: Int, layer: Int) = OwnWindow.Win(id, p, l, t, r, b, layer)
+        val you = win(1, "clock", 0, 0, w, h, 0); val own = win(2, "settings", 86, 339, 1026, 1310, 1); val at = listOf(86, 339, 1026, 1310); val no = setOf("com.avenor.nova", "com.android.systemui")
+        fun pick(l: List<OwnWindow.Win>, t: String = "settings", old: Set<Int> = emptySet(), was: List<Int>? = at) = OwnWindow.pick(l, w, h, t, old, no, was)?.let { it.first.id to it.second.id }
+        assertEquals(2 to 2, pick(listOf(you, own))); assertNull("only your app", pick(listOf(you))); assertNull("your settings are big", pick(listOf(win(3, "settings", 0, 0, w, h, 2), own)))
+        assertEquals("a question on top of hers", 2 to 4, pick(listOf(you, own, win(4, "settings", 180, 600, 900, 900, 2)))); assertEquals("a question in your app isn't hers", 2 to 2, pick(listOf(you, own, win(4, "clock", 180, 600, 900, 900, 2))))
+        assertNull("a window you had already", pick(listOf(you, own), old = setOf(2))); assertEquals("another app in the same place", 2 to 2, pick(listOf(you, own.copy(pkg = "search"))))
+        assertNull("another window somewhere else", pick(listOf(you, win(5, "music", 86, 1500, 1026, 2200, 1)))); assertEquals("dragged away", 2 to 2, pick(listOf(you, own.copy(t = 1200, b = 2171))))
+        assertEquals("the strip along the top is just a strip", 2 to 2, pick(listOf(you, own, win(8, "com.android.systemui", 86, 339, 1026, 449, 2))))
+        assertEquals("Android's brightness slider, that she opened", 2 to 9, pick(listOf(you, own, win(9, "com.android.systemui", 0, 100, w, 400, 3)))); assertNull("and without her window it isn't hers", pick(listOf(you, win(9, "com.android.systemui", 0, 100, w, 400, 3))))
+        assertNull("split screen: the other half", pick(listOf(win(6, "clock", 0, 0, w, 1100, 0), win(7, "notes", 0, 1200, w, h, 0))))
+    }
 }

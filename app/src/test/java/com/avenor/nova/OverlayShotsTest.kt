@@ -40,6 +40,12 @@ class OverlayShotsTest {
         shot("9_island_working")
     }
 
+    @Test fun ownPill() {
+        WorkOverlay.status.value = "setting the screen timeout"; rule.mainClock.autoAdvance = false
+        rule.setContent { Box(Modifier.fillMaxSize().background(Color(0xFF3A4A5A)).padding(12.dp)) { WorkOverlay.Pill() } }
+        shot("62_own_pill")
+    }
+
     @Test fun teachPill() {
         Teach.begin("order my usual coffee", emptyMap(), emptySet())
         rule.mainClock.autoAdvance = false // her animations never stop, so drive the clock by hand
