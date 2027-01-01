@@ -1,0 +1,15 @@
+ok   her home is in front
+OK (1 test)
+Pin set to '1234'
+ok   she stands in front of the lock
+ok   and it is locked
+ok   every time (1)
+ok   every time (2)
+ok   every time (3)
+ok   after the swipe it is still locked
+ok   the PIN opens it
+ok   and you're back where you were
+ok   Home doesn't get past the lock
+ok   she lets the screen go dark by herself
+  mWakefulness=Asleep
+Lock credential cleared
