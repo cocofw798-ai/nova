@@ -57,6 +57,7 @@ class AgentService : AccessibilityService() {
         Agent.background { runCatching { OwnBrain.wake(applicationContext); Recall.warm(applicationContext) } }
         Agent.background { Notebook.interrupted(applicationContext)?.let { t -> Agent.say(t); runCatching { Nudges.notify(applicationContext, "I was halfway", t) } } }
         if (WakeService.enabled(this) && WakeService.instance == null) WakeService.start(this)
+        runCatching { registerReceiver(dark, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF)) }
         Routines.schedule(this)
         runCatching { Reminders.schedule(applicationContext) }
         // Routines that came up while the phone was locked run as soon as it's unlocked.
@@ -80,6 +81,7 @@ class AgentService : AccessibilityService() {
     private val unlocked = object : android.content.BroadcastReceiver() {
         override fun onReceive(c: android.content.Context, i: Intent) { runCatching { Routines.unlocked(this@AgentService) }; runCatching { Visits.awake(this@AgentService) } }
     }
+    private val dark = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context, i: Intent) { runCatching { LockScreen.dark(this@AgentService) } } }
     /** What you change by hand, for [Moments]. */
     private val changes = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
         override fun onChange(self: Boolean, uri: android.net.Uri?) {
@@ -156,7 +158,7 @@ class AgentService : AccessibilityService() {
     private fun cleanup() {
         runCatching { contentResolver.unregisterContentObserver(changes) }; runCatching { unregisterReceiver(volume) }; runCatching { unregisterReceiver(charge) }
         runCatching { getSystemService(android.media.AudioManager::class.java).unregisterAudioDeviceCallback(Watch.sound) }
-        Visits.leave()
+        runCatching { unregisterReceiver(dark) }; Visits.leave()
         runCatching { BackTap.unwatch(this) }
         MiniPanel.close()
         Agent.stop()

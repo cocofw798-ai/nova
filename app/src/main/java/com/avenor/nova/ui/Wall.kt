@@ -103,6 +103,8 @@ half4 main(float2 p) {
     fun poke(x: Float, y: Float) { px = x; py = y; pt = 0f; Spring.awake?.invoke() }
     /** No lights behind the date. */
     var dateTo = 212f
+    /** And none behind the words on the right, from here. */
+    var fromTo = 999f
 
     var rows = 64; private set
     var height = 892f; private set
@@ -186,11 +188,12 @@ half4 main(float2 p) {
                 if (work) { val lv = water + 10 * sin((i + 1) * 0.35f + t * 1.8f) + 6 * sin((i + 1) * 0.8f - t * 1.3f); val u = cl((my - lv) / 16 + 0.5f)
                     if (u > 0) l = max(l, la * u * (0.30f + 0.25f * rn * tw + exp(-max(0f, my - lv) / 26) * 0.6f)) }
                 if (rn > 0.985f && my > 160 && my < height - 24) l += 0.7f * tw * tw // a few stray ones, like stars
-                if (up && mx < dateTo) l = 0f
+                val words = up && (mx < dateTo || mx > fromTo)
+                if (words) l = 0f
                 l = min(1f, l)
                 val op = if (l < 0.04f) 0.15f else 0.28f + 0.72f * l
                 var cr = (150 + 90 * l) * op; var cg = (80 + 100 * l * l) * op; var cb = 255 * op
-                var size = if (up && mx < dateTo) 0f else 1.8f / Q + l * 0.62f; var seam = 0f; var halo = 0f
+                var size = if (words) 0f else 1.8f / Q + l * 0.62f; var seam = 0f; var halo = 0f
                 // ---- her
                 if (d < 90f) {
                     val f = Blob.field(body, x, y); val th = 1 + 0.12f * sin(x * 7 + t * 3) * cos(y * 6 - t * 2.2f); val q = f / th; val inn = sm(cl((q - 0.90f) / 0.20f))

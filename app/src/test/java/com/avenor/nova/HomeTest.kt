@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Process
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -194,4 +195,44 @@ class HomeTest {
     @Test fun p8_quiet() = show("home8_quiet", { Notifications.cards().forEach { Notifications.forget(it.id) } })
     @Config(qualifiers = "w411dp-h731dp-night-xhdpi")
     @Test fun p9_short() = show("home9_short")
+
+    // ---------- In front of the lock ----------
+
+    private fun lock(name: String, before: () -> Unit = {}, then: () -> Unit = {}) {
+        phone(); before(); rule.mainClock.autoAdvance = false
+        org.robolectric.Shadows.shadowOf(c.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
+        ActivityScenario.launch<LockActivity>(Intent(c, LockActivity::class.java)).use {
+            fun go() { repeat(6) { rule.mainClock.advanceTimeBy(300); Thread.sleep(60); org.robolectric.shadows.ShadowLooper.idleMainLooper() } }
+            go(); then(); go(); go(); rule.onRoot().captureRoboImage("screens/$name.png")
+        }
+        org.robolectric.Shadows.shadowOf(c.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(false)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+    }
+    @Test fun q1_lock() = lock("lock1") { rule.onNodeWithContentDescription("Mum: WhatsApp. Unlock to read it.").assertExists(); rule.onAllNodes(androidx.compose.ui.test.hasText("dinner", substring = true)).assertCountEquals(0) }
+    @Test fun q2_lockQuiet() = lock("lock2_quiet", { Notifications.cards().forEach { Notifications.forget(it.id) } })
+    @Config(qualifiers = "w411dp-h731dp-night-xhdpi")
+    @Test fun q3_lockShort() = lock("lock3_short")
+    @Test fun lockShowsWhoNeverWhat() {
+        val now = at(22, 41)
+        note("WhatsApp", "p.WhatsApp", "Mum", "Are you coming for dinner tomorrow?", now, true); note("News", "p.News", "Big storm on the way", "Stay inside", now); note("WhatsApp", "p.WhatsApp", "Sam", "your code is 482913", now, true)
+        val l = LockScreen.lines(c, Board.cards(c, now + 1000)); assertEquals(3, l.size)
+        assertEquals(setOf("Mum", "News", "WhatsApp"), l.map { it.title }.toSet())
+        assertTrue(l.joinToString { it.sub }, l.none { "dinner" in it.sub || "482913" in it.sub || "storm" in it.sub.lowercase() })
+        android.provider.Settings.Secure.putInt(c.contentResolver, "lock_screen_allow_private_notifications", 0)
+        assertTrue(LockScreen.lines(c, Board.cards(c, now + 1000)).none { it.title == "Mum" })
+        android.provider.Settings.Secure.putInt(c.contentResolver, "lock_screen_show_notifications", 0)
+        assertTrue(LockScreen.lines(c, Board.cards(c, now + 1000)).isEmpty())
+    }
+    @Test fun lockedOnlyDoesHarmlessThings() {
+        for (t in listOf("what time is it", "Nova, what time is it?", "what's the time", "what day is it", "what's the date today")) assertEquals(t, LockScreen.Free.Time, LockScreen.free(t))
+        for (t in listOf("how much battery do I have left?", "how's my battery", "battery")) assertEquals(t, LockScreen.Free.Battery, LockScreen.free(t))
+        for (t in listOf("turn on the flashlight", "flashlight on", "turn the torch on please", "hey nova, turn on my flashlight")) assertEquals(t, LockScreen.Free.LightOn, LockScreen.free(t))
+        assertEquals(LockScreen.Free.LightOff, LockScreen.free("turn off the flashlight"))
+        for (t in listOf("read my messages", "what's on my calendar today", "call mum", "text Sam hi", "turn on the flashlight and read my messages", "what time is my appointment", "what time is it in Tokyo and who texted me", "open instagram", "what did I miss", "turn off the alarm", "delete my photos", "flashlight", "")) assertEquals(t, null, LockScreen.free(t))
+    }
+    @Test fun herNameHasToStay() {
+        fun heard(vararg s: String, end: String = ""): Int { val n = WakeService.Name(); return s.count { n.heard(it, false) } + (if (n.heard(end, true)) 1 else 0) }
+        assertEquals(1, heard("hey", "hey nova", "hey nova", "hey nova", "hey nova", end = "")); assertEquals(1, heard("hey nova", end = "hey nova"))
+        assertEquals(0, heard("no", "nova", "no way", "over", end = "over")); assertEquals(0, heard("nova", "nova", "now", end = "now")); assertEquals(0, heard(end = "[unk]"))
+    }
 }

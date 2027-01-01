@@ -2,6 +2,23 @@
 
 Made by Avenor Digital Studios.
 
+## 1 January 2027, evening: in front of your lock, and better ears
+**Nova on the lock screen.** Hold the wall of her home and switch on "Me on your lock screen".
+- Her clock, her, who wrote to you, and "Talk to Nova". Swipe up and the phone's own fingerprint or PIN comes; she never sees that.
+- It shows who wrote and in which app, never what. Banks, codes and locked people only as an app. Android's own choices for the lock screen count here too.
+- While it's locked she only tells the time or the battery and does the flashlight. Anything else waits until you've unlocked, and then she does it.
+- Music buttons while something plays. Dark again after 15 seconds.
+- She stays away in a call, with a ringing alarm and while Maps shows you the way. If it falls over twice, it switches itself off.
+
+**"Hey Nova".**
+- On her home, top right: whether she's listening, and if not, why. A tap brings the switch.
+- She keeps four seconds of sound instead of a fifth of a second, so a busy phone can't make pieces of her name go missing.
+- If another app had the microphone for a moment, she gave up for good. Now she tries again by herself.
+- If Android gives her only silence, she notices and starts her ears again once you look at her.
+- If the phone's voice typing never answers, or her own voice is cut off, she no longer stays waiting (and deaf) forever.
+- She's pickier: in our test, 72 ordinary sentences woke her 25 times before, now once.
+- A new test where somebody really says "Hey Nova" to the practice phone: at home, over another app, after the screen was off, after an update, after a restart. 8 of 8 on Android 14. The practice phones with Android 15 and 16 have no working microphone, so there it isn't proven.
+
 ## 1 January 2027, later: a check-up after moving in
 Everything she could do before, looked at again now that her own home is the phone's home.
 - "Every time I open Instagram, ..." worked only the first time: she waited for you to go home before she counted again, and didn't see her own home as home. The same went for what she offers in an app ("You always do this here. Shall I?").

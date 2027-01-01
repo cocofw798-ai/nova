@@ -153,9 +153,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         inFront = true
         Agent.serviceOn.value = AgentService.instance != null
-        if (WakeService.enabled(this) && WakeService.instance == null &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        ) WakeService.start(this)
+        runCatching { WakeService.look(this) }
     }
 
     private fun handle(intent: Intent?) {
@@ -964,6 +962,8 @@ private fun SettingsSheet(
                             !wakeWord -> "Opens a mini window over any app. Works offline; nothing is sent until it hears its name."
                             wakeState == "listening" || wakeState == "paused" -> "On: listening for \"Hey Nova\""
                             wakeState == "saving" -> "On, resting to save battery"
+                            wakeState == "busy" -> "On, but another app has the microphone now. I try again by myself."
+                            wakeState == "muted" -> "On, but Android gives me only silence. I'm starting my ears again."
                             wakeState == "loading" -> "Starting…"
                             else -> wakeState
                         },

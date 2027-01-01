@@ -73,6 +73,17 @@
         </activity>
 
         <!-- Nova as the phone's home screen. Off until you switch it on in her settings, and Android asks you first -->
+        <!-- Nova in front of the lock screen. Only when it's switched on; the lock behind it is always the phone's own. -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.avenor.nova.lock"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:screenOrientation="nosensor"
+            android:configChanges="uiMode|keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|mcc|mnc"
+            android:theme="@style/HomeTheme" />
         <activity
             android:name=".HomeActivity"
             android:enabled="false"

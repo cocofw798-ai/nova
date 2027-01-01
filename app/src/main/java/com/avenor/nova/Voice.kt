@@ -48,6 +48,10 @@ class VoiceInput(
     private val onFail: (String) -> Unit,
 ) {
     private var rec: SpeechRecognizer? = null
+    private val main = Handler(Looper.getMainLooper())
+    /** The phone's voice typing sometimes just never answers. Without this she'd wait for it forever, and not hear her name either. */
+    private val nothing = Runnable { android.util.Log.i("NovaEars", "voice typing never answered"); rec?.destroy(); rec = null; done(); onFail("Your phone's voice typing didn't answer. Try once more.") }
+    private fun patience(ms: Long) { main.removeCallbacks(nothing); main.postDelayed(nothing, ms) }
 
     /** Returns false if no recognizer is available on this phone. */
     fun start(): Boolean {
@@ -57,9 +61,10 @@ class VoiceInput(
         val r = Voice.otherRecognizer(ctx) ?: run { WakeService.resume(); return false }
         rec = r
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) { android.util.Log.i("NovaEars", "ready for your words"); patience(20_000) }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {
+                patience(20_000)
                 Agent.level.floatValue = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
             }
             override fun onBufferReceived(buffer: ByteArray?) {}
@@ -67,6 +72,7 @@ class VoiceInput(
                 Agent.level.floatValue = 0f
             }
             override fun onError(error: Int) {
+                android.util.Log.i("NovaEars", "listening stopped, code $error")
                 done()
                 onFail(
                     when (error) {
@@ -80,6 +86,7 @@ class VoiceInput(
             override fun onResults(results: Bundle?) {
                 done()
                 val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                android.util.Log.i("NovaEars", "got ${text.length} letters")
                 if (text.isBlank()) onFail("I didn't catch that.") else onFinal(text)
             }
             override fun onPartialResults(partial: Bundle?) {
@@ -88,7 +95,7 @@ class VoiceInput(
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         Agent.mood.value = Mood.Listening
-        r.startListening(Voice.recognizeIntent(ctx))
+        r.startListening(Voice.recognizeIntent(ctx)); patience(8_000)
         return true
     }
 
@@ -102,11 +109,12 @@ class VoiceInput(
     }
 
     fun destroy() {
-        rec?.destroy()
+        main.removeCallbacks(nothing); rec?.destroy()
         rec = null
     }
 
     private fun done() {
+        main.removeCallbacks(nothing)
         Agent.level.floatValue = 0f
         if (!MiniPanel.isOpen) WakeService.resume()
         if (Agent.mood.value == Mood.Listening) Agent.mood.value = if (Agent.running.value) Mood.Thinking else Mood.Idle
@@ -168,6 +176,8 @@ object Speaker {
                     main.postDelayed({ if (Agent.mood.value == Mood.Speaking) Agent.level.floatValue = 0.2f }, 140)
                 }
                 override fun onDone(utteranceId: String?) = finished()
+                /** Cut off halfway. Without this she could think she's still talking, and stay deaf. */
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { main.postDelayed({ if (tts?.isSpeaking != true && Agent.mood.value == Mood.Speaking) finished() }, 300) }
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) = finished()
             })

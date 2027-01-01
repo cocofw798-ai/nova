@@ -84,7 +84,8 @@ object NovaHome {
         if (watching) return; watching = true
         val app = c.applicationContext; val old = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            if (HomeActivity.alive) runCatching { prefs(app).edit().putString("falls", (falls(app) + System.currentTimeMillis()).takeLast(5).joinToString(",")).putString("why", (e.toString() + "\n" + e.stackTrace.take(12).joinToString("\n")).take(1500)).commit() }
+            if (LockActivity.inFront) runCatching { LockScreen.fell(app) }
+            else if (HomeActivity.alive) runCatching { prefs(app).edit().putString("falls", (falls(app) + System.currentTimeMillis()).takeLast(5).joinToString(",")).putString("why", (e.toString() + "\n" + e.stackTrace.take(12).joinToString("\n")).take(1500)).commit() }
             old?.uncaughtException(t, e)
         }
     }

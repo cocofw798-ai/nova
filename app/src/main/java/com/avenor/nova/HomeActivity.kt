@@ -53,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -134,7 +135,7 @@ class HomeActivity : ComponentActivity() {
         super.onResume(); inFront = true; ticks.intValue++
         Agent.serviceOn.value = AgentService.instance != null
         WorkOverlay.setHidden(false); AgentService.instance?.hideConfirm(); Moments.left(); Watch.left(); Teach.left()
-        if (WakeService.enabled(this) && WakeService.instance == null && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) runCatching { WakeService.start(this) }
+        runCatching { WakeService.look(this) }
     }
     override fun onPause() {
         inFront = false; WorkOverlay.setHidden(false)
@@ -147,12 +148,12 @@ class HomeActivity : ComponentActivity() {
 /** What the big window shows. */
 internal enum class Scene { Home, List, Apps, Message, Talk, Work, Answer, Ask, Menu }
 
-private val Ink = Color(0xFFF3ECFF); private val Soft = Color(0xFFC9B8E6); private val Dark = Color(0xFF160526); private val Film = Color(0x24B88CFF)
-private val Lilac = Brush.verticalGradient(listOf(Color(0xFFE7D0FF), Color(0xFFA566FF)))
-private val Petch = FontFamily(Font(R.font.chakra_petch_500, FontWeight.Medium), Font(R.font.chakra_petch_600, FontWeight.SemiBold), Font(R.font.chakra_petch_700, FontWeight.Bold))
+internal val Ink = Color(0xFFF3ECFF); internal val Soft = Color(0xFFC9B8E6); internal val Dark = Color(0xFF160526); private val Film = Color(0x24B88CFF)
+internal val Lilac = Brush.verticalGradient(listOf(Color(0xFFE7D0FF), Color(0xFFA566FF)))
+internal val Petch = FontFamily(Font(R.font.chakra_petch_500, FontWeight.Medium), Font(R.font.chakra_petch_600, FontWeight.SemiBold), Font(R.font.chakra_petch_700, FontWeight.Bold))
 
 @Composable
-private fun T(s: String, size: Int = 16, color: Color = Ink, w: FontWeight = FontWeight.Medium, m: Modifier = Modifier, lines: Int = 1, high: Float = 1.25f) =
+internal fun T(s: String, size: Int = 16, color: Color = Ink, w: FontWeight = FontWeight.Medium, m: Modifier = Modifier, lines: Int = 1, high: Float = 1.25f) =
     Text(s, m, color, size.sp, fontFamily = Petch, fontWeight = w, maxLines = lines, overflow = TextOverflow.Ellipsis, lineHeight = (size * high).sp, letterSpacing = 0.sp)
 
 /** Where everything stands and where it's going. All of it on springs, on a wall that's 412 wide. */
@@ -187,10 +188,10 @@ internal class Stage(val h: Float, val nav: Float) {
     fun arrive() { for (x in all) x.snap(x.to) }
 }
 
-private fun hm(c: Context, t: Long): String = DateFormat.getTimeFormat(c).format(Date(t))
+internal fun hm(c: Context, t: Long): String = DateFormat.getTimeFormat(c).format(Date(t))
 /** How high a message's window is: as high as its words need. */
 private fun tall(m: Notifications.Card): Float { val words = (m.text.lines().sumOf { 1 + it.length / 34 } * 23.5f + 24f).coerceIn(48f, if (m.canReply) 96f else 260f); return words + if (m.canReply) 288f else 142f }
-private fun Modifier.press(label: String, onHold: (() -> Unit)? = null, onTap: () -> Unit): Modifier = composed {
+internal fun Modifier.press(label: String, onHold: (() -> Unit)? = null, onTap: () -> Unit): Modifier = composed {
     val from = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }; val down by from.collectIsPressedAsState()
     val k by androidx.compose.animation.core.animateFloatAsState(if (down) 0.94f else 1f, androidx.compose.animation.core.spring(0.6f, 900f), label = "press")
     @OptIn(ExperimentalFoundationApi::class)
@@ -254,6 +255,7 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
     DisposableEffect(Unit) { onDispose { voice.destroy() } }
     fun hear() { heard = ""; hint = ""; board?.hide(); focus.clearFocus(); talking = true; scene = Scene.Talk; Agent.mood.value = Mood.Listening; if (!voice.start()) { talking = false; Agent.mood.value = Mood.Idle; hint = "This phone has no voice input." } }
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) hear() else hint = "I need the microphone for that. You can type too." }
+    val ears = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) WakeService.turn(c, true); NovaHome.version.intValue++ }
     fun listen() { if (Agent.running.value) return; if (ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) hear() else { scene = Scene.Talk; mic.launch(Manifest.permission.RECORD_AUDIO) } }
     fun calm() { if (talking) { voice.cancel(); talking = false; Agent.mood.value = Mood.Idle }; typed = ""; heard = ""; hint = ""; board?.hide(); focus.clearFocus(); scene = if (Agent.pending.value != null) Scene.Ask else if (Agent.running.value) Scene.Work else Scene.Home }
 
@@ -282,7 +284,7 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
     val height = when (scene) {
         Scene.Home, Scene.Apps -> if (rows == 0) 92f else if (rows == 1) 132f else 196f
         Scene.List -> (68f + rows * 64f).coerceIn(196f, 420f); Scene.Message -> card?.let { tall(it) } ?: 230f; Scene.Talk -> 70f; Scene.Work -> 244f
-        Scene.Answer -> (118f + lines * 25f).coerceIn(150f, 430f); Scene.Ask -> 236f; Scene.Menu -> 400f
+        Scene.Answer -> (118f + lines * 25f).coerceIn(150f, 430f); Scene.Ask -> 236f; Scene.Menu -> 520f
     }
     val high by rememberUpdatedState(height)
     DisposableEffect(st) { HomeActivity.rest = { if (scene != Scene.Work) { calm(); find = ""; st.go(scene, if (cards.isEmpty()) 92f else if (cards.size == 1) 132f else 196f, st.h, false); st.arrive(); wall.snapTo(st.spot(scene)); wall.li.snap(0f) } }; onDispose { HomeActivity.rest = null } }
@@ -299,9 +301,10 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
     LaunchedEffect(live?.part) { if (running) wall.lvl.to = 0.08f + 0.80f * (live?.part ?: 0f) }
     LaunchedEffect(face, petted) { if (System.currentTimeMillis() - petted < 1500) { wall.look(Face.Happy); delay(1500) }; wall.look(face) }
     val still = remember(tick, choices) { !NovaHome.moves(c) || Glass.saving(c) || motionOff(c) }
+    val wake = remember { kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED) }
+    LaunchedEffect(tick) { Spring.awake = { wake.trySend(Unit) }; wake.trySend(Unit) } // her lock screen has its own
     LaunchedEffect(st, still) {
         var last = 0L; var glass = 0L; var quiet = 0; var slow = 0f; var busy = 0f; var ask = 0L; var woke = System.nanoTime()
-        val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED); Spring.awake = { wake.trySend(Unit) }
         while (true) {
             // On the way somewhere: every frame. Just breathing: about 30 a second, after half a minute 15. Standing still: nothing at all, until something happens.
             if (quiet > 6 && frame.intValue > 2) {
@@ -366,8 +369,16 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
                     if (way == 1) { held = true; pulled = (1f + dx / u / 335f).coerceIn(0f, 1f); st.apps.hold(pulled); st.shade.hold(1f - st.apps.x) }
                 }
             }) { frame.intValue; val t0 = System.nanoTime(); wall.draw(this, u); HomeActivity.cost[3] += System.nanoTime() - t0 }
+        var dateTo by remember { mutableFloatStateOf(212f) }
         val date = remember(time) { DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), time).toString() }
-        Text(date, Modifier.offset(23.dp, 159.dp), Color(0xFFD9C8F5), 18.sp, fontFamily = Petch, fontWeight = FontWeight.Medium, maxLines = 1, onTextLayout = { wall.dateTo = 23f + it.size.width / u + 8f })
+        Text(date, Modifier.offset(23.dp, 159.dp), Color(0xFFD9C8F5), 18.sp, fontFamily = Petch, fontWeight = FontWeight.Medium, maxLines = 1, onTextLayout = { dateTo = 23f + it.size.width / u + 8f })
+        // Is she listening for her name? If she can't, it says why. A tap brings the switch.
+        val wake by WakeService.state; val line = remember(wake, choices, tick) { WakeService.line(c) }; val good = line.startsWith("Say")
+        Row(Modifier.offset(0.dp, 159.dp).width(394.dp).height(26.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.press(line) { scene = Scene.Menu }.onGloballyPositioned { val x = it.positionInRoot().x / u; wall.dateTo = if (x < dateTo + 90f) 412f else dateTo; wall.fromTo = x - 8f }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(3.dp)).background(if (good) Color(0xFFC07BFF) else Color(0xFF6B5A86))); Spacer(Modifier.width(7.dp)); T(if (good) "Hey Nova" else line, 14, if (good) Color(0xFFD9C8F5) else Soft)
+            }
+        }
 
         CompositionLocalProvider(LocalBackdrop provides back) {
             // ---- the tab for all your apps
@@ -401,7 +412,7 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
                 part(Scene.Work, 244f) { last?.let { Work(it) } }
                 part(Scene.Answer, height.takeIf { scene == Scene.Answer } ?: 200f) { Answer(asked, answer, { MainActivity.openTab.value = Tab.Chat; Visits.open(c, Tab.Chat) }) { calm() } }
                 part(Scene.Ask, 236f) { var q by remember { mutableStateOf("") }; pending?.let { q = it.question }; Ask(q) }
-                part(Scene.Menu, 400f) { Menu(c, act) { scene = Scene.Home } }
+                part(Scene.Menu, 520f) { Menu(c, act, { if (ContextCompat.checkSelfPermission(c, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { WakeService.turn(c, true); NovaHome.version.intValue++ } else ears.launch(Manifest.permission.RECORD_AUDIO) }) { scene = Scene.Home } }
             }
 
             // ---- call, talk, camera
@@ -433,13 +444,13 @@ private fun Screen(act: ComponentActivity, st: Stage, u: Float) {
 private const val CALL = "M6.500 3.500h2.700l1.500 4.300-2 1.600a12 12 0 0 0 5.900 5.900l1.600-2 4.300 1.500v2.700a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"
 
 /** Puts something at a place on the wall; the place may move without anything being made again. */
-private fun Modifier.spot(u: Float, x: () -> Float, y: () -> Float, w: () -> Float, h: () -> Float) = layout { m, _ ->
+internal fun Modifier.spot(u: Float, x: () -> Float, y: () -> Float, w: () -> Float, h: () -> Float) = layout { m, _ ->
     val p = m.measure(Constraints.fixed((w() * u).roundToInt().coerceAtLeast(1), (h() * u).roundToInt().coerceAtLeast(1)))
     layout(p.width, p.height) { p.place((x() * u).roundToInt(), (y() * u).roundToInt()) }
 }
 
 /** Dark glass over the lights, with a rim that's lit from where she is. */
-private fun Modifier.pane(st: Stage, u: Float, round: Float, deep: Boolean = false, x: (() -> Float)? = null, y: (() -> Float)? = null, r: () -> Float = { round }): Modifier = composed {
+internal fun Modifier.pane(st: Stage, u: Float, round: Float, deep: Boolean = false, x: (() -> Float)? = null, y: (() -> Float)? = null, r: () -> Float = { round }): Modifier = composed {
     val back = LocalBackdrop.current; val lens = remember { Glass.Lens() }; var at by remember { mutableStateOf(Offset.Zero) }
     val tint = if (deep) Color(0x96180B2C) to Color(0xE4050209) else Color(0x991A0B2E) to Color(0xD007030D)
     (if (x == null) Modifier.onGloballyPositioned { at = it.localToRoot(Offset.Zero) } else Modifier).drawBehind {
@@ -451,7 +462,7 @@ private fun Modifier.pane(st: Stage, u: Float, round: Float, deep: Boolean = fal
 }
 
 @Composable
-private fun AppIcon(b: ImageBitmap?, size: Dp, icon: String = "", name: String = "") {
+internal fun AppIcon(b: ImageBitmap?, size: Dp, icon: String = "", name: String = "") {
     val shape = RoundedCornerShape(size * 0.3f)
     Box(Modifier.size(size).clip(shape).background(Color(0xFF0B0514)).border(1.2.dp, Color(0xFF6A3BB0), shape), contentAlignment = Alignment.Center) {
         if (icon.isNotEmpty()) Icon24(icon, Color(0xFFDCC2FF), size * 0.6f)
@@ -597,10 +608,10 @@ private fun Ask(q: String) {
 
 /** Hold the wall: her home's few switches, and the way back. */
 @Composable
-private fun Menu(c: Context, act: ComponentActivity, onDone: () -> Unit) {
-    @Composable fun row(title: String, sub: String, key: String) {
-        var on by remember { mutableStateOf(NovaHome.prefs(c).getBoolean(key, true)) }
-        Row(Modifier.fillMaxWidth().press(title) { on = !on; NovaHome.set(c, key, on) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun Menu(c: Context, act: ComponentActivity, onEars: () -> Unit, onDone: () -> Unit) {
+    @Composable fun row(title: String, sub: String, key: String, start: Boolean = NovaHome.prefs(c).getBoolean(key, true), set: (Boolean) -> Unit = { NovaHome.set(c, key, it) }) {
+        var on by remember(start) { mutableStateOf(start) }
+        Row(Modifier.fillMaxWidth().press(title) { on = !on; set(on) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) { T(title, 17, w = FontWeight.SemiBold); T(sub, 14, Soft, lines = 2) }
             Box(Modifier.size(54.dp, 30.dp).clip(RoundedCornerShape(11.dp)).then(if (on) Modifier.background(Lilac) else Modifier.background(Color(0x2EB88CFF))).padding(4.dp), contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (on) Dark else Soft)) }
         }
@@ -610,6 +621,9 @@ private fun Menu(c: Context, act: ComponentActivity, onDone: () -> Unit) {
         row("Show what messages say", "Off: only the app and who it's from.", "words")
         row("Apps in my purple", "Off: their own colours.", "purple")
         row("I move while you look", "Off: I stand still. Saves a little battery.", "moves")
+        row("Me on your lock screen", "Swipe up, then your own fingerprint or PIN.", "lock", LockScreen.on(c)) { LockScreen.set(c, it) }
+        val ears by WakeService.state; val on = remember(ears, NovaHome.version.intValue) { WakeService.enabled(c) }
+        row("Listen for \"Hey Nova\"", if (on) WakeService.line(c) else "I only listen for my name, on the phone.", "wake", on) { if (it) onEars() else { WakeService.turn(c, false); NovaHome.version.intValue++ } }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().press("Open Nova's app") { onDone(); Visits.open(c, Tab.Overview) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.home, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Open my app: room, chat, settings", 16, w = FontWeight.SemiBold) }
         Row(Modifier.fillMaxWidth().press("Back to the old home") { NovaHome.leave(c); act.finish() }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Icon24(Ic.back, Ink, 22.dp); Spacer(Modifier.width(12.dp)); T("Back to ${remember { NovaHome.other(c)?.second ?: "the old home" }}", 16, w = FontWeight.SemiBold) }
