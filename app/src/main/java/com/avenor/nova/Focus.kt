@@ -125,6 +125,9 @@ object Focus {
         return "Focus on: ${((ends - System.currentTimeMillis()) / 60_000) + 1} min left, ${p.getInt("tries", 0)} blocked attempts."
     }
 
+    /** Blocked right now. Her home screen doesn't put it under your nose then. */
+    fun blocks(c: Context, pkg: String) = prefs(c).let { it.getLong("ends", 0L) > System.currentTimeMillis() && pkg in it.getStringSet("blocked", emptySet()).orEmpty() }
+
     /** Called when an app comes to the front: bounces it if it's blocked. */
     fun onApp(svc: AgentService, pkg: String) {
         if (endsAt.longValue == 0L) return

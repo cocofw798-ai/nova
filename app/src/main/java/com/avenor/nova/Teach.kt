@@ -84,6 +84,9 @@ object Teach {
         typed = null
     }
 
+    /** Back on her own home screen: opening the same app again is a new step there too. */
+    fun left() { lastPkg = null }
+
     fun onEvent(svc: AgentService?, e: AccessibilityEvent) {
         if (!active.value) return
         val pkg = e.packageName?.toString() ?: return

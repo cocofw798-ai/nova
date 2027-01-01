@@ -2,6 +2,15 @@
 
 Made by Avenor Digital Studios.
 
+## 1 January 2027, later: a check-up after moving in
+Everything she could do before, looked at again now that her own home is the phone's home.
+- "Every time I open Instagram, ..." worked only the first time: she waited for you to go home before she counted again, and didn't see her own home as home. The same went for what she offers in an app ("You always do this here. Shall I?").
+- Teaching her a job with the same app in it twice skipped the second time.
+- An app that closes sometimes speaks up a moment later. On her home that no longer counts as opening it.
+- "Open Nova" from her own home took a detour.
+- In focus mode her three small windows no longer offer the apps you asked her to keep away.
+- New tests: going home and back, her visits on her own home, and whether she's still the home screen, with her access to the phone, after an update and after a restart. She is.
+
 ## 1 January 2027: your whole home screen
 **Nova as the phone's home screen** (off until you switch it on: Settings, Your home screen)
 - A black wall of little lights with Nova in the middle, in purple. The time is made of the same lights. Everything moves on springs: one window melts into the next, and you can change your mind halfway.

@@ -297,12 +297,12 @@ object Picks {
         val music = listOf("com.spotify.music", "com.google.android.apps.youtube.music", "deezer.android.app", "com.apple.android.music", "com.sec.android.app.music").firstOrNull { it in have }
         if (ears && music != null) special.add(Pick(have.getValue(music), "headphones are on", music))
         if ((h >= 20 || h < 6) && c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK != Configuration.UI_MODE_NIGHT_YES) special.add(Pick("Dark mode", "it's dark out", icon = Ic.moon, job = "Turn on dark mode"))
-        fun ok(p: String) = p in have && p != c.packageName && !Explore.off(have[p].orEmpty(), p) && p != "com.android.settings"
+        fun ok(p: String) = p in have && p != c.packageName && !Explore.off(have[p].orEmpty(), p) && p != "com.android.settings" && !Focus.blocks(c, p)
         val seen = Usage.opens(c, 14, now); val apps = apps(if (seen.size > 20) seen else seen + Opened.all(c), now, ::ok).map { (p, why) -> Pick(have.getValue(p), why, p) }
         val first = special.firstOrNull(); val rest = apps.filter { it.pkg.isEmpty() || it.pkg != first?.pkg }.toMutableList()
         // Too new to know you: a few to begin with.
         for (p in listOf("com.google.android.youtube", "com.whatsapp", "com.instagram.android", "com.android.chrome", "com.google.android.apps.maps", "com.google.android.deskclock", "com.google.android.calendar", "com.google.android.apps.photos", "com.google.android.gm", "com.android.settings"))
-            if (rest.size < 3 && p in have && rest.none { it.pkg == p } && first?.pkg != p) rest.add(Pick(have.getValue(p), "to start with", p))
+            if (rest.size < 3 && p in have && !Focus.blocks(c, p) && rest.none { it.pkg == p } && first?.pkg != p) rest.add(Pick(have.getValue(p), "to start with", p))
         return if (first == null) rest.take(3) else (rest.take(1) + first + rest.drop(1).take(1) + special.drop(1)).take(3)
     }
 }

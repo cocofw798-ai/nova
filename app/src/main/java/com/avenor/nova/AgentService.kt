@@ -97,7 +97,12 @@ class AgentService : AccessibilityService() {
             event.packageName?.toString()?.let { if (it != packageName) { front = it; shownAt = System.currentTimeMillis() } }
             runCatching { Stats.sampleBattery(this) }
             runCatching { Routines.unlocked(this) }
-            event.packageName?.toString()?.let { p -> runCatching { Focus.onApp(this, p) }; runCatching { Moments.onApp(this, p) }; runCatching { Watch.app(this, p) } }
+            event.packageName?.toString()?.let { p ->
+                runCatching { Focus.onApp(this, p) }
+                fun opened() { runCatching { Moments.onApp(this, p) }; runCatching { Watch.app(this, p) } }
+                // An app that's closing sometimes speaks up when you're already on her home screen: that isn't opening it. Look again in a moment.
+                if (HomeActivity.inFront && p != packageName) android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ if (!HomeActivity.inFront) opened() }, 700) else opened()
+            }
             runCatching { Visits.awake(this) }
             runCatching { BackTap.check(this) }
         }
@@ -200,7 +205,7 @@ class AgentService : AccessibilityService() {
     suspend fun arrive(open: () -> String): String {
         val before = read(); val home = Moments.home(this)
         fun blank(s: String) = s.startsWith("(") || s.contains("(no readable elements)")
-        fun atHome(s: String) = home != null && s.lineSequence().first().contains("($home)")
+        fun atHome(s: String) = home != null && s.lineSequence().first().contains("($home)") && (home != packageName || HomeActivity.inFront) // her own app isn't her home screen
         val t0 = System.currentTimeMillis()
         val r = open(); val page = r.startsWith("Opened") // then the home screen is never the answer
         fun fresh(s: String) = s != before && !blank(s) && !(page && atHome(s))
@@ -1313,7 +1318,7 @@ class AgentService : AccessibilityService() {
         val again = Intent(intent); val open = { i: Intent -> super.startActivity(i) }
         Agent.background { val home = Moments.home(this); Thread.sleep(1300)
             // Seen on a slow phone: Home came 1.7 seconds late.
-            for (i in 0 until 6) { if (homeAt != at) return@background; if (currentPackage() == home) { runCatching { open(again) }; return@background }; Thread.sleep(400) } }
+            for (i in 0 until 6) { if (homeAt != at) return@background; if (currentPackage() == home && (home != packageName || HomeActivity.inFront)) { runCatching { open(again) }; return@background }; Thread.sleep(400) } }
     }
 
     // ---------- Apps ----------

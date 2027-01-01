@@ -966,6 +966,33 @@ class PhoneTest {
     }
     private fun until(ms: Long, ok: () -> Boolean): Boolean { val t = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < t) { if (ok()) return true; Thread.sleep(100) }; return ok() }
 
+    /** What changes when her own home is the phone's home: after going home the same app counts again (watching, teaching), she still comes over there, and "open Nova" is quick. */
+    @Test fun y4_goingHomeCounts() {
+        val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val bad = ArrayList<String>()
+        fun check(what: String, ok: Boolean) { android.util.Log.i("NovaTest", "goingHome ${if (ok) "ok" else "NOT"} $what"); if (!ok) bad.add(what) }
+        try {
+            home(s); Visits.reset(ctx); Watch.reset(ctx); p.edit().putBoolean("visits", false).commit()
+            Watch.add(ctx, WatchWords.Plan(WatchWords.On.App, app = "Clock", text = "drink water", every = true))
+            fun seen() = Watch.all(ctx).firstOrNull()?.last ?: 0L
+            shell("am start -n com.google.android.deskclock/com.android.deskclock.DeskClock"); check("she saw Clock open (${Watch.all(ctx).size} watched, in ${s.currentPackage()})", until(12_000) { seen() > 0 }); val first = seen()
+            runBlocking { s.press("home") }; Thread.sleep(21_000) // three in a row are one: twenty seconds in between
+            shell("am start -n com.google.android.deskclock/com.android.deskclock.DeskClock"); check("and again after going home", until(12_000) { seen() > first }); Watch.reset(ctx)
+            // Teaching: the same app twice, with home in between, is two steps.
+            runBlocking { s.press("home") }; Thread.sleep(2000); InstrumentationRegistry.getInstrumentation().runOnMainSync { Teach.start(s, "two looks at the clock") }; Thread.sleep(3500)
+            fun steps(): Int { var n = 0; InstrumentationRegistry.getInstrumentation().runOnMainSync { n = Teach.snapshot().count { it == "open Clock" } }; return n }
+            shell("am start -n com.google.android.deskclock/com.android.deskclock.DeskClock"); check("step one", until(8000) { steps() == 1 }); Thread.sleep(1500)
+            runBlocking { s.press("home") }; Thread.sleep(3000); shell("am start -n com.google.android.deskclock/com.android.deskclock.DeskClock"); check("the same app again is step two (${steps()})", until(8000) { steps() == 2 })
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { Teach.active.value = false; s.hideOverlay() }; home(s); Thread.sleep(2000)
+            // She comes over on the home screen too.
+            p.edit().putBoolean("visits", true).commit(); Visits.leftAt = -Visits.GAP
+            Visits.come(ctx, Visits.Visit("hi", Visits.Kind.News, com.avenor.nova.ui.Signs.of("star"), "Look what I've got!", "Show me", "Later") { "" }); check("she comes over at home (${Visits.blocked(s)})", until(12_000) { VisitOverlay.isOpen }); Thread.sleep(1800); look(s, "y4_visit_home"); Visits.leave(); Thread.sleep(800)
+            // Her app from her home.
+            val t = System.currentTimeMillis(); val said = runBlocking { s.openApp("Nova") }; val there = until(9000) { MainActivity.inFront }; check("open Nova: $said, there after ${System.currentTimeMillis() - t} ms", there)
+            if (asHome) { runBlocking { s.press("home") }; check("and back home", until(6000) { HomeActivity.inFront }) }
+        } finally { InstrumentationRegistry.getInstrumentation().runOnMainSync { Teach.active.value = false }; p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Watch.reset(ctx); home(s) }
+        assertEquals(emptyList<String>(), bad)
+    }
+
     /** She comes over herself: peeks in, a tap brings her in, you answer; a swipe sends her away; ten seconds in between; gone when a job starts. */
     @Test fun y8_comesOver() {
         val s = svc(); val p = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE); val ends = ArrayList<String>(); val dens = ctx.resources.displayMetrics.density

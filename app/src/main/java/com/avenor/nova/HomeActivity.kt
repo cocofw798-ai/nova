@@ -133,7 +133,7 @@ class HomeActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume(); inFront = true; ticks.intValue++
         Agent.serviceOn.value = AgentService.instance != null
-        WorkOverlay.setHidden(false); AgentService.instance?.hideConfirm(); Moments.left()
+        WorkOverlay.setHidden(false); AgentService.instance?.hideConfirm(); Moments.left(); Watch.left(); Teach.left()
         if (WakeService.enabled(this) && WakeService.instance == null && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) runCatching { WakeService.start(this) }
     }
     override fun onPause() {

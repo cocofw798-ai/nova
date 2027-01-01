@@ -201,6 +201,8 @@ object Watch {
     }
 
     @Volatile private var front = ""
+    /** You're on her home screen: the next app you open counts again, also when it's the same one. */
+    fun left() { front = "" }
     /** You opened an app yourself (hers to open don't count). */
     fun app(svc: AgentService, pkg: String) {
         if (pkg == front || pkg == svc.packageName) return
@@ -208,8 +210,14 @@ object Watch {
         if (label == null) { if (pkg == Moments.home(svc)) front = ""; return }
         front = pkg
         if (Agent.running.value) return
-        some(svc, On.App).filter { it.plan.app.equals(label, true) }.forEach { w ->
-            Handler(Looper.getMainLooper()).postDelayed({ if (front == pkg && !Agent.running.value) fire(svc, w) }, 1200)
+        // An app that's closing sometimes speaks up once more, when you're home already: look whether it's really there (a slow phone gets a second look).
+        Agent.background {
+            val there = listOf(1200L, 1500L).any { Thread.sleep(it); front != pkg || svc.currentPackage() == pkg }
+            Agent.onMain {
+                if (front != pkg) return@onMain
+                if (!there) { front = ""; return@onMain }
+                if (!Agent.running.value) some(svc, On.App).filter { it.plan.app.equals(label, true) }.forEach { w -> fire(svc, w) }
+            }
         }
     }
 

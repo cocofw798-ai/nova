@@ -77,7 +77,8 @@ object Moments {
         if (Agent.running.value || now < quietUntil) return
         watch = scope.launch {
             delay(2500)
-            if (front?.pkg != pkg || Agent.running.value || inFront(svc) != pkg) return@launch
+            if (front?.pkg != pkg || Agent.running.value) return@launch
+            if (inFront(svc) != pkg) { if (front?.pkg == pkg) front = null; return@launch } // it was only closing: the next time counts
             offer(svc, pkg, label, now)?.let { come(svc, it, pkg) }
         }
     }

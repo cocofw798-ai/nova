@@ -79,6 +79,7 @@ jobs:
             grep -iE "nova|accessib|AndroidRuntime|FATAL" phone/logcat_full.txt | tail -400 > phone/logcat.txt || true
             rm -f phone/logcat_full.txt
             cp instrument.txt phone/
+            [ -z "${{ inputs.home }}" ] || bash .github/scripts/home_stays.sh 2>&1 | tee phone/home_stays.txt
       - name: Publish results to the phone-results branch
         if: always()
         run: |
@@ -89,4 +90,4 @@ jobs:
           git add -A && git commit -qm "Phone test results" || exit 0
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" phone-results${{ matrix.part != 'main' && format('-{0}', matrix.part) || '' }}
       - name: Fail if a phone test failed
-        run: grep -q "^OK (" phone/instrument.txt
+        run: grep -q "^OK (" phone/instrument.txt && ! grep -q "^NOT" phone/home_stays.txt 2>/dev/null
