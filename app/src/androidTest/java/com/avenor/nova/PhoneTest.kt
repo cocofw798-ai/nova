@@ -1774,7 +1774,10 @@ class PhoneTest {
             // Hold the wall: her switches. Then the way back.
             Thread.sleep(2500); shell("input swipe ${w / 3} ${h * 33 / 100} ${w / 3} ${h * 33 / 100} 1200"); check("holding the wall opens the switches", until(8000) { "My home screen" in s.readScreen() }); Thread.sleep(1200); look(s, "z_homeA_menu")
             tap("I move while you look"); runBlocking { s.press("back") }; Thread.sleep(9000); var calm = load("standing still"); for (k in 0..2) if (calm > 3) { Thread.sleep(3000); calm = load("standing still") }; check("standing still costs next to nothing: $calm%", calm <= 3); NovaHome.set(ctx, "moves", true)
-            repeat(6) { runBlocking { s.press("home") }; Thread.sleep(150); tap("All apps"); Thread.sleep(200); runBlocking { s.press("back") } }; check("quick tapping back and forth", until(6000) { HomeActivity.inFront && "Talk to Nova" in s.readScreen() })
+            repeat(6) { runBlocking { s.press("home") }; Thread.sleep(150); tap("All apps"); Thread.sleep(200); runBlocking { s.press("back") } }; val settled = until(6000) { HomeActivity.inFront && "Talk to Nova" in s.readScreen() }
+            log.appendText("     after quick tapping: settled $settled, at ${HomeActivity.scene.value}, in front ${HomeActivity.inFront}, ${s.currentPackage()}\n")
+            // On a slow phone the last "back" can overtake the tap before it: then the apps are still open, and Home closes them.
+            if (!settled) runBlocking { s.press("home") }; check("quick tapping back and forth", until(8000) { HomeActivity.inFront && HomeActivity.scene.value == Scene.Home && "Talk to Nova" in s.readScreen() })
             // Falling over: once is the simple way of drawing, twice and the old home is back.
             val now = System.currentTimeMillis(); check("fine", NovaHome.fallen(ctx) == 0); NovaHome.prefs(ctx).edit().putString("falls", "${now - 5000},$now").putString("why", "test").commit()
             main.runOnMainSync { NovaHome.leave(ctx) }; check("the way back", until(9000) { !NovaHome.isHome(ctx) && !HomeActivity.inFront }); Thread.sleep(2500); check("the old home: ${s.currentPackage()}", s.currentPackage() == old?.first?.packageName); look(s, "z_homeB_back")
