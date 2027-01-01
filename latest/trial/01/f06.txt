@@ -1,21 +1,19 @@
 Current app: Settings (com.android.settings)
-[0] List {scroll↕} @540,1232
-[1] Image (Profile picture, double tap to open Google Account) {tap} @954,338
-[2] Text "Settings" @235,464
-[3] Box for "Search settings" {tap} @540,659
-[5] List {scroll↕} @540,1553
-[6] Box for "Network & internet" {tap} @540,885
-[8] Text "Mobile, Wi‑Fi, hotspot" @364,920
-[9] Box for "Connected devices" {tap} @540,1116
-[11] Text "Bluetooth, pairing" @332,1151
-[12] Box for "Apps" {tap} @540,1347
-[14] Text "Assistant, recent apps, default apps" @481,1382
-[15] Box for "Notifications" {tap} @540,1578
-[17] Text "Notification history, conversations" @467,1613
-[18] Box for "Battery" {tap} @540,1809
-[20] Text "100%" @234,1844
-[21] Box for "Storage" {tap} @540,2040
-[23] Text "35% used - 5.20 GB free" @384,2075
-[24] Box for "Sound & vibration" {tap} @540,2246
-[26] Text "Volume, haptics, Do Not Disturb" @448,2306
+[0] List {scroll↕} @540,1168
+[1] Box (Color and motion) @540,137
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Color inversion" {tap} @540,378
+[5] Text "Off" @214,413
+[6] Box for "Dark theme" {tap} @540,584
+[8] Text "Will never turn on automatically" @446,619
+[9] Toggle (Dark theme) {tap,unchecked} @943,584
+[10] Text "Experimental" @550,775
+[11] Box for "Color correction" {tap} @540,925
+[13] Text "Off" @214,960
+[14] Box for "Remove animations" {tap} @540,1131
+[16] Text "Reduce movement on the screen" @458,1166
+[17] Toggle for "Remove animations" {checked} @965,1131
+[18] Box for "Large mouse pointer" {tap} @540,1337
+[20] Text "Make the mouse pointer more noticeable" @399,1372
+[21] Toggle for "Large mouse pointer" {unchecked} @965,1337
 Screen size: 1080x2400

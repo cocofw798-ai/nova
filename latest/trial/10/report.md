@@ -1,27 +1,26 @@
-## check when my flight is tomorrow and set an alarm 75 minutes before it
+## I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar
 
 {
  "n": 10,
  "subject": "Two apps",
- "task": "check when my flight is tomorrow and set an alarm 75 minutes before it",
+ "task": "I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar",
  "points": 10,
  "done": 1,
- "saw": "the next alarm rings Fri 08:05, asked: Fri 08:05",
- "secs": 3,
+ "saw": "the next alarm rings Sat 07:55, asked: Sat 07:55",
+ "secs": 2,
  "par": 35,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Alarm set for 08:05 tomorrow (\"Flight\"). Flight is at 09:20."
+ "answer": "⚡ Alarm set for 07:55 tomorrow (\"Moving day\"). Moving day is at 09:10."
 }
 
 ### Activity
 ```
-[task] check when my flight is tomorrow and set an alarm 75 minutes before it
-[ai] Her visit (soul): Interrupted, a job
-[act] by hand: check when my flight is tomorrow and set an alarm 75 minutes before it → Alarm set for 08:05 tomorrow ("Flight"). Flight is at 09:20.
-[done] Done by hand: Alarm set for 08:05 tomorrow ("Flight"). Flight is at 09:20.
+[task] I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar
+[act] by hand: I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar → Alarm set for 07:55 tomorrow ("Moving day"). Moving day is at 09:10.
+[done] Done by hand: Alarm set for 07:55 tomorrow ("Moving day"). Moving day is at 09:10.
 [result] ⚡ no AI needed
 ```

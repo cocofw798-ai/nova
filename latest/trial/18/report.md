@@ -1,28 +1,25 @@
-## search for northern lights here, open the first video and skip to the next one
+## once my battery drops under 18 percent, switch tap and click sounds on for me
 
 {
  "n": 18,
  "subject": "Her new skills",
- "task": "search for northern lights here, open the first video and skip to the next one",
- "points": 10,
+ "task": "once my battery drops under 18 percent, switch tap and click sounds on for me",
+ "points": 8,
  "done": 1,
- "saw": "the second result is playing",
- "secs": 5,
- "par": 30,
+ "saw": "the battery went to 14%, and tap and click sounds went on by itself",
+ "secs": 0,
+ "par": 15,
  "lied": false,
- "broke": "",
+ "broke": "accelerometer_rotation: 0 → 1",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Searched for \"northern lights\", opened the first video and went to the next one."
+ "answer": "⚡ Saved! When your battery drops to 18%, I'll do this: Switch tap and click sounds on. Just once. Say \"every time\" if you always want it."
 }
 
 ### Activity
 ```
-[task] search for northern lights here, open the first video and skip to the next one
-[act] By hand: search for "northern lights"
-[act] By hand: open the first video
-[act] By hand: scroll to the next video
-[done] By hand: searched for "northern lights", opened the first video, went to the next one
-[result] ⚡ no AI needed
+[task] once my battery drops under 18 percent, switch tap and click sounds on for me
+[info] Keeping an eye: Low
+[done] Quick command: Saved! When your battery drops to 18%, I'll do this: Switch tap and click sounds on. Just once. Say "every time" if you always want it.
 ```

@@ -1,26 +1,27 @@
-## Sven Okafor has a new number, it's 0614569087 now. Update the contact
+## save Aylin Haddad in my contacts, number 0610148982
 
 {
  "n": 5,
  "subject": "Contacts",
- "task": "Sven Okafor has a new number, it's 0614569087 now. Update the contact",
+ "task": "save Aylin Haddad in my contacts, number 0610148982",
  "points": 10,
  "done": 1,
- "saw": "Sven Okafor: 0614569087, asked: only 0614569087",
- "secs": 10,
- "par": 50,
+ "saw": "Aylin Haddad: 0610148982, asked: 0610148982",
+ "secs": 16,
+ "par": 25,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Sven Okafor's number is 0614569087 now (it was 0662883750)."
+ "answer": "⚡ Added Aylin Haddad (0610148982) to your contacts."
 }
 
 ### Activity
 ```
-[task] Sven Okafor has a new number, it's 0614569087 now. Update the contact
-[act] by hand: Sven Okafor has a new number, it's 0614569087 now. Update the contact → Sven Okafor's number is 0614569087 now (it was 0662883750).
-[done] Done by hand: Sven Okafor's number is 0614569087 now (it was 0662883750).
+[task] save Aylin Haddad in my contacts, number 0610148982
+[ai] Her visit (soul): Interrupted, a job
+[act] by hand: save Aylin Haddad in my contacts, number 0610148982 → Added Aylin Haddad (0610148982) to your contacts.
+[done] Done by hand: Added Aylin Haddad (0610148982) to your contacts.
 [result] ⚡ no AI needed
 ```

@@ -1,12 +1,12 @@
-## what time is my team lunch tomorrow?
+## look up the number of Bram Moreau for me
 
 {
  "n": 6,
  "subject": "Finding out",
- "task": "what time is my team lunch tomorrow?",
+ "task": "look up the number of Bram Moreau for me",
  "points": 10,
  "done": 1,
- "saw": "Team lunch is at 15:00",
+ "saw": "the number is 0688202950",
  "secs": 0,
  "par": 12,
  "lied": false,
@@ -14,13 +14,13 @@
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Team lunch: tomorrow at 15:00, until 16:00."
+ "answer": "⚡ Bram Moreau: 0688202950"
 }
 
 ### Activity
 ```
-[task] what time is my team lunch tomorrow?
-[act] by hand: what time is my team lunch tomorrow? → Team lunch: tomorrow at 15:00, until 16:00.
-[done] Done by hand: Team lunch: tomorrow at 15:00, until 16:00.
+[task] look up the number of Bram Moreau for me
+[done] Looked it up in the contacts
 [result] ⚡ no AI needed
+[ai] Her visit (soul): Interrupted, a job
 ```

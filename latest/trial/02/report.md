@@ -1,29 +1,29 @@
-## find charging sounds in the settings and switch it off
+## I want mono audio off
 
 {
  "n": 2,
  "subject": "Settings",
- "task": "find charging sounds in the settings and switch it off",
- "points": 9.9,
+ "task": "I want mono audio off",
+ "points": 9.4,
  "done": 1,
- "saw": "charging sounds: off (charging_sounds_enabled=0)",
- "secs": 33,
+ "saw": "mono audio: off (master_mono=0)",
+ "secs": 42,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Charging sounds and vibration\" off."
+ "answer": "⚡ Turned \"Mono audio\" off."
 }
 
 ### Activity
 ```
-[task] find charging sounds in the settings and switch it off
+[task] I want mono audio off
 [ai] Her visit (soul): Interrupted, a job
-[info] Found by searching: "Charging sounds and vibration" (Sound & vibration)
-[act] by hand: turn off charging sounds → Turned "Charging sounds and vibration" off.
-[done] Done by hand: Turned "Charging sounds and vibration" off.
+[info] Found by searching: "Mono audio" (Accessibility > Audio adjustment)
+[act] by hand: turn off mono audio → Turned "Mono audio" off.
+[done] Done by hand: Turned "Mono audio" off.
 [result] ⚡ no AI needed
 [ai] Came over: soul
 ```

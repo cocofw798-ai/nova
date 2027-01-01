@@ -1,0 +1,30 @@
+Current app: Contacts (com.google.android.contacts)
+[0] Field "Search contacts" {tap} @540,212
+[1] Button (Open navigation drawer) {tap} @116,212
+[2] Text "Search contacts" @332,212
+[3] Image (More options) {tap,hold} @841,212
+[4] Box (Signed in as Device Account and settings.) {tap} @971,212
+[5] List {scroll↔} @540,371
+[6] Button "Phone contacts" {tap,unchecked} @241,371
+[7] Button "Email contacts" {tap,unchecked} @651,371
+[8] Button "Company" {tap,unchecked} @971,371
+[9] Text "Device • 4 contacts" @247,502
+[10] Box for "A" {tap,hold} @540,647
+[11] Text "A" @73,647
+[12] Text "Aylin Haddad" @664,647
+[13] Box for "B" {tap,hold} @540,794
+[14] Text "B" @73,794
+[15] Text "Bram Moreau" @664,794
+[16] Box for "Bram Tanaka" {tap,hold} @540,941
+[17] Text "Bram Tanaka" @664,941
+[18] Box for "P" {tap,hold} @540,1088
+[19] Text "P" @73,1088
+[20] Text "Priya Ito" @664,1088
+[21] Button (Create contact) {tap} @943,2011
+[22] Box (Contacts) {selected} @180,2232
+[23] Text "Contacts" {selected} @180,2282
+[24] Box (Highlights) {tap} @540,2232
+[25] Text "Highlights" @539,2282
+[26] Box (Fix & manage) {tap} @900,2232
+[27] Text "Fix & manage" @899,2282
+Screen size: 1080x2400

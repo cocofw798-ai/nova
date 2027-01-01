@@ -5,5 +5,5 @@ Current app: com.google.android.settings.intelligence
 [3] Text "RECENT SEARCH RESULTS" @566,362
 [4] Box for "Remove animations" {tap} @540,532
 [6] Text "Accessibility > Color and motion" @329,569
-[7] Box {tap} @540,706
+[7] Box for "Clear history" {tap} @540,706
 Screen size: 1080x2400

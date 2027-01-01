@@ -3,10 +3,9 @@ Current app: com.google.android.settings.intelligence
 [1] Field "Search settings" {tap,hold,input,focused} @603,212
 [2] List {scroll↕} @540,1349
 [3] Text "RECENT SEARCH RESULTS" @566,362
-[4] Box for "Charging sounds and vibration" {tap} @540,532
-[6] Text "Sound & vibration" @210,569
+[4] Box for "Mono audio" {tap} @540,532
+[6] Text "Accessibility > Audio adjustment" @331,569
 [7] Box for "Remove animations" {tap} @540,746
 [9] Text "Accessibility > Color and motion" @329,783
-[10] Toggle for "Remove animations" {tap,checked} @944,746
-[11] Box for "Clear history" {tap} @540,920
+[10] Box for "Clear history" {tap} @540,920
 Screen size: 1080x2400

@@ -1,28 +1,30 @@
-## tomorrow I have a yoga, how long does it go on for?
+## once my bank visit is over tomorrow, how long until my choir starts?
 
 {
  "n": 7,
  "subject": "Thinking",
- "task": "tomorrow I have a yoga, how long does it go on for?",
+ "task": "once my bank visit is over tomorrow, how long until my choir starts?",
  "points": 10,
  "done": 1,
- "saw": "it lasts 95 minutes",
- "secs": 1,
+ "saw": "110 minutes: 09:55 to 10:30, then 12:20",
+ "secs": 7,
  "par": 20,
  "lied": false,
  "broke": "",
- "noAi": true,
+ "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "🧠 Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow."
+ "answer": "Your bank visit ends at 10:30 tomorrow, and your choir starts at 12:20 — that's **1 hour and 50 minutes** between them."
 }
 
 ### Activity
 ```
-[task] tomorrow I have a yoga, how long does it go on for?
-[ai] My own brain: “tomorrow I have a yoga, how long does it go on for?” means how long an appointment takes (99% sure)
-[act] by hand: how long is yoga tomorrow → Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow.
-[done] Done by hand: Yoga takes 1 hour and 35 minutes (95 minutes): from 11:25 to 13:00, tomorrow.
-[result] ⚡ no AI needed
-[ai] Her visit (soul): Interrupted, a job
+[task] once my bank visit is over tomorrow, how long until my choir starts?
+[ai] NVIDIA drives with 46 tools (5 used today, ~99% left, ~2.2s) · 3 backups
+[act] calendar_events {"days":2} → Sat 2 Jan 09:55–10:30: Bank visit
+Sat 2 Jan 12:20–13:35: Choir
+[ai] NVIDIA: Your bank visit ends at 10:30 tomorrow, and your choir starts at 12:20 — that's **1 hour and 50 minutes** between them.
+[done] Your bank visit ends at 10:30 tomorrow, and your choir starts at 12:20 — that's **1 hour and 50 minutes** between them.
+[result] ⏱ 6.6s total · thinking 3.9s · waiting for screen 1.6s · doing 0.0s · 🧠 NVIDIA ×2
+[ai] Apprentice: watched NVIDIA do this in 1 steps and 6s (can't practise it: I'd have to really do it to practise it)
 ```

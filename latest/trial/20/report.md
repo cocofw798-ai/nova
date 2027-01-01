@@ -1,25 +1,26 @@
-## once my battery drops under 22 percent, switch tap and click sounds on for me
+## open the clock in a small window
 
 {
  "n": 20,
  "subject": "Her new skills",
- "task": "once my battery drops under 22 percent, switch tap and click sounds on for me",
+ "task": "open the clock in a small window",
  "points": 10,
  "done": 1,
- "saw": "the battery went to 18%, and tap and click sounds went on by itself",
- "secs": 0,
- "par": 15,
+ "saw": "small windows on the screen: com.android.systemui, com.google.android.deskclock",
+ "secs": 5,
+ "par": 20,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Saved! When your battery drops to 22%, I'll do this: Switch tap and click sounds on. Just once. Say \"every time\" if you always want it."
+ "answer": "⚡ Clock has its own window now. You can drag it by its top edge."
 }
 
 ### Activity
 ```
-[task] once my battery drops under 22 percent, switch tap and click sounds on for me
-[info] Keeping an eye: Low
-[done] Quick command: Saved! When your battery drops to 22%, I'll do this: Switch tap and click sounds on. Just once. Say "every time" if you always want it.
+[task] open the clock in a small window
+[act] Window for Clock (ask): [140,198][1036,1325]
+[done] Clock has its own window now. You can drag it by its top edge.
+[result] ⚡ no AI needed
 ```

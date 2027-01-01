@@ -1,1 +1,4 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+(no readable elements)
+Screen size: 1080x2400
