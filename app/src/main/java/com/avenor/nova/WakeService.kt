@@ -206,6 +206,7 @@ class WakeService : Service(), RecognitionListener {
             MainActivity.listenRequests.intValue++
             return
         }
+        if (HomeActivity.inFront) { HomeActivity.listenRequests.intValue++; return }
         val km = getSystemService(KeyguardManager::class.java)
         val svc = AgentService.instance
         if (svc != null && !km.isKeyguardLocked) {

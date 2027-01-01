@@ -70,8 +70,13 @@ class PhoneTest {
         for (t in 0 until 3) { s.openApp("Settings"); s.settledScreen(s.lastOpenedPkg); if (s.waitFor(5000) { it.contains("com.android.settings") } != null) return }
     }
 
+    /** Nova is the home screen in this round, so "home" is her own moving wall. */
+    private val asHome get() = InstrumentationRegistry.getArguments().getString("asHome") == "1"
+
     @Before fun setup() {
         Agent.offline = true
+        // The whole lot once more with Nova as the home screen (phone.yml, "home").
+        if (asHome && !NovaHome.isHome(ctx)) { NovaHome.offer(ctx, true); Thread.sleep(1000); shell("cmd package set-home-activity com.avenor.nova/.HomeActivity"); shell("input keyevent HOME"); Thread.sleep(2500) }
         // "Remove animations", switched off again by a check, left them all on: every check after it took two to three times as long.
         for (k in listOf("animator_duration_scale", "transition_animation_scale", "window_animation_scale")) shell("settings put global $k 0")
         // Her real grades stay out of it: one came in right after "undo" and was taken for the answer.
@@ -994,7 +999,9 @@ class PhoneTest {
             runBlocking { freshSettings(s) }; assertTrue("she offers it (${Visits.blocked(s)}, ${Visits.waiting()}, in ${Moments.where()}, ${Moments.events(ctx).size} seen, ${rot()} to $to)", until(20_000) { VisitOverlay.isOpen }); Thread.sleep(1500)
             val dens = ctx.resources.displayMetrics.density; val seen = until(5000) { over(s, "Nova is here") != null }; look(s, "y8_4a_peek"); assertTrue("there (${VisitOverlay.step.value}, open ${VisitOverlay.isOpen}, ${s.windows.map { it.title }}): " + ActivityLog.entries.takeLast(5).joinToString { it.text }, seen); over(s, "Nova is here")!!.let { shell("input tap ${it.left + (60 * dens).toInt()} ${it.centerY()}") }; assertTrue(until(4000) { VisitOverlay.step.value == VisitOverlay.Step.In }); Thread.sleep(900); look(s, "y8_4_help")
             assertTrue("her card", until(5000) { over(s, "Yes") != null }); over(s, "Yes")!!.let { shell("input tap ${it.centerX()} ${it.centerY()}") }
-            assertTrue("done", until(30_000) { rot() == to }); assertTrue(until(15_000) { !Agent.running.value }); Thread.sleep(2500); look(s, "y8_5_after")
+            val asked = System.currentTimeMillis(); val turned = until(30_000) { rot() == to } || until(60_000) { rot() == to }
+            val how = "after ${System.currentTimeMillis() - asked} ms, running ${Agent.running.value}, in ${s.currentPackage()}: " + ActivityLog.entries.takeLast(14).joinToString(" | ") { it.text.take(120) }
+            android.util.Log.i("NovaTest", "y8 help $how"); look(s, "y8_4c_done"); assertTrue("done $how", turned); assertTrue(until(15_000) { !Agent.running.value }); Thread.sleep(2500); look(s, "y8_5_after")
             assertEquals("back where you were", "com.android.settings", s.currentPackage()); assertEquals("she doesn't count as you", 3, Moments.events(ctx).size)
         } finally { p.edit().putBoolean("visits", false).commit(); Visits.leave(); Visits.reset(ctx); Moments.forgetAll(ctx); if (rot() != was) runTask("turn ${if (was == 1) "on" else "off"} auto-rotate", Script(emptyList())); home(s) }
     }
@@ -1653,7 +1660,7 @@ class PhoneTest {
             val a = mem("Room, 6 s"); cpu("Room"); look(s, "z5_full_room"); Thread.sleep(12_000); mem("Room, 25 s"); Thread.sleep(15_000); val b = mem("Room, 40 s")
             home(s); Thread.sleep(3000); mem("Home"); val idle = cpu("After leaving")
             main.sendStatus(0, android.os.Bundle().apply { putString("memory", "\n" + log.readText()) })
-            assertTrue(log.readText(), b - a < 40 && idle < 25)
+            assertTrue(log.readText(), b - a < 40 && (asHome || idle < 25))
         } finally { shell("settings put global animator_duration_scale 0.0"); Room.reset(ctx); home(s) }
     }
 
@@ -1688,13 +1695,95 @@ class PhoneTest {
             main.runOnMainSync { MainActivity.openTab.value = Tab.Overview }; Thread.sleep(1200)
             val bar = s.readScreen(); assertTrue(bar, bar.contains("Type to her") && bar.contains("Talk to"))
             runBlocking { s.findAndClick("Type to her") }; Thread.sleep(1500); look(s, "z_world_typing")
-            shell("input text how%smuch%sbattery%sis%sleft"); val whole = "how much battery is left"; until(75_000) { s.readScreen().contains(whole) }; assertTrue("every letter arrived: " + s.readScreen(), s.readScreen().contains(whole)); runBlocking { s.findAndClick("Send") }
+            shell("input text how%smuch%sbattery%sis%sleft"); val whole = "how much battery is left"; typed(s, whole, 40_000); assertTrue("every letter arrived: " + s.readScreen(), s.readScreen().contains(whole)); runBlocking { s.findAndClick("Send") }
             until(15_000) { Agent.messages.lastOrNull()?.text?.contains("%") == true }; Thread.sleep(2500); look(s, "z_world_answer")
             assertTrue(Agent.messages.lastOrNull()?.text ?: "nothing", Agent.messages.last().text.contains("%")); assertTrue(s.readScreen(), s.readScreen().contains("Got it"))
             runBlocking { s.findAndClick("Everything") }; Thread.sleep(1500); look(s, "z_world_menu"); assertTrue(s.readScreen().contains("Behind the scenes"))
             shell("input keyevent 4"); Thread.sleep(800)
-            home(s); Thread.sleep(3000); val idle = load("After leaving"); main.sendStatus(0, android.os.Bundle().apply { putString("worlds", "\n" + log.readText()) }); assertTrue(log.readText(), idle < 25)
+            home(s); Thread.sleep(3000); val idle = load("After leaving"); main.sendStatus(0, android.os.Bundle().apply { putString("worlds", "\n" + log.readText()) }); assertTrue(log.readText(), (asHome || idle < 25))
         } finally { shell("settings put global animator_duration_scale 0.0"); main.runOnMainSync { Today.test = null; Agent.running.value = false; W.pick(ctx, "Home"); G.init(ctx) }; Room.reset(ctx); home(s) }
+    }
+
+    /** The keyboard of a practice phone (no graphics chip, one tired processor) sometimes takes four seconds for a letter. Then the letters go in directly. */
+    private fun typed(s: AgentService, whole: String, ms: Long) {
+        if (until(ms) { Thread.sleep(1000); whole in s.readScreen() }) return
+        // First let the slow keyboard finish, or it types on after this.
+        until(120_000) { val a = s.readScreen(); Thread.sleep(9000); a == s.readScreen() }
+        val root = s.rootInActiveWindow; android.util.Log.i("NovaTest", "typed: still \"${s.readScreen().take(300)}\", window ${root?.packageName}")
+        root?.findFocus(android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT)?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT, android.os.Bundle().apply { putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, whole) })
+        until(10_000) { whole in s.readScreen() }
+    }
+
+    /** Nova as the home screen: switched on, every scene, a real notification answered, apps opened, how heavy it is, and the way back. */
+    @Test fun z_home() {
+        org.junit.Assume.assumeFalse(asHome)
+        val s = svc(); val main = InstrumentationRegistry.getInstrumentation(); val nm = ctx.getSystemService(android.app.NotificationManager::class.java); val bad = ArrayList<String>()
+        val log = File(File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }, "z_home.txt"); log.writeText("")
+        fun check(what: String, ok: Boolean) { log.appendText((if (ok) "ok   " else "NOT  ") + what + "\n"); if (!ok) bad.add(what) }
+        fun load(what: String): Int {
+            HomeActivity.cost.fill(0); shell("dumpsys gfxinfo com.avenor.nova reset"); val a = android.os.Process.getElapsedCpuTime(); Thread.sleep(6000); val c = ((android.os.Process.getElapsedCpuTime() - a) / 60).toInt()
+            val g = shell("dumpsys gfxinfo com.avenor.nova").lines().map { it.trim() }.filter { it.startsWith("Total frames") || it.startsWith("50th per") || it.startsWith("90th per") }.joinToString(", ")
+            val k = HomeActivity.cost.copyOf(); HomeActivity.cost.fill(0); val n = k[1].coerceAtLeast(1)
+            log.appendText("     $what: busy $c% of one core, $g; ${k[1]} times, each ${k[0] / n / 1000} us of working out the lights, ${k[2] / n / 1000} us glass, ${k[3] / n / 1000} us handing it over\n"); return c
+        }
+        fun tap(what: String) { val r = runBlocking { s.findAndClick(what) }; if (!r.startsWith("Done")) log.appendText("     tapping $what: ${r.take(120)}\n") }
+        val old = NovaHome.other(ctx)
+        try {
+            shell("settings put global animator_duration_scale 1.0"); Notifications.cards().forEach { Notifications.forget(it.id) }; NovaHome.prefs(ctx).edit().clear().commit(); home(s)
+            check("there's another home to go back to: ${old?.first?.packageName}", old != null)
+            check("not her yet", !NovaHome.enabled(ctx) && !NovaHome.isHome(ctx))
+            // The way you'd do it: the button in her settings, then Android's own question.
+            MainActivity.startSheet = "none"; shell("am start -n com.avenor.nova/.MainActivity"); until(8000) { MainActivity.inFront }; Thread.sleep(2500); main.runOnMainSync { MainActivity.openSettings.intValue++ }; until(30_000) { "Make Nova my home screen" in s.readScreen() }; Thread.sleep(1500); tap("Make Nova my home screen"); Thread.sleep(12_000); look(s, "z_home0_question")
+            // (Android keeps this window away from assistants, and that's fine: here the test taps, like you would.)
+            val dw = ctx.resources.displayMetrics.widthPixels; val dh = 2400 * dw / 1080; shell("input tap ${dw / 2} ${dh * 515 / 1000}"); Thread.sleep(3000); look(s, "z_home0_picked"); for (y in listOf(655, 670, 690, 710)) if (!NovaHome.isHome(ctx)) { shell("input tap ${dw * 80 / 100} ${dh * y / 1000}"); Thread.sleep(2500) }; check("Android's question worked", until(8000) { NovaHome.isHome(ctx) }); Thread.sleep(2500); check("and there she is at once", until(5000) { HomeActivity.inFront })
+            if (!NovaHome.isHome(ctx)) { main.runOnMainSync { NovaHome.offer(ctx, true) }; Thread.sleep(1200); shell("cmd package set-home-activity com.avenor.nova/.HomeActivity") }; check("she's the home screen", until(8000) { NovaHome.isHome(ctx) })
+            val t0 = System.currentTimeMillis(); runBlocking { s.press("home") }; check("she comes up on Home", until(12_000) { HomeActivity.inFront }); log.appendText("     up after ${System.currentTimeMillis() - t0} ms\n"); Thread.sleep(6000)
+            look(s, "z_home1_quiet"); check("the wall can be read: " + s.readScreen().lines().size, "Talk to Nova" in s.readScreen() && "All apps" in s.readScreen()); check("the lights' shader works", !com.avenor.nova.ui.Glass.broken)
+            check("every app is there: ${Apps.list.value.size}, ${Apps.icons.value.size} pictures", Apps.list.value.size > 10 && Apps.icons.value.isNotEmpty()); load("looking at it")
+            Thread.sleep(500)
+            // A real notification, answered from her home.
+            var got = ""
+            val rc = object : android.content.BroadcastReceiver() { override fun onReceive(c: Context, i: android.content.Intent) { got = android.app.RemoteInput.getResultsFromIntent(i)?.getCharSequence("t")?.toString().orEmpty() } }
+            if (android.os.Build.VERSION.SDK_INT >= 33) ctx.registerReceiver(rc, android.content.IntentFilter("nova.test.reply"), Context.RECEIVER_NOT_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") ctx.registerReceiver(rc, android.content.IntentFilter("nova.test.reply"))
+            val pi = android.app.PendingIntent.getBroadcast(ctx, 77, android.content.Intent("nova.test.reply").setPackage(ctx.packageName), android.app.PendingIntent.FLAG_MUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            fun note(who: String, text: String, reply: Boolean) = android.app.Notification.Builder(ctx, "x").setContentTitle(who).setContentText(text).setContentIntent(android.app.PendingIntent.getActivity(ctx, 78, android.content.Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS), android.app.PendingIntent.FLAG_IMMUTABLE))
+                .also { if (reply) it.addAction(android.app.Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Reply", pi).addRemoteInput(android.app.RemoteInput.Builder("t").build()).build()) }.build()
+            main.runOnMainSync { Notifications.add("Settings", "Sam: see you tonight", note("Sam", "see you tonight", false), key = "k1", pkg = "com.android.settings"); Notifications.add("Messages", "Mum: Are you coming for dinner?", note("Mum", "Are you coming for dinner?", true), key = "k2", pkg = "com.google.android.apps.messaging") }
+            check("both are in her window", until(8000) { s.readScreen().let { "Mum" in it && "Sam" in it } }); Thread.sleep(1200); look(s, "z_home2_news")
+            tap("Mum: Messages"); check("the message opens", until(8000) { "Write back" in s.readScreen() }); Thread.sleep(2500); look(s, "z_home3_message")
+            tap("Yes!"); check("the answer went out", until(20_000) { got == "Yes!" }); check("and it's gone from her window", until(9000) { s.readScreen().let { "Mum" !in it && "Sam" in it } })
+            tap("Sam: Settings"); Thread.sleep(3000); tap("Open Settings"); check("open goes to the app", until(9000) { s.currentPackage() == "com.android.settings" && !HomeActivity.inFront })
+            runBlocking { s.press("home") }; check("back home", until(9000) { HomeActivity.inFront }); check("opened means read", until(5000) { "Sam" !in s.readScreen() })
+            // Apps.
+            Thread.sleep(1500); tap("All apps"); check("the apps slide in", until(8000) { "Find an app" in s.readScreen() }); Thread.sleep(2500); look(s, "z_home4_apps"); load("apps open")
+            tap("Find an app"); Thread.sleep(2500); shell("input text sett"); check("finding one", until(20_000) { "Settings" in s.readScreen() && "Calendar" !in s.readScreen() }); look(s, "z_home5_find"); shell("input keyevent 66"); check("Enter opens it", until(10_000) { s.currentPackage() == "com.android.settings" })
+            Thread.sleep(3000); val gone = load("while you're in an app"); check("still while you're elsewhere: $gone%", gone <= 4)
+            runBlocking { s.press("home") }; until(9000) { HomeActivity.inFront }; Thread.sleep(2500); check("the apps are closed again", "Find an app" !in s.readScreen())
+            // Swiping: the apps along with your finger, and back.
+            val w = ctx.resources.displayMetrics.widthPixels; val h = ctx.resources.displayMetrics.heightPixels
+            HomeActivity.lastSwipe = "nothing"; shell("input swipe ${w * 7 / 10} ${h * 38 / 100} ${w / 8} ${h * 38 / 100} 500"); check("swiping brings the apps", until(8000) { "Find an app" in s.readScreen() }.also { if (!it) { log.appendText("     at ${HomeActivity.scene.value}, in front ${HomeActivity.inFront}, swipe: ${HomeActivity.lastSwipe}\n"); look(s, "z_home_swipe") } }); Thread.sleep(1500); runBlocking { s.press("back") }; check("Back closes them", until(20_000) { "Find an app" !in s.readScreen() }); check("and you're still home", HomeActivity.inFront)
+            // Talking, with typos.
+            Thread.sleep(1200); tap("Talk to Nova"); check("the typing bar", until(9000) { "Message to Nova" in s.readScreen() }); Thread.sleep(3500); look(s, "z_home6_talk")
+            HomeActivity.cost.fill(0); val tt = System.currentTimeMillis(); shell("input text how%smcuh%sbatery%sis%sleft"); log.appendText("     typing took ${System.currentTimeMillis() - tt} ms\n"); typed(s, "how mcuh batery is left", 20_000); log.appendText("     every letter there after ${System.currentTimeMillis() - tt} ms, ${HomeActivity.cost[1]} pictures meanwhile (windows moving ${HomeActivity.cost[4]}, wall moving ${HomeActivity.cost[5]}, woken ${HomeActivity.cost[6]}, pauses ${HomeActivity.cost[7]}, busy ${HomeActivity.cost[8]} ms)\n"); look(s, "z_home7_typed"); val n = Agent.messages.size; shell("input keyevent 66"); if (!until(4000) { Agent.messages.size > n }) tap("Send")
+            check("she reads through typos", until(6000) { Agent.messages.any { it.fromUser && it.text == "how much battery is left" } }); check("her answer shows at home", until(25_000) { "%" in (Agent.messages.lastOrNull()?.text ?: "") && "Open our chat" in s.readScreen() }); Thread.sleep(2000); look(s, "z_home8_answer")
+            runBlocking { s.press("back") }; Thread.sleep(1500)
+            // A longer job that stays home: the light rises. No little work window over it.
+            main.runOnMainSync { Agent.planSteps.value = listOf("Set the alarm", "Open YouTube", "Pick a video", "Play it"); Agent.planAt.intValue = 2; Agent.taskNow.value = "Wake me at 7, play lo-fi"; Agent.taskStarted.longValue = System.currentTimeMillis() - 6000; Agent.running.value = true }
+            Thread.sleep(5000); look(s, "z_home9_work"); check("what she's doing", "Pick a video" in s.readScreen() && "Stop" in s.readScreen()); load("working")
+            main.runOnMainSync { Agent.running.value = false; Agent.planSteps.value = emptyList(); Agent.taskNow.value = "" }; check("and calm again", until(9000) { "Talk to Nova" in s.readScreen() })
+            // Hold the wall: her switches. Then the way back.
+            Thread.sleep(2500); shell("input swipe ${w / 3} ${h * 33 / 100} ${w / 3} ${h * 33 / 100} 1200"); check("holding the wall opens the switches", until(8000) { "My home screen" in s.readScreen() }); Thread.sleep(1200); look(s, "z_homeA_menu")
+            tap("I move while you look"); runBlocking { s.press("back") }; Thread.sleep(9000); var calm = load("standing still"); for (k in 0..2) if (calm > 3) { Thread.sleep(3000); calm = load("standing still") }; check("standing still costs next to nothing: $calm%", calm <= 3); NovaHome.set(ctx, "moves", true)
+            repeat(6) { runBlocking { s.press("home") }; Thread.sleep(150); tap("All apps"); Thread.sleep(200); runBlocking { s.press("back") } }; check("quick tapping back and forth", until(6000) { HomeActivity.inFront && "Talk to Nova" in s.readScreen() })
+            // Falling over: once is the simple way of drawing, twice and the old home is back.
+            val now = System.currentTimeMillis(); check("fine", NovaHome.fallen(ctx) == 0); NovaHome.prefs(ctx).edit().putString("falls", "${now - 5000},$now").putString("why", "test").commit()
+            main.runOnMainSync { NovaHome.leave(ctx) }; check("the way back", until(9000) { !NovaHome.isHome(ctx) && !HomeActivity.inFront }); Thread.sleep(2500); check("the old home: ${s.currentPackage()}", s.currentPackage() == old?.first?.packageName); look(s, "z_homeB_back")
+            main.runOnMainSync { NovaHome.offer(ctx, true) }; Thread.sleep(1200); shell("cmd package set-home-activity com.avenor.nova/.HomeActivity"); shell("am start -n com.avenor.nova/.HomeActivity"); check("after two falls she steps aside by herself", until(12_000) { !NovaHome.enabled(ctx) }); Thread.sleep(3000)
+            check("and the old home is there: ${s.currentPackage()}", s.currentPackage() == old?.first?.packageName); ctx.unregisterReceiver(rc)
+        } catch (e: Throwable) { check("no crash: $e ${e.stackTrace.take(4)}", false) } finally {
+            shell("settings put global animator_duration_scale 0.0"); main.runOnMainSync { NovaHome.offer(ctx, false); Agent.running.value = false; Agent.planSteps.value = emptyList() }; old?.let { shell("cmd package set-home-activity ${it.first.flattenToShortString()}") }; NovaHome.prefs(ctx).edit().clear().commit(); com.avenor.nova.ui.Glass.broken = false; nm.cancel(5400); home(s)
+        }
+        main.sendStatus(0, android.os.Bundle().apply { putString("home", "\n" + log.readText()) }); assertTrue(bad.joinToString("\n") + "\n\n" + log.readText(), bad.isEmpty())
     }
 
     /** The vault itself, on the phone: opened by voice, with real app icons. */

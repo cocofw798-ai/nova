@@ -2754,7 +2754,7 @@ object Agent {
         status.value = "waiting for you"
         mood.value = Mood.Idle
         svc.hideOverlay()
-        if (!MainActivity.inFront) svc.showConfirm(question)
+        if (!MainActivity.inFront && !HomeActivity.inFront) svc.showConfirm(question)
         if (spokenRequest || speakMode == "always") Speaker.say(question)
         val yes = try {
             withTimeoutOrNull(120_000) { d.await() }.also { if (it == true && k == "money") Wallet.yes(question) }

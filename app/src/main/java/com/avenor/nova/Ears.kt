@@ -38,6 +38,10 @@ class NovaEars : NotificationListenerService() {
         val s = sbn ?: return
         runCatching { Ears.official(this, s, silent = ranking?.let { r -> Ranking().let { if (r.getRanking(s.key, it)) it.importance <= android.app.NotificationManager.IMPORTANCE_MIN else false } } == true) }
     }
+    /** You read it, or opened it: it's gone from her home screen too. Only swiped away? There it stays, until you clear it there. */
+    override fun onNotificationRemoved(sbn: StatusBarNotification?, ranking: RankingMap?, reason: Int) {
+        if (reason == REASON_CLICK || reason == REASON_APP_CANCEL || reason == REASON_APP_CANCEL_ALL) sbn?.key?.let { runCatching { Board.read(this, it) } }
+    }
     companion object { @Volatile var instance: NovaEars? = null; private set }
 }
 
@@ -93,7 +97,7 @@ object Ears {
     }
     private fun heard(c: Context, pkg: String, n: Notification?, text: String, key: String) {
         val app = app(c, pkg)
-        Notifications.add(app, text, n, key = key)
+        Notifications.add(app, text, n, key = key, pkg = pkg)
         if (n == null) return
         AgentService.instance?.let { runCatching { Opinions.heard(it, app, pkg, n) } }
         runCatching { Watch.heard(c, app, pkg, n, text) }.onFailure { ActivityLog.log("warn", "Keeping an eye: ${it.javaClass.simpleName}") }
@@ -102,7 +106,7 @@ object Ears {
     /** Just switched on, or the phone restarted: what's still up in your status bar she knows too now. No opinions, no visits about those. */
     internal fun catchUp(c: Context, l: List<StatusBarNotification>) = l.sortedBy { it.postTime }.forEach { s ->
         val n = s.notification; val text = words(n)
-        if (!mine(c, s.packageName) && !summary(n) && text.isNotBlank() && fresh(s.key, "$text|${stamp(n)}")) Notifications.add(app(c, s.packageName), text, n, s.postTime, s.key)
+        if (!mine(c, s.packageName) && !summary(n) && text.isNotBlank() && fresh(s.key, "$text|${stamp(n)}")) Notifications.add(app(c, s.packageName), text, n, s.postTime, s.key, s.packageName)
     }
     internal fun reset() = synchronized(this) { last.clear() }
 

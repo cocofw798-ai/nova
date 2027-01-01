@@ -136,7 +136,7 @@ object VisitOverlay {
         val time by rememberTime()
         val far = with(androidx.compose.ui.platform.LocalDensity.current) { 150.dp.toPx() }
         val x = remember { Animatable(-far) }
-        var drag by remember { mutableFloatStateOf(0f) }
+        var drag by remember { mutableFloatStateOf(0f) }; val finger = remember { FloatArray(2) }
         LaunchedEffect(s) {
             when (s) {
                 Step.Peek -> x.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 220f))
@@ -146,8 +146,11 @@ object VisitOverlay {
         }
         val inside = s == Step.In || s == Step.Play || s == Step.Answered || (s == Step.Gone && say.isNotEmpty())
         Box(
-            Modifier.offset { IntOffset((x.value + minOf(0f, drag)).roundToInt(), 0) }
-                .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { if (drag < -40.dp.toPx()) onSwipe() else drag = 0f }, onDragCancel = { drag = 0f }) { ch, d -> ch.consume(); drag += d } }
+            Modifier
+                // Where your finger came down and where it is now: a quick flick does its last stretch while letting go. (Outside the offset: she moves along with your finger.)
+                .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.firstOrNull()?.let { if (it.pressed && !it.previousPressed) finger[0] = it.position.x; finger[1] = it.position.x } } } }
+                .offset { IntOffset((x.value + minOf(0f, drag)).roundToInt(), 0) }
+                .pointerInput(Unit) { detectHorizontalDragGestures(onDragEnd = { if (minOf(drag, finger[1] - finger[0]) < -40.dp.toPx()) onSwipe() else drag = 0f }, onDragCancel = { drag = 0f }) { ch, d -> ch.consume(); drag += d } }
                 .semantics { contentDescription = "Nova is here. ${v.line}" },
         ) {
             if (!inside) Box(Modifier.padding(vertical = 8.dp).size(if (v.kind == Visits.Kind.Called) 236.dp else 118.dp, if (v.kind == Visits.Kind.Called && v.no.isNotEmpty()) 136.dp else 100.dp).clickable(remember { MutableInteractionSource() }, null) { if (v.kind == Visits.Kind.Called) onYes() else step.value = Step.In }) {

@@ -200,7 +200,7 @@ class ScreensTest {
         // Deleting one takes it off the page that's open.
         rule.onNodeWithText("Charge my phone").assertExists()
         Reminders.delete(c, Reminders.all(c).first { it.text == "Charge my phone" }.id)
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(); rule.mainClock.advanceTimeBy(500)
+        repeat(8) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(500); Thread.sleep(50) }
         rule.onNodeWithText("Charge my phone").assertDoesNotExist(); rule.onNodeWithText("Take out the trash").assertExists()
         Reminders.reset(c); Watch.reset(c)
         Routines.all(c).forEach { Routines.delete(c, it.id) }

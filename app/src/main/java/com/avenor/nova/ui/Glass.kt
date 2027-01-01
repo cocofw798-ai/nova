@@ -67,8 +67,9 @@ class Backdrop {
     var at by mutableStateOf(Offset.Zero)
     internal var shader: BitmapShader? = null
 
-    fun set(b: Bitmap, screenWidth: Int) {
-        scale = screenWidth / b.width.toFloat()
+    fun set(b: Bitmap, screenWidth: Int) = set(b, screenWidth / b.width.toFloat())
+    fun set(b: Bitmap, each: Float) {
+        scale = each
         shader = BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
             setLocalMatrix(Matrix().apply { setScale(scale, scale) })
             if (Build.VERSION.SDK_INT >= 33) filterMode = BitmapShader.FILTER_MODE_LINEAR
@@ -236,12 +237,12 @@ fun WorldBackground(calm: Boolean, room: Boolean, modifier: Modifier = Modifier,
     val still = remember(simple) { simple || motionOff(ctx) || Glass.saving(ctx) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); Worlds.tick() } }
     // The scenery moves slowly, so it needs only a few pictures a second. Behind a page you read, it stands still.
-    LaunchedEffect(w, calm, still) { if (!still && !calm && w != World.Home) while (true) { val a = System.nanoTime(); delay(if (w == World.Liquid) 60 else 120); androidx.compose.runtime.withFrameNanos { }; time.floatValue += ((System.nanoTime() - a) / 1e9f).coerceAtMost(0.15f) } }
+    LaunchedEffect(w, calm, still) { if (!still && !calm && w != World.Home) while (true) { val a = System.nanoTime(); delay(if (w == World.Liquid) 60 else 120); while (Typing.slow) delay(300); androidx.compose.runtime.withFrameNanos { }; time.floatValue += ((System.nanoTime() - a) / 1e9f).coerceAtMost(0.15f) } }
     val px = if (w == World.Liquid) 116 else 64
     remember(w, hour, size) { if (size != IntSize.Zero && w != World.Home) back.set(Glass.small(w, hour, time.floatValue, px, if (w == World.Liquid) 1 else 2, size), size.width); 0 }
     LaunchedEffect(w, hour, size, calm, still) {
         if (size == IntSize.Zero || still || calm || w == World.Home) return@LaunchedEffect
-        while (true) { delay(if (w == World.Liquid) 125 else 500); val b = withContext(Dispatchers.Default) { Glass.small(w, hour, time.floatValue, px, if (w == World.Liquid) 1 else 2, size) }; back.set(b, size.width) }
+        while (true) { delay(if (w == World.Liquid) 125 else 500); while (Typing.slow) delay(300); val b = withContext(Dispatchers.Default) { Glass.small(w, hour, time.floatValue, px, if (w == World.Liquid) 1 else 2, size) }; back.set(b, size.width) }
     }
     CompositionLocalProvider(LocalBackdrop provides back) {
         Box(modifier.fillMaxSize().onSizeChanged { size = it }.onGloballyPositioned { back.at = it.positionInWindow() }) {

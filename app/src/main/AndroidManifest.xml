@@ -72,6 +72,28 @@
             </intent-filter>
         </activity>
 
+        <!-- Nova as the phone's home screen. Off until you switch it on in her settings, and Android asks you first -->
+        <activity
+            android:name=".HomeActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.avenor.nova.home"
+            android:excludeFromRecents="true"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:resumeWhilePausing="true"
+            android:screenOrientation="nosensor"
+            android:configChanges="uiMode|keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|locale|layoutDirection|mcc|mnc"
+            android:windowSoftInputMode="adjustResize|stateHidden"
+            android:theme="@style/HomeTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".AgentService"
             android:exported="true"

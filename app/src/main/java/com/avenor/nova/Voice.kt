@@ -190,6 +190,7 @@ object Speaker {
         if (Agent.running.value) return
         when {
             MainActivity.inFront -> MainActivity.listenRequests.intValue++
+            HomeActivity.inFront -> HomeActivity.listenRequests.intValue++
             AgentService.instance != null -> MiniPanel.show(AgentService.instance!!)
             else -> WakeService.resumeWhenQuiet()
         }

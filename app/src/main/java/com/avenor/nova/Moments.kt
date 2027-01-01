@@ -58,6 +58,8 @@ object Moments {
     private suspend fun inFront(svc: AgentService) = kotlinx.coroutines.withContext(Dispatchers.Default) { svc.currentPackage() }
     /** For the tests: which app she thinks you're in. */
     internal fun where() = front?.pkg
+    /** You're on her home screen: not in any app. */
+    fun left() { front = null; watch?.cancel() }
     /** Another window came up. Opened an app just now? Then she may have something for you there. */
     fun onApp(svc: AgentService, pkg: String) {
         if (!on(svc) || Agent.testing) return

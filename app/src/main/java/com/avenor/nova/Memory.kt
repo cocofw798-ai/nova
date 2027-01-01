@@ -276,7 +276,7 @@ object Learner {
 /** Recent notifications (see [Ears]), with the ability to reply. */
 object Notifications {
     data class Item(val time: Long, val app: String, val title: String, val text: String, val canReply: Boolean, val ongoing: Boolean = false)
-    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?, val ongoing: Boolean, val key: String = "")
+    private data class N(val time: Long, val app: String, val title: String, val text: String, val n: Notification?, val ongoing: Boolean, val key: String = "", val pkg: String = "")
     private val list = ArrayDeque<N>()
     /** Bumped on every change so screens refresh. */
     val version = mutableIntStateOf(0)
@@ -287,7 +287,7 @@ object Notifications {
     }
 
     @Synchronized
-    fun add(app: String, text: String, n: Notification? = null, time: Long = System.currentTimeMillis(), key: String = "") {
+    fun add(app: String, text: String, n: Notification? = null, time: Long = System.currentTimeMillis(), key: String = "", pkg: String = "") {
         if (text.isBlank()) return
         // A download at 41%, 42%, 43%: one thing, with its newest words.
         val moving = n != null && ((n.flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE)) != 0 || n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0)
@@ -296,7 +296,7 @@ object Notifications {
             ?: n?.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
         // (What was up already when she started listening goes in at its own time.)
         val at = list.indexOfLast { it.time <= time } + 1
-        list.add(at, N(time, app, title, text.take(400), n, (n?.flags ?: 0) and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0, key))
+        list.add(at, N(time, app, title, text.take(400), n, (n?.flags ?: 0) and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0, key, pkg))
         while (list.size > 150) list.removeFirst()
         // Older ones keep their words, not the whole notification with its pictures.
         if (list.size > 40) list[list.size - 41].let { if (it.n != null) list[list.size - 41] = it.copy(n = null) }
@@ -312,6 +312,31 @@ object Notifications {
             val canReply = it.n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true
             "${fmt.format(Date(it.time))} ${it.app}: ${it.text}" + if (canReply) "  (can reply)" else ""
         }
+    }
+
+    /** One window on her home screen: everything from one chat or one app, with its newest words. */
+    class Card(val id: String, val time: Long, val app: String, val pkg: String, val title: String, val text: String, val count: Int, internal val n: Notification?) {
+        val canReply: Boolean get() = n?.actions?.any { a -> a.remoteInputs?.isNotEmpty() == true } == true
+        val open: android.app.PendingIntent? get() = n?.contentIntent
+    }
+    /** What's new, newest first. Things that just run along (a download, music) aren't news. */
+    @Synchronized
+    fun cards(): List<Card> = list.filter { !it.ongoing }.groupBy { it.key.ifEmpty { it.app + "|" + it.title } }.map { (id, l) ->
+        val m = l.last(); val words = m.n?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty().ifEmpty { m.text.removePrefix(m.title + ": ") }
+        Card(id, m.time, m.app, m.pkg, m.title.trim(), words.take(600), l.map { it.text }.distinct().size, m.n)
+    }.sortedByDescending { it.time }
+    @Synchronized
+    internal fun forget(id: String) { list.removeAll { it.key.ifEmpty { it.app + "|" + it.title } == id }; android.os.Handler(android.os.Looper.getMainLooper()).post { version.intValue++ } }
+
+    /** Your answer, right from the notification. True when Android took it. */
+    fun answer(ctx: Context, card: Card, text: String): Boolean {
+        val action = card.n?.actions?.firstOrNull { it.remoteInputs?.isNotEmpty() == true } ?: return false
+        return runCatching {
+            val intent = Intent(); val results = Bundle()
+            action.remoteInputs.forEach { results.putCharSequence(it.resultKey, text) }
+            RemoteInput.addResultsToIntent(action.remoteInputs, intent, results)
+            action.actionIntent.send(ctx, 0, intent)
+        }.isSuccess
     }
 
     @Synchronized

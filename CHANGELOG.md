@@ -2,6 +2,26 @@
 
 Made by Avenor Digital Studios.
 
+## 1 January 2027: your whole home screen
+**Nova as the phone's home screen** (off until you switch it on: Settings, Your home screen)
+- A black wall of little lights with Nova in the middle, in purple. The time is made of the same lights. Everything moves on springs: one window melts into the next, and you can change your mind halfway.
+- A window with what's new, with each app's icon. Tap one to read it, answer it or open it. She suggests three short answers; nothing goes out before you tap. Clear empties her window only, Android's own notifications stay exactly as they are.
+- Her suggestions come from an AI only for the apps you chose for "What did I miss?". Banks, login codes, locked people and bad news never go to one. For the rest there are a few plain quick answers, and she says so.
+- Three small windows she picks: an app you open most at this hour, dark mode when it's dark, the alarm you set every evening but not yet tonight, the way to your next appointment. Counted on the phone, no AI, and the reason is always there.
+- All your apps slide in from the side, along with your finger, with a search field. Icons in her purple, or their own colours. Hold one for its settings.
+- Talk to her from the wall, typing or out loud. While she works the light rises from below; her answer comes right there.
+- Call and camera at the bottom. Swipe down for Android's notifications. Hold the wall for the switches: hide what messages say, own colours, stand still, and the way back to the old home.
+- If her home ever falls over twice in a row, she steps aside by herself and the old home comes back.
+- It costs about one thousandth of a second per picture to work out. She draws fewer pictures when nothing happens, none at all when you're in an app or when she stands still.
+**Typos**
+- She reads through them: "tunr on teh flashligth". On the phone, without an AI. Names, messages, searches and notes stay exactly as you typed them. Of 1,940 normal sentences she changes 24, nearly all of them real typos. You can switch it off.
+- Your keyboard's own autocorrect now works in her typing bars too, and there's a shortcut to your keyboard's settings.
+**Small things found while testing**
+- While you type your keyboard goes first. On the slowest practice phone a sentence of 23 letters took 90 seconds to arrive, now 5 to 12.
+- Quick flicks count completely: for the apps, and for sending her away when she comes to visit. A swipe on a busy phone isn't mistaken for holding still any more.
+- She checks that the quick panel really came down before she looks for a switch in it.
+- The microphone button no longer keeps the phone drawing when nothing happens.
+
 ## 31 December 2026, late: a new home, in glass
 **Three worlds**
 - The app isn't a chat with panels any more. You come home to her: her, your day, what she's doing, and one big button to talk to her. Three worlds to pick from: Sky (the sky at this hour), At home (her own room over the whole screen) and Liquid (thick glass and moving colour). Or another one every day.

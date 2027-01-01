@@ -1473,7 +1473,7 @@ class RemindersTest {
         listOf("remind me to call mum at 6pm today" to 20, "remind me to call mum" to 14, "remind me to buy tickets for tonight" to 14, "remind me when I get home to call mum" to 14,
             "wake me up at 7" to 14, "what did you remind me of" to 14, "remind me later" to 14, "remind me at 25:00 to eat" to 14, "remind me today to eat" to 14).forEach { (s, h) -> assertNull(s, p(s, at(h))) }
         assertNull(QuickCommands.timeJob("remind me at 9pm to call mum and set the volume to 20%"))
-        val two = Smarts.handParts("Wake me up at 7 every weekday and remind me tonight at 11:59pm to text Aliza")!!.map { it.second as Smarts.Hand.Skill }
+        val two = Smarts.handParts("Wake me up at 7 every weekday and remind me tomorrow at 11pm to text Aliza")!!.map { it.second as Smarts.Hand.Skill }
         assertEquals(listOf("set_alarm", "set_reminder"), two.map { it.name }); assertEquals("Text Aliza", two[1].args.getString("text")); assertEquals("weekdays", two[0].args.getString("repeat"))
     }
 

@@ -519,7 +519,13 @@ class AgentService : AccessibilityService() {
         // Otherwise: quick settings. It reopens on the last page used: look there first, then back to page 1, then forward, and look at every page.
         // (Found on the test phones: she swiped three times back without looking, a slow phone lost a swipe, and she missed the switch.)
         val before = read()
-        press("quick_settings"); kotlinx.coroutines.delay(500); settledScreen(null, 4000, before)
+        // A busy phone sometimes says yes and nothing comes down (seen on the test phones): then she'd be looking for the switch on the screen behind it.
+        for (k in 1..3) {
+            press("quick_settings"); var down = false
+            for (t in 0 until 12) { kotlinx.coroutines.delay(250); read(); if (currentPackage() == "com.android.systemui") { down = true; break } }
+            if (down) break else ActivityLog.log("info", "The quick panel didn't come down")
+        }
+        settledScreen(null, 4000, before)
         val dm = resources.displayMetrics
         fun nr(s: String) = Regex("(?i)page (\\d+) of (\\d+)").find(s)?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }
         /** Turns a page and waits until it has really turned. False when there's no page that way. */

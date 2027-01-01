@@ -114,6 +114,7 @@ object WorkOverlay {
             wm.addView(i, lp)
             island = i; islandLp = lp; owner = o
             if (!teaching) listen(i)
+            if (HomeActivity.inFront) setHidden(false)
         }.onFailure { hide(svc) }
     }
 
@@ -191,7 +192,8 @@ object WorkOverlay {
 
     /** Hides her window and edge for a moment, so a screenshot shows only the app. */
     fun setHidden(hidden: Boolean) {
-        val v = if (hidden) android.view.View.INVISIBLE else android.view.View.VISIBLE
+        // On her own home screen the wall itself shows what she's doing.
+        val v = if (hidden || HomeActivity.inFront && !Teach.active.value) android.view.View.INVISIBLE else android.view.View.VISIBLE
         island?.visibility = v
         edge?.visibility = v
     }

@@ -115,6 +115,7 @@ object Visits {
             testBlocked?.invoke()?.let { it == "locked" } ?: svc.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked -> "locked"
             MiniPanel.isOpen || calling?.isActive == true || Agent.running.value || Agent.pending.value != null || Teach.active.value || Agent.testing || OwnTest.running.value -> "busy"
             MainActivity.inFront -> "already with you"
+            HomeActivity.inFront -> "already with you".also { HomeActivity.typeRequests.intValue++ }
             svc.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL -> "call"
             else -> null
         }

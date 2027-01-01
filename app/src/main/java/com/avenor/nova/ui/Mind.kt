@@ -89,6 +89,15 @@ object Pal {
 internal fun motionOff(c: Context) =
     runCatching { Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }.getOrDefault(false)
 
+/** While you type, your keyboard goes first: on a phone that can't keep up (five slow pictures in a row) everything that moves waits about a second between two pictures. */
+internal object Typing {
+    @Volatile var on = false
+        set(v) { if (v != field) { field = v; late = 0 } }
+    private var late = 0
+    val slow get() = on && late >= 5
+    fun took(ms: Long) { if (on && late < 5) late = if (ms > 80) late + 1 else 0 }
+}
+
 /** A clock read only while drawing, so the screen redraws without recomposing. */
 @Composable
 fun rememberTime(speed: Float = 1f): State<Float> {
@@ -98,11 +107,12 @@ fun rememberTime(speed: Float = 1f): State<Float> {
     LaunchedEffect(Unit) {
         if (motionOff(ctx)) return@LaunchedEffect
         var last = 0L
-        while (true) withFrameNanos { now ->
+        while (true) { if (Typing.slow) kotlinx.coroutines.delay(900); withFrameNanos { now ->
+            if (last != 0L) Typing.took((now - last) / 1_000_000L)
             // About 45 pictures a second is all her pixels need, also on a screen that can do 120.
             if (last == 0L) last = now
-            else if (now - last >= 21_000_000L) { t.floatValue += (now - last) / 1_000_000_000f * s; last = now }
-        }
+            else if (now - last >= 21_000_000L) { t.floatValue += ((now - last) / 1_000_000_000f).coerceAtMost(0.25f) * s; last = now }
+        } }
     }
     return t
 }

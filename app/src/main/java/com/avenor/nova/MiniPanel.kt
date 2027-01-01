@@ -91,6 +91,7 @@ internal class OverlayOwner : SavedStateRegistryOwner {
     }
 
     fun stop() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) { Agent.onMain { stop() }; return }
         registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     }
 }
@@ -170,7 +171,7 @@ object MiniPanel {
         typing.value = on
     }
     internal fun send(svc: AgentService, text: String, byVoice: Boolean = false) {
-        val t = text.trim()
+        val t = (if (byVoice || Messenger.need != null) text else Typos.fix(svc, text)).trim()
         if (t.isEmpty() || Agent.running.value) return
         typed.value = ""; keys(false); reply.value = ""; hint.value = ""; transcript.value = ""
         startCount = Agent.messages.size
@@ -358,7 +359,7 @@ object MiniPanel {
                     Box(Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(film(0x1FFFFFFF)).border(1.dp, Nova.Border, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
                         if (text.isEmpty()) Text("Tell me…", color = Nova.Faint, fontSize = 15.sp)
                         BasicTextField(text, onType, Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Message to Nova" }, enabled = keys, textStyle = TextStyle(color = Nova.Text, fontSize = 15.sp), cursorBrush = SolidColor(Nova.Pink), maxLines = 3,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, capitalization = KeyboardCapitalization.Sentences), keyboardActions = KeyboardActions(onSend = { onSend(text) }))
+                            keyboardOptions = TYPING, keyboardActions = KeyboardActions(onSend = { onSend(text) }))
                         // The first tap asks for the keyboard; until then your app keeps it.
                         if (!keys) Box(Modifier.matchParentSize().clickable(onClick = onKeys).semantics { contentDescription = "Type to Nova" })
                     }

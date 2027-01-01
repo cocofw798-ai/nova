@@ -112,6 +112,8 @@ class MainActivity : ComponentActivity() {
         internal var startTab: Tab? = null
         internal var brainSays = "" // for the pictures
         internal var startSheet: String? = null
+        /** Bumped to open her settings from somewhere else. */
+        val openSettings = androidx.compose.runtime.mutableIntStateOf(0)
         /** Test hook: show the backup brains list opened. */
         internal var backupsOpen = false
     }
@@ -127,6 +129,9 @@ class MainActivity : ComponentActivity() {
         Nudges.schedule(this)
         Focus.init(this)
         WhatsNew.check(this)
+        // Switched on halfway and then left it: pressing Home would keep asking which one you want.
+        if (NovaHome.enabled(this) && !NovaHome.isHome(this)) NovaHome.offer(this, false) else if (NovaHome.enabled(this)) NovaHome.guard(this)
+        Agent.background { runCatching { Typos.words(this) } }
         handle(intent)
         com.avenor.nova.ui.Worlds.init(this); com.avenor.nova.ui.Glass.init(this)
         setContent {
@@ -223,11 +228,13 @@ private fun NovaApp(activity: MainActivity) {
         }
     }
     var showSettings by remember { mutableStateOf(MainActivity.startSheet == "settings" || (MainActivity.startSheet == null && geminiKey.isBlank() && groqKey.isBlank())) }
+    LaunchedEffect(MainActivity.openSettings.intValue) { if (MainActivity.openSettings.intValue > 0) { MainActivity.openSettings.intValue = 0; showSettings = true } }
     var showMemory by remember { mutableStateOf(MainActivity.startSheet == "memory") }
     var tab by remember { mutableStateOf(MainActivity.startTab ?: Tab.Overview) }
     var menu by remember { mutableStateOf(MainActivity.startSheet == "menu") }
     /** On her home the keyboard only comes when you ask for it. */
     var typing by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(typing) { com.avenor.nova.ui.Typing.on = typing; onDispose { com.avenor.nova.ui.Typing.on = false } }
     val board = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     LaunchedEffect(speakMode) { Agent.speakMode = speakMode }
 
@@ -241,7 +248,7 @@ private fun NovaApp(activity: MainActivity) {
     val serviceOn by Agent.serviceOn
 
     fun send(text: String, byVoice: Boolean) {
-        val t = text.trim()
+        val t = (if (byVoice || Messenger.need != null) text else Typos.fix(ctx, text)).trim()
         if (t.isEmpty()) return
         input = ""
         transcript = ""
@@ -817,7 +824,7 @@ private fun InputBar(
                 textStyle = TextStyle(color = Nova.Text, fontSize = 16.sp, fontFamily = Nova.Sans),
                 cursorBrush = SolidColor(Nova.Text),
                 maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardOptions = TYPING,
                 keyboardActions = KeyboardActions(onSend = { onSend() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(f).semantics { contentDescription = "Message to Nova" },
             )
@@ -834,9 +841,10 @@ private fun Orb(mood: Mood, level: Float, running: Boolean, hasText: Boolean, on
         if (active) 1f + level * 0.22f else if (running) 0.94f else 1f,
         spring(dampingRatio = 0.5f, stiffness = 400f), label = "orb",
     )
-    val loop = rememberInfiniteTransition(label = "loop")
-    val r1 by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "r1")
-    val spin by loop.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
+    // Only while there's something to show: a loop keeps the phone drawing, also when nobody looks at it.
+    val loop = if (active || running) rememberInfiniteTransition(label = "loop") else null
+    val ring = loop?.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "r1")
+    val turn = loop?.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "spin")
 
     Box(Modifier.size(64.dp).semantics(mergeDescendants = true) { contentDescription = if (running) "Stop" else if (hasText) "Send" else "Talk to Nova" }, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -844,14 +852,14 @@ private fun Orb(mood: Mood, level: Float, running: Boolean, hasText: Boolean, on
             val base = size.minDimension / 2 * 0.86f
             if (active) {
                 for (k in 0..1) {
-                    val f = (r1 + k * 0.5f) % 1f
+                    val f = ((ring?.value ?: 0f) + k * 0.5f) % 1f
                     drawCircle(Nova.Pink.copy(alpha = (1f - f) * (0.25f + level * 0.5f)), base * (1f + f * 0.55f), c, style = Stroke(2.dp.toPx()))
                 }
             }
             if (running) {
                 drawArc(
                     brush = Brush.sweepGradient(listOf(Color.Transparent, Nova.Pink, Color.Transparent), c),
-                    startAngle = spin, sweepAngle = 220f, useCenter = false,
+                    startAngle = turn?.value ?: 0f, sweepAngle = 220f, useCenter = false,
                     topLeft = Offset(c.x - base * 1.12f, c.y - base * 1.12f), size = Size(base * 2.24f, base * 2.24f),
                     style = Stroke(2.5.dp.toPx()),
                 )
@@ -920,6 +928,15 @@ private fun SettingsSheet(
             Section("Her world", "How the app looks. It's the same Nova in all three.")
             WorldPicker()
             PrefSwitch("Bending glass, moving world", "Off: simple glass and a world that stands still, for a slower phone or a battery that has to last.", "glass_rich", true) { val on = ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).getBoolean("glass_rich", true); ctx.getSharedPreferences("nova", Context.MODE_PRIVATE).edit().putBoolean("glass_simple", !on).apply(); Glass.init(ctx) }
+            Spacer(Modifier.height(22.dp))
+
+            Section("Your home screen", null)
+            HomeAllow()
+            Spacer(Modifier.height(22.dp))
+
+            Section("Typing", "Your keyboard can correct you as you type to me, if its own autocorrect is on. On Samsung it's called Auto replace.")
+            PrefSwitch("Read through my typos", "\"tunr on teh flashligth\": she reads what you meant, on your phone. Names, messages and searches stay as you typed them.", "typos") {}
+            LinkText("Your keyboard's own settings →") { runCatching { ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) } }
             Spacer(Modifier.height(22.dp))
 
             Section("Brains", "Groq is the fast driver; Gemini is its eyes and expert. With both, Nova switches automatically when one runs out of free use.")

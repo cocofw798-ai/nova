@@ -8,6 +8,9 @@ on:
       only:
         description: "One test only, for a quick check (e.g. y_explores). Empty = all."
         default: ""
+      home:
+        description: "1 = run everything with Nova as the phone's home screen"
+        default: ""
 
 permissions:
   contents: write
@@ -20,11 +23,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 0" }
-          - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 1" }
-          - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 2" }
-          - { part: main4, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds -e numShards 4 -e shardIndex 3" }
-          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
+          - { part: main, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 0" }
+          - { part: main2, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 1" }
+          - { part: main3, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 2" }
+          - { part: main4, args: "-e class com.avenor.nova.PhoneTest -e notClass com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home -e numShards 4 -e shardIndex 3" }
+          - { part: room, args: "-e class com.avenor.nova.PhoneTest#z_room,com.avenor.nova.PhoneTest#z_roomStaysLight,com.avenor.nova.PhoneTest#z_worlds,com.avenor.nova.PhoneTest#z_home,com.avenor.nova.PhoneTest#y7_calledFromTheBack" }
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -67,7 +70,7 @@ jobs:
             adb shell am start -W -a android.settings.SETTINGS; sleep 6; adb shell am start -W -a android.settings.DEVICE_INFO_SETTINGS; sleep 4; adb shell am start -W -a android.settings.DISPLAY_SETTINGS; sleep 3; adb shell input keyevent HOME; sleep 3
             (adb logcat -v time > live.txt 2>&1 &)
             (while sleep 3; do echo "$(date +%T) $(ps -eo rss,comm --sort=-rss | head -3 | tr '\n' ' ') $(free -m | sed -n 2p)"; done > host.txt 2>&1 &)
-            adb shell am instrument -w -r $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
+            adb shell am instrument -w -r ${{ inputs.home && '-e asHome 1' || '' }} $ARGS com.avenor.nova.test/androidx.test.runner.AndroidJUnitRunner > instrument.txt || true
             cat instrument.txt
             tail -4 host.txt; ls -la live.txt; pgrep -a qemu | cut -c1-80 || echo "EMULATOR IS GONE"
             timeout 5 adb get-state || (echo "== last phone log"; grep -iE "nova|EGL_emu|FATAL|watchdog" live.txt | tail -30 | cut -c1-200; tail -8 live.txt | cut -c1-200; echo "== kernel"; sudo dmesg | tail -15)

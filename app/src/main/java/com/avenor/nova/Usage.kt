@@ -52,10 +52,18 @@ object Usage {
             val k = when (e.eventType) { UsageEvents.Event.MOVE_TO_FOREGROUND -> 1; UsageEvents.Event.MOVE_TO_BACKGROUND -> 0; 16, 17, 26 -> 2 /* screen off, locked, phone off */; else -> continue }
             l.add(E(e.timeStamp, e.packageName.orEmpty(), k, e.className.orEmpty()))
         }
-        // Your home screen isn't an app. (Only the one you use: Android's Settings calls itself a home screen too, and wasn't counted.)
-        val home = setOf("com.android.systemui", c.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName)
+        // A home screen isn't an app, Samsung's nor hers. (Android's Settings calls itself one too, but that one counts.)
+        val home = c.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }.filter { it != "com.android.settings" }.toSet() + "com.android.systemui"
         return sum(l, from, to).filterKeys { it !in home }
     }
+
+    /** When you opened which app, in the last [days] days. Only for the three windows on her home screen; it stays on the phone. */
+    internal fun opens(c: Context, days: Int, now: Long = System.currentTimeMillis()): List<Pair<String, Long>> = if (!allowed(c)) emptyList() else runCatching {
+        val q = c.getSystemService(UsageStatsManager::class.java).queryEvents(now - days * 86_400_000L, now) ?: return emptyList()
+        val l = ArrayList<Pair<String, Long>>(); val e = UsageEvents.Event(); var last = ""
+        while (q.hasNextEvent()) { q.getNextEvent(e); if (e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND) { if (e.packageName != last) l.add(e.packageName to e.timeStamp); last = e.packageName } }
+        l
+    }.getOrDefault(emptyList())
 
     /** The app you used most today, and for how many minutes. Null when she can't see that. Apps that are nobody's business don't count. */
     fun top(c: Context): Pair<String, Int>? = runCatching {
