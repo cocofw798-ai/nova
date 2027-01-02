@@ -1,0 +1,37 @@
+turn off dark mode / no: (Power saving is on, and it keeps dark mode on. Shall I turn Power saving off too?, ⚡ Power saving is keeping dark mode on, so I left both as they were.)
+make the settings look like a zebra / no: (Power saving is in the way. Shall I turn it off for this?, I looked at it and stopped there.)
+Not tapped: that's Power saving, and the user wants it left as it is. Find a way without it, or finish and tell them Power saving is in the way.
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Battery Saver) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Save power to help your phone battery last longer between charges" @550,666
+[4] Box for "Use Battery Saver" {tap} @540,895
+[5] Box for "Use Battery Saver" {tap} @540,895
+[7] Toggle for "Use Battery Saver" {checked} @912,895
+[8] Box for "Standard Battery Saver" {tap} @540,1182
+[9] Toggle for "Standard Battery Saver" {checked} @95,1182
+[11] Text "Limits visual effects and background activity, like app updates. Turns on Dark theme, if not already on." @593,1217
+[12] Box for "Extreme Battery Saver" {tap} @540,1474
+[13] Toggle for "Extreme Battery Saver" {unchecked} @95,1474
+[15] Text "Includes all changes listed above. Also pauses non-essential apps and their notifications." @497,1509
+[16] Image (Settings) {tap} @943,1474
+[17] Box for "Schedule and reminders" {tap} @540,1723
+[19] Text "Manage when Battery Saver turns on" @364,1758
+[20] Box for "Adaptive Battery" {tap} @540,1889
+[22] Text "Battery Saver turns on Dark theme and limits or turns off background activity, some visual effects, certain features, and some network connections." @550,2168
+[23] Text "Learn more about Battery Saver" @323,2302
+Screen size: 1080x2400
+turn off dark mode / yes: (Power saving is on, and it keeps dark mode on. Shall I turn Power saving off too?, ⚡ Turned dark mode off, and Power saving off for it.)
+on this page with two pictures, turn off dark mode and tell me what it says / no: (, I looked at it and stopped there.)
+Done. You switched "Light" on (it was off before).
+Current app: com.avenor.nova.test (com.avenor.nova.test)
+[0] Text "Instagram" @163,201
+[1] Text "Display" @540,320
+[2] Box for "Light" {tap} @540,433
+[4] Toggle for "Light" {checked} @540,469
+[5] Box for "Dark" {tap} @540,588
+[7] Toggle for "Dark" {unchecked} @540,624
+[8] Button "Dark mode settings" {tap} @540,729
+[9] Text "NOW LIGHT" @540,827
+Screen size: 1080x2400

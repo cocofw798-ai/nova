@@ -1,0 +1,17 @@
+search knows something: false
+mono audio on: ok 14859 ms: ⚡ Turned "Mono audio" on.
+mono audio off: ok 13938 ms: ⚡ Turned "Mono audio" off.
+charging sounds on: ok 17810 ms: ⚡ Turned "Charging sounds and vibration" on.
+charging sounds off: ok 21129 ms: ⚡ Turned "Charging sounds and vibration" off.
+the option that the power button ends a call on: ok 12051 ms: ⚡ Turned "Power button ends call" on.
+the option that the power button ends a call off: ok 12856 ms: ⚡ Turned "Power button ends call" off.
+the large mouse pointer on: ok 13286 ms: ⚡ Turned "Large mouse pointer" on.
+the large mouse pointer off: ok 13418 ms: ⚡ Turned "Large mouse pointer" off.
+remove animations on: ok 29264 ms: ⚡ Turned "Remove animations" on.
+remove animations off: ok 13723 ms: ⚡ Turned "Remove animations" off.
+screen locking sounds effect on: ok 17148 ms: ⚡ Turned "Screen locking sound" on.
+screen locking sounds effect off: ok 17445 ms: ⚡ Turned "Screen locking sound" off.
+audio descriptions on: ok 15231 ms: ⚡ Turned "Audio description" on.
+audio descriptions off: ok 13736 ms: ⚡ Turned "Audio description" off.
+media recommendations on: ok 12718 ms: ⚡ Turned "Show media recommendations" on.
+media recommendations off: ok 11989 ms: ⚡ Turned "Show media recommendations" off.

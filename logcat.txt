@@ -1,0 +1,400 @@
+01-02 14:19:22.564 11426 11426 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:22.567 11426 11426 I AndroidRuntime: Using default boot image
+01-02 14:19:22.567 11426 11426 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:22.640 11426 11426 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:22.657 11426 11426 D AndroidRuntime: Shutting down VM
+01-02 14:19:23.527 11439 11439 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:23.530 11439 11439 I AndroidRuntime: Using default boot image
+01-02 14:19:23.530 11439 11439 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:23.611 11439 11439 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:23.617 11439 11439 D AndroidRuntime: Shutting down VM
+01-02 14:19:24.483 11453 11453 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:24.487 11453 11453 I AndroidRuntime: Using default boot image
+01-02 14:19:24.487 11453 11453 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:24.559 11453 11453 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:24.569 11453 11453 D AndroidRuntime: Shutting down VM
+01-02 14:19:25.448 11466 11466 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:25.451 11466 11466 I AndroidRuntime: Using default boot image
+01-02 14:19:25.451 11466 11466 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:25.534 11466 11466 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:25.544 11466 11466 D AndroidRuntime: Shutting down VM
+01-02 14:19:26.427 11483 11483 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:26.430 11483 11483 I AndroidRuntime: Using default boot image
+01-02 14:19:26.430 11483 11483 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:26.524 11483 11483 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:26.544 11483 11483 D AndroidRuntime: Shutting down VM
+01-02 14:19:27.416 11498 11498 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:27.419 11498 11498 I AndroidRuntime: Using default boot image
+01-02 14:19:27.419 11498 11498 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:27.505 11498 11498 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:27.513 11498 11498 D AndroidRuntime: Shutting down VM
+01-02 14:19:28.386 11521 11521 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:28.389 11521 11521 I AndroidRuntime: Using default boot image
+01-02 14:19:28.389 11521 11521 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:28.467 11521 11521 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:28.475 11521 11521 D AndroidRuntime: Shutting down VM
+01-02 14:19:29.350 11536 11536 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:29.354 11536 11536 I AndroidRuntime: Using default boot image
+01-02 14:19:29.354 11536 11536 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:29.439 11536 11536 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:29.447 11536 11536 D AndroidRuntime: Shutting down VM
+01-02 14:19:30.318 11551 11551 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:19:30.321 11551 11551 I AndroidRuntime: Using default boot image
+01-02 14:19:30.322 11551 11551 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:19:30.395 11551 11551 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:19:30.417 11551 11551 D AndroidRuntime: Shutting down VM
+01-02 14:19:32.766   523  2180 D CoreBackPreview: Window{b8e8d77 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6f6bb4e, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:33.105   523  2187 D CoreBackPreview: Window{5d48a13 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@73b46f, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:33.354   523   523 W AccessibilityManagerService:  wait for adding window timeout: 245
+01-02 14:19:33.632   523   597 D CoreBackPreview: Window{5d48a13 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:33.633   523   597 W InputManager-JNI: Input channel object '5d48a13 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:33.634   523   597 D CoreBackPreview: Window{b8e8d77 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:33.635   523   597 W InputManager-JNI: Input channel object 'b8e8d77 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:34.081   523  2180 D CoreBackPreview: Window{760975f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4f24d6, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:34.237   523   597 D CoreBackPreview: Window{d214a7b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2701357, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:34.360   523  2180 D CoreBackPreview: Window{d214a7b u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:34.360   523  2180 W InputManager-JNI: Input channel object 'd214a7b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:34.363   523  2180 D CoreBackPreview: Window{760975f u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:34.365   523  2180 W InputManager-JNI: Input channel object '760975f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:34.440   523  2180 D CoreBackPreview: Window{b787d29 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5191fc8, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:34.907   523  2187 D CoreBackPreview: Window{c72c2e5 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@93bfe12, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:34.948   523   523 W AccessibilityManagerService:  wait for adding window timeout: 249
+01-02 14:19:35.579   523   523 W AccessibilityManagerService:  wait for adding window timeout: 250
+01-02 14:19:36.152  4755  4762 I com.avenor.nova: NativeAlloc concurrent copying GC freed 266109(11MB) AllocSpace objects, 104(3436KB) LOS objects, 22% free, 83MB/107MB, paused 21us,12us total 152.763ms
+01-02 14:19:36.192   523  2187 D CoreBackPreview: Window{c72c2e5 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:36.197   523  2187 W InputManager-JNI: Input channel object 'c72c2e5 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:36.204   523  2187 D CoreBackPreview: Window{b787d29 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:36.205   523  2187 W InputManager-JNI: Input channel object 'b787d29 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:36.480   523  2187 D CoreBackPreview: Window{6dd5e3c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cf9ae27, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:36.637   523  1197 D CoreBackPreview: Window{a402228 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@28938d4, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:36.654   523  2186 D CoreBackPreview: Window{a402228 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:36.655   523  2186 W InputManager-JNI: Input channel object 'a402228 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:36.658   523  2186 D CoreBackPreview: Window{6dd5e3c u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:36.661   523  2186 W InputManager-JNI: Input channel object '6dd5e3c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:36.724   523  2186 D CoreBackPreview: Window{452ce6c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d946f17, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:37.162   523  1197 D CoreBackPreview: Window{2d46558 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4d67f04, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:37.234   523   523 W AccessibilityManagerService:  wait for adding window timeout: 253
+01-02 14:19:37.455   523  2186 D CoreBackPreview: Window{2d46558 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:37.459   523  2186 W InputManager-JNI: Input channel object '2d46558 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:37.460   523  2186 D CoreBackPreview: Window{452ce6c u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:37.461   523  2186 W InputManager-JNI: Input channel object '452ce6c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:37.481   523  2186 D CoreBackPreview: Window{f5b036e u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d571e21, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:37.778   523  1197 D CoreBackPreview: Window{ab7e87a u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7cc1246, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:38.037   523   523 W AccessibilityManagerService:  wait for adding window timeout: 255
+01-02 14:19:38.436   523   523 W AccessibilityManagerService:  wait for adding window timeout: 256
+01-02 14:19:38.841   523  1197 D CoreBackPreview: Window{ab7e87a u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:38.847   523  1197 W InputManager-JNI: Input channel object 'ab7e87a com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:38.849   523  1197 D CoreBackPreview: Window{f5b036e u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:38.849   523  1197 W InputManager-JNI: Input channel object 'f5b036e com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:39.120   523  1197 D CoreBackPreview: Window{f1b642a u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5a13993, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:39.153   523  2187 D CoreBackPreview: Window{2e398f6 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fe27dd0, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:39.345   523  2187 D CoreBackPreview: Window{2e398f6 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:39.347   523  2187 W InputManager-JNI: Input channel object '2e398f6 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:39.350   523  2187 D CoreBackPreview: Window{f1b642a u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:39.350   523  2187 W InputManager-JNI: Input channel object 'f1b642a com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:39.794   523  2187 D CoreBackPreview: Window{c0dd994 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@219edf, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:40.230   523  2179 D CoreBackPreview: Window{3b8fb00 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c32c72c, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:40.298   523   523 W AccessibilityManagerService:  wait for adding window timeout: 259
+01-02 14:19:40.762   523  2187 D CoreBackPreview: Window{3b8fb00 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:40.763   523  2187 W InputManager-JNI: Input channel object '3b8fb00 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:40.776   523  2187 D CoreBackPreview: Window{c0dd994 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:40.776   523  2187 W InputManager-JNI: Input channel object 'c0dd994 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:41.057   523  2179 D CoreBackPreview: Window{24cfc4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@acdb665, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:41.294   523  2179 D CoreBackPreview: Window{2812430 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e479f3a, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:41.298   523  2179 D CoreBackPreview: Window{2812430 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:41.299   523  2179 W InputManager-JNI: Input channel object '2812430 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:41.300   523  2179 D CoreBackPreview: Window{24cfc4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:41.301   523  2179 W InputManager-JNI: Input channel object '24cfc4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:41.469   523  2179 D CoreBackPreview: Window{1fdf960 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@29cf751, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:41.802   523  2179 D CoreBackPreview: Window{f394b8c u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9d62bb6, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:42.026   523   523 W AccessibilityManagerService:  wait for adding window timeout: 263
+01-02 14:19:42.351   523  2186 D CoreBackPreview: Window{f394b8c u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:42.352   523  2186 W InputManager-JNI: Input channel object 'f394b8c com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:42.363   523  2186 D CoreBackPreview: Window{1fdf960 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:42.364   523  2186 W InputManager-JNI: Input channel object '1fdf960 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:42.528  4755  4761 I com.avenor.nova: Method exceeds compiler instruction limit: 38186 in java.lang.Object com.avenor.nova.Agent$run$36.invokeSuspend(java.lang.Object)
+01-02 14:19:42.667   523  2187 D CoreBackPreview: Window{eb27a90 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5b677cb, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:42.890   523  2187 D CoreBackPreview: Window{a6cafbc u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9330ba8, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:42.895   523  2186 D CoreBackPreview: Window{a6cafbc u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:42.896   523  2186 W InputManager-JNI: Input channel object 'a6cafbc com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:42.897   523  2186 D CoreBackPreview: Window{eb27a90 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:42.898   523  2186 W InputManager-JNI: Input channel object 'eb27a90 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:43.466   523  2180 D CoreBackPreview: Window{be1a7c0 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e38e9bb, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:43.723   523  2186 D CoreBackPreview: Window{1197fec u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@714aed8, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:43.736   523  2180 W InputManager-JNI: Input channel object '1197fec com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:43.737   523  2180 W InputManager-JNI: Input channel object 'be1a7c0 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:43.739   523  2186 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:19:43.740   523  2186 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:19:43.793   523  2179 D CoreBackPreview: Window{64894a2 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1d2d025, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:44.232   523  2179 D CoreBackPreview: Window{abf58ee u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3cc15fa, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:44.315   523   523 W AccessibilityManagerService:  wait for adding window timeout: 269
+01-02 14:19:44.865   523  2180 D CoreBackPreview: Window{abf58ee u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:44.866   523  2180 W InputManager-JNI: Input channel object 'abf58ee com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:44.868   523  2180 D CoreBackPreview: Window{64894a2 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:44.869   523  2180 W InputManager-JNI: Input channel object '64894a2 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:44.904   523  2179 D CoreBackPreview: Window{8a9d99e u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5e7394d, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:45.250   523  2179 D CoreBackPreview: Window{a55f1aa u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c2d3750, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:45.412   523   523 W AccessibilityManagerService:  wait for adding window timeout: 271
+01-02 14:19:46.191   523  2186 D CoreBackPreview: Window{a55f1aa u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:46.197   523  2186 W InputManager-JNI: Input channel object 'a55f1aa com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:46.205   523  2186 D CoreBackPreview: Window{8a9d99e u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:46.207   523  2186 W InputManager-JNI: Input channel object '8a9d99e com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:46.227   523  2186 D CoreBackPreview: Window{80e678b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2e51480, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:46.690   523  2179 D CoreBackPreview: Window{bf9f167 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2c8eab9, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:46.752   523   523 W AccessibilityManagerService:  wait for adding window timeout: 273
+01-02 14:19:47.217   523   523 W AccessibilityManagerService:  wait for adding window timeout: 274
+01-02 14:19:47.390   523   597 D CoreBackPreview: Window{bf9f167 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:47.392   523   597 W InputManager-JNI: Input channel object 'bf9f167 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:47.393   523   597 D CoreBackPreview: Window{80e678b u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:47.394   523   597 W InputManager-JNI: Input channel object '80e678b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:47.546   523   597 D CoreBackPreview: Window{8ff622d u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5e472c8, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:47.728   523   597 D CoreBackPreview: Window{41cf429 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d2a309d, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:48.050   523   523 W AccessibilityManagerService:  wait for adding window timeout: 275
+01-02 14:19:48.239   523   523 W AccessibilityManagerService:  wait for adding window timeout: 276
+01-02 14:19:49.069   523  1197 D CoreBackPreview: Window{41cf429 u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:49.072   523  1197 W InputManager-JNI: Input channel object '41cf429 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:49.080   523  1197 D CoreBackPreview: Window{8ff622d u0 com.avenor.nova}: Setting back callback null
+01-02 14:19:49.080   523  1197 W InputManager-JNI: Input channel object '8ff622d com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:19:51.360   523  2187 D CoreBackPreview: Window{5fd9a71 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b6825eb, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:52.231   523   523 W AccessibilityManagerService:  wait for adding window timeout: 278
+01-02 14:19:52.393   523  2187 D CoreBackPreview: Window{8806cad u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c37f5bc, mPriority=0, mIsAnimationCallback=false}
+01-02 14:19:52.466   523   523 W AccessibilityManagerService:  wait for adding window timeout: 280
+01-02 14:19:53.188   523   523 W system_server: Long monitor contention with owner binder:523_17 (2179) at void com.android.server.accessibility.AccessibilityManagerService.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent, int)(AccessibilityManagerService.java:1149) waiters=0 in void com.android.server.accessibility.AccessibilityManagerService.sendAccessibilityEventToInputFilter(android.view.accessibility.AccessibilityEvent) for 276ms
+01-02 14:19:53.188   523   523 W Looper  : Slow dispatch took 277ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@1f52469> m=0
+01-02 14:19:53.188   523   523 W AccessibilityManagerService:  wait for adding window timeout: 279
+01-02 14:19:53.467   523   523 W AccessibilityManagerService:  wait for adding window timeout: 281
+01-02 14:20:03.212   523   596 D CoreBackPreview: Window{8806cad u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:03.216   523   596 W InputManager-JNI: Input channel object '8806cad com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:03.217   523   596 D CoreBackPreview: Window{5fd9a71 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:03.217   523   596 W InputManager-JNI: Input channel object '5fd9a71 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:03.704   523   539 D CoreBackPreview: Window{fca46fb u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5b7ab56, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:03.881   523   539 D CoreBackPreview: Window{fca46fb u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:03.881   523   539 W InputManager-JNI: Input channel object 'fca46fb com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:04.213   523   523 W AccessibilityManagerService:  wait for adding window timeout: 283
+01-02 14:20:04.452   523  2182 D CoreBackPreview: Window{2fd4319 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@48ff48c, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:04.593   523   539 W InputManager-JNI: Input channel object '2fd4319 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:04.595   523   915 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:20:04.619   523   915 D CoreBackPreview: Window{72072fd u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cf574a, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:05.066   523   596 D CoreBackPreview: Window{8641f9 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2b830d9, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:05.066   523   523 W AccessibilityManagerService:  wait for adding window timeout: 284
+01-02 14:20:05.128   523   523 W AccessibilityManagerService:  wait for adding window timeout: 285
+01-02 14:20:05.600   523   523 W AccessibilityManagerService:  wait for adding window timeout: 286
+01-02 14:20:05.816   523   523 W AccessibilityManagerService:  wait for adding window timeout: 287
+01-02 14:20:07.720   523   523 W AccessibilityManagerService:  wait for adding window timeout: 288
+01-02 14:20:15.496   523   523 W AccessibilityManagerService:  wait for adding window timeout: 207
+01-02 14:20:15.550   523   523 W AccessibilityManagerService:  wait for adding window timeout: 205
+01-02 14:20:16.756   523   523 W AccessibilityManagerService:  wait for adding window timeout: 288
+01-02 14:20:18.005   523  1764 D CoreBackPreview: Window{8641f9 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:18.005   523  1764 W InputManager-JNI: Input channel object '8641f9 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:18.088   523  1764 D CoreBackPreview: Window{72072fd u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:18.092   523  2178 W InputManager-JNI: Input channel object '72072fd com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:18.425  4755  4762 I com.avenor.nova: NativeAlloc concurrent copying GC freed 316418(12MB) AllocSpace objects, 202(5764KB) LOS objects, 22% free, 83MB/107MB, paused 24us,14us total 124.956ms
+01-02 14:20:18.488   523  2178 D CoreBackPreview: Window{53b9709 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f3f7388, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:18.773   523  2178 D CoreBackPreview: Window{77d9ac5 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8288359, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:19.030   523   523 W AccessibilityManagerService:  wait for adding window timeout: 291
+01-02 14:20:19.373   523   523 W AccessibilityManagerService:  wait for adding window timeout: 292
+01-02 14:20:19.735   523   523 W Looper  : Slow delivery took 262ms main h=com.android.server.accessibility.AbstractAccessibilityServiceConnection$1 c=null m=32
+01-02 14:20:19.875   523   523 W AccessibilityManagerService:  wait for adding window timeout: 293
+01-02 14:20:20.497   523   523 W Looper  : Slow dispatch took 274ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@a4722b6> m=0
+01-02 14:20:20.702   523  2178 D CoreBackPreview: Window{77d9ac5 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:20.703   523  2178 W InputManager-JNI: Input channel object '77d9ac5 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:20.708   523  2178 D CoreBackPreview: Window{53b9709 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:20.713   523  2178 W InputManager-JNI: Input channel object '53b9709 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:21.052  4755  4761 I com.avenor.nova: Method exceeds compiler instruction limit: 38186 in java.lang.Object com.avenor.nova.Agent$run$36.invokeSuspend(java.lang.Object)
+01-02 14:20:21.308   523  2188 D CoreBackPreview: Window{d706902 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dacdeb1, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:21.801   523   539 D CoreBackPreview: Window{100134e u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@21cac5e, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:21.821   523   915 D CoreBackPreview: Window{100134e u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:21.826   523  2138 W InputManager-JNI: Input channel object '100134e com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:21.924   523  1764 D CoreBackPreview: Window{d706902 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:21.931   523  2138 W InputManager-JNI: Input channel object 'd706902 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:22.219   523   523 W AccessibilityManagerService:  wait for adding window timeout: 296
+01-02 14:20:22.331   523  2138 D CoreBackPreview: Window{e1ea12d u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3c2899, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:23.029   523   523 W AccessibilityManagerService:  wait for adding window timeout: 297
+01-02 14:20:23.496   523  1946 D CoreBackPreview: Window{5712329 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b2f96e6, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:26.496   523   539 W InputManager-JNI: Input channel object '5712329 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:26.497   523  2182 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:20:26.498   523  2182 D CoreBackPreview: Window{e1ea12d u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:26.513   523   539 W InputManager-JNI: Input channel object 'e1ea12d com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:26.858   523  1425 D CoreBackPreview: Window{b223ec0 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b7f154e, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:27.160   523  2138 D CoreBackPreview: Window{aa34b02 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8bcaabd, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:27.385   523   523 W AccessibilityManagerService:  wait for adding window timeout: 299
+01-02 14:20:27.611   523  2138 D CoreBackPreview: Window{aa34b02 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:27.620   523  2138 W InputManager-JNI: Input channel object 'aa34b02 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:27.631   523  2138 D CoreBackPreview: Window{b223ec0 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:27.632   523  2138 W InputManager-JNI: Input channel object 'b223ec0 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:27.804   523  2138 D CoreBackPreview: Window{90efcc8 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5552ae3, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:27.978   523  1425 D CoreBackPreview: Window{c7b1d74 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6e69ce0, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:27.988   523  2138 D CoreBackPreview: Window{c7b1d74 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:27.989   523  1764 W InputManager-JNI: Input channel object 'c7b1d74 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:27.991   523  1764 D CoreBackPreview: Window{90efcc8 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:27.991   523  1764 W InputManager-JNI: Input channel object '90efcc8 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:28.092   523  1425 D CoreBackPreview: Window{df27f8 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b5692d3, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:28.356   523  1425 D CoreBackPreview: Window{9dacba4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6cafe10, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:28.645   523   523 W AccessibilityManagerService:  wait for adding window timeout: 303
+01-02 14:20:28.988 11858 11858 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 14:20:29.003   523  2182 D CoreBackPreview: Window{9dacba4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:29.007   523  1761 W InputManager-JNI: Input channel object '9dacba4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:29.016   523  1761 D CoreBackPreview: Window{df27f8 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:29.017   523  1761 W InputManager-JNI: Input channel object 'df27f8 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:29.047   523  1761 D CoreBackPreview: Window{7f12a91 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9a200da, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:29.363   523  1761 D CoreBackPreview: Window{5677cef u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9c1ae7, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:29.730   523   523 W AccessibilityManagerService:  wait for adding window timeout: 305
+01-02 14:20:30.314   523   539 D CoreBackPreview: Window{5677cef u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:30.316   523   539 W InputManager-JNI: Input channel object '5677cef com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:30.324   523   539 D CoreBackPreview: Window{7f12a91 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:30.324   523   539 W InputManager-JNI: Input channel object '7f12a91 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:30.513  4755  4762 I com.avenor.nova: NativeAlloc concurrent copying GC freed 271433(10MB) AllocSpace objects, 160(5100KB) LOS objects, 22% free, 84MB/108MB, paused 25us,16us total 228.868ms
+01-02 14:20:30.597   523  2182 D CoreBackPreview: Window{7a431a9 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bf92648, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:30.808   523  2182 D CoreBackPreview: Window{4e53f65 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@77118c7, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:30.989   523  2179 D CoreBackPreview: Window{4e53f65 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:30.991   523   539 W InputManager-JNI: Input channel object '4e53f65 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:30.992   523   539 D CoreBackPreview: Window{7a431a9 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:30.993   523   539 W InputManager-JNI: Input channel object '7a431a9 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:31.145   523  2179 D CoreBackPreview: Window{41259bf u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fad10b6, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:31.161   523  2179 D CoreBackPreview: Window{29cd2db u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a8bc1b7, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:31.225   523  2179 D CoreBackPreview: Window{29cd2db u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:31.226   523  2179 W InputManager-JNI: Input channel object '29cd2db com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:31.233   523  2179 D CoreBackPreview: Window{41259bf u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:31.234   523  2179 W InputManager-JNI: Input channel object '41259bf com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:31.630   523  2182 D CoreBackPreview: Window{8e1696d u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9eba3b9, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:31.983   523  2185 D CoreBackPreview: Window{b195f52 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3afd82f, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:32.205   523   523 W AccessibilityManagerService:  wait for adding window timeout: 311
+01-02 14:20:33.018   523   523 W AccessibilityManagerService:  wait for adding window timeout: 313
+01-02 14:20:34.375   523   545 W system_server: Long monitor contention with owner binder:523_1 (538) at void com.android.server.wm.WindowManagerService.onAnimationFinished()(WindowManagerService.java:8599) waiters=0 in java.util.HashMap com.android.server.wm.AccessibilityWindowsPopulator.getWindowsTransformMatrix(java.util.List) for 222ms
+01-02 14:20:36.084   523  2138 W InputManager-JNI: Input channel object 'b195f52 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:36.086   523  2138 W InputManager-JNI: Input channel object '8e1696d com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:36.097   523  2181 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:20:36.099   523  2181 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.avenor.nova
+01-02 14:20:36.172   523   538 D CoreBackPreview: Window{73697d8 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@db16233, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:36.459   523   831 D CoreBackPreview: Window{5695984 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3e64f20, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:36.702   523   523 W AccessibilityManagerService:  wait for adding window timeout: 315
+01-02 14:20:37.856   523  2181 D CoreBackPreview: Window{5695984 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:37.858   523  2181 W InputManager-JNI: Input channel object '5695984 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:37.860   523  2181 D CoreBackPreview: Window{73697d8 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:37.862   523  2181 W InputManager-JNI: Input channel object '73697d8 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:37.880   523  2181 D CoreBackPreview: Window{cc5367b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cada6b0, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:38.187   523  1925 D CoreBackPreview: Window{666bf57 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4129a12, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:38.457   523   523 W AccessibilityManagerService:  wait for adding window timeout: 317
+01-02 14:20:38.524   523  1925 D CoreBackPreview: Window{666bf57 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:38.525   523   831 W InputManager-JNI: Input channel object '666bf57 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:38.526   523   831 D CoreBackPreview: Window{cc5367b u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:38.526   523   831 W InputManager-JNI: Input channel object 'cc5367b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:38.636   523   831 D CoreBackPreview: Window{b5986f8 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7ff1009, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:38.756   523  1925 D CoreBackPreview: Window{b1c1aa4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e72c20e, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:39.172   523   523 W AccessibilityManagerService:  wait for adding window timeout: 319
+01-02 14:20:39.302   523  2181 D CoreBackPreview: Window{b1c1aa4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:39.311   523  2181 W InputManager-JNI: Input channel object 'b1c1aa4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:39.313   523  2181 D CoreBackPreview: Window{b5986f8 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:39.313   523  2181 W InputManager-JNI: Input channel object 'b5986f8 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:39.635   523  2181 D CoreBackPreview: Window{db89e28 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e0f0d79, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:39.769   523   831 D CoreBackPreview: Window{b0d74d4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@719cabe, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:39.783   523   831 D CoreBackPreview: Window{b0d74d4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:39.784   523   831 W InputManager-JNI: Input channel object 'b0d74d4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:39.784   523   831 D CoreBackPreview: Window{db89e28 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:39.785   523   831 W InputManager-JNI: Input channel object 'db89e28 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:40.055   523  2181 D CoreBackPreview: Window{363e158 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e851b3, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:40.068   523  2181 D CoreBackPreview: Window{4e1bb04 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f418370, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:40.087   523   831 D CoreBackPreview: Window{4e1bb04 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:40.091   523  2181 W InputManager-JNI: Input channel object '4e1bb04 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:40.093   523  2181 D CoreBackPreview: Window{363e158 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:40.095   523  2181 W InputManager-JNI: Input channel object '363e158 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:40.650  4755  4761 I com.avenor.nova: Method exceeds compiler instruction limit: 38186 in java.lang.Object com.avenor.nova.Agent$run$36.invokeSuspend(java.lang.Object)
+01-02 14:20:40.803   523   923 D CoreBackPreview: Window{6f430a2 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4c0dc25, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:40.814   523  2179 D CoreBackPreview: Window{88b4ee u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2cf31fa, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:40.822   523  2179 D CoreBackPreview: Window{88b4ee u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:40.824   523   923 W InputManager-JNI: Input channel object '88b4ee com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:40.828   523   923 D CoreBackPreview: Window{6f430a2 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:40.831   523   923 W InputManager-JNI: Input channel object '6f430a2 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:40.856  4755  4762 I com.avenor.nova: NativeAlloc concurrent copying GC freed 316029(11MB) AllocSpace objects, 204(6376KB) LOS objects, 21% free, 85MB/109MB, paused 18us,13us total 126.780ms
+01-02 14:20:41.098   523   538 D CoreBackPreview: Window{7c5f538 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ff52f6f, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:41.332   523   538 D CoreBackPreview: Window{e812ce4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6cf538b, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:41.614   523   523 W AccessibilityManagerService:  wait for adding window timeout: 327
+01-02 14:20:41.817   523   923 D CoreBackPreview: Window{e812ce4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:41.817   523   923 W InputManager-JNI: Input channel object 'e812ce4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:41.818   523   923 D CoreBackPreview: Window{7c5f538 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:41.819   523   923 W InputManager-JNI: Input channel object '7c5f538 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:42.210   523  2174 D CoreBackPreview: Window{bc85481 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d832cdc, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:42.382   523  2183 D CoreBackPreview: Window{74e5ff1 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@54fc7e, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:42.718   523   523 W AccessibilityManagerService:  wait for adding window timeout: 329
+01-02 14:20:43.011   523  2179 D CoreBackPreview: Window{74e5ff1 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:43.011   523   923 W InputManager-JNI: Input channel object '74e5ff1 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:43.013   523   923 D CoreBackPreview: Window{bc85481 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:43.014   523  2179 W InputManager-JNI: Input channel object 'bc85481 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:43.190   523   923 D CoreBackPreview: Window{cdf8518 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d29c473, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:43.237   523   923 D CoreBackPreview: Window{2d3dac4 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@895df30, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:43.288   523  2179 D CoreBackPreview: Window{2d3dac4 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:43.289   523  2179 W InputManager-JNI: Input channel object '2d3dac4 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:43.292   523  2179 D CoreBackPreview: Window{cdf8518 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:43.292   523  2179 W InputManager-JNI: Input channel object 'cdf8518 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:43.418 12146 12146 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+01-02 14:20:43.623   523   923 D CoreBackPreview: Window{5c2feb6 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@1bf5e89, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:44.011   523   923 D CoreBackPreview: Window{f85042 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e528cfd, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:44.130   523   523 W AccessibilityManagerService:  wait for adding window timeout: 333
+01-02 14:20:44.595   523   523 W AccessibilityManagerService:  wait for adding window timeout: 334
+01-02 14:20:45.344   523   923 D CoreBackPreview: Window{f85042 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:45.347   523   538 W InputManager-JNI: Input channel object 'f85042 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:45.349   523   538 D CoreBackPreview: Window{5c2feb6 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:45.350   523   538 W InputManager-JNI: Input channel object '5c2feb6 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:45.780   523   523 W AccessibilityManagerService:  wait for adding window timeout: 335
+01-02 14:20:46.456   523  2183 D CoreBackPreview: Window{b768dc2 u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@80f4cbe, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:46.826   523  2179 D CoreBackPreview: Window{dcaee2f u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ab032ed, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:46.988   523   523 W AccessibilityManagerService:  wait for adding window timeout: 337
+01-02 14:20:47.582   523   923 D CoreBackPreview: Window{dcaee2f u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:47.609   523  2183 W InputManager-JNI: Input channel object 'dcaee2f com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:47.611   523  2183 D CoreBackPreview: Window{b768dc2 u0 com.avenor.nova}: Setting back callback null
+01-02 14:20:47.612   523  2178 W InputManager-JNI: Input channel object 'b768dc2 com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:20:47.664 12230 12230 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:20:47.676 12230 12230 I AndroidRuntime: Using default boot image
+01-02 14:20:47.676 12230 12230 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:20:48.044   523   523 W AccessibilityManagerService:  wait for adding window timeout: 339
+01-02 14:20:48.075 12230 12230 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:20:48.101 12230 12230 D AndroidRuntime: Shutting down VM
+01-02 14:20:49.118 12258 12258 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:20:49.122 12258 12258 I AndroidRuntime: Using default boot image
+01-02 14:20:49.122 12258 12258 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:20:49.206 12258 12258 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:20:49.215 12258 12258 D AndroidRuntime: Shutting down VM
+01-02 14:20:50.084 12272 12272 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 14:20:50.088 12272 12272 I AndroidRuntime: Using default boot image
+01-02 14:20:50.088 12272 12272 I AndroidRuntime: Leaving lock profiling enabled
+01-02 14:20:50.165 12272 12272 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 14:20:50.181 12272 12272 D AndroidRuntime: Shutting down VM
+01-02 14:20:52.048   523   523 W AccessibilityManagerService:  wait for adding window timeout: 205
+01-02 14:20:52.048   523   523 W AccessibilityManagerService:  wait for adding window timeout: 207
+01-02 14:20:53.184  4755  4787 I TestRunner: finished: y9_desk(com.avenor.nova.PhoneTest)
+01-02 14:20:53.192  4755  4787 I TestRunner: started: y_asksByHerself(com.avenor.nova.PhoneTest)
+01-02 14:20:58.519   523  2178 D CoreBackPreview: Window{9a869ac u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@75406e5, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:58.882   523   523 W AccessibilityManagerService:  wait for adding window timeout: 342
+01-02 14:20:59.148   523   523 W AccessibilityManagerService:  wait for adding window timeout: 340
+01-02 14:20:59.218   523   597 D CoreBackPreview: Window{1ad2e7b u0 com.avenor.nova}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@5b58cd4, mPriority=0, mIsAnimationCallback=false}
+01-02 14:20:59.744   523   523 W AccessibilityManagerService:  wait for adding window timeout: 343
+01-02 14:21:00.032   523   523 W Looper  : Slow delivery took 249ms main h=com.android.server.accessibility.AbstractAccessibilityServiceConnection$1 c=null m=4194304
+01-02 14:21:01.630   523   523 W AccessibilityManagerService:  wait for adding window timeout: 344
+01-02 14:21:05.814   523   523 W AccessibilityManagerService:  wait for adding window timeout: 205
+01-02 14:21:05.827   523   523 W AccessibilityManagerService:  wait for adding window timeout: 207
+01-02 14:21:06.159   523   545 W system_server: Long monitor contention with owner android.anim (546) at android.content.res.Configuration com.android.server.wm.ActivityTaskManagerService.getGlobalConfigurationForPid(int)(ActivityTaskManagerService.java:1133) waiters=0 in java.util.HashMap com.android.server.wm.AccessibilityWindowsPopulator.getWindowsTransformMatrix(java.util.List) for 436ms
+01-02 14:21:06.159   523   545 W AccessibilityWindowsPopulator: Windows change within in 2 frames continuously over 500 ms and notify windows changed immediately
+01-02 14:21:06.188   523   523 W Looper  : Slow dispatch took 278ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=<recycled PooledLambda@911933a> m=0
+01-02 14:21:06.191   523   523 W Looper  : Slow delivery took 264ms main h=com.android.server.accessibility.AbstractAccessibilityServiceConnection$1 c=null m=32
+01-02 14:21:12.586   523   523 W AccessibilityManagerService:  wait for adding window timeout: 346
+01-02 14:21:12.825   523   523 W AccessibilityManagerService:  wait for adding window timeout: 345
+01-02 14:21:16.741  4755  4762 I com.avenor.nova: Background young concurrent copying GC freed 341085(13MB) AllocSpace objects, 328(9528KB) LOS objects, 21% free, 85MB/109MB, paused 41us,18us total 196.730ms
+01-02 14:21:22.435   523   523 W system_server: Long monitor contention with owner binder:523_1B (2183) at void com.android.server.accessibility.AccessibilityWindowManager.removeAccessibilityInteractionConnection(android.view.IWindow)(AccessibilityWindowManager.java:1314) waiters=0 in void com.android.server.accessibility.AccessibilityManagerService$SendWindowStateChangedEventRunnable.run() for 192ms
+01-02 14:21:22.435   523   523 W AccessibilityManagerService:  wait for adding window timeout: 205
+01-02 14:21:22.440   523   523 W Looper  : Slow dispatch took 197ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=com.android.server.accessibility.AccessibilityManagerService$SendWindowStateChangedEventRunnable@91c262d m=0
+01-02 14:21:22.448   523   523 W AccessibilityManagerService:  wait for adding window timeout: 207
+01-02 14:21:22.448   523   523 W Looper  : Slow delivery took 208ms main h=com.android.server.accessibility.AccessibilityManagerService$MainHandler c=com.android.server.accessibility.AccessibilityManagerService$SendWindowStateChangedEventRunnable@86c2762 m=0
+01-02 14:21:22.459   523  2188 D CoreBackPreview: Window{1ad2e7b u0 com.avenor.nova}: Setting back callback null
+01-02 14:21:22.470   523   539 W InputManager-JNI: Input channel object '1ad2e7b com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:21:22.493   523  2172 D CoreBackPreview: Window{9a869ac u0 com.avenor.nova}: Setting back callback null
+01-02 14:21:22.521   523   923 W InputManager-JNI: Input channel object '9a869ac com.avenor.nova (client)' was disposed without first being removed with the input manager!
+01-02 14:21:24.805  4755  4787 I TestRunner: finished: y_asksByHerself(com.avenor.nova.PhoneTest)
+01-02 14:21:24.808   523   831 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+01-02 14:21:24.809   523   831 I ActivityManager: Force stopping com.avenor.nova appid=10192 user=0: finished inst
+01-02 14:21:24.810  4729  4729 I AndroidRuntime: VM exiting with result code 0.
+01-02 14:21:24.820   523   831 I ActivityManager: Killing 4755:com.avenor.nova/u0a192 (adj 0): stop com.avenor.nova due to finished inst
+01-02 14:21:24.825   523   523 W InputManager-JNI: Input channel object 'e611c8a Nova feels (client)' was disposed without first being removed with the input manager!
+01-02 14:21:24.830  1714 12373 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+01-02 14:21:24.842   523   523 D BatterySaverPolicy: accessibility changed to false, updating policy.
+01-02 14:21:24.899   523   831 V ActivityManager: Got obituary of 4755:com.avenor.nova
+01-02 14:21:24.910   523   539 W WindowManager: Cannot find window which accessibility connection is added to
