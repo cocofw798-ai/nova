@@ -1,0 +1,9 @@
+Before: total 139 MB, graphics 0, native 34, java 69
+Vault open: total 139 MB, graphics 0, native 34, java 69
+Vault: busy 51% of one core
+Room, 6 s: total 140 MB, graphics 0, native 34, java 70
+Room: busy 45% of one core
+Room, 25 s: total 140 MB, graphics 0, native 34, java 70
+Room, 40 s: total 141 MB, graphics 0, native 34, java 70
+Home: total 140 MB, graphics 0, native 34, java 69
+After leaving: busy 0% of one core

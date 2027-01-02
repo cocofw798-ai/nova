@@ -1,0 +1,12 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Next world) {tap} @973,221
+[1] Text "Afternoon" @259,1645
+[2] Text "Dentist is at 15:26." @269,1730
+[3] Box for "Turn on dark mode" {tap} @226,1922
+[5] Box for "Play my music" {tap} @540,1922
+[7] Box for "Watching for 2 things" {tap} @854,1922
+[9] Box for "Talk to her" {tap} @355,2184
+[11] Box (Type to her) {tap} @753,2185
+[12] Box (Everything) {tap} @911,2185
+Screen size: 1080x2400

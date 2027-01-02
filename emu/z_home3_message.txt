@@ -1,0 +1,29 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Text "Mum" @292,1260
+[6] Text "Messages, 2:10 PM" @388,1317
+[7] Box (Close) {tap} @928,1283
+[8] Text "Are you coming for dinner?" @430,1438
+[9] Text "Quick ones. You tap, then it sends." @377,1593
+[10] Box for "Yes!" {tap} @175,1693
+[11] Box (Yes!) @175,1693
+[13] Box for "No, sorry" {tap} @407,1693
+[14] Box (No, sorry) @407,1693
+[16] Box for "I'll let you know" {tap} @748,1693
+[17] Box (I'll let you know) @748,1693
+[19] Field (Write back) {tap,hold,input} @497,1834
+[20] Box (Send your answer) {tap} @920,1834
+[21] Box for "Open Messages" {tap} @246,1974
+[22] Box (Open Messages) @246,1974
+[24] Box for "Clear this one" {tap} @936,1974
+[25] Box (Clear this one) @936,1974
+[26] Text "Clear" @936,1974
+[27] Box (Call) {tap} @133,2192
+[28] Box for "Talk to Nova" {tap,hold} @540,2192
+[29] Box (Talk to Nova) @540,2192
+[31] Box (Camera) {tap} @946,2192
+Screen size: 1080x2400

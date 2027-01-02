@@ -1,0 +1,47 @@
+ok   there's another home to go back to: com.google.android.apps.nexuslauncher
+ok   not her yet
+ok   Android's question worked
+ok   and there she is at once
+ok   she's the home screen
+ok   she comes up on Home
+     up after 10 ms
+ok   the wall can be read: 28
+ok   the lights' shader works
+ok   every app is there: 21, 40 pictures
+     looking at it: busy 31% of one core, Total frames rendered: 29, 50th percentile: 350ms, 90th percentile: 450ms; 30 times, each 1525 us of working out the lights, 341 us glass, 141 us handing it over
+ok   both are in her window
+ok   the message opens
+ok   the answer went out
+ok   and it's gone from her window
+ok   open goes to the app
+ok   back home
+ok   opened means read
+ok   the apps slide in
+     apps open: busy 37% of one core, Total frames rendered: 20, 50th percentile: 550ms, 90th percentile: 600ms; 22 times, each 839 us of working out the lights, 431 us glass, 86 us handing it over
+ok   finding one
+ok   Enter opens it
+     while you're in an app: busy 0% of one core, Total frames rendered: 0, 50th percentile: 4950ms, 90th percentile: 4950ms; 0 times, each 0 us of working out the lights, 0 us glass, 0 us handing it over
+ok   still while you're elsewhere: 0%
+ok   the apps are closed again
+ok   swiping brings the apps
+ok   Back closes them
+ok   and you're still home
+ok   the typing bar
+     typing took 10424 ms
+     every letter there after 41198 ms, 75 pictures meanwhile (windows moving 5, wall moving 3, woken 3, pauses 30, busy 67 ms)
+ok   she reads through typos
+ok   her answer shows at home
+ok   what she's doing
+     working: busy 25% of one core, Total frames rendered: 33, 50th percentile: 250ms, 90th percentile: 450ms; 29 times, each 1465 us of working out the lights, 292 us glass, 102 us handing it over
+ok   and calm again
+ok   holding the wall opens the switches
+     standing still: busy 1% of one core, Total frames rendered: 1, 50th percentile: 350ms, 90th percentile: 350ms; 1 times, each 976 us of working out the lights, 263 us glass, 95 us handing it over
+ok   standing still costs next to nothing: 1%
+     tapping All apps: Nothing called "All apps" on screen. Similar: "Allow notifications", "Call" (tap one of these with find_and_click if it'
+     after quick tapping: settled true, at Home, in front true, com.avenor.nova
+ok   quick tapping back and forth
+ok   fine
+ok   the way back
+ok   the old home: com.google.android.apps.nexuslauncher
+ok   after two falls she steps aside by herself
+ok   and the old home is there: com.google.android.apps.nexuslauncher

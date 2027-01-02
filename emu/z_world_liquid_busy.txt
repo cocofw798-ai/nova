@@ -1,0 +1,14 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box {tap} @752,908
+[1] Text "Play lo-fi on YouTube" @474,264
+[2] Text "Play it" @254,1565
+[3] Text "Pick a video" @333,1666
+[4] Text "Search for lo-fi" @343,1767
+[5] Text "Open YouTube" @343,1866
+[6] Text "By herself, no AI" @444,1968
+[7] Text "12 seconds" @879,1968
+[8] Box (Type to her) {tap} @153,2206
+[9] Box for "Stop" {tap} @540,2206
+[11] Box (Everything) {tap} @927,2206
+Screen size: 1080x2400

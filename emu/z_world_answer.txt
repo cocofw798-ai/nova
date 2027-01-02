@@ -1,0 +1,16 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Text "Free until 15:26" @477,277
+[1] Box (Next world) {tap} @973,226
+[2] Box {tap} @540,1014
+[3] Text "⚡ Your battery is at 100%." @382,1726
+[4] Text "How did I do?" @210,1831
+[5] Text "👍 Good" {tap} @419,1832
+[6] Text "👎 Bad" {tap} @591,1832
+[7] Text "🐢 Too slow" {tap} @786,1832
+[8] Text "Open chat" {tap} @225,1967
+[9] Text "Got it" {tap} @457,1967
+[10] Box (Type to her) {tap} @126,2206
+[11] Box for "Talk to Nova" {tap} @540,2206
+[13] Box (Everything) {tap} @954,2206
+Screen size: 1080x2400

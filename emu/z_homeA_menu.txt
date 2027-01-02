@@ -1,0 +1,37 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Text "My home screen" @480,794
+[6] Box (Close) {tap} @922,793
+[7] Box for "Show what messages say" {tap} @540,921
+[8] Box (Show what messages say) @540,921
+[10] Text "Off: only the app and who it's from." @389,950
+[11] Box for "Apps in my purple" {tap} @540,1062
+[12] Box (Apps in my purple) @540,1062
+[14] Text "Off: their own colours." @283,1091
+[15] Box for "I move while you look" {tap} @540,1203
+[16] Box (I move while you look) @540,1203
+[18] Text "Off: I stand still. Saves a little battery." @410,1232
+[19] Box for "Me on your lock screen" {tap} @540,1344
+[20] Box (Me on your lock screen) @540,1344
+[22] Text "Swipe up, then your own fingerprint or PIN." @453,1373
+[23] Box for "Work in my own window" {tap} @540,1485
+[24] Box (Work in my own window) @540,1485
+[26] Text "I do my jobs beside you. I try it out first." @428,1514
+[27] Box for "Listen for "Hey Nova"" {tap} @540,1626
+[28] Box (Listen for "Hey Nova") @540,1626
+[30] Text "I only listen for my name, on the phone." @426,1656
+[31] Box for "Open Nova's app" {tap} @540,1809
+[32] Box (Open Nova's app) @540,1825
+[33] Text "Open my app: room, chat, settings" @518,1825
+[34] Box for "Back to the old home" {tap} @540,1919
+[35] Box (Back to the old home) @540,1919
+[37] Text "Made by Avenor Digital Studios" @346,2004
+[38] Box (Call) {tap} @133,2192
+[39] Box for "Talk to Nova" {tap,hold} @540,2192
+[40] Box (Talk to Nova) @540,2192
+[42] Box (Camera) {tap} @946,2192
+Screen size: 1080x2400

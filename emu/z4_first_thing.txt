@@ -1,0 +1,17 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Back home) {tap} @103,215
+[1] Text "My room" @545,214
+[2] Box (Everything) {tap} @978,215
+[3] List {scroll↕} @540,1206
+[4] Text "Nova's room" @540,353
+[5] Text "A round, soft rug! So soft." @518,1022
+[6] Text "Tap her, or something in her room." @540,1553
+[7] Box for "Our scrapbook" {tap,disabled} @540,1749
+[9] Text "Still empty. On Sunday evening she glues in the first page: her drawings, what she found out, her grade." @540,1791
+[10] Text "Who she's becoming" @221,1981
+[11] Text "Nobody wrote a character for her. She'll find out who she is by herself, from what she lives through." @540,2075
+[12] Box for "Talk to her" {tap} @376,2232
+[14] Box (Type to her) {tap} @816,2232
+[15] Box (Everything) {tap} @953,2232
+Screen size: 1080x2400

@@ -1,0 +1,16 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap,focused} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Text "How much battery is left" @493,1755
+[6] Box (Close) {tap} @949,1755
+[7] Text "⚡ Your battery is at 100%." @393,1845
+[8] Box for "Open our chat" {tap} @229,1999
+[9] Box (Open our chat) @229,1999
+[11] Box (Call) {tap} @133,2191
+[12] Box for "Talk to Nova" {tap,hold} @540,2191
+[13] Box (Talk to Nova) @540,2191
+[15] Box (Camera) {tap} @946,2191
+Screen size: 1080x2400

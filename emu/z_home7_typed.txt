@@ -1,0 +1,10 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Field "how mcuh batery is left" {tap,hold,input,focused} @476,1389
+[6] Box (Message to Nova) @476,1389
+[7] Box (Send) {tap} @946,1389
+Screen size: 1080x2400

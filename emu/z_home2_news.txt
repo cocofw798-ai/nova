@@ -1,0 +1,39 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Box (All apps) {tap} @1025,943
+[6] Box for "YouTube, to start with" {tap} @199,1944
+[7] Box (YouTube, to start with) @199,1944
+[8] Text "YouTube" @158,1966
+[9] Text "to start with" @181,2017
+[10] Box for "Chrome, to start with" {tap} @540,1944
+[11] Box (Chrome, to start with) @540,1944
+[12] Text "Chrome" @494,1966
+[13] Text "to start with" @522,2017
+[14] Box for "Maps, to start with" {tap} @881,1944
+[15] Box (Maps, to start with) @881,1944
+[16] Text "Maps" @812,1966
+[17] Text "to start with" @863,2017
+[18] Box for "Show all" {tap} @453,1354
+[19] Box (Show all) @453,1360
+[20] Text "2 new" @152,1360
+[21] Box for "Clear" {tap} @906,1353
+[22] Box (Clear) @906,1360
+[24] Box for "Mum: Messages" {tap} @542,1494
+[25] Box (Mum: Messages) @542,1494
+[26] Text "Mum" @279,1469
+[27] Text "Are you coming for dinner?" @474,1523
+[28] Text "2:10 PM" @934,1464
+[29] Box for "Sam: Settings" {tap} @542,1662
+[30] Box (Sam: Settings) @542,1662
+[31] Text "Sam" @275,1637
+[32] Text "see you tonight" @372,1691
+[33] Text "2:10 PM" @934,1632
+[34] Box (Call) {tap} @133,2192
+[35] Box for "Talk to Nova" {tap,hold} @540,2192
+[36] Box (Talk to Nova) @540,2192
+[38] Box (Camera) {tap} @946,2192
+Screen size: 1080x2400

@@ -1,0 +1,64 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @186,448
+[2] Box (All apps) {tap} @1058,943
+[3] Box for "YouTube, to start with" {tap} @177,1944
+[4] Box (YouTube, to start with) @199,1944
+[5] Text "YouTube" @158,1966
+[6] Text "to start with" @181,2017
+[7] Box for "Maps, to start with" {tap} @1037,1944
+[8] Box (Maps, to start with) @881,1944
+[9] Box for "Allow notifications" {tap} @540,1665
+[10] Box (Allow notifications) @540,1665
+[11] Text "I can't hear them yet" @201,1636
+[12] Text "Tap and give me your notifications." @201,1701
+[13] Box (Call) {tap} @133,2192
+[14] Box for "Talk to Nova" {tap,hold} @285,2192
+[15] Box (Talk to Nova) @540,2192
+[16] Box (Camera) {tap} @1037,2192
+[17] Field (Find an app) {tap,hold,input} @719,235
+[18] Box {scroll} @674,1333
+[19] Box for "Calendar" {tap,hold} @433,479
+[20] Box (Calendar) @433,479
+[22] Box for "Camera" {tap,hold} @674,479
+[23] Box (Camera) @674,479
+[25] Box for "Chrome" {tap,hold} @915,479
+[26] Box (Chrome) @915,479
+[28] Box for "Clock" {tap,hold} @433,759
+[29] Box (Clock) @433,759
+[31] Box for "Contacts" {tap,hold} @674,759
+[32] Box (Contacts) @674,759
+[34] Box for "Drive" {tap,hold} @915,759
+[35] Box (Drive) @915,759
+[37] Box for "Files" {tap,hold} @433,1039
+[38] Box (Files) @433,1039
+[40] Box for "Gmail" {tap,hold} @674,1039
+[41] Box (Gmail) @674,1039
+[43] Box for "Google" {tap,hold} @915,1039
+[44] Box (Google) @915,1039
+[46] Box for "Instagram" {tap,hold} @434,1319
+[47] Box (Instagram) @434,1319
+[49] Box for "Maps" {tap,hold} @675,1319
+[50] Box (Maps) @675,1319
+[52] Box for "Messages" {tap,hold} @916,1319
+[53] Box (Messages) @916,1319
+[55] Box for "Nova" {tap,hold} @434,1599
+[56] Box (Nova) @434,1599
+[58] Box for "Phone" {tap,hold} @675,1599
+[59] Box (Phone) @675,1599
+[61] Box for "Photos" {tap,hold} @916,1599
+[62] Box (Photos) @917,1599
+[64] Box for "Settings" {tap,hold} @435,1879
+[65] Box (Settings) @435,1879
+[67] Box for "TikTok" {tap,hold} @676,1879
+[68] Box (TikTok) @676,1879
+[70] Box for "TMoble" {tap,hold} @917,1879
+[71] Box (TMoble) @917,1879
+[73] Box for "Voice Search" {tap,hold} @435,2159
+[74] Box (Voice Search) @435,2159
+[76] Box for "YouTube" {tap,hold} @676,2159
+[77] Box (YouTube) @676,2159
+[79] Box for "YT Music" {tap,hold} @917,2159
+[80] Box (YT Music) @917,2159
+Screen size: 1080x2400

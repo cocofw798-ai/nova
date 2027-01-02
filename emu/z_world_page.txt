@@ -1,0 +1,16 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Back home) {tap} @103,215
+[1] Text "Chat" @545,214
+[2] Box (Everything) {tap} @978,215
+[3] Text "Saturday, January 2" @235,1700
+[4] Text "Good afternoon" @384,1802
+[5] Text "What can I do for you?" @351,1891
+[6] List {scroll↔} @540,2028
+[7] Box for "Open YouTube" {tap} @216,2029
+[9] Box for "Focus for 25 minutes" {tap} @594,2029
+[11] Box for "What did I miss?" {tap} @949,2029
+[13] Field (Message to Nova) {tap,hold,input} @448,2222
+[14] Box (Talk to Nova) @959,2221
+[15] Box for "Talk to Nova" {tap} @959,2221
+Screen size: 1080x2400

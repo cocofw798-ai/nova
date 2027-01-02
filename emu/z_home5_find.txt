@@ -1,0 +1,11 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @187,448
+[2] Box (All apps) {tap} @1059,943
+[3] Field "sett" {tap,hold,input,focused} @666,235
+[4] Box (Find an app) @674,235
+[5] Box (Empty the search) {tap} @949,235
+[6] Box for "Settings" {tap,hold} @435,479
+[7] Box (Settings) @435,479
+Screen size: 1080x2400

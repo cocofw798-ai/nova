@@ -1,0 +1,8 @@
+Sky bending: busy 54% of one core, memory 143 MB, Total frames rendered: 33, 50th percentile: 450ms, 90th percentile: 550ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Sky simple: busy 42% of one core, memory 144 MB, Total frames rendered: 34, 50th percentile: 450ms, 90th percentile: 500ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Home bending: busy 40% of one core, memory 142 MB, Total frames rendered: 32, 50th percentile: 450ms, 90th percentile: 550ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Home simple: busy 40% of one core, memory 143 MB, Total frames rendered: 31, 50th percentile: 500ms, 90th percentile: 600ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Liquid bending: busy 50% of one core, memory 158 MB, Total frames rendered: 21, 50th percentile: 800ms, 90th percentile: 1050ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Liquid simple: busy 51% of one core, memory 145 MB, Total frames rendered: 26, 50th percentile: 650ms, 90th percentile: 800ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+Chat page: busy 40% of one core, memory 146 MB, Total frames rendered: 27, 50th percentile: 650ms, 90th percentile: 800ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms
+After leaving: busy 0% of one core, memory 146 MB, Total frames rendered: 0, 50th percentile: 4950ms, 90th percentile: 4950ms, 50th gpu percentile: 4950ms, 90th gpu percentile: 4950ms

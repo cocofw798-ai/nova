@@ -1,0 +1,12 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Back home) {tap} @103,215
+[1] Text "My room" @545,214
+[2] Box (Everything) {tap} @978,215
+[3] Text "There's a door you haven't seen before…" @540,353
+[4] Text "Is that MY name?" @535,1359
+[5] Box for "🔑 Open the door for her" {tap} @540,1599
+[7] Box for "Talk to her" {tap} @376,2232
+[9] Box (Type to her) {tap} @816,2232
+[10] Box (Everything) {tap} @953,2232
+Screen size: 1080x2400

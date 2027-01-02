@@ -1,0 +1,14 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Text "Working on something for you…" @517,962
+[1] Box (Next world) {tap} @973,221
+[2] Text "Play lo-fi on YouTube" @445,1601
+[3] Text "Search for lo-fi" @329,1715
+[4] Text "Pick a video" @316,1817
+[5] Text "Play it" @243,1919
+[6] Text "By herself, no AI" @458,2016
+[7] Text "9 seconds" @908,2016
+[8] Box for "Stop" {tap} @355,2184
+[10] Box (Type to her) {tap} @753,2185
+[11] Box (Everything) {tap} @911,2185
+Screen size: 1080x2400

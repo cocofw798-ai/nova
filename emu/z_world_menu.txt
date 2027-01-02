@@ -1,0 +1,39 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box for "Everything" {tap} @540,1200
+[2] Box (Close) {tap} @973,226
+[3] Box for "Sky" {tap} @201,473
+[5] Box for "At home" {tap} @540,473
+[7] Box for "Liquid" {tap} @879,473
+[9] Text "Another world every day" {tap} @321,710
+[10] Box for "Home" {tap} @201,931
+[11] Box (Home) @201,931
+[13] Box for "Chat" {tap} @540,931
+[14] Box (Chat) @540,931
+[15] Text "2" @647,865
+[17] Box for "My room" {tap} @879,931
+[18] Box (My room) @879,931
+[20] Box for "Vault" {tap} @201,1231
+[21] Box (Vault) @201,1231
+[23] Box for "Inbox" {tap} @540,1231
+[24] Box (Inbox) @540,1231
+[25] Text "4" @646,1165
+[27] Box for "Lists" {tap} @879,1231
+[28] Box (Lists) @879,1231
+[30] Box for "Routines" {tap} @201,1531
+[31] Box (Routines) @201,1531
+[33] Box for "Her diary" {tap} @540,1531
+[34] Box (Her diary) @540,1531
+[35] Text "8" @646,1465
+[37] Box for "Her brain" {tap} @879,1531
+[38] Box (Her brain) @879,1531
+[40] Box for "Report card" {tap} @201,1831
+[41] Box (Report card) @201,1831
+[43] Box for "Activity" {tap} @540,1831
+[44] Box (Activity) @540,1831
+[46] Box for "Behind the scenes" {tap} @879,1831
+[47] Box (Behind the scenes) @879,1831
+[49] Box for "Settings" {tap} @540,2075
+[50] Box (Settings) @540,2075
+[52] Text "Made by Avenor Digital Studios" @540,2228
+Screen size: 1080x2400

@@ -1,0 +1,17 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Nova's home screen) @540,1200
+[1] Text "Saturday, January 2" @278,448
+[2] Box for ""Hey Nova" is off" {tap,focused} @873,451
+[3] Box ("Hey Nova" is off) @873,451
+[5] Text "Wake me at 7, play lo-fi" @405,1509
+[6] Text "Set the alarm" @323,1607
+[7] Text "Open YouTube" @328,1686
+[8] Text "Pick a video" @334,1770
+[9] Text "By herself, no AI" @234,1994
+[10] Text "11 seconds" @892,1994
+[11] Box (Call) {tap} @133,2192
+[12] Box for "Stop" {tap,hold} @540,2192
+[13] Box (Stop) @540,2192
+[15] Box (Camera) {tap} @946,2192
+Screen size: 1080x2400

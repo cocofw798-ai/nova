@@ -1,0 +1,21 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Text "Free until 15:26" @477,277
+[1] Box (Next world) {tap} @973,226
+[2] Box {tap} @540,907
+[3] Box for "What's next" {tap} @540,1560
+[4] Box (What's next) @540,1560
+[5] Text "Dentist, 15:26" @495,1515
+[6] Text "Main Street 12" @435,1604
+[7] Text "1 h 10 to go" @875,1604
+[8] Box for "What she's watching for" {tap} @285,1894
+[9] Box (What she's watching for) @285,1894
+[10] Text "Watching until Mum texts" @285,1910
+[11] Text "And 1 more" @176,2001
+[12] Box for "Turn on dark mode" {tap} @794,1894
+[13] Box (Turn on dark mode) @794,1894
+[15] Text "4 times lately" @704,2001
+[16] Box (Type to her) {tap} @126,2206
+[17] Box for "Talk to Nova" {tap} @540,2206
+[19] Box (Everything) {tap} @954,2206
+Screen size: 1080x2400

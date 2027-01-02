@@ -1,0 +1,11 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Text "Free until 15:26" @477,277
+[1] Box (Next world) {tap} @973,226
+[2] Box {tap} @540,829
+[3] Box (No keyboard) {tap} @100,1401
+[4] Field for "Message to Nova" {tap,hold,input,focused} @521,1402
+[5] Box (Message to Nova) @521,1402
+[6] Box (Talk to Nova) @959,1401
+[7] Box for "Talk to Nova" {tap} @959,1401
+Screen size: 1080x2400
