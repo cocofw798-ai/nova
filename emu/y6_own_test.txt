@@ -1,0 +1,22 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] Box (Next world) {tap} @973,221
+[1] Text "⚡ Volume set to 40%." @321,1849
+[2] Text "Open chat" {tap} @211,2019
+[3] Text "Got it" {tap} @438,2019
+[4] Box for "Talk to her" {tap} @355,2184
+[6] Box (Type to her) {tap} @753,2185
+[7] Box (Everything) {tap} @911,2185
+[8] Text "A test on this phone" @363,393
+[9] Box for "The basics" {tap} @214,515
+[11] Text "The hard exam" {tap} @518,515
+[12] Text "Your apps" {tap} @815,515
+[13] Text "This is everything that's in it. Names, messages and keys are left out. Nothing is sent until you do it yourself." @540,633
+[14] List {scroll↕} @540,1201
+[15] Text "Nova's test on my phone Nova 1.579 · Google sdk_gphone64_x86_64 · Android 14 · 2 Jan 14:10 9 of 10 right, 36s together  ✓ turn on dark mode · 4s    the phone: dark mode is on ✓ turn off auto-rotate · 8s    the phone: auto-rotate is off ✓ turn off touch sounds · 11s    the phone: touch sounds is off " @540,1214
+[16] Box for "Copy for Claude" {tap} @256,1793
+[18] Text "Share" {tap} @532,1793
+[19] Text "Practise what went wrong (1)" {tap} @361,1925
+[20] Text "Test again" {tap} @210,2057
+[21] Text "Close" {tap} @437,2057
+Screen size: 1080x2400

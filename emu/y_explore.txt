@@ -1,0 +1,60 @@
+[ai] Evening test 1 of 3: what's the baseband version of this phone in settings
+[ai] Apprentice: this job is mine now: what's the baseband version of this phone in settings
+[ai] Evening test 2 of 3: give my taps a little click noise on
+[ai] Apprentice: this job is mine now: give my taps a little click noise on
+[ai] Evening test 3 of 3: bring me to the robot page with the version thing
+[ai] Apprentice: this job is mine now: bring me to the robot page with the version thing
+[done] Evening test: 3 of 3
+[task] bring me to the robot page with the version thing
+[ai] This one is mine: bring me to the robot page with the version thing (learned from Script, 3 steps)
+[result] 🧠 no AI needed, 12.7s (Script took 21s)
+[done] By herself: Here you go ✓
+[task] give my taps a little click noise on
+[ai] This one is mine: give my taps a little click noise on (learned from Script, 1 steps)
+[result] 🧠 no AI needed, 9.3s (Script took 12s)
+[done] By herself: Done ✓
+[task] give my taps a little click noise off
+[ai] This one is mine: give my taps a little click noise off (learned from Script, 1 steps)
+[result] 🧠 no AI needed, 10.1s (Script took 12s)
+[done] By herself: Done ✓
+[task] what's the baseband version of this phone in settings
+[ai] This one is mine: what's the baseband version of this phone in settings (learned from Script, 3 steps)
+[result] 🧠 no AI needed, 13.8s (Script took 15s)
+[done] By herself: Baseband version: 1.0.0.0
+[task] explore Instagram for 1 minute
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Messages" in Instagram → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Explore" in Instagram → a page
+[ai] Explored Instagram: Messages, Explore
+[done] I explored 1 app and found 2 new places ✨
+• **Instagram**: Messages, Explore
+Instagram: 5547 ms: I explored 1 app and found 2 new places ✨
+• **Instagram**: Messages, Explore
+[Instagram/Instagram/Messages, Instagram/Instagram/Explore]
+Apps: I explored 5 apps and found 19 new places ✨
+• **Clock**: Alarm, Clock, Timer, Stopwatch, Bedtime
+• **Files**: Search
+• **Settings**: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations…
+Instagram/Instagram/Messages
+Instagram/Instagram/Explore
+Clock/Clock/Alarm
+Clock/Clock/Clock
+Clock/Clock/Timer
+Clock/Clock/Stopwatch
+Clock/Clock/Bedtime
+Files/Files/Search
+Settings/Settings/Sound & vibration
+Settings/Sound & vibration/Do Not Disturb
+Settings/Settings/Notifications
+Settings/Notifications/App notifications
+Settings/Notifications/Notification history
+Settings/Notifications/Conversations
+Settings/Notifications/Bubbles
+Settings/Settings/Battery
+Settings/Battery/Battery usage
+Settings/Battery/Battery Saver
+Settings/Settings/Storage
+Settings/Storage/System
+Settings/Settings/Network & internet
+Touch: 1 taps, 12103 ms: You're back, so I stopped 💜 I looked into 2 apps and found nothing new this time.

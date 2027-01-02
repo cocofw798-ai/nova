@@ -1,0 +1,26 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] List {scroll↕} @540,1232
+[1] Text "Settings" @202,177
+[2] Text "Her world" @176,298
+[3] Text "How the app looks. It's the same Nova in all three." @410,354
+[4] Box for "Sky" {tap} @208,558
+[6] Box for "At home" {tap} @540,558
+[8] Box for "Liquid" {tap} @872,558
+[10] Text "Another world every day" {tap} @322,795
+[11] Text "Bending glass, moving world" @294,907
+[12] Text "Off: simple glass and a world that stands still, for a slower phone or a battery that has to last." @471,981
+[13] Box {tap,checked} @953,950
+[14] Text "Your home screen" @264,1115
+[15] Text "A black wall of little lights with me in the middle, your notifications, your apps and three small windows I pick. Android asks you first, and one tap brings your old home back. Your old home's widgets and folders stay there; they don't come along." @540,1295
+[16] Box for "Make Nova my home screen" {tap} @337,1499
+[18] Text "Typing" @136,1647
+[19] Text "Your keyboard can correct you as you type to me, if its own autocorrect is on. On Samsung it's called Auto replace." @540,1726
+[20] Text "Read through my typos" @247,1854
+[21] Text ""tunr on teh flashligth": she reads what you meant, on your phone. Names, messages and searches stay as you typed them." @471,1949
+[22] Box {tap,checked} @953,1918
+[23] Text "Your keyboard's own settings →" {tap} @305,2061
+[24] Text "Brains" @131,2215
+[25] Text "Groq is the fast driver; Gemini is its eyes and expert. With both, Nova switches automatically when one runs out of free use." @540,2293
+[26] Field {tap,hold,input} @540,2382
+Screen size: 1080x2400

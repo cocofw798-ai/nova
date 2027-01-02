@@ -1,0 +1,36 @@
+Current app: Nova (com.avenor.nova)
+(This is Nova's own app. To work in another app, open it first.)
+[0] List {scroll↕} @540,1232
+[1] Box {tap} @935,99
+[2] Text "Moods" @112,177
+[3] Text "Sleepy at night, hungry when the battery is nearly empty, over the moon after a good grade. It shows in her face and her room, never in how well she works." @471,272
+[4] Box {tap,checked} @953,241
+[5] Text "Help in the moment" @220,393
+[6] Text "Change the same thing in an app on three days (volume, rotation, brightness), or ask her for it there, and next time she offers it. She only does it after your yes. Stays on your phone." @471,509
+[7] Box {tap,checked} @953,478
+[8] Text "Her opinion on messages" @262,651
+[9] Text "A small notification with what she thinks of a message you got. Only for the apps you pick; one of her AIs reads those. Never banks, codes or locked people, and she never answers for you." @471,767
+[10] Box {tap,checked} @953,736
+[11] Text "Spot my habits" @180,909
+[12] Text "She offers to take over what you ask at the same time every day. Stays on your phone." @471,983
+[13] Box {tap,checked} @953,952
+[14] Text "Dreams" @121,1083
+[15] Text "At night, while charging, she goes over her day and learns from it." @471,1157
+[16] Box {tap,checked} @953,1126
+[17] Text "A hobby of her own" @218,1257
+[18] Text "She picks something she's curious about and reads about it on Wikipedia while the phone charges, two or three times a day at most. Only the subject goes out, nothing about you." @471,1373
+[19] Box {tap,checked} @953,1342
+[20] Text "Ask to explore" @175,1515
+[21] Text "She asks if she may look around in your apps for a few minutes: when you plug in the phone, and by herself about once a day. Say no and she waits longer." @471,1610
+[22] Box {tap,checked} @953,1579
+[23] Text "🧭 Next time: tomorrow around 10:08." @328,1711
+[24] Text "Ask me now" {tap} @195,1805
+[25] Text "Apps she may read" {tap} @248,1948
+[26] Text "Report a problem" {tap} @636,1948
+[27] Text "Test her on this phone" {tap} @272,2080
+[28] Text "Ask for help" @156,2192
+[29] Text "Stuck for about a minute? Then she asks you to show her once, instead of trying on and on. She remembers it." @471,2266
+[30] Box {tap,checked} @953,2235
+[31] Text "Better ears" @146,2331
+[32] Box {tap} @938,2379
+Screen size: 1080x2400

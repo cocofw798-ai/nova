@@ -1,0 +1,70 @@
+off: 0
+front page: 0
+[See all, Connection preferences]
+Done.; after See all: 1
+bold: 0
+I explored 1 app and found 17 new places ✨
+• **Settings**: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations…
+A page I opened turned Bluetooth on by itself. I put it back, and I won't open that page again.
+[task] explore for 5 minutes
+[ai] Touch while exploring: mine (3 ms ago, device 0)
+[act] looked at "Alarm" in Clock → a page
+[ai] Touch while exploring: mine (101 ms ago, device 0)
+[act] looked at "Bedtime" in Clock → a page
+[ai] Touch while exploring: yours (270 ms ago, device -1)
+[done] You're back, so I stopped 💜 I looked into 2 apps and found nothing new this time.
+[task] explore Settings for 3 minutes
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Sound & vibration" in Settings → a page
+[ai] Touch while exploring: mine (83 ms ago, device 0)
+[act] looked at "Do Not Disturb" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Notifications" in Settings → a page
+[ai] Touch while exploring: mine (147 ms ago, device 0)
+[act] looked at "App notifications" in Settings → a page
+[ai] Touch while exploring: mine (6 ms ago, device 0)
+[act] looked at "Notification history" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Conversations" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Bubbles" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Battery" in Settings → a page
+[act] looked at "Battery usage" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Battery Saver" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Battery widget" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Storage" in Settings → a page
+[ai] Touch while exploring: mine (4 ms ago, device 0)
+[act] looked at "Audio" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Videos" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "System" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Documents & other" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Network & internet" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Mobile plan" in Settings → a page
+[ai] Touch while exploring: mine (194 ms ago, device 0)
+[act] looked at "Private DNS" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Internet" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Calls & SMS" in Settings → a page
+[ai] Touch while exploring: mine (4 ms ago, device 0)
+[act] looked at "Connected devices" in Settings → a page
+[ai] Touch while exploring: mine (81 ms ago, device 0)
+[act] looked at "See all" in Settings → a page
+[ai] Explored Settings: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations, Bubbles, Battery, Battery usage, Battery Saver, Storage, System, Network & internet, Mobile plan, Private DNS, Calls & SMS, Connected devices
+[ai] Touch while exploring: mine (0 ms ago, device -1)
+[ai] Touch while exploring: mine (0 ms ago, device -1)
+[ai] Touch while exploring: yours (0 ms ago, device 0)
+[info] Putting Bluetooth back: Turned Bluetooth off.
+[warn] Bluetooth went on while I looked around (See all); put back
+[done] I explored 1 app and found 17 new places ✨
+• **Settings**: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations…
+A page I opened turned Bluetooth on by itself. I put it back, and I won't open that page again.

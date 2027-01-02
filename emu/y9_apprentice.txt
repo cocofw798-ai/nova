@@ -1,0 +1,105 @@
+page: Here it is.
+switch: Your taps click now.
+  act open_app {"name":"Clock"} → Opened Clock.
+  act open_app {"name":"Settings"} → Opened Settings.
+  act find_and_click {"text":"About emulated device"} → Done. (found after scrolling down)
+  act find_and_click {"text":"Android version"} → Done. (found after scrolling down)
+  done Here it is.
+  result ⏱ 21.4s total · waiting for screen 8.4s · thinking 7.6s · doing 4.8s · 🧠 Groq ×5
+  ai Vault: 2 new places on my map
+  ai Apprentice: watched Script do this in 4 steps and 21s
+  task give my taps a little click noise on
+  ai Script drives with 33 tools (53 used today, ~47% left, ~1.3s)
+  act change_setting {"name":"Touch sounds","on":true} → Turned Touch sounds on.
+  done Your taps click now.
+  result ⏱ 12.7s total · doing 9.1s · thinking 3.0s · waiting for screen 0.4s · 🧠 Groq ×2
+  ai Apprentice: watched Script do this in 1 steps and 12s
+looked up: Done. (found after scrolling down), 1.0.0.0
+answer: The baseband version is 1.0.0.0.
+job: Page  {} = bring me to the robot page with the version thing
+job: Switch  {s.sound_effects_enabled=1} = give my taps a little click noise on
+job: Answer  {} Baseband version=1.0.0.0 what's the baseband version of this phone in settings
+eyes: com.google.android.apps.nexuslauncher=Score(seen=2, hit=2, sure=2, sureHit=2, last=11)
+eyes: com.google.android.deskclock=Score(seen=1, hit=0, sure=0, sureHit=0, last=)
+eyes: com.android.settings=Score(seen=5, hit=1, sure=0, sureHit=0, last=)
+
+All 3 right, all by myself! 💜 And quicker than my AIs, every time!
+
+✓ what's the baseband version of this phone in settings: 15s, Script took 16s
+✓ give my taps a little click noise on: 11s, Script took 13s
+✓ bring me to the robot page with the version thing: 15s, Script took 21s, and I found a shorter way
+
+Mark(task=what's the baseband version of this phone in settings, kind=Answer, ok=true, ms=15325, aiMs=15885, ai=Script, steps=3, aiSteps=3, hers=false, short=false, back=true, why=)
+Mark(task=give my taps a little click noise on, kind=Switch, ok=true, ms=10631, aiMs=12668, ai=Script, steps=1, aiSteps=1, hers=false, short=false, back=true, why=)
+Mark(task=bring me to the robot page with the version thing, kind=Page, ok=true, ms=14889, aiMs=21344, ai=Script, steps=3, aiSteps=4, hers=false, short=true, back=true, why=)
+  ai Script drives with 40 tools (43 used today, ~57% left, ~0.1s)
+  info My own eyes would have done the same: open
+  act open_app {"name":"Settings"} → Opened Settings.
+  warn Said what she'd do but didn't do it; nudging
+  warn Said what she'd do but didn't do it; nudging
+  warn "" is no answer to a question
+  warn "" is no answer to a question
+  done (no answer)
+  result ⏱ 3.5s total · waiting for screen 1.7s · thinking 0.6s · doing 0.0s · planning 0.0s · 🧠 Groq ×5
+  warn Asking you: “Order now” spends money. Shall I press it?
+  result You said no
+  warn Asking you: “Order now” spends money. Shall I press it?
+  result You said yes
+  warn Asking you: “Order now” spends money. Shall I press it?
+  result You said no
+  warn Not pressed: "Order now" spends money, and you said not to
+  task scroll down
+  ai My own brain: “scroll down” means scrolling down (100% sure)
+  done Swiped down.
+  result ⚡ no AI needed
+  task scroll up
+  ai My own brain: “scroll up” means scrolling up (100% sure)
+  done Scrolled up.
+  result ⚡ no AI needed
+  task bring me to the robot page with the version thing
+  ai Script drives with 27 tools (48 used today, ~52% left, ~0.1s)
+  info My own eyes would have done the same: open
+  act open_app {"name":"Clock"} → Opened Clock.
+  act open_app {"name":"Settings"} → Opened Settings.
+  act find_and_click {"text":"About emulated device"} → Done. (found after scrolling down)
+  act find_and_click {"text":"Android version"} → Done. (found after scrolling down)
+  done Here it is.
+  result ⏱ 21.4s total · waiting for screen 8.4s · thinking 7.6s · doing 4.8s · 🧠 Groq ×5
+  ai Vault: 2 new places on my map
+  ai Apprentice: watched Script do this in 4 steps and 21s
+  task give my taps a little click noise on
+  ai Script drives with 33 tools (53 used today, ~47% left, ~1.3s)
+  act change_setting {"name":"Touch sounds","on":true} → Turned Touch sounds on.
+  done Your taps click now.
+  result ⏱ 12.7s total · doing 9.1s · thinking 3.0s · waiting for screen 0.4s · 🧠 Groq ×2
+  ai Apprentice: watched Script do this in 1 steps and 12s
+  task what's the baseband version of this phone in settings
+  ai Script drives with 40 tools (55 used today, ~44% left, ~1.4s)
+  info My own eyes would have done the same: open
+  act open_app {"name":"Settings"} → Opened Settings.
+  act find_and_click {"text":"About emulated device"} → Done. (found after scrolling down)
+  act find_and_click {"text":"Android version"} → Done. (found after scrolling down)
+  info My own eyes would have done the same: done
+  info Done-check skipped: the answer is right there on screen
+  done The baseband version is 1.0.0.0.
+  result ⏱ 15.9s total · thinking 6.0s · waiting for screen 5.2s · doing 3.9s · 🧠 Groq ×4
+  ai Apprentice: watched Script do this in 3 steps and 15s
+  ai Came over: evening
+  task take your evening test
+  ai Evening test 1 of 3: what's the baseband version of this phone in settings
+  ai Evening test 2 of 3: give my taps a little click noise on
+  ai Evening test 3 of 3: bring me to the robot page with the version thing
+  ai Own brain: learned that this means something for my AIs
+  ai Apprentice: found a shorter way: 4 → 3 steps, 15.7s → 14.8s
+  done Evening test: 3 of 3
+All 3 right, all by myself! 💜 And quicker than my AIs, every time!
+
+✓ what's the baseband version of this phone in settings: 15s, Script took 16s
+✓ give my taps a little click noise on: 9.8s, Script took 13s
+✓ bring me to the robot page with the version thing: 15s, Script took 21s
+
+3 of them are mine now. I don't need an AI for those anymore.
+bring me to the robot page with the version thing: 🧠 Here you go ✓ (14862 ms)
+give my taps a little click noise on: 🧠 Done ✓ (10025 ms)
+give my taps a little click noise off: 🧠 Done ✓ (10834 ms)
+what's the baseband version of this phone in settings: 🧠 Baseband version: 1.0.0.0 (15808 ms)

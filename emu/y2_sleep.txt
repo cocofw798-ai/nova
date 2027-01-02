@@ -1,0 +1,4 @@
+Now forced in to deep idle mode
+state afterwards: IDLE, screen on: false
+after 15s: It's quiet and I'm curious. May I look around in Clock? I only look, and I lock the phone when I'm done. Touch the screen and I stop.
+next: Sun Jan 03 10:08:12 UTC 2027

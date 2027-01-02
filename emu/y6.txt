@@ -1,0 +1,29 @@
+Nova's test on my phone
+Nova 1.579 · Google sdk_gphone64_x86_64 · Android 14 · 2 Jan 14:10
+9 of 10 right, 36s together
+
+✓ turn on dark mode · 4s
+   the phone: dark mode is on
+✓ turn off auto-rotate · 8s
+   the phone: auto-rotate is off
+✓ turn off touch sounds · 11s
+   the phone: touch sounds is off
+   +0s [task] turn off touch sounds
+   +11s [act] by hand: turn off touch sounds → Turned touch sounds off.
+   +11s [done] Done by hand: Turned touch sounds off.
+   +11s [result] ⚡ no AI […]
+✓ turn off dial pad tones · 9s
+   the phone: dial pad tones is off
+✓ set the brightness to 40% · 4s
+   the phone: the slider went from 82% to 40%
+✓ volume 30% · 0s
+   the phone: the media volume is 4 of 15
+✗ start a list called moon picnic with bread, jam and stars · 0s
+   the phone: no such list
+   +0s [task] start a list called moon picnic with bread, jam and stars
+✓ remind me in 3 hours to water the moon plant · 0s
+   the phone: one that rings in 179 minutes
+✓ how full is my battery? · 0s
+   the phone: it's at 100%
+✓ look in the settings which Android version this phone has · 0s
+   the phone: it's Android 14

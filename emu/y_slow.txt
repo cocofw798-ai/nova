@@ -1,0 +1,4 @@
+The old way: 5961 ms, main thread deaf for at most 1728 ms
+Reading: 6162 ms, main thread deaf for at most 1 ms
+Waiting for the screen: 1933 ms, main thread deaf for at most 1 ms
+Places: 2136 ms, main thread deaf for at most 1 ms
