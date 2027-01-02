@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.AppMatchTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:02:13.218Z" hostname="runnervmtxfie" time="0.14">
+  <properties/>
+  <testcase name="noWildGuesses" classname="com.avenor.nova.AppMatchTest" time="0.053"/>
+  <testcase name="staleIds" classname="com.avenor.nova.AppMatchTest" time="0.039"/>
+  <testcase name="forgivingNames" classname="com.avenor.nova.AppMatchTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

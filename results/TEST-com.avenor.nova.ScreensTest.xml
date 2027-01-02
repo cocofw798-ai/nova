@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.ScreensTest" tests="33" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:05:02.193Z" hostname="runnervmtxfie" time="60.037">
+  <properties/>
+  <testcase name="h_widget_on_home" classname="com.avenor.nova.ScreensTest" time="0.914"/>
+  <testcase name="e_focus" classname="com.avenor.nova.ScreensTest" time="0.649"/>
+  <testcase name="w5_skyEvening" classname="com.avenor.nova.ScreensTest" time="0.524"/>
+  <testcase name="d7_moods" classname="com.avenor.nova.ScreensTest" time="2.866"/>
+  <testcase name="w6_homeDay" classname="com.avenor.nova.ScreensTest" time="0.512"/>
+  <testcase name="c3_ownBrain" classname="com.avenor.nova.ScreensTest" time="15.14"/>
+  <testcase name="d4_habitOffer" classname="com.avenor.nova.ScreensTest" time="0.587"/>
+  <testcase name="b_chat" classname="com.avenor.nova.ScreensTest" time="0.517"/>
+  <testcase name="f_settings" classname="com.avenor.nova.ScreensTest" time="0.662"/>
+  <testcase name="a_overview" classname="com.avenor.nova.ScreensTest" time="0.577"/>
+  <testcase name="d2_dreaming" classname="com.avenor.nova.ScreensTest" time="0.516"/>
+  <testcase name="c4_lessonTime" classname="com.avenor.nova.ScreensTest" time="4.594"/>
+  <testcase name="w1_sky" classname="com.avenor.nova.ScreensTest" time="3.524"/>
+  <testcase name="c3_icon" classname="com.avenor.nova.ScreensTest" time="0.135"/>
+  <testcase name="w2_home" classname="com.avenor.nova.ScreensTest" time="3.817"/>
+  <testcase name="a2_overview_full" classname="com.avenor.nova.ScreensTest" time="0.733"/>
+  <testcase name="w3_liquid" classname="com.avenor.nova.ScreensTest" time="4.019"/>
+  <testcase name="d3_dreamPage" classname="com.avenor.nova.ScreensTest" time="0.527"/>
+  <testcase name="d7_room" classname="com.avenor.nova.ScreensTest" time="8.775"/>
+  <testcase name="d8_report" classname="com.avenor.nova.ScreensTest" time="0.76"/>
+  <testcase name="d9_soul" classname="com.avenor.nova.ScreensTest" time="2.064"/>
+  <testcase name="c_lists" classname="com.avenor.nova.ScreensTest" time="0.4"/>
+  <testcase name="d6_growth" classname="com.avenor.nova.ScreensTest" time="1.081"/>
+  <testcase name="c4_apprentice" classname="com.avenor.nova.ScreensTest" time="0.897"/>
+  <testcase name="d5_vault" classname="com.avenor.nova.ScreensTest" time="1.605"/>
+  <testcase name="g_widget" classname="com.avenor.nova.ScreensTest" time="0.077"/>
+  <testcase name="w7_small" classname="com.avenor.nova.ScreensTest" time="1.078"/>
+  <testcase name="c2_routines" classname="com.avenor.nova.ScreensTest" time="0.797"/>
+  <testcase name="d_diary" classname="com.avenor.nova.ScreensTest" time="0.35"/>
+  <testcase name="a3_overview_working" classname="com.avenor.nova.ScreensTest" time="0.406"/>
+  <testcase name="w4_skyNight" classname="com.avenor.nova.ScreensTest" time="0.371"/>
+  <testcase name="d5_reportCard" classname="com.avenor.nova.ScreensTest" time="0.4"/>
+  <testcase name="i_widget_wide" classname="com.avenor.nova.ScreensTest" time="0.161"/>
+  <system-out><![CDATA[Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+Roborazzi: It seems that there are multiple windows.We capture all windows using captureScreenRoboImage(). We can add a flag to disable this behavior so please let us know if you need it.
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

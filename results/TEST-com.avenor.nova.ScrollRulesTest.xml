@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.ScrollRulesTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:06:02.231Z" hostname="runnervmtxfie" time="0.002">
+  <properties/>
+  <testcase name="swipesStayOffTheKeyboard" classname="com.avenor.nova.ScrollRulesTest" time="0.002"/>
+  <testcase name="axis" classname="com.avenor.nova.ScrollRulesTest" time="0.0"/>
+  <testcase name="moved" classname="com.avenor.nova.ScrollRulesTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.SmartsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:06:02.278Z" hostname="runnervmtxfie" time="0.122">
+  <properties/>
+  <testcase name="continueWords" classname="com.avenor.nova.SmartsTest" time="0.02"/>
+  <testcase name="whyQuestions" classname="com.avenor.nova.SmartsTest" time="0.019"/>
+  <testcase name="noticesNewVideo" classname="com.avenor.nova.SmartsTest" time="0.021"/>
+  <testcase name="noticesNothingChanged" classname="com.avenor.nova.SmartsTest" time="0.02"/>
+  <testcase name="picksToolsForTheTask" classname="com.avenor.nova.SmartsTest" time="0.021"/>
+  <testcase name="noticesAppSwitch" classname="com.avenor.nova.SmartsTest" time="0.02"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

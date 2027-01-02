@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.WorldsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:06:03.258Z" hostname="runnervmtxfie" time="0.139">
+  <properties/>
+  <testcase name="readable" classname="com.avenor.nova.WorldsTest" time="0.098"/>
+  <testcase name="theDayInWords" classname="com.avenor.nova.WorldsTest" time="0.018"/>
+  <testcase name="anotherWorldEveryDay" classname="com.avenor.nova.WorldsTest" time="0.023"/>
+  <system-out><![CDATA[Sky 3: words on glass 4.9, small words on glass 3.6, on the scenery 14.1, small words on a page 5.9, faint 4.3
+Sky 3: words on glass 4.8, small words on glass 3.6, on the scenery 14.1, small words on a page 5.9, faint 4.3
+Sky 7: words on glass 8.5, small words on glass 5.3, on the scenery 7.4, small words on a page 6.9, faint 5.0
+Sky 7: words on glass 8.5, small words on glass 5.3, on the scenery 7.4, small words on a page 6.9, faint 5.0
+Sky 13: words on glass 7.7, small words on glass 4.8, on the scenery 6.9, small words on a page 6.6, faint 4.8
+Sky 13: words on glass 7.7, small words on glass 4.8, on the scenery 6.9, small words on a page 6.6, faint 4.8
+Sky 19: words on glass 5.3, small words on glass 4.0, on the scenery 10.7, small words on a page 6.3, faint 4.6
+Sky 19: words on glass 5.3, small words on glass 4.0, on the scenery 10.7, small words on a page 6.3, faint 4.6
+Liquid 3: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 3: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 7: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 7: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 13: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 13: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 19: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+Liquid 19: words on glass 4.8, small words on glass 3.6, on the scenery 2.0, small words on a page 8.5, faint 6.1
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

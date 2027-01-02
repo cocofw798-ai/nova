@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.HomeTest" tests="27" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:20.126Z" hostname="runnervmtxfie" time="22.614">
+  <properties/>
+  <testcase name="lockedOnlyDoesHarmlessThings" classname="com.avenor.nova.HomeTest" time="0.065"/>
+  <testcase name="p4_talk" classname="com.avenor.nova.HomeTest" time="2.864"/>
+  <testcase name="p5_work" classname="com.avenor.nova.HomeTest" time="1.749"/>
+  <testcase name="p7_menu" classname="com.avenor.nova.HomeTest" time="1.677"/>
+  <testcase name="lockShowsWhoNeverWhat" classname="com.avenor.nova.HomeTest" time="0.035"/>
+  <testcase name="leavesYourWordsAlone" classname="com.avenor.nova.HomeTest" time="0.32"/>
+  <testcase name="p8_quiet" classname="com.avenor.nova.HomeTest" time="1.585"/>
+  <testcase name="clearingOnlyClearsHerWindow" classname="com.avenor.nova.HomeTest" time="0.03"/>
+  <testcase name="q1_lock" classname="com.avenor.nova.HomeTest" time="1.558"/>
+  <testcase name="iconsInHerColours" classname="com.avenor.nova.HomeTest" time="0.036"/>
+  <testcase name="springsArrive" classname="com.avenor.nova.HomeTest" time="0.028"/>
+  <testcase name="stepsAsideAfterTwoFalls" classname="com.avenor.nova.HomeTest" time="0.022"/>
+  <testcase name="p9_short" classname="com.avenor.nova.HomeTest" time="1.436"/>
+  <testcase name="q2_lockQuiet" classname="com.avenor.nova.HomeTest" time="1.4"/>
+  <testcase name="answersOnlyWhereAllowed" classname="com.avenor.nova.HomeTest" time="0.035"/>
+  <testcase name="p6_answer" classname="com.avenor.nova.HomeTest" time="1.679"/>
+  <testcase name="readsTypos" classname="com.avenor.nova.HomeTest" time="0.034"/>
+  <testcase name="p3_message" classname="com.avenor.nova.HomeTest" time="1.573"/>
+  <testcase name="alarmNotSetYet" classname="com.avenor.nova.HomeTest" time="0.025"/>
+  <testcase name="picksWhatYouOpenNow" classname="com.avenor.nova.HomeTest" time="0.029"/>
+  <testcase name="typosCanBeOff" classname="com.avenor.nova.HomeTest" time="0.031"/>
+  <testcase name="nothingOnTheWallJumps" classname="com.avenor.nova.HomeTest" time="0.298"/>
+  <testcase name="herNameHasToStay" classname="com.avenor.nova.HomeTest" time="0.029"/>
+  <testcase name="p1_home" classname="com.avenor.nova.HomeTest" time="1.479"/>
+  <testcase name="q3_lockShort" classname="com.avenor.nova.HomeTest" time="1.342"/>
+  <testcase name="p2_apps" classname="com.avenor.nova.HomeTest" time="1.626"/>
+  <testcase name="p2_find" classname="com.avenor.nova.HomeTest" time="1.626"/>
+  <system-out><![CDATA[typos: 24 of 1940 sentences changed
+wall: biggest change of one light in a frame 167, at most 10 of 1920 jump
+wall: 298 us a frame
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.OverlayShotsTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:43.048Z" hostname="runnervmtxfie" time="4.388">
+  <properties/>
+  <testcase name="visitHands" classname="com.avenor.nova.OverlayShotsTest" time="0.266"/>
+  <testcase name="visitHobby" classname="com.avenor.nova.OverlayShotsTest" time="0.182"/>
+  <testcase name="visitWatch" classname="com.avenor.nova.OverlayShotsTest" time="0.163"/>
+  <testcase name="island" classname="com.avenor.nova.OverlayShotsTest" time="0.165"/>
+  <testcase name="ownPill" classname="com.avenor.nova.OverlayShotsTest" time="0.176"/>
+  <testcase name="teachPill" classname="com.avenor.nova.OverlayShotsTest" time="0.139"/>
+  <testcase name="faces" classname="com.avenor.nova.OverlayShotsTest" time="0.225"/>
+  <testcase name="feels" classname="com.avenor.nova.OverlayShotsTest" time="0.427"/>
+  <testcase name="signs" classname="com.avenor.nova.OverlayShotsTest" time="0.138"/>
+  <testcase name="visitCalledNotMe" classname="com.avenor.nova.OverlayShotsTest" time="0.203"/>
+  <testcase name="chatTalking" classname="com.avenor.nova.OverlayShotsTest" time="0.193"/>
+  <testcase name="windowsLiquid" classname="com.avenor.nova.OverlayShotsTest" time="0.178"/>
+  <testcase name="visitExplore" classname="com.avenor.nova.OverlayShotsTest" time="0.188"/>
+  <testcase name="chatEmpty" classname="com.avenor.nova.OverlayShotsTest" time="0.149"/>
+  <testcase name="windowsSky" classname="com.avenor.nova.OverlayShotsTest" time="0.163"/>
+  <testcase name="visitCups" classname="com.avenor.nova.OverlayShotsTest" time="0.176"/>
+  <testcase name="visitGlad" classname="com.avenor.nova.OverlayShotsTest" time="0.158"/>
+  <testcase name="visitHelp" classname="com.avenor.nova.OverlayShotsTest" time="0.151"/>
+  <testcase name="visitPeek" classname="com.avenor.nova.OverlayShotsTest" time="0.168"/>
+  <testcase name="visitQuiz" classname="com.avenor.nova.OverlayShotsTest" time="0.146"/>
+  <testcase name="visitWish" classname="com.avenor.nova.OverlayShotsTest" time="0.145"/>
+  <testcase name="visitChristmas" classname="com.avenor.nova.OverlayShotsTest" time="0.136"/>
+  <testcase name="windowsHome" classname="com.avenor.nova.OverlayShotsTest" time="0.146"/>
+  <testcase name="visitCalled" classname="com.avenor.nova.OverlayShotsTest" time="0.205"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

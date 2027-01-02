@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.BackupBrainsTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:02:13.368Z" hostname="runnervmtxfie" time="0.341">
+  <properties/>
+  <testcase name="noRetiredServices" classname="com.avenor.nova.BackupBrainsTest" time="0.04"/>
+  <testcase name="cleanReplies" classname="com.avenor.nova.BackupBrainsTest" time="0.036"/>
+  <testcase name="picksTheAiWithTheMostLeft" classname="com.avenor.nova.BackupBrainsTest" time="0.044"/>
+  <testcase name="tallyPerTask" classname="com.avenor.nova.BackupBrainsTest" time="0.035"/>
+  <testcase name="mustUseTheApps" classname="com.avenor.nova.BackupBrainsTest" time="0.033"/>
+  <testcase name="avoidsAnAiThatKeepsFailing" classname="com.avenor.nova.BackupBrainsTest" time="0.03"/>
+  <testcase name="order" classname="com.avenor.nova.BackupBrainsTest" time="0.032"/>
+  <testcase name="picksAModel" classname="com.avenor.nova.BackupBrainsTest" time="0.028"/>
+  <testcase name="usedUpMeansUntilTomorrow" classname="com.avenor.nova.BackupBrainsTest" time="0.028"/>
+  <testcase name="learnsBiggerLimits" classname="com.avenor.nova.BackupBrainsTest" time="0.029"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

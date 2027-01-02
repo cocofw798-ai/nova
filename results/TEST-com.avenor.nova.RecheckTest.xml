@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.RecheckTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:47.557Z" hostname="runnervmtxfie" time="0.085">
+  <properties/>
+  <testcase name="questionsAlwaysGetAnAnswer" classname="com.avenor.nova.RecheckTest" time="0.016"/>
+  <testcase name="riskyButtonsAreNeverTappedFromMemory" classname="com.avenor.nova.RecheckTest" time="0.015"/>
+  <testcase name="rememberedTasksMustReallyMatch" classname="com.avenor.nova.RecheckTest" time="0.019"/>
+  <testcase name="anOptionInTheListIsNotChosen" classname="com.avenor.nova.RecheckTest" time="0.017"/>
+  <testcase name="jobsByHand" classname="com.avenor.nova.RecheckTest" time="0.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

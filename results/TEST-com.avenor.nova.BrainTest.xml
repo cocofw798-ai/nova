@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.BrainTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:02:20.275Z" hostname="runnervmtxfie" time="118.845">
+  <properties/>
+  <testcase name="fillsInWhatYouSaid" classname="com.avenor.nova.BrainTest" time="0.079"/>
+  <testcase name="addsUpEverythingSheSaw" classname="com.avenor.nova.BrainTest" time="0.042"/>
+  <testcase name="ownBrainKnowsItsLimits" classname="com.avenor.nova.BrainTest" time="0.691"/>
+  <testcase name="plansInPlainWords" classname="com.avenor.nova.BrainTest" time="0.034"/>
+  <testcase name="aCarelessAiWipesNothing" classname="com.avenor.nova.BrainTest" time="0.493"/>
+  <testcase name="typedIsNotSaved" classname="com.avenor.nova.BrainTest" time="0.022"/>
+  <testcase name="thinksOfTheRightThing" classname="com.avenor.nova.BrainTest" time="11.832"/>
+  <testcase name="comparesBeforeSheChooses" classname="com.avenor.nova.BrainTest" time="0.026"/>
+  <testcase name="ownEyes" classname="com.avenor.nova.BrainTest" time="7.718"/>
+  <testcase name="remembersWhatSheSaw" classname="com.avenor.nova.BrainTest" time="0.029"/>
+  <testcase name="eveningWords" classname="com.avenor.nova.BrainTest" time="0.03"/>
+  <testcase name="knowsWhenAShopHasNothing" classname="com.avenor.nova.BrainTest" time="0.048"/>
+  <testcase name="neverForgetsALesson" classname="com.avenor.nova.BrainTest" time="26.502"/>
+  <testcase name="finishesTheListFirst" classname="com.avenor.nova.BrainTest" time="0.023"/>
+  <testcase name="sums" classname="com.avenor.nova.BrainTest" time="0.031"/>
+  <testcase name="doesWhatSheWroteDown" classname="com.avenor.nova.BrainTest" time="0.031"/>
+  <testcase name="countsTwinsAndKnowsANo" classname="com.avenor.nova.BrainTest" time="0.023"/>
+  <testcase name="proof" classname="com.avenor.nova.BrainTest" time="0.027"/>
+  <testcase name="hardExam" classname="com.avenor.nova.BrainTest" time="4.999"/>
+  <testcase name="neverAssumesDelivery" classname="com.avenor.nova.BrainTest" time="0.019"/>
+  <testcase name="apprentice" classname="com.avenor.nova.BrainTest" time="0.027"/>
+  <testcase name="herMarkIsHonest" classname="com.avenor.nova.BrainTest" time="12.754"/>
+  <testcase name="looksBeforeSheSaysNo" classname="com.avenor.nova.BrainTest" time="0.018"/>
+  <testcase name="lessonsDontCostHerWhatSheKnew" classname="com.avenor.nova.BrainTest" time="14.938"/>
+  <testcase name="moneyHasALock" classname="com.avenor.nova.BrainTest" time="0.018"/>
+  <testcase name="notebook" classname="com.avenor.nova.BrainTest" time="0.02"/>
+  <testcase name="ownBrainLearnsAndUnlearns" classname="com.avenor.nova.BrainTest" time="38.153"/>
+  <testcase name="sameJob" classname="com.avenor.nova.BrainTest" time="0.024"/>
+  <testcase name="everythingSheKnowsHasHands" classname="com.avenor.nova.BrainTest" time="0.192"/>
+  <system-out><![CDATA[the right thing came along 132 of 160 times, 45 of 140 facts sent
+hard exam 9.166667: understood 126 of 138, alone 63 of 78, wrong 1
+mark 9.085668 -> 9.07743 after 12 lessons
+same job, not seen: [(show me the font size page, open font size in settings), (take me to screen resolution, open the screen resolution settings), (open my watch history on youtube, show my viewing history on youtube), (what's my storage space, how much storage space is free), (show my order history on amazon, show my past orders on amazon), (show me my step count, show my steps), (open language settings, go to languages)]
+quick: mute = mute
+quick: pause = pause the music
+quick: play = resume the music
+quick: next = next song
+quick: prev = previous song
+quick: song = what song is this
+quick: battery = how full is my battery
+quick: home = go home
+quick: back = go back
+quick: recents = recent apps
+quick: notifs = show notifications
+quick: focus_on = focus mode
+quick: focus_off = stop focus
+quick: reminders = show my reminders
+quick: lists = show my lists
+quick: open_app = open clock
+quick: screenshot = take a screenshot
+quick: lock = lock my phone
+quick: now = what time is it
+quick: storage = how much storage do i have left
+quick: quick = open quick settings
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

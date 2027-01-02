@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.MissionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:42.927Z" hostname="runnervmtxfie" time="0.104">
+  <properties/>
+  <testcase name="runsFromTheLog" classname="com.avenor.nova.MissionTest" time="0.017"/>
+  <testcase name="missionsArePickedFromWhatYouAskMost" classname="com.avenor.nova.MissionTest" time="0.016"/>
+  <testcase name="replyIsMatchedToItsMission" classname="com.avenor.nova.MissionTest" time="0.016"/>
+  <testcase name="herBodyHasACoreAndDroplets" classname="com.avenor.nova.MissionTest" time="0.016"/>
+  <testcase name="planIsPublishedLive" classname="com.avenor.nova.MissionTest" time="0.017"/>
+  <testcase name="stepNamesAreReadable" classname="com.avenor.nova.MissionTest" time="0.021"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

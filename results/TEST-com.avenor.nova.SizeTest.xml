@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.SizeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:06:02.238Z" hostname="runnervmtxfie" time="0.038">
+  <properties/>
+  <testcase name="requestSize" classname="com.avenor.nova.SizeTest" time="0.038"/>
+  <system-out><![CDATA[PICKED tiktokTools=22 chars=7399 ~tokens=4793
+SIZE tools=75 groqToolsChars=26452 systemChars=11776 ~tokens=9557
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

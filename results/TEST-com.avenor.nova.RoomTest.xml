@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.RoomTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:50.529Z" hostname="runnervmtxfie" time="11.63">
+  <properties/>
+  <testcase name="goldStarIsEarned" classname="com.avenor.nova.RoomTest" time="0.04"/>
+  <testcase name="everyThingCanBeDrawn" classname="com.avenor.nova.RoomTest" time="10.819"/>
+  <testcase name="roomFromDoorToWish" classname="com.avenor.nova.RoomTest" time="0.029"/>
+  <testcase name="wishesFromTheChat" classname="com.avenor.nova.RoomTest" time="0.024"/>
+  <testcase name="herHourglassArrives" classname="com.avenor.nova.RoomTest" time="0.024"/>
+  <testcase name="aLitButtonIsNoNewPage" classname="com.avenor.nova.RoomTest" time="0.018"/>
+  <testcase name="missedReadsOnlyWhatYouAllow" classname="com.avenor.nova.RoomTest" time="0.03"/>
+  <testcase name="mistakesAreRemembered" classname="com.avenor.nova.RoomTest" time="0.033"/>
+  <testcase name="ovenIsEarned" classname="com.avenor.nova.RoomTest" time="0.046"/>
+  <testcase name="herWindowLightsArrive" classname="com.avenor.nova.RoomTest" time="0.041"/>
+  <testcase name="reportLeavesPrivateThingsOut" classname="com.avenor.nova.RoomTest" time="0.031"/>
+  <testcase name="herShelfAndRugArrive" classname="com.avenor.nova.RoomTest" time="0.025"/>
+  <testcase name="herMusicBoxArrives" classname="com.avenor.nova.RoomTest" time="0.468"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

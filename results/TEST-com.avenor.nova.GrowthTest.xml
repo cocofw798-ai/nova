@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.GrowthTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:19.650Z" hostname="runnervmtxfie" time="0.455">
+  <properties/>
+  <testcase name="lendingHerThePhone" classname="com.avenor.nova.GrowthTest" time="0.044"/>
+  <testcase name="everyLookDraws" classname="com.avenor.nova.GrowthTest" time="0.111"/>
+  <testcase name="growsOnlyWhenSheEarnedIt" classname="com.avenor.nova.GrowthTest" time="0.217"/>
+  <testcase name="placesBesideMessages" classname="com.avenor.nova.GrowthTest" time="0.034"/>
+  <testcase name="offlineSheWaitsAndKeepsHerLook" classname="com.avenor.nova.GrowthTest" time="0.049"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

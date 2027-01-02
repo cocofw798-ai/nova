@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.avenor.nova.PlanTrackTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2027-01-02T14:04:47.439Z" hostname="runnervmtxfie" time="0.029">
+  <properties/>
+  <testcase name="notesSurviveAndShow" classname="com.avenor.nova.PlanTrackTest" time="0.004"/>
+  <testcase name="followsHerStepLines" classname="com.avenor.nova.PlanTrackTest" time="0.003"/>
+  <testcase name="keepsPlanAcrossReplans" classname="com.avenor.nova.PlanTrackTest" time="0.0"/>
+  <testcase name="movesOnWhenTheAppOpens" classname="com.avenor.nova.PlanTrackTest" time="0.001"/>
+  <testcase name="showsWhereSheIs" classname="com.avenor.nova.PlanTrackTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
