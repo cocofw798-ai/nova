@@ -1,0 +1,10 @@
+Current app: com.avenor.nova.test (com.avenor.nova.test)
+[0] Text "Instagram" @163,136
+[1] Text "Display" @540,255
+[2] Box for "Light" {tap} @540,368
+[4] Toggle for "Light" {checked} @540,404
+[5] Box for "Dark" {tap} @540,523
+[7] Toggle for "Dark" {unchecked} @540,559
+[8] Button "Dark mode settings" {tap} @540,664
+[9] Text "NOW LIGHT" @540,762
+Screen size: 1080x2400

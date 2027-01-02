@@ -1,0 +1,15 @@
+reading 123 facts the first time: 4827 ms
+after a restart: 16 ms
+what should I cook tonight?: true, 47 lines, 56 ms
+which tyres do I need?: false, 47 lines, 47 ms
+where does my sister live?: true, 46 lines, 40 ms
+learned "lumos" in 1566 ms
+learned "nox" in 1566 ms
+learned "vampire hours" in 1515 ms
+learned "batman look" in 1579 ms
+learned "daylight look please" in 1541 ms
+learned "screen may spin" in 1506 ms
+awake after a restart: 233 ms
+awake after an update: 564 ms
+batman look: 🧠 Turned Dark theme on., 5555 ms
+daylight look please: 🧠 Turned Dark theme off., 5925 ms

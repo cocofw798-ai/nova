@@ -1,0 +1,23 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Display) @540,266
+[2] Button (Navigate up) {tap} @73,136
+[3] List {scroll↕,focused} @540,1435
+[4] Text "Brightness" @550,621
+[5] Box for "Brightness level" {tap} @540,771
+[7] Text "83%" @97,806
+[8] Text "Lock display" @550,962
+[9] Box for "Lock screen" {tap} @540,1112
+[11] Text "Show all notification content" @295,1147
+[12] Box for "Screen timeout" {tap} @540,1318
+[14] Text "Not set" @122,1353
+[15] Text "Appearance" @550,1509
+[16] Box for "Dark theme" {tap} @540,1659
+[18] Text "Will never turn on automatically" @320,1694
+[19] Toggle (Dark theme) {tap,unchecked} @943,1659
+[20] Box for "Screen saver" {tap} @540,1865
+[22] Text "On / Clock" @148,1900
+[23] Box for "Display size and text" {tap} @540,2045
+[25] Box for "Navigation mode" {tap} @540,2226
+[27] Text "Gesture navigation" @217,2261
+Screen size: 1080x2400

@@ -1,0 +1,31 @@
+Nova's hard exam on my phone
+Nova 1.579 · Google sdk_gphone64_x86_64 · Android 14 · 2 Jan 14:12
+Mark: 4.4
+4 of 9 right, 23s together
+
+✓ tell me when my battery drops below 12% · 0s
+   the phone: she's keeping an eye on: your battery drops to 12%
+✗ (start a list called moon picnic with stars, tea and rice) take tea off again and add honey · 0s
+   the phone: no such list
+   +0s [task] start a list called moon picnic with stars, tea and rice
+   +0s [task] take tea off again and add honey
+✗ turn off the sound when I lock the screen · 15s
+   the phone: the sound when I lock the screen is on
+   +0s [task] turn off the sound when I lock the screen
+   +14s [act] by hand: turn off sound when i lock the screen → didn't work
+   +14s [done] No AI to take over: nothing […]
+✓ (remind me in 2 hours to call the moon) actually, make that an hour later · 0s
+   the phone: it rings in 179 minutes, asked: 180
+✗ if my battery is above 50%, start a list called moon trip with rope, and otherwise one with candles · 0s
+   the phone: the battery is at 100%; no such list
+   +0s [task] if my battery is above 50%, start a list called moon trip with rope, and otherwise one with candles
+✗ how much space is left on my phone, and how full is the battery? · 0s
+   the phone: about 5 GB is free, the battery is at 100%
+   +0s [task] how much space is left on my phone, and how full is the battery?
+✗ what's 45% of 260? Put just the answer on a list called moon sums · 0s
+   the phone: it's 117; no such list
+   +0s [task] what's 45% of 260? Put just the answer on a list called moon sums
+✓ set the volume to 30%, no wait, make it 20% · 0s
+   the phone: the volume is 20%
+✓ turn on dark mode and set the volume to 60% · 8s
+   the phone: dark mode is on, the volume is 60%

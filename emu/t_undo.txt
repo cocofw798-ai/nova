@@ -1,0 +1,8 @@
+turn off dark mode: 4635 ms → ⚡ Dark theme was already off.
+set the brightness to 60%: 11536 ms → ⚡ Brightness is at 60%.
+turn on dark mode and set the brightness to 20%: 10422 ms → ⚡ Turned Dark theme on. Brightness is at 20%.
+undo: 11181 ms → ⚡ Put back. Brightness is at 60%. Turned Dark theme off.
+set the screen timeout to 10 minutes: 16410 ms → ⚡ Screen timeout is 10 minutes now.
+put it back: 9184 ms → ⚡ Put back. Screen timeout is 1 minute now.
+turn on dark mode: 6224 ms → ⚡ Turned Dark theme on.
+undo: 5828 ms → ⚡ Put back. Turned Dark theme off.

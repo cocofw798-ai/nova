@@ -1,0 +1,22 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1200
+[1] Image (Profile picture, double tap to open Google Account) {tap} @954,273
+[2] Text "Settings" @235,399
+[3] Box for "Search settings" {tap} @540,594
+[5] List {scroll↕} @540,1521
+[6] Box for "Network & internet" {tap} @540,820
+[8] Text "Mobile, Wi‑Fi, hotspot" @364,855
+[9] Box for "Connected devices" {tap} @540,1051
+[11] Text "Bluetooth, pairing" @332,1086
+[12] Box for "Apps" {tap} @540,1282
+[14] Text "Assistant, recent apps, default apps" @481,1317
+[15] Box for "Notifications" {tap} @540,1513
+[17] Text "Notification history, conversations" @467,1548
+[18] Box for "Battery" {tap} @540,1744
+[20] Text "100%" @234,1779
+[21] Box for "Storage" {tap} @540,1975
+[23] Text "37% used - 5.03 GB free" @384,2010
+[24] Box for "Sound & vibration" {tap} @540,2206
+[26] Text "Volume, haptics, Do Not Disturb" @448,2241
+[27] Box for "Display" {tap} @540,2329
+Screen size: 1080x2400
