@@ -335,6 +335,8 @@ class ScreensTest {
             own("plant", "windowlights", "placeshelf", "fluffyrug"); Room.fresh.value = "fluffyrug"; Room.testHour = 16; show("27d_shelf_and_rug", 3200)
             for (i in 1..3) { rule.mainClock.advanceTimeBy(130); rule.onRoot().captureRoboImage("screens/27d${i}_bounce.png", RoborazziOptions()) }
             own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar"); Room.fresh.value = "goldstar"; show("27e_gold_star", 2600); Room.fresh.value = "hourglass"; Room.testHour = 19; show("27g_hourglass", 2600); Room.fresh.value = ""; Room.testHour = 23; show("27f_gold_star_night", 6500)
+            // Her music box: next to her hourglass, and notes while it plays.
+            own("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass", "goldstar", "poster", "pinboard", "rug", "oven", "lamp", "moon", "musicbox"); Room.testHour = 19; Room.fresh.value = "musicbox"; show("27j_music_box", 7000); Room.fresh.value = ""; Room.testHour = 12; show("27k_music_box_day", 600); MusicBox.plays.value = true; rule.mainClock.advanceTimeBy(3400); rule.onRoot().captureRoboImage("screens/27k_music_box_day.png", RoborazziOptions()); MusicBox.plays.value = false
             Room.wishes.add(Room.Wish(1, "a tiny disco ball", "silver with pink dots, hanging from the ceiling", "For dancing when you're not looking.", "asked")); Room.wishes.add(Room.Wish(2, "a skateboard", "", "", "yes"))
             Diary.xp.intValue = 2600; own(*Room.THINGS.map { it.id }.toTypedArray()); Room.testHour = 12; show("28_room_full", 1200)
             // Christmas, and her hobby.

@@ -1272,6 +1272,42 @@ class RoomTest {
         for (id in listOf("windowlights", "lamp", "desk", "lights", "goldstar")) { val o = px(id); assertTrue(id, glass.indices.none { glass[it] != 0 && o[it] != 0 }) }
     }
 
+    /** Her music box, as it came off her list; a tune for every day, and no sound unless you ask for it. */
+    @Test fun herMusicBoxArrives() {
+        Room.testAnswer = { null }; Room.reset(ctx); Room.stage.intValue = 2; for (id in listOf("plant", "lights", "windowlights", "placeshelf", "fluffyrug", "hourglass")) Room.things.add(Room.Own(id, System.currentTimeMillis() - 3_600_000, "Mine."))
+        Room.check(ctx); idle(); assertEquals(6, Room.things.size) // not without her wish
+        val why = "I want something to play quiet little tunes while I map out the midnight contacts."
+        Room.wishes.add(Room.Wish(9, "a tiny music box", "A small golden box with tiny stars painted on the side and a little pink handle that glows softly.", why, "yes"))
+        Room.check(ctx); idle(); assertEquals("musicbox", Room.things.last().id); assertEquals("here", Room.wishes.single().state); assertEquals("musicbox", Room.fresh.value); assertEquals(why, Room.about("musicbox"))
+        Room.check(ctx); idle(); assertEquals(7, Room.things.size); assertEquals(listOf("musicbox"), gifts.filter { it.wish.containsMatchIn("a tiny music box") }.map { it.thing.id })
+        val art = com.avenor.nova.ui.RoomArt
+        fun px(id: String) = com.avenor.nova.ui.RoomArt.Px(art.W, art.H).also { art.draw(it, id, true) }.a
+        val box = px("musicbox"); assertTrue(box.count { it != 0 } > 80)
+        for (desk in listOf(false, true)) { art.room(if (desk) listOf("desk") else emptyList(), 12); for (id in Room.THINGS.map { it.id } + gifts.map { it.thing.id } + "tree" + "bed" - "musicbox") { val o = px(id); assertTrue(id, box.indices.none { box[it] != 0 && o[it] != 0 }) } }
+        art.room(emptyList(), 12)
+
+        // A year of tunes: the same all day, another one tomorrow, always home at the end.
+        for (d in 20_000L..20_365L) for (h in listOf(12, 23)) {
+            val t = MusicBox.today(h, d); assertEquals(t, MusicBox.today(h, d)); assertTrue(t.notes != MusicBox.today(h, d + 1).notes && t.name != MusicBox.today(h, d + 1).name)
+            assertTrue("$d", t.notes.all { it.midi in 50..100 && it.at >= 0 && it.at < t.beats }); val tune = t.notes.filter { it.loud > .5 }; assertEquals(tune.last().midi % 12, t.notes.first { it.at == 45.0 && it.loud < .5 }.midi % 12)
+            assertTrue("$d", tune.size in 24..60); assertTrue("$d", tune.zipWithNext().all { (a, b) -> b.at > a.at && kotlin.math.abs(a.midi - b.midi) <= 14 })
+        }
+        assertTrue(MusicBox.today(23, 20_000).beat > MusicBox.today(12, 20_000).beat)
+        // Soft, no clicks, and not long.
+        val s = MusicBox.sound(MusicBox.today(12, 20_455)); val sec = s.size / MusicBox.RATE.toDouble(); assertTrue("$sec", sec in 14.0..20.0)
+        assertTrue(s.maxOf { kotlin.math.abs(it.toInt()) } in 9000..12000); assertTrue(s.first().toInt() == 0 && kotlin.math.abs(s.last().toInt()) < 60); assertTrue(s.toList().zipWithNext().maxOf { (a, b) -> kotlin.math.abs(a - b) } < 9000)
+
+        // No sound over something else, in a call, or with the volume down; on silent she asks first.
+        val am = ctx.getSystemService(android.media.AudioManager::class.java); MusicBox.stop()
+        am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0); am.mode = android.media.AudioManager.MODE_IN_CALL; assertEquals(MusicBox.Did.Busy, MusicBox.tap(ctx, 12)); am.mode = android.media.AudioManager.MODE_NORMAL
+        assertEquals(MusicBox.Did.Busy, MusicBox.tap(ctx, 12, music = true))
+        am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0); assertEquals(MusicBox.Did.Muted, MusicBox.tap(ctx, 12)); am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 5, 0)
+        am.ringerMode = android.media.AudioManager.RINGER_MODE_SILENT; assertEquals(MusicBox.Did.Quiet, MusicBox.tap(ctx, 12)); assertFalse(MusicBox.plays.value)
+        assertEquals(MusicBox.Did.Plays, MusicBox.tap(ctx, 12)); assertTrue(MusicBox.plays.value); assertEquals(MusicBox.Did.Stopped, MusicBox.tap(ctx, 12)); assertFalse(MusicBox.plays.value)
+        am.ringerMode = android.media.AudioManager.RINGER_MODE_NORMAL
+        for (d in MusicBox.Did.values()) assertTrue(MusicBox.says(d, 12).isNotBlank())
+    }
+
     /** The gold star isn't a wish: it's there after a perfect test on the real phone, once, and never before. */
     @Test fun goldStarIsEarned() {
         assertTrue(OwnTest.allRight("Nova's test on my phone\nNova 1.222 · samsung\n12 of 12 right, 37s together\n\n✓ x")); for (r in listOf("", "a\n11 of 12 right, 9s together", "a\n5 of 5 right, 9s together", "a\n12 of 12 right, 9s\n   ⚠ not put back")) assertFalse(r, OwnTest.allRight(r))

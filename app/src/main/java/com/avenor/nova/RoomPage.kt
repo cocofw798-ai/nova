@@ -221,6 +221,10 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
     val own = ownThings()
     val running by Agent.running
     val asleep by Dreams.asleep
+    val plays by MusicBox.plays; val hums by MusicBox.hums
+    // You leave her room, or put the phone away: the music stops.
+    DisposableEffect(Unit) { onDispose { MusicBox.stop(); MusicBox.hums.value = false } }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { MusicBox.stop() }
     val x = remember { Animatable(if (stage == 1) 20f else 46f) }; val y = remember { Animatable(86f) }
     var pose by remember { mutableStateOf(Pose.Stand) }
     var says by remember { mutableStateOf("") }
@@ -242,6 +246,8 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
             pose = Pose.Stand
         }
         suspend fun tell(t: String, happy: Boolean = false, ms: Long = 1400L + t.length * 55L) { says = t; glee = happy; delay(ms); says = ""; glee = false }
+        /** She winds up her music box for herself: you see the notes, but the phone stays quiet. */
+        suspend fun hum(ms: Long) { MusicBox.hums.value = true; try { tell(listOf("La la la…", "Hmm hm hmmm…", "Tadaa dada…").random(), happy = true, ms = ms) } finally { MusicBox.hums.value = false } }
         suspend fun bed() { walk(57f, 82f); pose = Pose.Walk; coroutineScope { launch { x.animateTo(76f, tween(650)) }; launch { y.animateTo(58f, tween(650)) } }; pose = Pose.Bed }
         says = ""; glee = false; hmm = false
         if (pose == Pose.Walk) pose = Pose.Stand
@@ -263,6 +269,7 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
             Room.thing(fresh)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }
             tell(if (gift) "You really made it for me!! Look! Look!!" else "Look, this is new!", happy = true, ms = 4200)
             own1?.why?.takeIf { it.isNotEmpty() }?.let { tell(it, happy = true) }
+            if (fresh == "musicbox") { hum(4000); tell("Tap it! Then you can hear it too.", happy = true) }
             Room.shown(ctx); return@LaunchedEffect // and she goes on with her day below
         }
         // She fetched you to show you something of hers.
@@ -279,6 +286,7 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
                 id == "her" -> { if (pose == Pose.Bed) { walk(50f, 86f); tell("Huh? What? I'm awake!") } else tell((if (Moods.now.value == Moods.State.Grumpy) GRUMP else TICKLE).random(), happy = Moods.now.value != Moods.State.Grumpy) }
                 running -> {}
                 id == "bed" -> { walk(56f, 82f); tell(Room.about("bed")); bed(); delay(20_000) }
+                id == "musicbox" -> { walk(spot.first, spot.second); val h = hour(); val did = MusicBox.tap(ctx, h); tell(MusicBox.says(did, h), happy = did == MusicBox.Did.Plays) }
                 else -> { walk(spot.first, spot.second); if (id != null) tell(Room.about(id), happy = Room.things.any { it.id == id }) }
             }
         }
@@ -291,7 +299,7 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
             repeat((3..5).random()) {
                 delay((1500L..4500L).random())
                 val t = Room.things.toList().randomOrNull()?.takeIf { (0..2).random() == 0 }
-                if (t != null) { Room.thing(t.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; if ((0..1).random() == 0) tell(Moods.lines().ifEmpty { MUSE }.random(), happy = Moods.now.value == Moods.State.Excited) else delay(1500) }
+                if (t != null) { Room.thing(t.id)?.at?.let { walk(it.first.toFloat(), it.second.toFloat()) }; if (t.id == "musicbox" && !MusicBox.plays.value) hum(7000) else if ((0..1).random() == 0) tell(Moods.lines().ifEmpty { MUSE }.random(), happy = Moods.now.value == Moods.State.Excited) else delay(1500) }
                 else { val ty = (76..92).random().toFloat(); walk((if (ty > 82) (30..62).random() else (14..56).random()).toFloat(), ty); if (Moods.now.value != null && (0..2).random() == 0) tell(Moods.lines().random(), happy = Moods.now.value == Moods.State.Excited) }
             }
             if (Moods.now.value == Moods.State.Excited) continue // no naps today
@@ -302,7 +310,7 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
 
     val hour = night.value
     val bake = remember(hour) { Bakery.today().kind }
-    val img = remember(own, hour, bake) { RoomArt.bake = bake; picture(RoomArt.room(own, hour)) }
+    val img = remember(own, hour, bake) { RoomArt.bake = bake; picture(RoomArt.room(own, hour, moving = true)) }
     val cover = remember { picture(RoomArt.cover()) }
     val inBed = pose == Pose.Bed
     val feels by Moods.now
@@ -347,6 +355,18 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
                 val (gx, from, to) = RoomArt.GRAIN; val q = (time * if (running) 1.6f else 0.7f) % 1f
                 drawRect(Color(0xFFFFD98A), Offset(gx * c, (from + (q * (to - from + 1)).toInt()) * c), androidx.compose.ui.geometry.Size(c, c))
             }
+            // Her music box: the handle glows softly and turns while it plays, and the notes float up.
+            if ("musicbox" in own) {
+                val on = plays || hums || running; val kx = RoomArt.KNOB_X; val ky = RoomArt.KNOB_Y + if (on) listOf(0, 1, 3, 1)[(time * 3.2f).toInt() % 4] else 0
+                glow(kx + 1f, ky + 1f, 7f, Color(0xFFFF8FCE), (0.42f + 0.12f * sin(time * 1.2f)) * if (dark) 1f else 0.7f)
+                drawRect(Color(0xFFFF9EDB), Offset(kx * c, ky * c), androidx.compose.ui.geometry.Size(c * 2, c * 2))
+                if (on) for (i in 0 until 4) {
+                    val q = (time * 0.26f + i / 4f) % 1f; val nx = 14f + i * 2.4f + sin(q * 6f + i * 1.9f) * 2f; val ny = 26f - q * 20f
+                    val col = listOf(Color(0xFFFFE27A), Color(0xFFFF9EDB), Color(0xFF9DEBF5), Color(0xFFD9BFFF))[i].copy(alpha = (q * 7f).coerceAtMost(1f) * (1 - q))
+                    drawRect(col, Offset(nx * c, ny * c), androidx.compose.ui.geometry.Size(c * 2, c * 1.4f)); drawRect(col, Offset((nx + 1.3f) * c, (ny - 3f) * c), androidx.compose.ui.geometry.Size(c * .7f, c * 3f))
+                    if (i % 2 == 0) drawRect(col, Offset((nx + 2f) * c, (ny - 3f) * c), androidx.compose.ui.geometry.Size(c * 1.1f, c * .9f))
+                }
+            }
             // Her oven: warm light that flickers a little, and steam when there's room for it.
             if ("oven" in own) {
                 val ox = if ("desk" in own) 16f else 27f; val oy = RoomArt.OVEN_Y.toFloat()
@@ -362,7 +382,7 @@ private fun Living(hello: String, onSaid: () -> Unit, tall: Boolean = false) {
                 }
                 glow(13.5f, 59.5f, 8f, Color(0xFFFFE9A8), 0.42f + 0.16f * sin(time * 2.2f))
                 // Snow outside: behind the bars of her window.
-                for (i in 0 until 14) { val fx = (13 + (i * 37 % 22) + (0.9f * sin(time * 0.8f + i)).toInt()); val fy = 14 + ((time * (1.6f + i % 3 * 0.5f) + i * 5.3f) % 18f).toInt(); if (fx in 12..35 && fx != 23 && fx != 24 && fy != 24) drawRect(Color.White.copy(alpha = 0.9f), Offset(fx * c, fy * c), androidx.compose.ui.geometry.Size(c, c)) }
+                for (i in 0 until 14) { val fx = (13 + (i * 37 % 22) + (0.9f * sin(time * 0.8f + i)).toInt()); val fy = 14 + ((time * (1.6f + i % 3 * 0.5f) + i * 5.3f) % 18f).toInt(); if (fx in 12..35 && !("musicbox" in own && fx < 23 && fy > 27) && fx != 23 && fx != 24 && fy != 24) drawRect(Color.White.copy(alpha = 0.9f), Offset(fx * c, fy * c), androidx.compose.ui.geometry.Size(c, c)) }
             }
             // Confetti, for the day she got a good grade.
             if (feels == Moods.State.Excited && !inBed) for (i in 0 until 34) {

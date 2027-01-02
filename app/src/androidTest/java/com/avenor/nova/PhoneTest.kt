@@ -1046,6 +1046,23 @@ class PhoneTest {
         BackTap.fake = false
     }
 
+    /** Her music box really makes a sound: it plays to the end, stops when you tap again, and gives way to other music. */
+    @Test fun n_musicBox() {
+        val c = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext; val am = c.getSystemService(android.media.AudioManager::class.java)
+        val was = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC); if (was == 0) am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 3, 0)
+        fun wait(ms: Long, ok: () -> Boolean): Boolean { val t = System.currentTimeMillis(); while (System.currentTimeMillis() - t < ms) { if (ok()) return true; Thread.sleep(50) }; return ok() }
+        try {
+            MusicBox.stop(); assertTrue("something else plays", wait(8000) { !am.isMusicActive })
+            var t0 = System.currentTimeMillis(); MusicBox.sound(MusicBox.today(23)); android.util.Log.i("NovaTest", "music box: made in ${System.currentTimeMillis() - t0} ms")
+            if (MusicBox.tap(c, 12) == MusicBox.Did.Quiet) assertEquals(MusicBox.Did.Plays, MusicBox.tap(c, 12))
+            t0 = System.currentTimeMillis(); assertTrue("no sound", wait(6000) { am.isMusicActive }); assertTrue("never ends", wait(40_000) { !MusicBox.plays.value })
+            val took = System.currentTimeMillis() - t0; assertTrue("too short or too long: $took", took in 13_000..30_000)
+            assertTrue("sound stays on", wait(8000) { !am.isMusicActive })
+            if (MusicBox.tap(c, 23) == MusicBox.Did.Quiet) MusicBox.tap(c, 23)
+            assertTrue("no sound the second time", wait(6000) { am.isMusicActive }); assertEquals(MusicBox.Did.Stopped, MusicBox.tap(c, 23)); assertTrue("doesn't stop", wait(8000) { !am.isMusicActive })
+        } finally { MusicBox.stop(); am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, was, 0) }
+    }
+
     /** Side by side: she does a job in a small window of her own, and the app you're using isn't read, touched or taken away. */
     @Test fun y9_ownWindow() {
         val s = svc(); val dir = File(ctx.getExternalFilesDir(null), "emu").apply { mkdirs() }; val log = StringBuilder(); val clock = "com.google.android.deskclock"

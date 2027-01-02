@@ -2,6 +2,14 @@
 
 Made by Avenor Digital Studios.
 
+## 2 January 2027, evening: her music box
+**She wished for a tiny music box, and it's there.** On her windowsill, next to the hourglass: gold, with tiny stars and a pink handle that glows.
+- Tap it and you hear it. She makes up a new little tune every day, with its own name, and plays it slower and lower at night. Tap again and it stops.
+- The music is made on the phone itself. Nothing is downloaded.
+- It never starts by itself. When she winds it up for herself, or while she works, you only see the notes.
+- Something else playing, or a call? She waits. Phone on silent? She asks first.
+- Leave her room, or talk to her, and the music stops.
+
 ## 2 January 2027: side by side
 **Nova works in her own small window.** Hold the wall of her home and switch on "Work in my own window", or say "try your own window".
 - Small jobs (a setting, a switch, looking something up) happen in a window at the top, with a purple edge. You go on in your own app.
