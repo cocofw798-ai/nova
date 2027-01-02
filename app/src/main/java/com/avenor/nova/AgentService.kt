@@ -657,12 +657,13 @@ class AgentService : AccessibilityService() {
                 if (!ScrollRules.moved(m)) break
                 settledScreen(null, 1200, before = was)
             }
+            // Not on its own page, as far as she can see in her small window: no more pages in there, but again from the start on the whole screen.
+            if (small) { OwnWindow.far(this, name, true); OwnWindow.widen(this, "I couldn't find it in there"); return settingsSwitch(name, want) }
         }
         if (row.hidden.isNotEmpty()) {
             arrive { Skills.run(this, "open_settings", org.json.JSONObject().put("page", row.pages.first())) }
             return "Android doesn't let assistants touch that switch, so this one is yours: I've opened the page, tap \"${row.hidden}."
         }
-        if (small) OwnWindow.far(this, name, true)
         return findSetting(name, want) // this phone keeps it somewhere else
     }
 

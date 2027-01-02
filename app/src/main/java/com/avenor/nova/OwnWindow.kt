@@ -81,8 +81,8 @@ object OwnWindow {
         val can = ws.filter { small(it, sw, sh) && it.id !in old && it.pkg.isNotEmpty() && it.pkg !in big && it.pkg !in mine }
         fun there(w: Win) = was != null && w.over(was[0], was[1], was[2], was[3]) >= 0.5f
         val main = can.filter { it.pkg == target || was != null && it.over(was[0], was[1], was[2], was[3]) >= 0.85f /* an app that opened another one; half of a split screen is not that */ }.maxWithOrNull(compareBy<Win>({ if (there(it)) 1 else 0 }, { if (it.pkg == target) 1 else 0 }, { it.area }, { it.layer })) ?: return null
-        // Android's own slider for the brightness: a page of the system over everything, that she opened. (The strip along the top of a window is the system's too: that isn't it.)
-        ws.filter { it.app && it.pkg == SYSTEM && it.id !in old && it.layer > main.layer && it.area > 0 && !(it.l >= main.l - 60 && it.r <= main.r + 60) }.maxByOrNull { it.layer }?.let { return main to it }
+        // Android's own slider for the brightness: a page of the system over everything, that she opened. (The strip along the top of a window is the system's too: that isn't it. While a second app opens, the strip can already be there and its window not yet: it's low, and never has the keyboard's attention.)
+        ws.filter { it.app && it.pkg == SYSTEM && it.focused && it.id !in old && it.layer > main.layer && it.b - it.t > sw * 13 / 100 && !(it.l >= main.l - 60 && it.r <= main.r + 60) }.maxByOrNull { it.layer }?.let { return main to it }
         val top = can.filter { it.id != main.id && it.layer > main.layer && it.inside(main) }.maxByOrNull { it.layer } ?: main
         return main to top
     }

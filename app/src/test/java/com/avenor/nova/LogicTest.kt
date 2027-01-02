@@ -2287,7 +2287,8 @@ Screen size: 1080x2400
         assertNull("a window you had already", pick(listOf(you, own), old = setOf(2))); assertEquals("another app in the same place", 2 to 2, pick(listOf(you, own.copy(pkg = "search"))))
         assertNull("another window somewhere else", pick(listOf(you, win(5, "music", 86, 1500, 1026, 2200, 1)))); assertEquals("dragged away", 2 to 2, pick(listOf(you, own.copy(t = 1200, b = 2171))))
         assertEquals("the strip along the top is just a strip", 2 to 2, pick(listOf(you, own, win(8, "com.android.systemui", 86, 339, 1026, 449, 2))))
-        assertEquals("Android's brightness slider, that she opened", 2 to 9, pick(listOf(you, own, win(9, "com.android.systemui", 0, 100, w, 400, 3)))); assertNull("and without her window it isn't hers", pick(listOf(you, win(9, "com.android.systemui", 0, 100, w, 400, 3))))
+        assertEquals("the strip of a window that's still coming up", 2 to 2, pick(listOf(you, own, win(8, "com.android.systemui", 19, 198, 959, 308, 4).copy(focused = true)))); assertEquals(2 to 2, pick(listOf(you, own, win(8, "com.android.systemui", 19, 198, 959, 408, 4))))
+        assertEquals("Android's brightness slider, that she opened", 2 to 9, pick(listOf(you, own, win(9, "com.android.systemui", 0, 100, w, 400, 3).copy(focused = true)))); assertNull("and without her window it isn't hers", pick(listOf(you, win(9, "com.android.systemui", 0, 100, w, 400, 3).copy(focused = true))))
         assertNull("split screen: the other half", pick(listOf(win(6, "clock", 0, 0, w, 1100, 0), win(7, "notes", 0, 1200, w, h, 0))))
     }
 }

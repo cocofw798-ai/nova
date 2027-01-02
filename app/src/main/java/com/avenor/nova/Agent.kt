@@ -1139,6 +1139,8 @@ object Agent {
             if (j is Smarts.Hand.Contact || j is Smarts.Hand.NewNumber || j is Smarts.Hand.Errand) OwnWindow.widen(svc, "a form")
             // "A bit bigger", "a bit darker": done twice is too much, so not first in there and then again.
             if (j is Smarts.Hand.TextSize || j is Smarts.Hand.Dim) OwnWindow.widen(svc, "one step at a time")
+            // Android's brightness slider comes across the whole screen anyway.
+            if (j is Smarts.Hand.Brightness) OwnWindow.widen(svc, "the brightness slider wants the whole screen")
             val wayBack = if (j is Smarts.Hand.Skill) Undo.before(svc, j.name, j.args) else null
             val timeoutWas = if (j is Smarts.Hand.ScreenTimeout) Undo.timeout(svc) else null
             val r: String? = when (j) {

@@ -1088,10 +1088,10 @@ class PhoneTest {
             val q = go("turn on dark theme"); assertTrue(q, until(12_000) { mine() == null && !OwnWindow.want }); assertTrue(q, q.startsWith("⚡") && "ark" in q); assertTrue("night", "yes" in shell("cmd uimode night")); pic("y9_e_dark"); if (!big(clock)) put("after dark: ${all()}"); assertTrue("your app after the panel", until(5000) { big(clock) })
             go("turn off dark theme"); until(12_000) { mine() == null && !OwnWindow.want }
             // You're in the settings yourself: she doesn't pull those into a window, she takes the whole screen, and says why in her log.
-            runBlocking { freshSettings(s) }; val w = go("set the screen timeout to 2 minutes"); assertTrue(w, "2 minutes" in w); assertEquals("120000", timeout()); assertTrue(ActivityLog.entries.any { "you're using that app yourself" in it.text }); assertTrue("still big", big("com.android.settings"))
+            runBlocking { freshSettings(s) }; val w = go("set the screen timeout to 2 minutes"); assertTrue(w, "2 minutes" in w); assertEquals("120000", timeout()); assertTrue(ActivityLog.entries.toList().any { "you're using that app yourself" in it.text }); assertTrue("still big", until(5000) { big("com.android.settings") })
             // And off is off.
-            shell("am force-stop com.android.settings"); yours(); assertTrue(go("use the whole screen").contains("whole screen")); val x = go("set the screen timeout to 5 minutes"); assertTrue(x, "5 minutes" in x); pic("y9_f_big"); put("whole: ${all()}"); assertTrue("big again", big("com.android.settings"))
-        } finally { put(ActivityLog.entries.takeLast(60).joinToString("\n") { it.text }); shell("settings put system screen_off_timeout $t0"); shell("cmd uimode night no"); OwnWindow.reset(ctx); shell("am force-stop com.android.settings"); shell("am force-stop $clock"); home(s) }
+            shell("am force-stop com.android.settings"); yours(); assertTrue(go("use the whole screen").contains("whole screen")); val x = go("set the screen timeout to 5 minutes"); assertTrue(x, "5 minutes" in x); pic("y9_f_big"); put("whole: ${all()}"); assertTrue("big again", until(5000) { big("com.android.settings") })
+        } finally { put(ActivityLog.entries.toList().takeLast(60).joinToString("\n") { it.text }); shell("settings put system screen_off_timeout $t0"); shell("cmd uimode night no"); OwnWindow.reset(ctx); shell("am force-stop com.android.settings"); shell("am force-stop $clock"); home(s) }
     }
 
     /** Two taps on the back: she peeks in and asks, a tap on her opens the little chat over the app, and what you type there gets done. The app stays. */

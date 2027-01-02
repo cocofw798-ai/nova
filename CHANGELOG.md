@@ -11,6 +11,7 @@ Made by Avenor Digital Studios.
 - Done? Her window goes. Not done, or something to read? Then it stays.
 - If an app won't go in a small window, or you're using it yourself, she takes the whole screen and gives you your app back afterwards.
 - It doesn't work in there (too small, or you moved something just then)? Then she tries it again on the whole screen, before she bothers an AI.
+- Brightness, text size, new contacts and deleting a contact: always on the whole screen.
 - Messages to people stay on the whole screen, so you see everything she writes. So does anything you want to see yourself ("open Instagram").
 - Per job: "... in your own window" or "... on the whole screen". Off again: "use the whole screen".
 
