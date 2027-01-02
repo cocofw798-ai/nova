@@ -95,6 +95,7 @@ class VoiceInput(
             override fun onEvent(eventType: Int, params: Bundle?) {}
         })
         Agent.mood.value = Mood.Listening
+        MusicBox.stop() // she wants to hear you, not her own music
         r.startListening(Voice.recognizeIntent(ctx)); patience(8_000)
         return true
     }
@@ -210,6 +211,7 @@ object Speaker {
         if (!ready) return
         val clean = text.replace(Regex("[⚡⚠✦]"), "").replace(Regex("[\\p{So}\\p{Cn}]"), "").trim()
         if (clean.isEmpty()) return
+        MusicBox.stop()
         tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "nova-${System.currentTimeMillis()}")
     }
 

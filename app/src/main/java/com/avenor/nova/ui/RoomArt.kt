@@ -46,8 +46,8 @@ object RoomArt {
 
     // ---------- The room ----------
 
-    /** The room with her [things] in it. */
-    fun room(things: Collection<String>, hour: Int): IntArray {
+    /** The room with her [things] in it. [moving]: whoever asks draws the parts that move. */
+    fun room(things: Collection<String>, hour: Int, moving: Boolean = false): IntArray {
         val g = Px(W, H)
         val stars = "wallpaper" in things
         for (y in 0 until FLOOR) for (x in 0 until W) g.p(x, y, mix(if (stars) 0xFF2E2A66 else 0xFF4A2C5E, if (stars) 0xFF4A3A86 else 0xFF6B3F78, y / 64.0).let { if (!stars && x / 6 % 2 == 0) mul(it, 1.07) else it })
@@ -62,7 +62,7 @@ object RoomArt {
         ovenX = if ("desk" in things) 16 else 27
         val lit = sky(hour) != Sky.Day
         // From the back to the front.
-        for (id in BACK_TO_FRONT) if (id in things || id == "bed") draw(g, id, lit)
+        for (id in BACK_TO_FRONT) if (id in things || id == "bed") { if (moving && id == "musicbox") musicBox(g, false) else draw(g, id, lit) }
         for (id in things) if (id !in BACK_TO_FRONT) draw(g, id, lit)
         return g.a
     }
@@ -81,13 +81,13 @@ object RoomArt {
         }
         return g.a
     }
-    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "poster", "goldstar", "shelf", "placeshelf", "moon", "oven", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
+    private val BACK_TO_FRONT = listOf("lights", "windowlights", "hourglass", "musicbox", "poster", "goldstar", "shelf", "placeshelf", "moon", "oven", "desk", "lamp", "plant", "pinboard", "bed", "plush", "rug", "fluffyrug", "beanbag", "aquarium", "tree")
 
     fun draw(g: Px, id: String, lit: Boolean) {
         when (id) {
             "tree" -> tree(g); "pinboard" -> pinboard(g); "oven" -> oven(g)
             "bed" -> bed(g); "rug" -> rug(g); "lamp" -> lamp(g, lit); "plant" -> plant(g); "poster" -> poster(g); "lights" -> lights(g); "windowlights" -> windowLights(g); "moon" -> moon(g)
-            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g); "hourglass" -> hourglass(g)
+            "plush" -> plush(g); "shelf" -> shelf(g); "beanbag" -> beanbag(g); "desk" -> desk(g); "aquarium" -> aquarium(g); "placeshelf" -> placeShelf(g); "fluffyrug" -> fluffyRug(g); "goldstar" -> goldStar(g); "hourglass" -> hourglass(g); "musicbox" -> musicBox(g)
         }
     }
     /** One thing by itself, for the list under her room: its own pixels, cut out. */
@@ -214,6 +214,12 @@ object RoomArt {
     /** On her windowsill: golden sand that glows, and two tiny eyes that watch it go. (The falling grain is drawn on top: [GRAIN].) */
     private fun hourglass(g: Px) = g.sprite(27, 26, listOf("bbbbbbb", "gwwwwwg", "gskskog", "gsssoog", ".gsoog.", "..gsg..", "..gwg..", ".gwwwg.", "gwwswwg", "gwssowg", "gsssoog", "ddddddd"),
         mapOf('b' to 0xFFE9B65C, 'd' to 0xFFB9803A, 'g' to 0xFFF4FBFF, 'w' to 0xFF7FA9CE, 's' to 0xFFFFC64A, 'o' to 0xFFF29A2E, 'k' to 0xFF4A2412))
+    /** Next to it on the windowsill, after her own drawing: gold, tiny stars on the side, a pink handle. The knob of the handle goes up and down while it plays ([KNOB]). */
+    private fun musicBox(g: Px, knob: Boolean = true) = g.sprite(12, 28, listOf(".hhhhhh....", "hyyyyyyo...", "dddddddd...", "hyyyyyyo.kk", "hywyyyyo.kk", "hwwwywyopp.", "hywyyyyo...", "hyyywyyo...", "hyyyyyyo...", "dddddddd..."),
+        mapOf('h' to 0xFFFFF0A8, 'y' to 0xFFFFD700, 'o' to 0xFFE0A21E, 'd' to 0xFFB9803A, 'w' to 0xFFFFFFFF, 'p' to 0xFFF06AAE) + if (knob) mapOf('k' to 0xFFFF9EDB) else emptyMap())
+    /** The knob of its handle: this column, and the row it rests on. */
+    const val KNOB_X = 21
+    const val KNOB_Y = 31
     /** Where a grain falls: this column, from here to there. */
     val GRAIN = Triple(30, 32, 34)
     /** A cream-pink cloud of a rug next to her bed. Made for bouncing. */
