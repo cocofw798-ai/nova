@@ -1,0 +1,85 @@
+own brain: 1858 us a thought
+exam: 9.085668 (565 of 607, alone 382, wrong 11) in 32263 ms
+lesson gimme juice stats: true in 2401 ms, mark 9.085668
+lesson screen's frying me: true in 2124 ms, mark 9.0939045
+lesson what's this banger: true in 2137 ms, mark 9.0939045
+torch_on: ⚡ This phone has no flashlight.
+torch_off: ⚡ This phone has no flashlight.
+bright_up: ⚡ Brightness is at 84% now (it was 60%).
+bright_down: ⚡ Brightness is at 53% now (it was 84%).
+bright_set: ⚡ Brightness is at 40%.
+vol_up: ⚡ Volume set to 72%.
+vol_down: ⚡ Volume set to 37%.
+vol_set: ⚡ Volume set to 40%.
+mute: ⚡ Volume set to 0%.
+silent: ⚡ Sound mode: silent.
+vibrate: ⚡ Sound mode: vibrate.
+sound_on: ⚡ Sound mode: normal.
+dark_on: ⚡ Turned Dark theme on.
+dark_off: ⚡ Turned Dark theme off.
+wifi_on: ⚡ Wi-Fi was already on.
+bt_on: ⚡ Bluetooth was already on.
+bt_off: ⚡ Turned Bluetooth off.
+plane_off: ⚡ Airplane mode was already off.
+dnd_on: ⚡ Turned Do not disturb on.
+dnd_off: ⚡ Turned Do not disturb off.
+saver_on: ⚡ Turned Battery Saver on.
+saver_off: ⚡ Battery Saver was already off.
+rotate_on: ⚡ Auto-rotate was already on.
+rotate_off: ⚡ Turned Auto-rotate off.
+data_on: ⚡ Internet was already on.
+gps_on: ⚡ location was already on.
+gps_off: ⚡ Turned location off.
+text_up: ⚡ Text is one step bigger now (font size 33%). Ask again for more.
+text_down: ⚡ Text is one step smaller now (font size 16%). Ask again for more.
+pause: ⚡ Sent pause.
+play: ⚡ Sent play.
+next: ⚡ Sent next.
+prev: ⚡ Sent previous.
+song: ⚡ Nothing is playing.
+battery: ⚡ Your battery is at 100%.
+brief: ⚡ Good afternoon! Here's your brief:
+🌧 5° now, rain, 1° to 7° today, 100% chance of rain ☂
+📅 Nothing left on your calendar today
+⏰ Next alarm: Sun 07:00
+phone_time: Your screen time today: 13 min
+• Settings: 9 min
+• intelligence: 2 min
+• com.avenor.nova.test: 1 min
+notifs: ⚡ Opened notifications.
+focus_off: ⚡ Focus mode isn't on.
+reminders: ⚡ No reminders right now.
+lists: ⚡ No lists yet.
+scroll_down: ⚡ Scrolled down.
+scroll_up: ⚡ Scrolled up.
+timer: ⚡ Timer started: 10 min.
+open_app: ⚡ Opened Clock.
+alarm: ⚡ Alarm set for 06:40 tomorrow.
+screenshot: ⚡ Taking a screenshot 📸 You'll find it with your photos.
+now: ⚡ It's 2:28 PM, Saturday 2 January.
+storage: ⚡ You have 5.1 GB free of 6 GB.
+quick: ⚡ Opened quick settings.
+about_build: ⚡ Build number: sdk_gphone64_x86_64-userdebug 14 UE1A.230829.050 12077443 dev-keys.
+about_model: ⚡ This is a Google sdk_gphone64_x86_64.
+about_android: ⚡ Android 14.
+turn on hotspot: ⚡ Turned Wi‑Fi hotspot on.
+   Done by hand: This is a Google sdk_gphone64_x86_64.
+   ⚡ no AI needed
+   which android version is this
+   Quick command: Android 14.
+   turn on hotspot
+   by hand: turn on hotspot → Turned Wi‑Fi hotspot on.
+   Done by hand: Turned Wi‑Fi hotspot on.
+   ⚡ no AI needed
+   on screen: Current app: Settings (com.android.settings) / [0] List {scroll↕} @540,1168 / [1] Box (Hotspot & tethering) @540,299 / [2] Button (Navigate up) {tap} @73,201 / [3] Text "Use hotspot and tethering to provide internet to other devices through your mobile data connection. Apps can also create a hotspot to share content with nearby devices." @550,687 / [4] Box for "Wi‑Fi hotspot" {tap} @540,901 / [6] Text "AndroidAP_2923 is active" @273,936 / [7] Toggle (Wi‑Fi hotspot) {tap,checked} @943,901 / [8] Box for "Bluetoot
+turn off hotspot: ⚡ Turned Wi‑Fi hotspot off.
+   turn on hotspot
+   by hand: turn on hotspot → Turned Wi‑Fi hotspot on.
+   Done by hand: Turned Wi‑Fi hotspot on.
+   ⚡ no AI needed
+   turn off hotspot
+   by hand: turn off hotspot → Turned Wi‑Fi hotspot off.
+   Done by hand: Turned Wi‑Fi hotspot off.
+   ⚡ no AI needed
+   on screen: Current app: Settings (com.android.settings) / [0] List {scroll↕} @540,1168 / [1] Box (Hotspot & tethering) @540,299 / [2] Button (Navigate up) {tap} @73,201 / [3] Text "Use hotspot and tethering to provide internet to other devices through your mobile data connection. Apps can also create a hotspot to share content with nearby devices." @550,687 / [4] Box for "Wi‑Fi hotspot" {tap} @540,922 / [6] Text "Not sharing internet or content with other devices" @433,958 / [7] Toggle (Wi‑Fi hotspot) {tap,unchecked} @9
+lock: 🧠 Locking your phone 🌙, dark true

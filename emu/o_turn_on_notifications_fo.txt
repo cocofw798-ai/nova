@@ -1,0 +1,13 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Chrome) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Box for "Chrome" {tap} @540,759
+[4] Box for "Chrome" {tap} @540,770
+[6] Box for "All Chrome notifications" {tap} @540,1061
+[7] Box for "All Chrome notifications" {tap} @540,1061
+[9] Toggle for "All Chrome notifications" {checked} @912,1061
+[10] Text "Categories" @550,1290
+[11] Box for "This app has not posted any notifications" {tap,disabled} @540,1414
+[13] Box for "Additional settings in the app" {tap} @540,1569
+Screen size: 1080x2400

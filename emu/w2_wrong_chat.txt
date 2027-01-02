@@ -1,0 +1,7 @@
+Current app: com.avenor.nova.test (com.avenor.nova.test)
+[0] Text "Instagram" @163,201
+[1] Text "Bob Other" @146,320
+[2] Button "SEND A PHOTO" {tap} @540,419
+[3] Field "Message…" {tap,hold,input} @540,541
+[4] Button "Send" {tap} @540,663
+Screen size: 1080x2400

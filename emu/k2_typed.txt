@@ -1,0 +1,6 @@
+Current app: Settings (com.android.settings)
+[0] Text "Device name" @540,700
+[1] Field "Nova Test" {tap,hold,input,focused} @540,799
+[2] Button "Cancel" {tap} @723,944
+[3] Button "OK" {tap} @894,944
+Screen size: 1080x2400

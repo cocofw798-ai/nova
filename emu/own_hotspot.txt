@@ -1,0 +1,12 @@
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1168
+[1] Box (Hotspot & tethering) @540,299
+[2] Button (Navigate up) {tap} @73,201
+[3] Text "Use hotspot and tethering to provide internet to other devices through your mobile data connection. Apps can also create a hotspot to share content with nearby devices." @550,687
+[4] Box for "Wi‑Fi hotspot" {tap} @540,922
+[6] Text "Not sharing internet or content with other devices" @433,958
+[7] Toggle (Wi‑Fi hotspot) {tap,unchecked} @943,922
+[8] Box for "Bluetooth tethering" {tap} @540,1356
+[10] Text "Share phone’s internet connection via Bluetooth" @451,1391
+[11] Toggle for "Bluetooth tethering" {unchecked} @965,1356
+Screen size: 1080x2400

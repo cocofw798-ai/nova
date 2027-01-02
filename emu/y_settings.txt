@@ -1,0 +1,65 @@
+Rows: [Sound & vibration, Notifications, Battery, Storage, Network & internet, Connected devices, Apps]
+Current app: Settings (com.android.settings)
+[0] List {scroll↕} @540,1232
+[1] Image (Profile picture, double tap to open Google Account) {tap} @954,338
+[2] Text "Settings" @235,464
+[3] Box for "Search settings" {tap} @540,659
+[5] List {scroll↕} @540,1553
+[6] Box for "Network & internet" {tap} @540,885
+[8] Text "Mobile, Wi‑Fi, hotspot" @364,920
+[9] Box for "Connected devices" {tap} @540,1116
+[11] Text "Bluetooth, pairing" @332,1151
+[12] Box for "Apps" {tap} @540,1347
+[14] Text "Assistant, recent apps, default apps" @481,1382
+[15] Box for "Notifications" {tap} @540,1578
+[17] Text "Notification history, conversations" @467,1613
+[18] Box for "Battery" {tap} @540,1809
+[20] Text "100%" @234,1844
+[21] Box for "Storage" {tap} @540,2040
+[23] Text "37% used - 5.07 GB free" @384,2075
+[24] Box for "Sound & vibration" {tap} @540,2246
+[26] Text "Volume, haptics, Do Not Disturb" @448,2306
+Screen size: 1080x2400
+
+[act] looked at "Sound & vibration" in Settings → a page
+[ai] Touch while exploring: mine (254 ms ago, device 0)
+[act] looked at "Do Not Disturb" in Settings → a page
+[ai] Touch while exploring: mine (7 ms ago, device 0)
+[act] looked at "Notifications" in Settings → a page
+[ai] Touch while exploring: mine (29 ms ago, device 0)
+[act] looked at "App notifications" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Notification history" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Conversations" in Settings → a page
+[ai] Touch while exploring: mine (2 ms ago, device 0)
+[act] looked at "Bubbles" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Battery" in Settings → a page
+[ai] Touch while exploring: mine (16 ms ago, device 0)
+[act] looked at "Battery usage" in Settings → a page
+[ai] Touch while exploring: mine (5 ms ago, device 0)
+[act] looked at "Battery Saver" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Battery widget" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Storage" in Settings → a page
+[ai] Touch while exploring: mine (41 ms ago, device 0)
+[act] looked at "Games" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Audio" in Settings → nothing new
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Images" in Settings → nothing new
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "System" in Settings → a page
+[ai] Touch while exploring: mine (0 ms ago, device 0)
+[act] looked at "Network & internet" in Settings → a page
+[ai] Touch while exploring: mine (19 ms ago, device 0)
+[act] looked at "Mobile plan" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Private DNS" in Settings → a page
+[ai] Touch while exploring: mine (1 ms ago, device 0)
+[act] looked at "Internet" in Settings → nothing new
+[ai] Explored Settings: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations, Bubbles, Battery, Battery usage, Battery Saver, Storage, Games, System, Network & internet, Mobile plan, Private DNS
+I explored 1 app and found 16 new places ✨
+• **Settings**: Sound & vibration, Do Not Disturb, Notifications, App notifications, Notification history, Conversations…

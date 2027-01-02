@@ -1,0 +1,34 @@
+   +0 starts at 1
+   +2135 PHONE: auto-rotate 1 -> 0, in front com.google.android.apps.nexuslauncher
+   +2629 without Nova: 0 before
+   +2917 PHONE: auto-rotate 0 -> 1, in front com.google.android.apps.nexuslauncher
+   +5719 without Nova: 1 after Settings opened
+   +5720 round 0: 1
+   +12761 PHONE: auto-rotate 1 -> 0, in front com.android.systemui
+0 false: Turned Auto-rotate off. in 1584 ms; phone says 0
+   +13267 round 1: 0
+   +15386 dark
+   +15503 PHONE: auto-rotate 0 -> 1, in front com.google.android.apps.nexuslauncher
+   +17277 Turned Dark theme on.
+   +18692 PHONE: auto-rotate 1 -> 0, in front com.android.systemui
+1 false: Turned Auto-rotate off. in 2029 ms; phone says 0
+   +19307 round 2: 0
+   +27376 PHONE: auto-rotate 0 -> 1, in front com.android.systemui
+2 true: Turned Auto-rotate on. in 1616 ms; phone says 1
+   +27925 round 3: 1
+   +31275 PHONE: auto-rotate 1 -> 0, in front com.android.systemui
+3 false: Turned Auto-rotate off. in 1726 ms; phone says 0
+   +31821 round 4: 0
+   +41135 PHONE: auto-rotate 0 -> 1, in front com.android.systemui
+4 true: Turned Auto-rotate on. in 1707 ms; phone says 1
+   +41663 round 5: 1
+   +43781 dark
+   +45619 Turned Dark theme off.
+   +47034 PHONE: auto-rotate 1 -> 0, in front com.android.systemui
+5 false: Turned Auto-rotate off. in 1927 ms; phone says 0
+   +47548 round 6: 0
+   +57846 PHONE: auto-rotate 0 -> 1, in front com.android.systemui
+6 true: Turned Auto-rotate on. in 1575 ms; phone says 1
+   +58348 round 7: 1
+   +61372 PHONE: auto-rotate 1 -> 0, in front com.android.systemui
+7 false: Turned Auto-rotate off. in 1393 ms; phone says 0

@@ -1,0 +1,14 @@
+⚡ Reminder set: Drink water, in 1 minute (14:10).
+rang after 59657 ms
+    RTC_WAKEUP #6: Alarm{a706ce2 type 0 origWhen 1798899652303 whenElapsed 944591 com.avenor.nova}
+      tag=*walarm*:com.avenor.nova.reminder.again
+      operation=PendingIntent{bd76873: PendingIntentRecord{87cb330 com.avenor.nova broadcastIntent}}
+    ELAPSED #8: Alarm{6b1d25c type 3 origWhen 994146 whenElapsed 994146 com.avenor.nova}
+      tag=*alarm*:com.avenor.nova/.NudgeReceiver
+      operation=PendingIntent{6f6c965: PendingIntentRecord{18eb63a com.avenor.nova broadcastIntent}}
+    RTC_WAKEUP #28: Alarm{bb92197 type 0 origWhen 1798945200860 whenElapsed 46493147 com.avenor.nova}
+      tag=*walarm*:com.avenor.nova.DREAM
+      operation=PendingIntent{7d97f84: PendingIntentRecord{8db36d com.avenor.nova broadcastIntent}}
+    RTC_WAKEUP #31: Alarm{72f3b1c type 0 origWhen 1798970762163 whenElapsed 72054451 com.avenor.nova}
+      tag=*walarm*:com.avenor.nova.EXPLORE_TRY
+      operation=PendingIntent{6c6e325: PendingIntentRecord{f822cfa com.avenor.nova broadcastIntent}}
