@@ -1,27 +1,29 @@
-## turn off remove animations
+## I want remove animations on
 
 {
  "n": 1,
  "subject": "Settings",
- "task": "turn off remove animations",
+ "task": "I want remove animations on",
  "points": 10,
  "done": 1,
- "saw": "remove animations: off (animator_duration_scale=1)",
- "secs": 24,
+ "saw": "remove animations: on (animator_duration_scale=0)",
+ "secs": 22,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Remove animations\" off."
+ "answer": "⚡ Turned \"Remove animations\" on."
 }
 
 ### Activity
 ```
-[task] turn off remove animations
+[task] I want remove animations on
 [info] Found by searching: "Remove animations" (Accessibility > Color and motion)
-[act] by hand: turn off remove animations → Turned "Remove animations" off.
-[done] Done by hand: Turned "Remove animations" off.
+[act] by hand: turn on remove animations → Turned "Remove animations" on.
+[done] Done by hand: Turned "Remove animations" on.
 [result] ⚡ no AI needed
+[ai] Who she is: hater of unnecessary movement, sleepy when still, collector of dead seconds
+[ai] Came over: soul
 ```

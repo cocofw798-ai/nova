@@ -1,27 +1,26 @@
-## look in my calendar who I'm meeting tomorrow and make a people list with their names
+## put Fenna Bakker's phone number in a reminder for tomorrow at 15:10, so I can call then
 
 {
  "n": 9,
  "subject": "Two apps",
- "task": "look in my calendar who I'm meeting tomorrow and make a people list with their names",
+ "task": "put Fenna Bakker's phone number in a reminder for tomorrow at 15:10, so I can call then",
  "points": 10,
  "done": 1,
- "saw": "people: Casper Tanaka, Sven Kowalski, Yara Marchetti, asked: Casper Tanaka, Yara Marchetti, Sven Kowalski",
- "secs": 2,
- "par": 40,
+ "saw": "reminders: Call Fenna Bakker: 0670893772 Sun 15:10, the number is 0670893772",
+ "secs": 1,
+ "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Added Casper Tanaka, Sven Kowalski and Yara Marchetti to your people list (3 items on it now)."
+ "answer": "⚡ Reminder set: Call Fenna Bakker: 0670893772, tomorrow at 15:10."
 }
 
 ### Activity
 ```
-[task] look in my calendar who I'm meeting tomorrow and make a people list with their names
-[ai] Her visit (soul): Interrupted, a job
-[act] by hand: look in my calendar who I'm meeting tomorrow and make a people list with their names → Added Casper Tanaka, Sven Kowalski and Yara Marchetti to your people list (3 items on it now).
-[done] Done by hand: Added Casper Tanaka, Sven Kowalski and Yara Marchetti to your people list (3 items on it now).
+[task] put Fenna Bakker's phone number in a reminder for tomorrow at 15:10, so I can call then
+[act] by hand: put Fenna Bakker's phone number in a reminder for tomorrow at 15:10, so I can call then → Reminder set: Call Fenna Bakker: 0670893772, tomorrow at 15:10.
+[done] Done by hand: Reminder set: Call Fenna Bakker: 0670893772, tomorrow at 15:10.
 [result] ⚡ no AI needed
 ```

@@ -1,26 +1,27 @@
-## I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar
+## the number of the electrician is in my calendar, with the appointment tomorrow. Save it in my contacts as Hugo Marchetti
 
 {
  "n": 10,
  "subject": "Two apps",
- "task": "I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar",
+ "task": "the number of the electrician is in my calendar, with the appointment tomorrow. Save it in my contacts as Hugo Marchetti",
  "points": 10,
  "done": 1,
- "saw": "the next alarm rings Sat 07:55, asked: Sat 07:55",
- "secs": 2,
- "par": 35,
+ "saw": "Hugo Marchetti: 0602930097, asked: 0602930097",
+ "secs": 6,
+ "par": 45,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Alarm set for 07:55 tomorrow (\"Moving day\"). Moving day is at 09:10."
+ "answer": "⚡ Added Hugo Marchetti (0602930097) to your contacts."
 }
 
 ### Activity
 ```
-[task] I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar
-[act] by hand: I need an alarm 75 minutes before tomorrow's moving day, it's in my calendar → Alarm set for 07:55 tomorrow ("Moving day"). Moving day is at 09:10.
-[done] Done by hand: Alarm set for 07:55 tomorrow ("Moving day"). Moving day is at 09:10.
+[task] the number of the electrician is in my calendar, with the appointment tomorrow. Save it in my contacts as Hugo Marchetti
+[ai] Her visit (soul): Interrupted, busy
+[act] by hand: save Hugo Marchetti with the number 0602930097 → Added Hugo Marchetti (0602930097) to your contacts.
+[done] Done by hand: Added Hugo Marchetti (0602930097) to your contacts.
 [result] ⚡ no AI needed
 ```

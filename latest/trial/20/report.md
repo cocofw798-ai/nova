@@ -1,26 +1,28 @@
-## open the clock in a small window
+## search for northern lights here, open the first video and skip to the next one
 
 {
  "n": 20,
  "subject": "Her new skills",
- "task": "open the clock in a small window",
+ "task": "search for northern lights here, open the first video and skip to the next one",
  "points": 10,
  "done": 1,
- "saw": "small windows on the screen: com.android.systemui, com.google.android.deskclock",
- "secs": 5,
- "par": 20,
+ "saw": "the second result is playing",
+ "secs": 4,
+ "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Clock has its own window now. You can drag it by its top edge."
+ "answer": "⚡ Searched for \"northern lights\", opened the first video and went to the next one."
 }
 
 ### Activity
 ```
-[task] open the clock in a small window
-[act] Window for Clock (ask): [140,198][1036,1325]
-[done] Clock has its own window now. You can drag it by its top edge.
+[task] search for northern lights here, open the first video and skip to the next one
+[act] By hand: search for "northern lights"
+[act] By hand: open the first video
+[act] By hand: scroll to the next video
+[done] By hand: searched for "northern lights", opened the first video, went to the next one
 [result] ⚡ no AI needed
 ```

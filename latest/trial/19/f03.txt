@@ -1,1 +1,4 @@
-(The screen can't be read right now. Try waiting or pressing back.)
+Current app: Clock (com.google.android.deskclock)
+(Two apps share the screen. Clock (com.google.android.deskclock) is on top; a question on the screen covers the other one.)
+(no readable elements)
+Screen size: 1080x2400

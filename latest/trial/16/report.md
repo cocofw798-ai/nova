@@ -1,27 +1,26 @@
-## undo that please
+## take lemons off again and add milk
 
 {
  "n": 16,
  "subject": "Following on",
- "task": "undo that please",
- "before": "turn off auto-rotate → ⚡ Turned Auto-rotate off.",
+ "task": "take lemons off again and add milk",
+ "before": "make a market list with lemons, eggs, bread → ⚡ Added lemons, eggs and bread to your market list (3 items on it now).",
  "points": 10,
  "done": 1,
- "saw": "auto-rotate: on",
- "secs": 5,
- "par": 20,
+ "saw": "market: eggs, bread, milk, asked: eggs, bread, milk",
+ "secs": 0,
+ "par": 15,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Put back. Turned Auto-rotate on."
+ "answer": "⚡ Took lemons off and added milk. On your market list now: eggs, bread and milk."
 }
 
 ### Activity
 ```
-[task] undo that please
-[act] by hand: turn on rotate → Turned Auto-rotate on.
-[done] Done by hand: Turned Auto-rotate on.
+[task] take lemons off again and add milk
+[done] By hand: Took lemons off and added milk. On your market list now: eggs, bread and milk.
 [result] ⚡ no AI needed
 ```

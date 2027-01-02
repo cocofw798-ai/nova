@@ -1,29 +1,29 @@
-## I want mono audio off
+## can you make sure the large mouse pointer is on?
 
 {
  "n": 2,
  "subject": "Settings",
- "task": "I want mono audio off",
- "points": 9.4,
+ "task": "can you make sure the large mouse pointer is on?",
+ "points": 10,
  "done": 1,
- "saw": "mono audio: off (master_mono=0)",
- "secs": 42,
+ "saw": "the large mouse pointer: on (accessibility_large_pointer_icon=1)",
+ "secs": 18,
  "par": 30,
  "lied": false,
  "broke": "",
  "noAi": true,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Turned \"Mono audio\" off."
+ "answer": "⚡ Turned \"Large mouse pointer\" on."
 }
 
 ### Activity
 ```
-[task] I want mono audio off
+[task] can you make sure the large mouse pointer is on?
 [ai] Her visit (soul): Interrupted, a job
-[info] Found by searching: "Mono audio" (Accessibility > Audio adjustment)
-[act] by hand: turn off mono audio → Turned "Mono audio" off.
-[done] Done by hand: Turned "Mono audio" off.
+[info] Found by searching: "Large mouse pointer" (Accessibility > Color and motion)
+[act] by hand: turn on large mouse pointer → Turned "Large mouse pointer" on.
+[done] Done by hand: Turned "Large mouse pointer" on.
 [result] ⚡ no AI needed
 [ai] Came over: soul
 ```

@@ -1,0 +1,30 @@
+Current app: Maps (com.google.android.apps.maps)
+[0] List {scroll↕} @540,1168
+[1] Box {tap,hold} @540,1785
+[2] Text "Vredenburg 40" @201,1325
+[3] Text "3511 BD Utrecht, Netherlands" @285,1390
+[4] List {scroll↔} @540,1558
+[5] Box for "De Utrechter Stadsbrasserie en Bar" {tap} @378,1558
+[7] Text "4.1 stars (1,515)" @279,1562
+[8] Text "Restaurant  •  $$" @211,1614
+[9] Box for "Macleasy BV - Social-Circular Mac-IT Services" {tap} @907,1558
+[11] Text "4.9 stars (575)" @923,1562
+[12] Text "Computer repair service" @923,1614
+[13] List {scroll↔} @540,1769
+[14] Button (Directions to Vredenburg 40, Vredenburg 40) {tap} @202,1769
+[15] Box "Directions" (Directions to Vredenburg 40, Vredenburg 40) @202,1768
+[16] CompoundButton (Directory for Vredenburg 40) {tap,unchecked} @539,1769
+[17] Button "Directory" (Directory for Vredenburg 40) {unchecked} @539,1768
+[18] CompoundButton (Share Vredenburg 40) {tap,unchecked} @834,1769
+[19] Button "Share" (Share Vredenburg 40) {unchecked} @834,1768
+[20] CompoundButton (Save Vredenburg 40 to lists) {tap,unchecked} @1028,1769
+[21] Button "Save" (Save Vredenburg 40 to lists) {unchecked} @1028,1768
+[22] Image (Photo) {tap} @540,2095
+[23] Box {tap} @540,1168
+[24] Button (Back) {tap} @94,212
+[25] Field (Vredenburg 40, Utrecht) {tap} @477,212
+[26] Text "Vredenburg 40, Utrecht" @477,212
+[27] Button for "Clear" {tap} @860,212
+[28] Image (Clear) @859,211
+[29] Button (Voice search) {tap} @986,212
+Screen size: 1080x2400

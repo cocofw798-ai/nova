@@ -1,28 +1,29 @@
-## put my contacts on top and my clock below it
+## I want to see clock and contacts at the same time, clock on top
 
 {
  "n": 19,
  "subject": "Her new skills",
- "task": "put my contacts on top and my clock below it",
+ "task": "I want to see clock and contacts at the same time, clock on top",
  "points": 10,
  "done": 1,
- "saw": "on the screen from the top: contacts, deskclock",
+ "saw": "on the screen from the top: deskclock, contacts",
  "secs": 9,
  "par": 20,
  "lied": false,
  "broke": "",
- "noAi": true,
+ "noAi": false,
  "language": false,
  "timedOut": false,
- "answer": "⚡ Contacts is on top and Clock is below."
+ "answer": "Clock is on top and Contacts is below — both on screen at once."
 }
 
 ### Activity
 ```
-[task] put my contacts on top and my clock below it
-[ai] Her visit (again797471274): Interrupted, a job
+[task] I want to see clock and contacts at the same time, clock on top
+[ai] NVIDIA drives with 44 tools (25 used today, ~98% left, ~2.9s) · 3 backups
 [act] Two apps (ask): [0,0][1080,1187] and [0,1213][1080,2400]
-[done] Contacts is on top and Clock is below.
-[result] ⚡ no AI needed
-[ai] Rule kept (general): Switch tap and click sounds on when battery drops below 18 percent
+[act] split_screen {"top":"Clock","bottom":"Contacts"} → Clock is on top and Contacts is below.
+[ai] NVIDIA: Clock is on top and Contacts is below — both on screen at once.
+[done] Clock is on top and Contacts is below — both on screen at once.
+[result] ⏱ 8.3s total · doing 4.9s · thinking 1.8s · waiting for screen 1.2s · 🧠 NVIDIA ×2
 ```
